@@ -307,6 +307,24 @@ export async function setTagOn(items: CharItem[], tagId: string, add: boolean): 
   charsTick.value++;
 }
 
+/**
+ * 打开酒馆自带的「标签管理」：改名、改颜色、删除标签。酒馆没导出打开它的函数，
+ * 就点酒馆页面里「查看所有标签」那个按钮（编辑角色里的 .tags_view，点击事件挂在 document 上）。
+ * 窗口关掉后刷新首页，改过的名字和删掉的标签马上看得到。
+ */
+export function openTagManager(): void {
+  const btn = document.querySelector<HTMLElement>('.tags_view');
+  if (!btn) { toast('error', t('没能打开标签管理。请在「编辑角色」里点标签输入框右边的标签图标。')); return; }
+  btn.click();
+  let tries = 0;
+  const watch = () => {
+    const dlg = document.getElementById('tag_view_list')?.closest('dialog');
+    if (dlg) { dlg.addEventListener('close', () => { charsTick.value++; }, { once: true }); return; }
+    if (++tries < 50) setTimeout(watch, 100);
+  };
+  watch();
+}
+
 /** 新建一个标签（同名的已经有了就用现有的），返回它的 id。 */
 export async function createTag(name: string): Promise<string | null> {
   const n = name.trim();

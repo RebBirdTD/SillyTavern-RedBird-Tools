@@ -28,6 +28,7 @@ import {
   openSaves,
   createTag,
   setTagOn,
+  openTagManager,
   tagState,
   sortCharacters,
   toggleFavorite,
@@ -285,6 +286,10 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
         })}
         {!all.length && <small class="rbt-muted">{t('还没有标签，在上面输入一个。')}</small>}
       </div>
+      {/* 标签本身的改名、改颜色、删除：用酒馆自带的窗口 */}
+      <button type="button" class="rbt-tag-row rbt-tag-manage" onClick={() => { onClose(); openTagManager(); }}>
+        <i class="fa-solid fa-pen fa-fw rbt-tag-box" aria-hidden="true" /><span>{t('编辑或删除标签…')}</span>
+      </button>
     </Menu>
   );
 }

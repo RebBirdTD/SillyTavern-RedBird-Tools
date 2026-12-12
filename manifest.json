@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.64",
+  "version": "0.6.65",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "用户人设的选择框重做了：先选「设为全局人设」「设为本卡专用」或「设为本存档专用」，再选人设。左栏「最近」每行写出存档名。全局工具箱的模型页改成一页，哪些预设和角色卡有专用模型一眼能看到。",
-  "rbt_whats_new_en": "The persona picker is rebuilt: choose Set as global persona, Use for this character or Use for this chat only, then pick a persona. Recent chats in the sidebar now show the save name. The Models tab is one page that lists every preset and character with its own model."
+  "rbt_whats_new": "标签、筛选和按钮换了新样子：选中的标签下面有一条蓝线，筛选改成小分段，按钮去掉了细边。「名字相近」的提示更紧凑，点「查看」「移入」或 ✕ 就行。",
+  "rbt_whats_new_en": "Tabs, filters and buttons have a new look: the selected tab has a blue line under it, filters are small segmented controls, and buttons have no outline. The similar-names tip is more compact: tap Show, Move in or ✕."
 }

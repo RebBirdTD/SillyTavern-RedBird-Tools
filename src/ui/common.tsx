@@ -91,6 +91,20 @@ export function useBatch(scroller: RefObject<HTMLElement>, total: number, step: 
   return [n, setN, n < total ? <div ref={end} class="rbt-batch-end" aria-hidden="true" /> : null];
 }
 
+/**
+ * 小提醒（比如「名字相近，可以放进文件夹」）：💡 + 一句话 + 句子后面一个带下划线的操作，✕（忽略）固定在右上角。
+ * 所有小提醒都长这样，不加别的按钮。
+ */
+export function Tip({ children, action, onDismiss }: { children: ComponentChildren; action: [string, () => void]; onDismiss: () => void }) {
+  return (
+    <div class="rbt-hint rbt-tip">
+      <i class="fa-solid fa-lightbulb rbt-tip-icon" aria-hidden="true" />
+      <p class="rbt-tip-text">{children} <button type="button" class="rbt-linkbtn" onClick={action[1]}>{action[0]}</button></p>
+      <button type="button" class="rbt-tip-x" aria-label={t('忽略这条提醒')} title={t('忽略这条提醒')} onClick={onDismiss}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+    </div>
+  );
+}
+
 export function Empty({ children }: { children: ComponentChildren }) {
   return <div class="rbt-empty">{children}</div>;
 }

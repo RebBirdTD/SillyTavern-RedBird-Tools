@@ -27,6 +27,11 @@
   --rbd-text3: color-mix(in srgb, var(--SmartThemeBodyColor) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent);
   --rbd-line: color-mix(in srgb, var(--SmartThemeBodyColor) 15%, transparent);
+  /* 按钮的底色（按钮没有边框）、筛选分段里选中的那一段、浮出来的菜单 */
+  --rbd-fill: color-mix(in srgb, var(--SmartThemeBodyColor) 12%, transparent);
+  --rbd-fill-hover: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
+  --rbd-seg-on: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
+  --rbd-menu: var(--rbd-bg1);
   /* 唯一强调色：当前 / 焦点 / 可操作。脚本会把它写在 <html> 上 */
   --rbd-accent: #0a84ff;
   --rbd-accent-soft: color-mix(in srgb, var(--rbd-accent) 18%, transparent);
@@ -65,14 +70,18 @@ html.rbt-look {
   color-scheme: dark;
   --rbd-canvas: #161618;     /* 聊天区 */
   --rbd-bg1: #1e1e21;        /* 左栏、顶栏、面板、弹窗 */
-  --rbd-bg2: #2a2a2e;        /* 面板里的分组、卡片、按钮 */
-  --rbd-bg2-hover: #343439;
+  --rbd-bg2: #242427;        /* 面板里的分组、卡片 */
+  --rbd-bg2-hover: #2c2c30;
   --rbd-bg3: rgba(118, 118, 128, 0.16);  /* 输入框：半透明填充，放在哪层上都比那层亮一点 */
   --rbd-text1: #ececf1;
   --rbd-text2: rgba(235, 235, 245, 0.7);
-  --rbd-text3: rgba(235, 235, 245, 0.54);
+  --rbd-text3: rgba(235, 235, 245, 0.62);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
   --rbd-line: rgba(255, 255, 255, 0.1);
+  --rbd-fill: rgba(118, 118, 128, 0.24);
+  --rbd-fill-hover: rgba(118, 118, 128, 0.32);
+  --rbd-seg-on: #4a4a50;
+  --rbd-menu: #2c2c30;       /* 菜单比卡片亮一级，浮在上面 */
   --rbd-user-tint: rgba(255, 255, 255, 0.022);
   /* 正文里的斜体（动作、旁白）浅一级，引号里的话（对白）用正文色。
      聊天内容区全是中性色：强调色只用在工具栏、面板这些「可以点」的地方 */
@@ -92,6 +101,10 @@ html.rbt-look.rbt-look-light {
   --rbd-text3: rgba(60, 60, 67, 0.74);
   --rbd-hairline: rgba(0, 0, 0, 0.08);
   --rbd-line: rgba(0, 0, 0, 0.12);
+  --rbd-fill: rgba(118, 118, 128, 0.16);
+  --rbd-fill-hover: rgba(118, 118, 128, 0.24);
+  --rbd-seg-on: #ffffff;
+  --rbd-menu: var(--rbd-bg1);
   --rbd-user-tint: rgba(0, 0, 0, 0.02);
   --rbd-em: #6e6e73;
   --rbd-quote: #1d1d1f;
@@ -116,6 +129,10 @@ html.rbt-look.rbt-look-warm {
   --rbd-text3: rgba(59, 47, 34, 0.72);
   --rbd-hairline: rgba(59, 47, 34, 0.1);
   --rbd-line: rgba(59, 47, 34, 0.16);
+  --rbd-fill: rgba(91, 70, 40, 0.12);
+  --rbd-fill-hover: rgba(91, 70, 40, 0.18);
+  --rbd-seg-on: #faf4e4;
+  --rbd-menu: var(--rbd-bg1);
   --rbd-user-tint: rgba(91, 70, 40, 0.04);
   --rbd-em: #7a6a55;
   --rbd-quote: #3b2f22;
@@ -172,7 +189,7 @@ html.rbt-look.rbt-has-bg #chat {
   color-scheme: dark;
   --rbd-text1: #ececf1;
   --rbd-text2: rgba(235, 235, 245, 0.7);
-  --rbd-text3: rgba(235, 235, 245, 0.54);
+  --rbd-text3: rgba(235, 235, 245, 0.62);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
   --rbd-line: rgba(255, 255, 255, 0.1);
   --rbd-user-tint: rgba(255, 255, 255, 0.022);

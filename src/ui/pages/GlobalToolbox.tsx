@@ -37,7 +37,7 @@ import { compareVersions, renameSeries, setSeries, sourceFor, sourcesTick, sugge
 import { openDrawer } from '../../shell/drawers';
 import { shortSaveName } from '../../shell/recent';
 import { openBookInEditor } from '../../shell/worldNote';
-import { Empty, NavRow, CheckRow, Tag, Toggle, useTokenCount } from '../common';
+import { Empty, NavRow, CheckRow, Tag, Tip, Toggle, useTokenCount } from '../common';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobal, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
 import { currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab } from '../views';
@@ -144,27 +144,14 @@ function SeriesSuggestions({ kind, names }: { kind: SourceKind; names: string[] 
   };
   if (!open) {
     return (
-      <div class="rbt-hint rbt-row-between rbt-series-tip">
-        <span><i class="fa-solid fa-lightbulb" /> {t('有 {n} 组名字相近，可以各放进一个文件夹', { n: list.length })}</span>
-        <span class="rbt-row">
-          <button type="button" class="rbt-btn rbt-btn-small" onClick={dismissAll}>{t('忽略')}</button>
-          <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" onClick={() => setOpen(true)}>{t('查看')}</button>
-        </span>
-      </div>
+      <Tip action={[t('查看'), () => setOpen(true)]} onDismiss={dismissAll}>{t('有 {n} 组名字相近，可以各放进一个文件夹。', { n: list.length })}</Tip>
     );
   }
   return (
     <div class="rbt-series-suggest">
       {list.map((g) => (
-        <div key={g.series} class="rbt-hint rbt-row-between">
-          <span>{t('{n} 个名字里都有「{name}」。', { n: g.names.length, name: g.series })}</span>
-          <span class="rbt-row">
-            <button type="button" class="rbt-btn rbt-btn-small" onClick={() => dismiss(g.series)}>{t('忽略')}</button>
-            <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" onClick={() => setSeries(kind, g.names, g.series)}>{t('移入「{name}」文件夹', { name: g.series })}</button>
-          </span>
-        </div>
+        <Tip key={g.series} action={[t('移入'), () => setSeries(kind, g.names, g.series)]} onDismiss={() => dismiss(g.series)}>{t('{n} 个名字里都有「{name}」，可以放进同一个文件夹。', { n: g.names.length, name: g.series })}</Tip>
       ))}
-      <button type="button" class="rbt-linkbtn rbt-self-start" onClick={() => setOpen(false)}>{t('收起')}</button>
     </div>
   );
 }
@@ -312,12 +299,13 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       </>
     )}>
       <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />
-      {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
       {filters && !searching && (
         <div class="rbt-vseg rbt-list-filter" role="tablist">
           {filters.map((f, i) => <button key={f.label} type="button" class={fi === i ? 'active' : ''} onClick={() => setFi(i)}>{f.label} {allNames.filter(f.test).length}</button>)}
         </div>
       )}
+      {/* 提醒说的是下面的列表：放在搜索和筛选下面、紧贴列表；关掉它时上面的控件不会跳 */}
+      {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
       <div ref={org.ref} class="rbt-folder-list">
         {!searching && groups.filter((g) => g.series).map((g) => (
           <Folder key={g.series} kind={kind} name={g.series} count={g.names.length} managing={managing}>{g.names.map(row)}</Folder>
@@ -834,7 +822,6 @@ function WorldsPage() {
   const names = worldNames();
   const back = GLOBAL_TAB_LABELS.worlds;
   const scopes = currentBookScopes();
-  const viaChat = [...scopes.character, ...scopes.chat].filter((n) => !scopes.global.has(n));
   // 「管理」时只留下面的列表（useOrganize）
   const org = organizing.value === 'world';
   return (
@@ -851,7 +838,6 @@ function WorldsPage() {
             <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议关联到那张卡。')} actions={<AddGlobalWorld />}>
               <GlobalWorldList />
               {personaOn.map((i) => <ItemRow key={i.id} item={i} />)}
-              {viaChat.length > 0 && <small class="rbt-muted">{t('当前聊天通过角色卡或存档加载的世界书：{names}', { names: viaChat.join(SEP) })}</small>}
             </Section>
             <Section title={t('设置')}>
               <CheckRow label={t('自动导入卡里的世界书')} detail={t('打开一张卡时，如果它自带的世界书还没导入，就自动导入并绑定。不会覆盖已有的同名世界书。')} checked={auto} onChange={(x) => { settings().autoImportWorld = x; saveSettings(); setAuto(x); }} />
