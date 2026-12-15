@@ -15,7 +15,7 @@ import { t } from '../../i18n/i18n';
 import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe, runSlash, saveSettings, settings, slashQuote, toast, type Any, type Baseline, type EnvProfile } from '../../st/st';
 import { markDeleted } from '../../st/store';
 import { migrateProfile, migrateWorlds, worldDefault, type WorldFacts } from '../../core/setup';
-import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, setModel, withoutModelGuard, writePresetModel, type ModelChoice } from '../model';
+import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, setModel, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
 import { updateSource } from '../sources';
 import { openDrawer } from '../../shell/drawers';
 import { archiveVersion, currentPresetName, presetApi, presetNames, switchPreset, worldNames } from '../cards/cards';
@@ -187,6 +187,17 @@ export async function applyLive(changes: Record<string, unknown>, { inChatLoad =
     }
   }
   return done;
+}
+
+/**
+ * 做一件酒馆会顺手换预设的事（导入预设），做完换回现在的预设。API 和模型一直不动。
+ * 现在的预设可能是全局的，也可能是正在聊的卡专用的，换回同一个就行，不用动原值。
+ */
+export function keepPreset<T>(job: () => Promise<T>): Promise<T> {
+  return inTurn(() => withoutPresetBinding(async () => {
+    const preset = currentPresetName();
+    try { return await job(); } finally { await applyLive({ preset }, { quiet: true }); }
+  }));
 }
 
 // ------------------------------------------------------------ baseline ---

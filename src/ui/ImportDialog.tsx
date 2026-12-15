@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { normalizeUrl } from '../core/cards';
 import { charaFileName, ctx, loaded, runSlash, settings, slashQuote, stModule, toast } from '../st/st';
 import { openCard } from '../tools/env/autoapply';
+import { keepPreset } from '../tools/env/setup';
 import { presetNames, skipWorldPrompt, setCardTheme, setRecommendedPreset, switchPreset, updateRecord, worldNames, archiveVersion } from '../tools/cards/cards';
 import { Select } from './pages/setupParts';
 import { KIND_LABEL, KIND_TAB, markSameName, prepareImport, runImport, type ImportItem } from '../tools/importer';
@@ -345,6 +346,7 @@ export function ImportDialog() {
         presetNames, worldNames,
         characterAvatars: () => (ctx().characters ?? []).map((c: { avatar: string }) => c.avatar),
         switchPreset,
+        keepPreset,
         setWorldGlobal: async (n) => { await runSlash(`/world state=on silent=true ${slashQuote(n)}`); },
         openCharacter: async (avatar) => { await openCard(avatar); },
         saveSource: (kind, name, rec) => updateSource(kind, name, { author: rec.author, links: rec.links, notes: rec.notes }),

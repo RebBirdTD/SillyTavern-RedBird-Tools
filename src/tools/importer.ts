@@ -188,8 +188,10 @@ async function waitFor(ok: () => boolean, ms: number): Promise<boolean> {
 
 /** Wait until `get()` returns a list containing something not in `before` (or `fallback`). */
 async function waitForNew(get: () => string[], before: Set<string>, fallback: string, ms = 8000): Promise<string | null> {
-  const t0 = Date.now();
+  let t0 = Date.now();
   while (Date.now() - t0 < ms) {
+    // 酒馆弹窗在问玩家（要不要覆盖同名的…）：等玩家答完再计时
+    if (document.querySelector('dialog.popup[open]')) t0 = Date.now();
     const fresh = get().find((n) => !before.has(n));
     if (fresh) return fresh;
     await wait(300);
@@ -227,6 +229,8 @@ export async function runImport(items: ImportItem[], hooks: {
   worldNames: () => string[];
   characterAvatars: () => string[];
   switchPreset: (n: string) => Promise<unknown>;
+  /** 做完 job 后换回现在的预设，API 和模型不变 */
+  keepPreset: <T>(job: () => Promise<T>) => Promise<T>;
   setWorldGlobal: (n: string) => Promise<void>;
   openCharacter: (avatar: string) => Promise<void>;
   saveSource: (kind: 'preset' | 'world' | 'theme', name: string, rec: { author: string; links: { label: string; url: string }[]; notes: string }) => void;
@@ -268,8 +272,15 @@ export async function runImport(items: ImportItem[], hooks: {
   }
   for (const it of items.filter((i) => i.kind === 'preset')) {
     const before = new Set(hooks.presetNames());
-    if (!feed('openai_preset_import_file', [it.file], 'input')) { toast('error', t('预设没有导入。导入预设要先在「API 设置」里选 Chat Completion。'), t('导入')); break; }
-    const name = await waitForNew(hooks.presetNames, before, baseName(it.file));
+    const load = async () => {
+      if (!feed('openai_preset_import_file', [it.file], 'input')) return undefined;
+      const name = await waitForNew(hooks.presetNames, before, baseName(it.file));
+      // 酒馆导入后会自己换成新预设，等它换完
+      await loaded.openai?.getPresetApplicationPromise?.();
+      return name;
+    };
+    const name = it.activate ? await load() : await hooks.keepPreset(load);
+    if (name === undefined) { toast('error', t('预设没有导入。导入预设要先在「API 设置」里选 Chat Completion。'), t('导入')); break; }
     if (name && hasExtra(it)) hooks.saveSource('preset', name, { author: it.author.trim(), links: linksOf(it), notes: it.notes.trim() });
     if (name && it.activate) await hooks.switchPreset(name);
     if (name && it.toCard) toCardPreset = name;

@@ -127,6 +127,14 @@ export function presetBindsConnection(): boolean {
   return !!oai()?.bind_preset_to_connection;
 }
 
+/** 做 job 期间关掉「将预设与 API 配置绑定」：酒馆换预设时不动 API、地址和模型。 */
+export async function withoutPresetBinding<T>(job: () => Promise<T>): Promise<T> {
+  const s = oai();
+  if (!s?.bind_preset_to_connection) return job();
+  s.bind_preset_to_connection = false;
+  try { return await job(); } finally { s.bind_preset_to_connection = true; ctx().saveSettingsDebounced?.(); }
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**

@@ -54,11 +54,12 @@ vi.mock('../model', () => {
     sameModel,
     setModel: async (m: { source: string; model: string }) => { if (h.live.failModel) return false; h.live.model = m; return true; },
     withoutModelGuard: (f: () => Promise<boolean>) => f(),
+    withoutPresetBinding: (f: () => Promise<unknown>) => f(),
     writePresetModel: async () => true,
   };
 });
 
-import { globalValue, inTurn, moveTo, revertCard, setCardItem } from './setup';
+import { globalValue, inTurn, keepPreset, moveTo, revertCard, setCardItem } from './setup';
 
 const G = { source: 'custom', model: 'g' };
 const A1 = { source: 'custom', model: 'a1' };
@@ -201,5 +202,21 @@ describe('inTurn：一次只做一件', () => {
     await Promise.all([first, manual]);
     expect(h.live.preset).toBe('G');
     expect(h.store.baseline).toBeUndefined();
+  });
+});
+
+describe('keepPreset：酒馆导入预设时自己换了预设，做完换回', () => {
+  it('没开着专用卡：全局预设不变', async () => {
+    await keepPreset(async () => { h.live.preset = 'B'; });
+    expect(h.live.preset).toBe('G');
+    expect(globalValue('preset')).toBe('G');
+  });
+
+  it('正在聊的卡有专用预设：换回这张卡的，原来的全局值不变', async () => {
+    h.live.preset = 'A';
+    h.store.baseline = { avatar: 'a.png', items: { preset: { before: 'G', after: 'A' } } };
+    await keepPreset(async () => { h.live.preset = 'B'; });
+    expect(h.live.preset).toBe('A');
+    expect(globalValue('preset')).toBe('G');
   });
 });
