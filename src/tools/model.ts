@@ -127,12 +127,26 @@ export function presetBindsConnection(): boolean {
   return !!oai()?.bind_preset_to_connection;
 }
 
-/** 做 job 期间关掉「将预设与 API 配置绑定」：酒馆换预设时不动 API、地址和模型。 */
+/**
+ * job 里酒馆换预设时不动 API、地址和模型：酒馆套用预设的那一下，关掉「将预设与 API 配置绑定」。
+ * 不能整个 job 都关：酒馆可能弹窗等玩家回答，这时存了盘再刷新页面，开关就一直关着了。
+ */
 export async function withoutPresetBinding<T>(job: () => Promise<T>): Promise<T> {
   const s = oai();
   if (!s?.bind_preset_to_connection) return job();
-  s.bind_preset_to_connection = false;
-  try { return await job(); } finally { s.bind_preset_to_connection = true; ctx().saveSettingsDebounced?.(); }
+  const { eventSource: es, eventTypes: et } = ctx();
+  let applying = 0;
+  const off = () => { applying++; s.bind_preset_to_connection = false; };
+  const on = () => { applying = Math.max(0, applying - 1); if (!applying) s.bind_preset_to_connection = true; };
+  es.makeFirst(et.OAI_PRESET_CHANGED_BEFORE, off);
+  es.makeFirst(et.OAI_PRESET_CHANGED_AFTER, on);
+  try { return await job(); } finally {
+    // 旧版酒馆换预设时不等套用完就返回
+    for (let i = 0; applying && i < 30; i++) await wait(100);
+    es.removeListener(et.OAI_PRESET_CHANGED_BEFORE, off);
+    es.removeListener(et.OAI_PRESET_CHANGED_AFTER, on);
+    s.bind_preset_to_connection = true;
+  }
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
