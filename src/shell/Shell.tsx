@@ -85,7 +85,12 @@ export function connectingApi(): string | null {
 /** ST's temporary assistant chat has no character and fires no CHAT_CHANGED; we know it only because we opened it. */
 let inTempChat = false;
 /** 正在临时聊天：没有角色卡和存档，但不是首页 */
-export const isTempChat = (): boolean => inTempChat;
+export const isTempChat = (): boolean => {
+  if (inTempChat) return true;
+  // 从酒馆欢迎页开的：按酒馆自己的办法认（没有卡、没有群，对方叫 Assistant）
+  const c = ctx();
+  return (c.characterId ?? null) === null && !c.groupId && c.name2 === 'Assistant' && (c.chat?.length ?? 0) > 0;
+};
 
 // 用媒体查询判断窄屏：读 window.innerWidth 会在酒馆改页面的同时强制重新排版（手机上每次换聊天 6–14 毫秒）
 const compactQuery = typeof matchMedia === 'function' ? matchMedia(`(max-width: ${COMPACT_MAX}px)`) : null;

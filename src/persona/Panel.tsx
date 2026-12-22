@@ -7,7 +7,7 @@ import type { RefObject } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { chatId, ctx, currentCharacter, loaded, toast } from '../st/st';
+import { chatId, ctx, currentCharacter, loaded, toast, confirmText } from '../st/st';
 import {
   createPersona, currentPersona, deletePersona, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
@@ -18,7 +18,7 @@ import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
 import { bindPersona, boundPersonas, matchText, personaTick, unbindPersona, watchPersonas } from '../ui/pages/parts';
 import { setGlobalPersona } from '../ui/pages/GlobalToolbox';
-import { compact, isTempChat } from '../shell/Shell';
+import { compact, isTempChat, shellOn } from '../shell/Shell';
 import { openDrawer } from '../shell/drawers';
 import { allCharacters, thumbnailUrl } from '../tools/cards/cards';
 import { shortSaveName } from '../shell/recent';
@@ -56,6 +56,13 @@ const chatName = (): string => { const c = ctx(); const id = String(c.getCurrent
 const chatPersona = (): string => (ctx().getCurrentChatId?.() || isTempChat() ? currentPersona() : '');
 const lockedId = (): string => String(ctx().chatMetadata?.persona ?? '');
 
+/** 删完了：还停在它上面才换到下一个；等的时候已经点开别的，就不动 */
+function gone(id: string, next: string): boolean {
+  if (selected.value && selected.value !== id) return false;
+  selected.value = next;
+  return true;
+}
+
 export function PersonaPanel() {
   void personaTick.value;
   void compact.value; // 窗口拉过 1000px、平板转屏：两栏和手机排法跟着换
@@ -73,13 +80,13 @@ export function PersonaPanel() {
   useLayoutEffect(() => { const s = scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
   if (phone) {
     return phoneDetail.value && id
-      ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { selected.value = next; phoneDetail.value = false; }} /></div>
+      ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
       : <div class="rbt-pe phone"><PersonaList ids={ids} cur={''} onPick={select} /></div>;
   }
   return (
     <div class="rbt-pe">
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} /></div>
-      <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { selected.value = next; }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建人设」建一个。')}</div>}</div>
+      <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建人设」建一个。')}</div>}</div>
     </div>
   );
 }
@@ -130,7 +137,10 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
 }
 
 /** 一个人设的编辑界面：人设面板右边、全局工具箱里都用它。onOpen = 复制后打开新的那个，onGone = 删除后去哪 */
-export function PersonaEditor({ id, onOpen, onGone }: { id: string; onOpen: (id: string) => void; onGone: (next: string) => void }) {
+export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOpen: (id: string) => void; onGone: (next: string) => void; /** 点专用角色卡的名字：打开它的角色档案。不传就不能点 */ onCard?: (avatar: string) => void }) {
+  // 复制要等一会儿：等完时已经看别的了，就不再跳
+  const here = useRef(true);
+  useEffect(() => () => { here.current = false; }, []);
   void personaTick.value;
   const [busy, setBusy] = useState(false);
   if (pu().personas?.[id] === undefined) return null;
@@ -138,6 +148,9 @@ export function PersonaEditor({ id, onOpen, onGone }: { id: string; onOpen: (id:
     setBusy(true);
     try { await f(); } catch (e) { toast('error', t('没能保存人设「{name}」。请再试一次。（{error}）', { name: personaName(id), error: (e as Error).message })); } finally { setBusy(false); personaTick.value++; }
   };
+  // 和当前聊天有关的操作都走这里。换聊天时画面可能慢一步：显示的还是上一个存档，就只重画，不动新存档
+  const seen = chatId();
+  const runHere: Run = async (f) => { if (chatId() !== seen) { personaTick.value++; return; } await run(f); };
   const now = chatPersona();
   const isNow = now === id;
   const img = personaImage(id);
@@ -148,10 +161,10 @@ export function PersonaEditor({ id, onOpen, onGone }: { id: string; onOpen: (id:
     const to = t('{name} 副本', { name: personaName(id) });
     const nid = await createPersona({ name: to, description: personaDesc(id), from: id });
     toast('success', t('已复制成「{name}」。', { name: to }));
-    onOpen(nid);
+    if (here.current) onOpen(nid);
   });
   const isGlobal = globalId() === id;
-  const toggleGlobal = () => run(async () => {
+  const toggleGlobal = () => runHere(async () => {
     const name = personaName(id);
     if (isGlobal) {
       pu().default_persona = null; ctx().saveSettingsDebounced();
@@ -168,7 +181,7 @@ export function PersonaEditor({ id, onOpen, onGone }: { id: string; onOpen: (id:
       : other && target ? t('和{card}聊天时还是用{other}，因为{other}是{card}的专用人设。', { card: target.name, other }) : '';
     toast('success', t('「{name}」现在是全局人设：没有专用人设、也没锁定的聊天都用它。', { name }) + why);
   });
-  const use = () => run(() => loaded.personas?.setUserAvatar?.(id));
+  const use = () => runHere(() => loaded.personas?.setUserAvatar?.(id));
   return (
     <div class="rbt-pe-detail">
       <div class="rbt-pe-hero">
@@ -201,12 +214,12 @@ export function PersonaEditor({ id, onOpen, onGone }: { id: string; onOpen: (id:
       </div>
       <div class="rbt-pe-body">
         <Profile id={id} run={run} />
-        <Where id={id} run={run} isGlobal={isGlobal} toggleGlobal={toggleGlobal} />
+        <Where id={id} run={runHere} isGlobal={isGlobal} toggleGlobal={toggleGlobal} onCard={onCard} />
         <More id={id} />
         <div class="rbt-pe-foot">
           <button type="button" class="rbt-btn rbt-btn-danger" disabled={busy} onClick={async () => {
             const rest = personaIds().filter((x) => x !== id);
-            if (await deletePersona(id, () => { personaTick.value++; })) { personaTick.value++; onGone(currentPersona() && currentPersona() !== id ? currentPersona() : rest[0] ?? ''); }
+            if (await deletePersona(id, () => { personaTick.value++; })) { onGone(currentPersona() && currentPersona() !== id ? currentPersona() : rest[0] ?? ''); personaTick.value++; }
           }}><i class="fa-regular fa-trash-can" aria-hidden="true" /> {t('删除人设')}</button>
         </div>
       </div>
@@ -227,7 +240,9 @@ function fieldKeys(e: KeyboardEvent): void {
 
 /** 名字、备注名、描述：直接改，离开输入框（或按回车）时保存。 */
 function Profile({ id, run }: { id: string; run: Run }) {
-  const [desc, setDesc] = useState(personaDesc(id));
+  // 直接读酒馆存的那份：在酒馆原版面板里改过，这里跟着变，不会拿旧的盖回去
+  const desc = personaDesc(id);
+  const [, redraw] = useState(0);
   const tokens = useTokenCount(desc);
   return (
     <section class="rbt-pe-card">
@@ -244,14 +259,14 @@ function Profile({ id, run }: { id: string; run: Run }) {
       </label>
       <label class="rbt-field">
         <span class="rbt-field-head"><span class="rbt-field-label">{t('描述')}</span><small class="rbt-field-hint">{tokens === null ? t('发给 AI') : t('发给 AI · 约 {n} Token', { n: tokens })}</small></span>
-        <textarea class="text_pole" rows={5} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={(e) => { const v = (e.currentTarget as HTMLTextAreaElement).value; setDesc(v); setPersonaDesc(id, v); }} />
+        <textarea class="text_pole" rows={5} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={(e) => { const v = (e.currentTarget as HTMLTextAreaElement).value; setPersonaDesc(id, v); redraw((n) => n + 1); }} />
       </label>
     </section>
   );
 }
 
 /** 哪些聊天会自动用这个人设：角色卡（一列卡）、锁定在这个存档、全局人设。几项可以同时设，每项右边一个按钮。 */
-function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGlobal: boolean; toggleGlobal: () => Promise<void> }) {
+function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: Run; isGlobal: boolean; toggleGlobal: () => Promise<void>; onCard?: (avatar: string) => void }) {
   void personaTick.value;
   const [open, setOpen] = useState(false);
   const target = chatTarget();
@@ -336,7 +351,9 @@ function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGl
           {cards.length + groups.length > 0 && (
             <div class="rbt-pe-chips">
               {cards.map((c) => (
-                <span key={c.avatar} class="rbt-pe-chip"><img src={thumbnailUrl(c.avatar)} alt="" />{c.name}
+                <span key={c.avatar} class="rbt-pe-chip">
+                  {onCard ? <button type="button" class="rbt-pe-chip-card" title={t('角色档案')} onClick={() => onCard(c.avatar)}><img src={thumbnailUrl(c.avatar)} alt="" />{c.name}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
+                    : <><img src={thumbnailUrl(c.avatar)} alt="" />{c.name}</>}
                   <button type="button" aria-label={t('不再是「{card}」的专用人设', { card: c.name })} title={t('不再是「{card}」的专用人设', { card: c.name })} onClick={() => void run(() => unbind(c.avatar))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
                 </span>
               ))}
@@ -347,7 +364,7 @@ function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGl
               ))}
             </div>
           )}
-          <Popup title={t('添加角色卡')} placeholder={t('搜角色卡')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-move">
+          <Popup title={t('添加角色卡')} placeholder={t('搜角色卡')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-pe-addpick">
             <button type="button" class="rbt-btn rbt-btn-small rbt-pe-act rbt-pe-addcard" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加角色卡')}</button>
           </Popup>
         </div>
@@ -383,6 +400,22 @@ function More({ id }: { id: string }) {
   const inChat = !!ctx().getCurrentChatId?.();
   const books = bookNames();
   const pos = p.position === 1 ? 0 : p.position;
+  // 酒馆原版面板只能改正在用的人设：看的是别的，先问要不要换过去，不然会改错人
+  const seen = chatId();
+  // 点的这一刻还是这个存档、用的还是这个人设才改，不然会改到别的存档的旧消息
+  const syncNames = () => { if (chatId() === seen && currentPersona() === id) document.getElementById('sync_name_button')?.click(); else personaTick.value++; };
+  const original = async () => {
+    // 点的这一刻再看是谁：酒馆换人设后要过一会儿才通知
+    if (currentPersona() !== id) {
+      if (!(await confirmText(t('切换人设并打开原版界面？'), t('酒馆只能编辑当前人设。继续会切换到「{name}」。', { name: personaName(id) }), t('切换并打开')))) return;
+      await loaded.personas?.setUserAvatar?.(id);
+      personaTick.value++;
+      if (currentPersona() !== id) return;
+    }
+    // 三栏界面关着时，看到的本来就是原版面板，不用改「用哪个版本」
+    if (shellOn.value) setPeMode('st');
+    openDrawer('persona');
+  };
   return (
     <section class={`rbt-pe-card rbt-pe-more ${open ? 'open' : ''}`}>
       <button type="button" class="rbt-pe-morehead" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -413,12 +446,12 @@ function More({ id }: { id: string }) {
           </div>
           <div class="rbt-pe-mrow">
             <span class="rbt-pe-ml">{t('旧消息的名字')}</span>
-            <button type="button" class="rbt-btn rbt-btn-small" disabled={!isNow || !inChat} onClick={() => document.getElementById('sync_name_button')?.click()}>{t('把这个存档里旧消息的名字改成它')}</button>
+            <button type="button" class="rbt-btn rbt-btn-small" disabled={!isNow || !inChat} onClick={syncNames}>{t('把这个存档里旧消息的名字改成它')}</button>
             {(!isNow || !inChat) && <small class="rbt-muted">{!inChat ? t('先进入要改的存档') : t('先换成这个人设')}</small>}
           </div>
           <div class="rbt-pe-mrow">
             <span class="rbt-pe-ml">{t('原版高级设置')}</span>
-            <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { setPeMode('st'); openDrawer('persona'); }}><i class="fa-solid fa-right-left" aria-hidden="true" /> {t('打开原版界面')}</button>
+            <button type="button" class="rbt-btn rbt-btn-small" onClick={() => void original()}><i class="fa-solid fa-right-left" aria-hidden="true" /> {t('打开原版界面')}</button>
           </div>
         </div>
       )}

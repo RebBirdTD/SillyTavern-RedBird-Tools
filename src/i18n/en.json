@@ -1862,5 +1862,8 @@
   "打开长聊天比较慢？点这里改成先显示 {n} 楼，往上翻会自动加载更早的消息。电脑上也会一起改。": "Long chats slow to open? Tap here to show only the latest {n} messages first. Older ones load automatically as you scroll up. This also changes on your computer.",
   "已改成先显示 {n} 楼，下次打开聊天时生效。": "Now showing the latest {n} messages first. Takes effect the next time you open a chat.",
   "没能改成先显示 {n} 楼。请在酒馆的「设置」里把「要加载 # 条消息」改成 {n}。": "Could not change it to {n} messages. In SillyTavern's User Settings, set \"# Messages to Load\" to {n}.",
-  "{floors}已隐藏，本轮未发送。": "{floors} hidden, not sent this turn."
+  "{floors}已隐藏，本轮未发送。": "{floors} hidden, not sent this turn.",
+  "切换人设并打开原版界面？": "Switch persona and open the original panel?",
+  "酒馆只能编辑当前人设。继续会切换到「{name}」。": "SillyTavern can only edit the current persona. Continuing switches to “{name}”.",
+  "切换并打开": "Switch and open"
 }

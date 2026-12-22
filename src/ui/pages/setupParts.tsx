@@ -432,7 +432,7 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
     });
   };
   const goto = (d: Detail) => { close(); openGlobal('personas'); openDetail(d, GLOBAL_TAB_LABELS.personas); };
-  // 编辑现在这个人设：打开全局工具箱里它的页面（不常用的设置在那页的「高级设置 ↗」里）
+  // 编辑现在这个人设：打开全局工具箱里它的页面（不常用的设置在那页的「更多设置」里）
   const edit = () => { close(); if (cur) goto({ kind: 'persona', id: cur }); else openDrawer('persona'); };
   // 这张卡没单独设、用的就是全局人设
   const isGlobal = kind === 'global' && cur === def;

@@ -1722,12 +1722,12 @@ body.rbt-shell .rbt-to-latest {
   --rbt-paper: var(--rbd-bg1, #1e1e21);
   --rbt-size: 34px;
   display: block; width: var(--rbt-size); color: var(--rbt-ink);
-  opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
 }
 /* 电脑上在 body 下面，位置由 toLatest.ts 按输入栏算 */
 body.rbt-shell > .rbt-to-latest { position: fixed; left: var(--rbt-x); top: var(--rbt-y); z-index: 31; }
 body.rbt-shell.rbt-home > .rbt-to-latest { display: none; }
-body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
+body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.2s ease; }
 .rbt-to-latest::before {
   content: ''; position: absolute; inset: 0; border-radius: calc(var(--rbt-size) / 2);
   /* 分两行写：旧浏览器不认 color-mix 时，至少还有实色底 */
@@ -1743,7 +1743,7 @@ body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: 
 .rbt-to-latest-more { position: absolute; bottom: 100%; left: 0; opacity: 0; visibility: hidden; transition: opacity 0.12s ease; }
 /* 有鼠标就展开，窗口缩窄了也一样；键盘 Tab 到按钮上也展开 */
 @media (hover: hover) and (pointer: fine) {
-  .rbt-to-latest:is(:hover, :has(:focus-visible)) .rbt-to-latest-more { opacity: 1; visibility: visible; }
+  .rbt-to-latest.on:is(:hover, :has(:focus-visible)) .rbt-to-latest-more { opacity: 1; visibility: visible; }
   .rbt-to-latest:is(:hover, :has(:focus-visible))::before { top: calc(var(--rbt-size) * -3); }
   /* 已经在最上面：收掉上面两个。它们的位置还算「鼠标停在上面」，加载出更早的消息后原地再出来 */
   .rbt-to-latest.top .rbt-to-latest-more button:not(:last-child) { visibility: hidden; }

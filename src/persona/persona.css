@@ -120,7 +120,7 @@ button.rbt-pe-back > i { font-size: 14px; }
 
 /* 手机：头像铺满顶部、往下渐隐，名字压在图的下沿 */
 @media (max-width: 1000px) {
-  .rbt-pe.phone .rbt-pe-hero { margin: 0 -16px; border-radius: 0; overflow: visible; background: none; }
+  .rbt-pe.phone .rbt-pe-hero { margin: 0 calc(-1 * var(--rbt-pe-side, 16px)); border-radius: 0; overflow: visible; background: none; }
   .rbt-pe.phone .rbt-pe-blur, .rbt-pe.phone .rbt-pe-fade { display: none; }
   .rbt-pe.phone .rbt-pe-hin { display: flex; flex-direction: column-reverse; gap: 0; padding: 0; }
   .rbt-pe.phone .rbt-pe-pic { position: relative; height: 440px; max-width: none; width: 100%; border-radius: 0; box-shadow: none; }
@@ -183,3 +183,20 @@ button.rbt-pe-back > i { font-size: 14px; }
   .rbt-pe-embed .rbt-pe-bg { -webkit-mask-image: none; mask-image: none; }
   .rbt-pe-embed .rbt-pe-hin { padding: 24px; }
 }
+/* 工具箱可以很窄（原版界面里是右边一条）：按这一页自己的宽度排，不看窗口多宽 */
+@media (min-width: 1001px) {
+  @container (max-width: 560px) {
+    .rbt-pe-embed .rbt-pe-hin { flex-direction: column-reverse; align-items: stretch; gap: 16px; padding: 16px; }
+    .rbt-pe-embed .rbt-pe-pic { height: auto; max-width: none; align-self: center; }
+    .rbt-pe-embed .rbt-pe-pic > img { height: auto; max-height: 300px; width: auto; max-width: 100%; }
+    .rbt-pe-embed h2.rbt-pe-name { font-size: 28px; }
+  }
+}
+/* 原版界面的面板两边留白比三栏界面窄：头像铺满时按它来 */
+.rbt-panel .rbt-pe-embed { --rbt-pe-side: var(--rbd-s-3); }
+/* 工具箱里：点专用角色卡的名字打开它的角色档案 */
+.rbt-pe-chip > button.rbt-pe-chip-card { display: inline-flex; align-items: center; gap: 7px; width: auto; min-width: 0; height: 100%; color: inherit; font-size: inherit; overflow-wrap: anywhere; }
+.rbt-pe-chip-card > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
+.rbt-pe-chip-card > i { font-size: 10px; color: var(--t3); }
+/* 「添加角色卡」的选择框：按钮在左边，选择框也从左边对齐，不伸出面板 */
+.rbt-pick.rbt-pe-addpick .rbt-menu { left: 0; right: auto; width: 300px; }

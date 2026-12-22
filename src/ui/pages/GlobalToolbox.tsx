@@ -648,7 +648,7 @@ function PersonaDetail({ id }: { id: string }) {
   if (ctx().powerUserSettings?.personas?.[id] === undefined) return <div class="rbt-warn">{t('找不到这个人设，可能被删除了。')}</div>;
   return (
     <div class={`rbt-page rbt-card-page rbt-pe rbt-pe-embed${isPhone() ? ' phone' : ''}`}>
-      <PersonaEditor key={id} id={id} onGone={goBack} onOpen={(next) => openDetail({ kind: 'persona', id: next }, personaName(id))} />
+      <PersonaEditor key={id} id={id} onGone={() => { const d = currentDetail()?.d; if (d?.kind === 'persona' && d.id === id) goBack(); }} onOpen={(next) => openDetail({ kind: 'persona', id: next }, personaName(id))} onCard={(avatar) => openDetail({ kind: 'card', avatar }, personaName(id))} />
     </div>
   );
 }

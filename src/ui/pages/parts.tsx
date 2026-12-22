@@ -351,12 +351,13 @@ function IconBtn({ icon, title, onClick }: { icon: string; title: string; onClic
 
 export const personaTick = signal(0);
 let personaWatch = false;
+/** 人设变了，或者换了聊天（锁定、当前存档名跟着换）：重画 */
 export function watchPersonas(): void {
   if (personaWatch) return;
   personaWatch = true;
   const c = ctx();
   const bump = () => { personaTick.value++; };
-  for (const k of ['PERSONA_CHANGED', 'PERSONA_CREATED', 'PERSONA_UPDATED', 'PERSONA_RENAMED', 'PERSONA_DELETED', 'PERSONA_LOCK_CHANGED', 'SETTINGS_UPDATED']) {
+  for (const k of ['PERSONA_CHANGED', 'PERSONA_CREATED', 'PERSONA_UPDATED', 'PERSONA_RENAMED', 'PERSONA_DELETED', 'PERSONA_LOCK_CHANGED', 'SETTINGS_UPDATED', 'CHAT_CHANGED', 'CHAT_RENAMED']) {
     const ev = c.eventTypes?.[k];
     if (ev) c.eventSource?.on(ev, bump);
   }

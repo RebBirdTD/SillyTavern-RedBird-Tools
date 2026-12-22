@@ -98,6 +98,7 @@ export function installToLatest(): void {
   const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
   const hovered = () => mouse.matches && (box.matches(':hover') || !!box.querySelector(':focus-visible'));
   let timer = 0;
+  let editing = 0;
   const off = () => { clearTimeout(timer); box.classList.remove('on', 'seek'); };
   const hide = () => {
     if (!mouse.matches) { box.classList.remove('seek'); return; }
@@ -116,12 +117,19 @@ export function installToLatest(): void {
     const rest = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
     // 鼠标还在按钮上（连着翻楼）：半屏以内也留着，真的到底了才收
     const on = !editingMessage() && (rest > far(chat) || (rest > 1 && box.classList.contains('on') && hovered()));
-    if (!on) { off(); return; }
+    if (!on) {
+      off();
+      // 触屏上编辑完（保存、取消）要马上回来：编辑框什么时候真的收起没有事件，编辑时每半秒看一眼
+      if (!mouse.matches && editingMessage()) { clearTimeout(editing); editing = window.setTimeout(soon, 500); }
+      return;
+    }
     place();
     box.classList.add('on');
     // 已经在最上面：到顶、上一楼没有用了。上面又加载出消息时位置会变，跟着再出来
     const atTop = chat.scrollTop <= 1;
     box.classList.toggle('top', atTop);
+    // 用键盘按的「到顶」：它自己要收了，焦点交给还在的按钮，不然会丢
+    if (atTop && more.contains(document.activeElement) && document.activeElement !== more.lastElementChild) (more.lastElementChild as HTMLElement).focus();
     if (!mouse.matches) {
       if (!moving) return;
       box.classList.toggle('seek', !atTop && pastLastTwo());
@@ -132,17 +140,29 @@ export function installToLatest(): void {
   const soon = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
   chat.addEventListener('scroll', () => { scrolled = true; soon(); }, { passive: true });
   // 窗口、工具箱、输入栏高度变了：等它们真的变完再摆（窗口的 resize 事件来得太早，那时宽度还是旧的）
-  const moved = new ResizeObserver(() => { if (box.classList.contains('on')) soon(); });
+  let last: Element | null = null;
+  // 触屏上「到底」一直在：键盘弹出、回复变长、换聊天以后，不滑动也可能离最新消息远了，要重新看一眼
+  // 用鼠标时不看回复变长：不然边生成边重新计时，按钮一直不淡出
+  const moved = new ResizeObserver((list) => { if (!mouse.matches || (box.classList.contains('on') && list.some((e) => e.target !== last))) soon(); });
   moved.observe(chat);
   moved.observe(form);
+  const watchLast = () => {
+    // 最后一条消息：它后面可能还有别的东西（小红鸟的状态行）
+    let m = chat.lastElementChild;
+    while (m && !m.matches('.mes')) m = m.previousElementSibling;
+    if (m === last) return;
+    if (last) moved.unobserve(last);
+    if (m) moved.observe(m);
+    last = m;
+  };
+  watchLast();
+  new MutationObserver(watchLast).observe(chat, { childList: true });
   // 开关左栏：聊天区平移、大小不变，移完再摆一次
   document.getElementById('sheld')?.addEventListener('transitionend', () => { if (box.classList.contains('on')) soon(); });
   // 拖工具箱的边：聊天区可能只平移
   new MutationObserver(() => { if (box.classList.contains('on')) soon(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] });
-  // 换聊天、回首页：马上收起来，不等淡出
-  ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, off);
+  // 换聊天、回首页：马上收起来，不等淡出。触屏上新聊天不一定停在最底下，画完再看一眼
+  ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, () => { off(); if (!mouse.matches) setTimeout(soon, 300); });
   // 编辑消息时会上下翻着看，不出来挡着：打开编辑框时焦点会变，马上收起来
   chat.addEventListener('focusin', () => { if (editingMessage()) soon(); });
-  // 触屏上编辑完（保存、取消）要马上回来，不等下一次滑动
-  chat.addEventListener('click', () => { if (!mouse.matches && !box.classList.contains('on')) setTimeout(soon, 200); });
 }
