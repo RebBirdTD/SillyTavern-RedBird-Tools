@@ -96,7 +96,8 @@ async function make(avatar: string, thumb: string): Promise<string | null> {
     const made = await slot(async () => {
       const t0 = performance.now();
       mark(`首页清晰图：下载原图 ${avatar}（${saved ? '存的那张版本旧了' : '浏览器里没存'}）`);
-      const r = await fetch(`/characters/${encodeURIComponent(avatar)}`);
+      // no-cache：先问一声有没有变。不然可能拿到浏览器缓存里的旧图，存成新版本，就一直是旧的了
+      const r = await fetch(`/characters/${encodeURIComponent(avatar)}`, { cache: 'no-cache' });
       if (!r.ok) return null;
       const raw = await r.blob();
       const small = await shrink(raw);
@@ -116,6 +117,11 @@ async function make(avatar: string, thumb: string): Promise<string | null> {
 /** 已经做好的清晰图（同一次打开页面里），没有就是 undefined。 */
 export function sharpNow(avatar: string): string | undefined {
   return ready.get(avatar);
+}
+
+/** 换了头像：这次打开页面里做好的那张不能再用，下次显示时重新做。 */
+export function forgetSharp(avatar: string): void {
+  ready.delete(avatar);
 }
 
 /** 拿这张卡的清晰图；做不了就返回 null，继续用缩略图。 */

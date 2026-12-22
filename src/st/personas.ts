@@ -24,6 +24,11 @@ export function personaDesc(id: string): string {
 /** 换过头像的人设：图片地址后面加上时间，不然浏览器还显示缓存里的旧图。 */
 const stamp: Record<string, number> = {};
 const stamped = (id: string, url: string): string => (stamp[id] ? `${url}${url.includes('?') ? '&' : '?'}t=${stamp[id]}` : url);
+/** 在酒馆原版面板里又换了一次：工具箱加过时间的地址也要跟着变。返回现在用的时间，没加过是 0。刚加的不用再变。 */
+export function restampPersona(id: string): number {
+  if (stamp[id] && Date.now() - stamp[id] > 10_000) stamp[id] = Date.now();
+  return stamp[id] ?? 0;
+}
 export const personaThumb = (id: string): string => stamped(id, ctx().getThumbnailUrl?.('persona', id) ?? `User Avatars/${id}`);
 /** 原图：详情页的大图用，缩略图放大了会糊。 */
 /**
