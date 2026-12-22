@@ -46,6 +46,8 @@ export interface ReportData {
   regex: ReportScope;
   regexBlocked: ReportBlocked;
   scripts: ReportScope;
+  /** 酒馆助手的脚本跟着「对话补全」的预设走，可能和现在的预设不是同一个 */
+  helperPreset: string;
   scriptsBlocked: ReportBlocked;
   /** 酒馆的「正则」扩展关着：一条都不跑 */
   regexOff: boolean;
@@ -95,8 +97,10 @@ export function problemText(problem: string): string {
 export function textChunks(text: string, size = 3000): string[] {
   const out: string[] = [];
   for (let i = 0; i < text.length;) {
-    const cut = text.length - i <= size ? -1 : text.indexOf('\n', i + size);
-    const end = cut < 0 ? text.length : cut + 1;
+    // 压缩过的 CSS 整份只有一行：找不到换行就在 } 后面断
+    const near = text.slice(i + size, i + size * 2);
+    const at = near.search(/\n/) >= 0 ? near.indexOf('\n') : near.indexOf('}');
+    const end = text.length - i <= size || at < 0 && near.length < size ? text.length : i + size + (at < 0 ? size : at + 1);
     out.push(text.slice(i, end));
     i = end;
   }
@@ -112,7 +116,7 @@ export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss:
   const sec = (ms: number) => t('{n} 秒', { n: (ms / 1000).toFixed(1) });
   const sp = d.speed;
   // 正则、脚本常以预设或世界书的名字开头：隐藏名字时一起去掉
-  const secret = opts.hideNames ? [...new Set([d.preset, ...all(d.worlds), ...d.worldsMissing])].filter(Boolean).sort((a, b) => b.length - a.length) : [];
+  const secret = opts.hideNames ? [...new Set([d.preset, d.helperPreset, ...all(d.worlds), ...d.worldsMissing])].filter(Boolean).sort((a, b) => b.length - a.length) : [];
   const hide = (x: string) => secret.reduce((y, n) => y.replaceAll(n, t('（已隐藏）')), x);
   const hidden = (x: ReportScope) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, (v as string[]).map(hide)])) as unknown as ReportScope;
   const blocks: string[][] = [
@@ -211,17 +215,19 @@ export function ownPath(url: string, origin: string): string {
     const dir = DIRS.find((d) => p === `/${d}` || p.startsWith(`/${d}/`));
     if (dir) return `/${dir}/…`;
     if (/^\/(?:csrf-token|version)$/.test(p)) return p;
-    return scriptName(p) && p.length <= 200 ? p : '/…';
+    return p.length <= 200 && scriptName(p) ? p : '/…';
   } catch { return ''; }
 }
 
 const ID = String.raw`[\w$.]{1,60}`;
+/** 方括号里取的名字可能是运行时的内容（网址、密钥），只认像代码里会写的短名字 */
+const KEY = '[A-Za-z_$][A-Za-z_$]{0,29}';
 /** 浏览器自己的报错句子：里面只有代码里的名字。整句都对上才写，每句的写法是固定的。 */
 const SAFE = [
-  String.raw`Cannot (?:read|set) properties of (?:null|undefined)(?: \((?:reading|setting) '${ID}'\))?`,
+  String.raw`Cannot (?:read|set) properties of (?:null|undefined)(?: \((?:reading|setting) '${KEY}'\))?`,
   String.raw`(?:\(intermediate value\)\.?)?${ID}(?:\(\.\.\.\)\.${ID})? is not (?:a function|defined|iterable|an object|a constructor)`,
   String.raw`Cannot access '${ID}' before initialization`, String.raw`Can't find variable: ${ID}`, String.raw`${ID} is (?:undefined|null)`,
-  String.raw`can't access property "${ID}", ${ID} is (?:undefined|null)`,
+  String.raw`can't access property "${KEY}", ${ID} is (?:undefined|null)`,
   String.raw`(?:undefined|null) is not (?:an object|a function) \(evaluating '${ID}'\)`,
   'Assignment to constant variable\\.?', "Identifier '" + ID + "' has already been declared", 'Invalid or unexpected token',
   'Maximum call stack size exceeded\\.?', 'too much recursion', 'Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource\\.?',
@@ -262,7 +268,7 @@ export function errorPlace(stack: string, message = ''): string {
 
 /** 名字（插件、正则、脚本、美化）：一行，不带网址，太长截断。 */
 export function plainName(s: string, max = 80): string {
-  const x = s.slice(0, 400).replace(/\b[a-z]{2,10}:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
+  const x = String(s ?? '').slice(0, 400).replace(/\b[a-z]{2,10}:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
   return x.length > max ? `${x.slice(0, max)}…` : x;
 }
 
@@ -281,7 +287,7 @@ export function modelName(raw: string): string {
   const s = raw.slice(0, 400).trim();
   if (!s) return '';
   const name = /^(?:[A-Za-z]:)?[\\/]|\\/.test(s) ? s.split(/[\\/]/).pop() ?? '' : s;
-  const bad = /:\/\/|[?=&@\n]|\d+\.\d+\.\d+\.\d+|localhost|^(?:[\w-]+\.)+[a-z]{2,}(?::\d+|\/)|:\d{2,5}\/|\b(?:sk|pk|key|AIza)[-_A-Za-z0-9]{12,}|[A-Za-z0-9]{32,}/i;
+  const bad = /:\/\/|^[\w.-]+:\d{2,5}$|\[?[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*|[0-9a-f]{8}-[0-9a-f]{4}-|\.(?:local|lan|home|arpa|internal|intranet|ts\.net)\b|[?=&@\n]|\d+\.\d+\.\d+\.\d+|localhost|^(?:[\w-]+\.)+[a-z]{2,}(?::\d+|\/)|:\d{2,5}\/|\b(?:sk|pk|key|AIza)[-_A-Za-z0-9]{12,}|[A-Za-z0-9]{32,}/i;
   return !name || name.length > 120 || bad.test(name) ? t('像网址或密钥，没有写出') : name;
 }
 

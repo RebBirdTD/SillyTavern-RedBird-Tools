@@ -154,17 +154,18 @@ export function currentGroups(): ThGroup[] {
 }
 
 /** 「排查信息」用：真正在跑的脚本名字（组允许、文件夹和脚本都开着）；没允许运行的组单独标出来。 */
-export function activeScripts(): Pick<ReportData, 'scripts' | 'scriptsBlocked' | 'helper'> {
+export function activeScripts(): Pick<ReportData, 'scripts' | 'scriptsBlocked' | 'helper' | 'helperPreset'> {
   const scripts = emptyScope();
   const scriptsBlocked = { preset: false, character: false };
-  if (!TH()) return { scripts, scriptsBlocked, helper: 'off' };
-  if (!thInstalled()) return { scripts, scriptsBlocked, helper: 'unreadable' };
+  const helperPreset = currentPreset();
+  if (!TH()) return { scripts, scriptsBlocked, helperPreset, helper: 'off' };
+  try { TH()!.getScriptTrees({ type: 'global' }); } catch { return { scripts, scriptsBlocked, helperPreset, helper: 'unreadable' }; }
   for (const g of currentGroups()) {
     const names = g.nodes.flatMap((x) => (!x.enabled ? [] : x.type === 'folder' ? x.scripts.filter((s) => s.enabled) : [x])).map((s) => plainName(s.name));
     if (g.allowed) scripts[g.kind] = names;
     else if (g.kind !== 'global') scriptsBlocked[g.kind] = names.length > 0;
   }
-  return { scripts, scriptsBlocked, helper: 'ok' };
+  return { scripts, scriptsBlocked, helperPreset, helper: 'ok' };
 }
 
 // ------------------------------------------------------ 某个预设 / 某张卡 ---

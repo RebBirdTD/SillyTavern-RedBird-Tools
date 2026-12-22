@@ -79,7 +79,7 @@ function apiNow(): ReportData['api'] {
   const says = (...list: string[]) => list.some((x) => status === x || status === c.translate?.(x));
   const state = !apiConnected() ? 'off'
     : says('Invalid endpoint URL. Requests may fail.', 'Invalid Azure endpoint URL. Requests may fail.') ? 'badUrl'
-      : says('Status check bypassed', 'Not checked; use Test Message') ? 'unchecked' : 'on';
+      : says('Status check bypassed', 'Not checked; use Test Message', 'Key saved; press "Test Message" to verify.') ? 'unchecked' : 'on';
   const picked = (id: string) => [...document.querySelectorAll<HTMLOptionElement>(`#${id} option:checked`)].map((o) => o.value).join(t('、'));
   const model = c.mainApi === 'openai' ? currentModel()?.model ?? ''
     : c.mainApi === 'novel' ? picked('model_novel_select')
