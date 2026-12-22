@@ -195,18 +195,18 @@ function facts(it: ImportItem): string {
 
 /** 一次只缩一张：几十张立绘同时解开，手机内存不够。 */
 let shrinking: Promise<unknown> = Promise.resolve();
-async function smallPicture(file: File): Promise<string> {
+async function smallPicture(file: File): Promise<string | null> {
+  let bmp: ImageBitmap | undefined;
   try {
     // 有的浏览器不认缩小的参数：先整张解开，画完马上放掉
-    const bmp = await createImageBitmap(file, { resizeWidth: 160, resizeQuality: 'medium' }).catch(() => createImageBitmap(file));
+    bmp = await createImageBitmap(file, { resizeWidth: 160, resizeQuality: 'medium' }).catch(() => createImageBitmap(file));
     const cv = document.createElement('canvas');
     cv.width = 160; cv.height = Math.max(1, Math.round(160 * bmp.height / bmp.width));
     cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
-    bmp.close();
     const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok));
     if (blob) return URL.createObjectURL(blob);
-  } catch { /* 缩不了就用原图 */ }
-  return URL.createObjectURL(file);
+  } catch { /* 缩不了就只显示图标：几十张原图会占满手机内存 */ } finally { bmp?.close(); }
+  return null;
 }
 
 /** 角色卡 PNG 的头像，缩小过的。 */
@@ -215,11 +215,11 @@ function useThumb(it: ImportItem): string | null {
   useEffect(() => {
     if (it.kind !== 'character' || !/\.png$/i.test(it.file.name)) { setUrl(null); return; }
     let gone = false;
-    let made = '';
+    let made: string | null = null;
     shrinking = shrinking.then(async () => {
       if (gone) return;
       made = await smallPicture(it.file);
-      if (gone) URL.revokeObjectURL(made); else setUrl(made);
+      if (!gone) setUrl(made); else if (made) URL.revokeObjectURL(made);
     });
     return () => { gone = true; if (made) URL.revokeObjectURL(made); };
   }, [it.file, it.kind]);
@@ -369,6 +369,12 @@ export function ImportDialog() {
     setBusy(true);
     try {
       const script = usable.some((i) => i.replace) ? await stModule('/script.js') : null;
+      /** 卡里属于玩家自己的：上次打开的聊天、置顶 */
+      const ownOf = (avatar: string) => {
+        const c = (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
+        return c && { chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav } } };
+      };
+      const own = new Map(usable.filter((i) => i.replace).map((i) => [i.replace!, ownOf(i.replace!)]));
       const done = await runImport(usable.map((it) => ({ ...it, ...src })), {
         characterAvatars: () => (ctx().characters ?? []).map((c: { avatar: string }) => c.avatar),
         keepPreset,
@@ -402,18 +408,20 @@ export function ImportDialog() {
         replaceCharacters: async (list) => {
           if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
           await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
-          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天
+          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天。TT 刷新列表时可能已经换成新文件里的聊天名，用记下的
           const c = ctx();
           const cur = c.characters?.[c.characterId];
-          if (cur?.chat && list.some((x) => x.avatar === cur.avatar) && typeof script.openCharacterChat === 'function') await script.openCharacterChat(cur.chat);
+          const chat = cur && list.some((x) => x.avatar === cur.avatar) ? own.get(cur.avatar)?.chat : '';
+          if (chat && typeof script.openCharacterChat === 'function') await script.openCharacterChat(chat);
         },
         // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶换成卡作者的，这两样是玩家自己的
-        keepOwn: async (avatar) => {
-          const c = ctx();
-          const old = (c.characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
+        keepOwn: async (avatar, send) => {
+          // 用现在的；列表正好在刷新、找不到这张卡时，用导入前记下的
+          const old = ownOf(avatar) ?? own.get(avatar);
           if (!old?.chat) return;
-          const body = JSON.stringify({ avatar, chat: old.chat, fav: old.fav, data: { extensions: { fav: old.data?.extensions?.fav ?? old.fav } } });
-          const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: c.getRequestHeaders(), body });
+          own.set(avatar, old);
+          const body = JSON.stringify({ avatar, ...old });
+          const res = await send('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body });
           if (!res.ok) throw new Error(String(res.status));
         },
         skipWorldPrompt: settings().autoImportWorld ? skipWorldPrompt : undefined,

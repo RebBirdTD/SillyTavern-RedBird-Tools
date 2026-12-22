@@ -26,7 +26,7 @@ export async function detectKind(file: File): Promise<ImportKind> {
   if (!/\.(json|settings)$/.test(name)) return 'unknown';
   let j: unknown;
   try { j = JSON.parse(await file.text()); } catch { return 'unknown'; }
-  return detectJson(j);
+  try { return detectJson(j); } catch { return 'unknown'; }
 }
 
 function feed(inputId: string, files: File[], event: 'change' | 'input'): boolean {
@@ -205,28 +205,31 @@ async function importReply(url: RegExp, start: () => unknown, name = ''): Promis
 }
 
 /**
- * 做 `start` 的这段时间里，酒馆每导完一张卡就报一次：导入的文件、存好的卡（没存下来是 null）。
- * `got` 做完，酒馆才会接着导下一张。
+ * 做 `start` 的这段时间里，酒馆每导完一张卡就报一次。`got` 做完，酒馆才会接着导下一张。
+ * `target`：要更新的那张旧卡，加新卡时是空的；`avatar`：存好的卡，没存下来是 null。
+ * `send`：我们包这一层之前的 fetch。`got` 里要发请求就用它，不会和别的插件的排队互相等。
  */
-async function cardReplies(got: (file: File, avatar: string | null) => void | Promise<void>, start: () => unknown): Promise<void> {
+async function cardReplies(got: (file: File, target: string, avatar: string | null, send: typeof fetch) => void | Promise<void>, start: () => unknown): Promise<void> {
   const orig = window.fetch;
-  let on = true;
+  // 做完就清空：别的插件可能一直留着我们这层，不能连带留着整批文件
+  let tell: typeof got | null = got;
   const watch: typeof fetch = (input, init) => {
     const res = orig(input, init);
-    if (!on) return res;
+    if (!tell) return res;
     const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const file = /\/api\/characters\/import(?:[?#]|$)/.test(href) && init?.body instanceof FormData ? init.body.get('avatar') : null;
     if (!(file instanceof File)) return res;
+    const target = String((init!.body as FormData).get('preserved_name') ?? '');
     return (async () => {
       let name: unknown;
       try { const r = await res; if (r.ok) name = (await r.clone().json())?.file_name; } catch { /* 酒馆自己会提示 */ }
-      await got(file, typeof name === 'string' ? `${name}.png` : null);
+      await tell?.(file, target, typeof name === 'string' ? `${name}.png` : null, orig);
       return res;
     })();
   };
   window.fetch = watch;
   // 等的时候别的插件又包了一层：留着它的，我们这层只是原样转发
-  try { await start(); } finally { on = false; if (window.fetch === watch) window.fetch = orig; }
+  try { await start(); } finally { tell = null; if (window.fetch === watch) window.fetch = orig; }
 }
 
 /** 预设、世界书：等酒馆导完，返回存好的名字。没存下来（玩家取消、文件坏了、保存失败）返回 null，酒馆自己已经提示过。 */
@@ -276,7 +279,7 @@ export async function runImport(items: ImportItem[], hooks: {
   /** 用文件更新酒馆里已有的卡（酒馆的替换角色卡），一次全交过去。等酒馆把角色列表也刷新完才返回。 */
   replaceCharacters: (list: { file: File; avatar: string }[]) => Promise<void>;
   /** 把这张卡上次打开的聊天和置顶写回新的卡文件 */
-  keepOwn: (avatar: string) => Promise<void>;
+  keepOwn: (avatar: string, send: typeof fetch) => Promise<void>;
   /** 让酒馆重新读一遍角色列表 */
   reloadCharacters: () => Promise<void>;
   /** 角色卡导完了几张 */
@@ -348,13 +351,14 @@ export async function runImport(items: ImportItem[], hooks: {
   const batch = async (list: ImportItem[], start: () => unknown) => {
     if (!list.length) return;
     const waiting = [...list];
-    await cardReplies(async (file, avatar) => {
-      // 可能有同名的文件：大小和修改时间也要对得上
-      const at = waiting.findIndex(({ file: f }) => f === file || (f.name === file.name && f.size === file.size && f.lastModified === file.lastModified));
+    await cardReplies(async (file, target, avatar, send) => {
+      // 更新旧卡：看酒馆说要更新哪张。加新卡：看文件，可能有同名的，大小和修改时间也要对得上
+      let at = waiting.findIndex((i) => i.file === file && (i.replace ?? '') === target);
+      if (at < 0) at = waiting.findIndex(({ file: f, replace }) => (target ? replace === target : f.name === file.name && f.size === file.size && f.lastModified === file.lastModified));
       if (at < 0) return;
       const [it] = waiting.splice(at, 1);
       // 新卡文件换掉了玩家自己的聊天和置顶：先写回去，再让酒馆导下一张、刷新列表，中途断了也不会丢
-      if (avatar && it.replace) try { await hooks.keepOwn(it.replace); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
+      if (avatar && it.replace) try { await Promise.race([hooks.keepOwn(it.replace, send), wait(10000).then(() => { throw new Error('timeout'); })]); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
       replies.set(it, avatar);
       lastReply = Date.now();
       hooks.onProgress?.(replies.size, cards.length);
@@ -371,9 +375,9 @@ export async function runImport(items: ImportItem[], hooks: {
   // 卡都存好、进了列表就算完：酒馆接着可能一张张问要不要导入标签，不用等玩家答完
   const finished = async (list: ImportItem[], all: unknown) => {
     let over = false;
-    // 别的插件也接了这个导入框时，拿不到酒馆的 Promise：30 秒没有新动静就算完
-    const quiet = async () => { while (!over && Date.now() - lastReply < 30000) await wait(500); };
-    const end = Promise.resolve(typeof (all as Any)?.then === 'function' ? all : quiet()).finally(() => { over = true; });
+    // 别的插件也接了这个导入框时，拿到的可能不是酒馆的 Promise：还有卡没导完，就等到 30 秒没有新动静
+    const quiet = async () => { while (!over && !list.every((i) => replies.has(i)) && Date.now() - lastReply < 30000) await wait(500); };
+    const end = Promise.resolve(all).then(quiet).finally(() => { over = true; });
     const listed = (async () => { while (!over && !(list.every((i) => replies.has(i)) && allListed(list))) await wait(200); })();
     await Promise.race([end, listed]);
   };
