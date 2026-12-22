@@ -1867,10 +1867,6 @@
   "也就是酒馆的「默认人设」。没设专用人设的卡都用它。": "SillyTavern calls this the default persona. Characters without their own persona use it.",
   "还没有人设。点左边「新建」建一个。": "No personas yet. Click New on the left to make one.",
   "这里已经是另一段聊天，锁定的人设没有恢复。回到原来的聊天，再选「{name}」。": "This is a different chat, so the locked persona was not restored. Go back to the original chat and choose “{name}” again.",
-  "没有更新到 {v}": "Not updated to {v}",
-  "现在安装的是「{branch}」分支，版本 {disk}，不是正式版。切换到正式版后可以更新到 {v}。": "The installed branch is “{branch}”, version {disk}, not the release version. Switch to the release version to update to {v}.",
-  "切换到正式版": "Switch to release",
-  "没有更新到 {v}，现在还是 {disk}。安装来源：{url}。点这里打开「管理扩展程序」，删除工具箱后用 {repo} 重新安装。": "Not updated to {v}; still on {disk}. Installed from: {url}. Click here to open “Manage extensions”, delete the toolbox, then reinstall it from {repo}.",
-  "没有更新到 {v}，现在还是 {disk}。点这里打开「管理扩展程序」，删除工具箱后用 {repo} 重新安装。": "Not updated to {v}; still on {disk}. Click here to open “Manage extensions”, delete the toolbox, then reinstall it from {repo}.",
-  "没能切换到正式版。点这里打开「管理扩展程序」，在工具箱那一行换成 origin/main。": "Couldn't switch to the release version. Click here to open “Manage extensions” and change the toolbox's branch to origin/main."
+  "没有更新到 {v}，现在还是 {disk}。点这里打开「管理扩展程序」，删除红鸟工具箱后重新安装，分支留空，设置会保留。安装地址：{repo}": "Not updated to {v}; still on {disk}. Click here to open “Manage extensions”, delete RedBird Toolbox, then reinstall it with the branch left blank. Your settings are kept. Install from: {repo}",
+  "没能确认更新结果。请刷新页面，再查看版本号。": "Couldn't confirm the update. Refresh the page, then check the version number."
 }

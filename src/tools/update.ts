@@ -6,7 +6,7 @@
  */
 import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
-import { isOfficialRepo, updateResult } from '../core/updateResult';
+import { updateResult } from '../core/updateResult';
 import { compareVersion } from '../core/version';
 import { APP_NAME, confirmText, ctx, loaded, stModule, toast } from '../st/st';
 
@@ -34,8 +34,10 @@ export function installedManifest(): { version: string } | null {
   try { return id ? loaded.extensions?.getExtensionManifest?.(id) ?? null : null; } catch { return null; }
 }
 
+/** 页面上正在跑的版本。只在第一次读时记下：装别的插件、换分支后酒馆会重读清单，那时读到的是硬盘上的新版本，跑的还是旧的。 */
+let running = '';
 export function installedVersion(): string {
-  return installedManifest()?.version ?? '';
+  return (running ||= installedManifest()?.version ?? '');
 }
 
 export interface UpdateInfo { current: string; latest: string; whatsNew: string }
@@ -44,9 +46,12 @@ interface Latest { version: string; whatsNew: string }
 /** GitHub 上比装着的新的版本（没有就是 null）。每次打开页面查一次；左栏版本号和扩展设置里的「更新」行都看它。 */
 export const newVersion = signal<Latest | null>(null);
 
+/** 查版本最多等 8 秒：连不上时不能让更新一直停在那里（老浏览器没有这个功能，就不限时） */
+const soon = (): AbortSignal | undefined => AbortSignal.timeout?.(8000);
+
 async function fetchLatest(): Promise<Latest | null> {
   try {
-    const res = await fetch(`${REMOTE}?t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(`${REMOTE}?t=${Date.now()}`, { cache: 'no-store', signal: soon() });
     if (!res.ok) return null;
     const m = await res.json();
     return m?.version ? { version: String(m.version), whatsNew: String((uiLang() === 'en' ? m.rbt_whats_new_en : undefined) ?? m.rbt_whats_new ?? '') } : null;
@@ -87,51 +92,27 @@ export async function askReload(): Promise<void> {
   else toast('info', t('下次刷新页面时会换成新版本。'), APP_NAME);
 }
 
-const post = (what: string, body: Record<string, unknown>): Promise<Response> =>
-  fetch(`/api/extensions/${what}`, { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(body) });
-
 /** 硬盘上装着的版本（页面上跑的可能还是刷新前的）。读不到是 ''。 */
 async function diskVersion(id: string): Promise<string> {
   try {
-    const res = await fetch(`/scripts/extensions/third-party/${id}/manifest.json`, { cache: 'no-store' });
+    const res = await fetch(`/scripts/extensions/third-party/${id}/manifest.json`, { cache: 'no-store', signal: soon() });
     return res.ok ? String((await res.json())?.version ?? '') : '';
   } catch { return ''; }
 }
 
-/**
- * 工具箱自己更新完以后：按硬盘上的版本决定提醒刷新、说已经是最新，还是说没更新到。
- * `tried` = 已经切换过正式版了，不再问第二遍。返回有没有问过刷新。
- */
-async function afterSelfUpdate(id: string, pulled: boolean, tried = false): Promise<boolean> {
-  const latest = newVersion.value?.version ?? (await fetchLatest())?.version ?? '';
+/** 工具箱自己更新完以后：按硬盘上的版本决定提醒刷新、说已经是最新，还是说没更新到。返回有没有问过刷新。 */
+async function afterSelfUpdate(id: string, pulled: boolean): Promise<boolean> {
+  const now = installedVersion();
   const disk = await diskVersion(id);
-  const what = updateResult({ loaded: installedVersion(), disk, latest, pulled });
-  if (what === 'reload') { await askReload(); return true; }
-  if (what === 'latest') { toast('success', t('已经是最新版本。'), APP_NAME); return false; }
-  // 更新完还是旧的：看装的是哪个来源、哪个分支
-  const src = await post('version', { extensionName: id, global: isGlobal(id) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
-  const branch = String(src?.currentBranchName ?? '');
-  const url = String(src?.remoteUrl ?? '');
-  if (!tried && isOfficialRepo(url) && branch && branch !== 'main') {
-    if (await confirmText(t('没有更新到 {v}', { v: latest }), t('现在安装的是「{branch}」分支，版本 {disk}，不是正式版。切换到正式版后可以更新到 {v}。', { branch, disk, v: latest }), t('切换到正式版'), t('稍后'))) return switchToMain(id);
-    return false;
+  // 硬盘上已经换了版本就不用再上网查
+  const latest = disk && disk !== now ? '' : newVersion.value?.version ?? (await fetchLatest())?.version ?? '';
+  switch (updateResult({ loaded: now, disk, latest, pulled })) {
+    case 'reload': await askReload(); return true;
+    case 'latest': toast('success', t('已经是最新版本。'), APP_NAME); break;
+    case 'unknown': toast('warning', t('没能确认更新结果。请刷新页面，再查看版本号。'), APP_NAME, { timeOut: 12000 }); break;
+    case 'behind': toast('warning', t('没有更新到 {v}，现在还是 {disk}。点这里打开「管理扩展程序」，删除红鸟工具箱后重新安装，分支留空，设置会保留。安装地址：{repo}', { v: latest, disk, repo: REPO }), APP_NAME, { onclick: openManager, timeOut: 20000 }); break;
   }
-  toast('warning', url
-    ? t('没有更新到 {v}，现在还是 {disk}。安装来源：{url}。点这里打开「管理扩展程序」，删除工具箱后用 {repo} 重新安装。', { v: latest, disk, url, repo: REPO })
-    : t('没有更新到 {v}，现在还是 {disk}。点这里打开「管理扩展程序」，删除工具箱后用 {repo} 重新安装。', { v: latest, disk, repo: REPO }),
-  APP_NAME, { onclick: openManager, timeOut: 20000 });
   return false;
-}
-
-/** 换到正式版的分支再更新。和在「管理扩展程序」里换分支一样：先读分支列表（酒馆这时才会把别的分支拉下来），再切换。 */
-async function switchToMain(id: string): Promise<boolean> {
-  const body = { extensionName: id, global: isGlobal(id) };
-  const list = await post('branches', body).catch(() => null);
-  const sw = list?.ok ? await post('switch', { ...body, branch: 'origin/main' }).catch(() => null) : null;
-  if (!sw?.ok) { toast('error', t('没能切换到正式版。点这里打开「管理扩展程序」，在工具箱那一行换成 origin/main。'), APP_NAME, { onclick: openManager, timeOut: 12000 }); return false; }
-  const r = await updateExtension(id);
-  // 已经换了分支，就算这次没拉到，也按硬盘上的版本说
-  return afterSelfUpdate(id, r.ok, true);
 }
 
 let updating = false;
@@ -183,16 +164,26 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
     pluginStates.value = next;
   };
   const self = installedId()?.replace(/^third-party\//, '');
-  let done = 0;
-  let selfDone = false;
-  for (const { id, name } of list) {
-    set(id, 'updating');
-    const r = await updateExtension(id);
-    if (r.ok) { set(id, 'updated'); if (id === self) selfDone = true; else done++; } else { set(id, 'new'); toast('error', t('没能更新「{name}」。请在「管理扩展程序」里手动更新。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
-  }
-  // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
-  const asked = !!self && selfDone && await afterSelfUpdate(self, true);
-  if (done && !asked) await askReload();
+  let own = false; // 正在由这里更新工具箱自己
+  for (const { id } of list) set(id, 'updating'); // 排着队的也先标上，免得又点一遍
+  try {
+    let done = 0;
+    let selfPulled: boolean | null = null;
+    for (const { id, name } of list) {
+      if (id === self) {
+        // 首页的「更新」正在更新工具箱自己：这里就不再更新一遍。轮到它才占住，前面的插件卡住时首页还能点
+        if (updating) { set(id, undefined); continue; }
+        updating = own = true;
+      }
+      const r = await updateExtension(id);
+      if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', t('没能更新「{name}」。请在「管理扩展程序」里手动更新。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
+    }
+    // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
+    const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled);
+    // 其实没换成新的：那一行不能写「刷新后生效」
+    if (self && selfPulled !== null && !asked) set(self, undefined);
+    if (done && !asked) await askReload();
+  } finally { if (own) updating = false; }
 }
 
 /**
