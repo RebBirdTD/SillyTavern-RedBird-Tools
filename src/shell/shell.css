@@ -1745,6 +1745,9 @@ body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: 
 @media (hover: hover) and (pointer: fine) {
   .rbt-to-latest:is(:hover, :has(:focus-visible)) .rbt-to-latest-more { opacity: 1; visibility: visible; }
   .rbt-to-latest:is(:hover, :has(:focus-visible))::before { top: calc(var(--rbt-size) * -3); }
+  /* 已经在最上面：收掉上面两个。它们的位置还算「鼠标停在上面」，加载出更早的消息后原地再出来 */
+  .rbt-to-latest.top .rbt-to-latest-more button:not(:last-child) { visibility: hidden; }
+  .rbt-to-latest.top:is(:hover, :has(:focus-visible))::before { top: calc(var(--rbt-size) * -1); }
 }
 /* 触屏：平时只有「到底」，翻过最后两楼再滑动时（.seek）上方多一个「上一楼」 */
 @media not all and (hover: hover) and (pointer: fine) {

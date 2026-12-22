@@ -58,7 +58,7 @@ button.rbt-pe-cam:focus-visible { outline: 2px solid var(--accent); outline-offs
 /* 下面：工具箱普通的卡片 */
 .rbt-pe-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 0 24px; }
 .rbt-pe-card { border-radius: 14px; background: var(--g2); padding: 16px; }
-#rbt-pe-root .rbt-pe-card > h4 { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--t1); }
+:is(#rbt-pe-root, .rbt-pe-embed) .rbt-pe-card > h4 { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--t1); }
 .rbt-pe-hint { font-size: 12px; color: var(--t3); }
 .rbt-pe-card .rbt-field { margin-top: 12px; }
 
@@ -139,9 +139,9 @@ button.rbt-pe-back > i { font-size: 14px; }
 .rbt-pe-wt > b { font-size: 14px; font-weight: 600; color: var(--t1); overflow-wrap: anywhere; }
 .rbt-pe small { opacity: 1; }
 .rbt-pe-wt > small { font-size: 13px; line-height: 1.5; color: var(--t2); margin-top: 2px; overflow-wrap: anywhere; }
-#rbt-pe-root button.rbt-pe-act { margin-top: 10px; min-height: 32px; }
+:is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-act { margin-top: 10px; min-height: 32px; }
 @media (max-width: 1000px) {
-  #rbt-pe-root button.rbt-pe-act { min-height: 40px; padding: 0 16px; }
+  :is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-act { min-height: 40px; padding: 0 16px; }
   .rbt-pe-acts > .rbt-btn-primary { flex: 1 0 100%; }
   /* 说明放在标题下面，箭头留在右上角 */
   button.rbt-pe-morehead { flex-wrap: wrap; row-gap: 4px; }
@@ -155,8 +155,8 @@ button.rbt-pe-back > i { font-size: 14px; }
 .rbt-pe-cur { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: rgba(255, 255, 255, 0.8); overflow-wrap: anywhere; }
 .rbt-pe-cur > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: center 20%; flex: none; }
 /* 取消类按钮：只有描边，和「设为」「锁定」分开 */
-#rbt-pe-root button.rbt-pe-undo { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t1) 38%, transparent); }
-#rbt-pe-root button.rbt-pe-undo:hover { background: color-mix(in srgb, var(--t1) 8%, transparent); }
+:is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-undo { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t1) 38%, transparent); }
+:is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-undo:hover { background: color-mix(in srgb, var(--t1) 8%, transparent); }
 
 /* 电脑：顶部不做成卡片，模糊背景贴到标题栏和面板两边，往下渐隐到面板底色 */
 @media (min-width: 1001px) {
@@ -175,3 +175,11 @@ button.rbt-pe-back > i { font-size: 14px; }
 /* 群组没有头像，用图标；✕ 在手机上放大到好点的大小 */
 .rbt-pe-chip > i { width: 24px; text-align: center; font-size: 12px; color: var(--t2); }
 @media (max-width: 1000px) { .rbt-pe-chip > button { width: 36px; height: 36px; } }
+
+/* 放在全局工具箱里：没有左边的列表，顶部的图不贴边 */
+.rbt-page.rbt-card-page.rbt-pe-embed { display: block; max-width: none; }
+@media (min-width: 1001px) {
+  .rbt-pe-embed .rbt-pe-hero { margin: 0; border-radius: 16px; }
+  .rbt-pe-embed .rbt-pe-bg { -webkit-mask-image: none; mask-image: none; }
+  .rbt-pe-embed .rbt-pe-hin { padding: 24px; }
+}

@@ -31,16 +31,8 @@ const phoneDetail = signal(false);
 const scroller = () => document.getElementById('PersonaManagement');
 /** 列表画到第几个、（手机上）滚到哪：看完一个人设回来还在原处 */
 let listAt = { n: 60, top: 0 };
-let want = '';
-/** 打开人设面板，直接看这个人设（不换当前人设） */
-export function openPersona(id: string): void {
-  want = id;
-  openDrawer('persona');
-}
-
 /** 每次打开面板：选中现在用的人设。从聊天里打开时手机上直接进它的详情，在首页打开先看列表。 */
 export function resetPersonaView(): void {
-  if (want) { selected.value = want; phoneDetail.value = true; want = ''; listAt = { n: 60, top: 0 }; return; }
   selected.value = chatPersona() || globalId() || currentPersona();
   phoneDetail.value = !!chatPersona();
   listAt = { n: 60, top: 0 };
@@ -81,13 +73,13 @@ export function PersonaPanel() {
   useLayoutEffect(() => { const s = scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
   if (phone) {
     return phoneDetail.value && id
-      ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><Detail key={id} id={id} onGone={(next) => { selected.value = next; phoneDetail.value = false; }} /></div>
+      ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { selected.value = next; phoneDetail.value = false; }} /></div>
       : <div class="rbt-pe phone"><PersonaList ids={ids} cur={''} onPick={select} /></div>;
   }
   return (
     <div class="rbt-pe">
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} /></div>
-      <div class="rbt-pe-main">{id ? <Detail key={id} id={id} onGone={(next) => { selected.value = next; }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建人设」建一个。')}</div>}</div>
+      <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { selected.value = next; }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建人设」建一个。')}</div>}</div>
     </div>
   );
 }
@@ -137,7 +129,8 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
   );
 }
 
-function Detail({ id, onGone }: { id: string; onGone: (next: string) => void }) {
+/** 一个人设的编辑界面：人设面板右边、全局工具箱里都用它。onOpen = 复制后打开新的那个，onGone = 删除后去哪 */
+export function PersonaEditor({ id, onOpen, onGone }: { id: string; onOpen: (id: string) => void; onGone: (next: string) => void }) {
   void personaTick.value;
   const [busy, setBusy] = useState(false);
   if (pu().personas?.[id] === undefined) return null;
@@ -155,7 +148,7 @@ function Detail({ id, onGone }: { id: string; onGone: (next: string) => void }) 
     const to = t('{name} 副本', { name: personaName(id) });
     const nid = await createPersona({ name: to, description: personaDesc(id), from: id });
     toast('success', t('已复制成「{name}」。', { name: to }));
-    selected.value = nid;
+    onOpen(nid);
   });
   const isGlobal = globalId() === id;
   const toggleGlobal = () => run(async () => {
@@ -425,7 +418,7 @@ function More({ id }: { id: string }) {
           </div>
           <div class="rbt-pe-mrow">
             <span class="rbt-pe-ml">{t('原版高级设置')}</span>
-            <button type="button" class="rbt-btn rbt-btn-small" onClick={() => setPeMode('st')}><i class="fa-solid fa-right-left" aria-hidden="true" /> {t('打开原版界面')}</button>
+            <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { setPeMode('st'); openDrawer('persona'); }}><i class="fa-solid fa-right-left" aria-hidden="true" /> {t('打开原版界面')}</button>
           </div>
         </div>
       )}

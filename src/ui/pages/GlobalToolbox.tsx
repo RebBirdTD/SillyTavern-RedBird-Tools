@@ -10,9 +10,8 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { APP_NAME, askText, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
-import { openPersona } from '../../persona/Panel';
-import { peMode } from '../../persona/mount';
-import { chatHasPersona, createPersona, currentPersona, deletePersona, lockChatPersona, personaCards, personaDesc, personaIds, personaImage, personaLabel, personaName, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaTitle, type PickedAvatar } from '../../st/personas';
+import { PersonaEditor } from '../../persona/Panel';
+import { chatHasPersona, createPersona, lockChatPersona, personaCards, personaDesc, personaIds, personaLabel, personaName, personaThumb, personaTitle, pickAvatar, type PickedAvatar } from '../../st/personas';
 import {
   allCharacters,
   archiveVersion,
@@ -42,7 +41,7 @@ import { compareVersions, renameSeries, setSeries, sourceFor, sourcesTick, sugge
 import { openDrawer } from '../../shell/drawers';
 import { shortSaveName } from '../../shell/recent';
 import { openBookInEditor } from '../../shell/worldNote';
-import { Empty, NavRow, CheckRow, ManageBar, ManageBtn, Tag, Tip, Toggle, pickState, useTokenCount } from '../common';
+import { Empty, NavRow, CheckRow, ManageBar, ManageBtn, Tag, Tip, Toggle, pickState } from '../common';
 import { WiEditor } from '../../wi/Editor';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobal, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
@@ -53,7 +52,7 @@ import { CardPage } from './CardPage';
 import { AddGlobalWorld, GlobalRegexList, GlobalWorldList, ItemRow, openRegexManager, PluginList, PluginUpdateAll, PresetPicker, SubItemList } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
 import { charsTick } from '../../shell/characters';
-import { bindPersona, ListSearch, matchText, NotesSection, organizing, personaTick, Section, unbindPersona, useOrganize, watchPersonas } from './parts';
+import { bindPersona, ListSearch, matchText, NotesSection, organizing, personaTick, Section, useOrganize, watchPersonas } from './parts';
 import { QUOTE_COLORS, type LookKind } from '../../core/quote';
 import { personaStatus } from '../../shell/StatusBar';
 import { CardsTablePage } from './CardsTable';
@@ -63,7 +62,7 @@ import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, isTempChat, shellOn } from '../../shell/Shell';
 import { PresetScriptsSection, ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, Select, type Opt } from './setupParts';
-import { MoreMenu } from '../Menu';
+import { isPhone, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
 import {
   ACCENTS, accentId, BG_SHADES, bgShade, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_WIDTHS, readWidth, setAccent, setBgShade, setQuoteColor, setReadWidth, setStChatWidth, stChatWidth, stThemes, themeHasCss, themesLoading,
@@ -641,86 +640,15 @@ export async function setGlobalPersona(id: string): Promise<void> {
   personaTick.value++;
 }
 
-/** 一个人设自己的页面：头像、名字、描述，改完自动保存；下面是专用它的卡。 */
-/** 正在用的人设是从哪来的（和酒馆选人设的顺序一样：存档锁定 > 卡 / 群专用 > 全局人设 > 手动换上）。 */
-function personaWhy(source: string): string {
-  if (source === 'chat') return t('当前人设来源：存档锁定');
-  if (source === 'character') return t('当前人设来源：角色卡「{name}」专用', { name: currentCharacter()?.name ?? '' });
-  if (source === 'group') return t('当前人设来源：群聊专用');
-  if (source === 'default') return t('当前人设来源：全局人设');
-  return t('当前人设来源：手动选择');
-}
-
+/** 一个人设自己的页面：和人设面板右边是同一个界面（src/persona/Panel.tsx），改哪边都一样。 */
 function PersonaDetail({ id }: { id: string }) {
   void personaTick.value;
+  void compact.value; // 窗口拉窄、平板转屏：排法跟着换
   useEffect(watchPersonas, []);
-  const pu = ctx().powerUserSettings ?? {};
-  const [name, setName] = useState(personaName(id));
-  const [desc, setDesc] = useState(personaDesc(id));
-  const [title, setTitle] = useState(personaTitle(id));
-  const [busy, setBusy] = useState(false);
-  const tokens = useTokenCount(desc);
-  if (pu.personas?.[id] === undefined) return <div class="rbt-warn">{t('找不到这个人设，可能被删除了。')}</div>;
-  const cards = personaCards(id);
-  const isDef = String(pu.default_persona ?? '') === id;
-  const isNow = currentPersona() === id;
-  const run = async (f: () => Promise<void>) => {
-    setBusy(true);
-    try { await f(); } catch (e) { toast('error', t('没能保存人设「{name}」。请再试一次。（{error}）', { name: personaName(id), error: (e as Error).message })); } finally { setBusy(false); personaTick.value++; }
-  };
-  const copy = () => run(async () => {
-    const to = t('{name} 副本', { name: personaName(id) });
-    const nid = await createPersona({ name: to, description: personaDesc(id), from: id });
-    toast('success', t('已复制成「{name}」。', { name: to }));
-    openDetail({ kind: 'persona', id: nid }, personaName(id));
-  });
-  // 不常用的设置（描述放在哪一段、人设世界书、改名后同步旧消息）留在酒馆的人设面板里。
-  // 酒馆只能改正在用的人设：不是正在用的，先问要不要换过去
-  const advanced = async () => {
-    // 红鸟版人设面板哪个人设都能改，不用先换过去
-    if (shellOn.value && peMode.value === 'red') { openPersona(id); return; }
-    if (!isNow) {
-      if (!(await confirmText(t('切换人设并打开高级设置？'), t('酒馆只能编辑当前人设。继续会切换到「{name}」。', { name: personaName(id) }), t('切换并打开')))) return;
-      await loaded.personas?.setUserAvatar?.(id);
-      personaTick.value++;
-    }
-    openDrawer('persona');
-  };
+  if (ctx().powerUserSettings?.personas?.[id] === undefined) return <div class="rbt-warn">{t('找不到这个人设，可能被删除了。')}</div>;
   return (
-    <div class="rbt-page rbt-card-page">
-      <DetailHead title={personaName(id)}
-        tags={<>{personaTitle(id) && <span class="rbt-muted">{personaTitle(id)}</span>}{isNow && <span class="rbt-pe-live sm">{t('当前')}</span>}{isDef && <Tag>{t('全局')}</Tag>}</>}
-        note={isNow ? personaWhy(personaStatus().source) : undefined}
-        actions={<>
-          {!isDef && <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={() => void run(() => setGlobalPersona(id))}>{t('设为全局人设')}</button>}
-          <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => void copy()}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</button>
-          <button type="button" class="rbt-btn rbt-btn-small" onClick={() => void advanced()}>{t('高级设置')} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /></button>
-        </>} />
-      <Section title={t('头像和资料')}>
-        <div class="rbt-persona-av">
-          <img src={personaImage(id)} alt="" />
-          <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={async () => { const p = await pickAvatar(); if (p) await run(() => setPersonaAvatar(id, p)); }}>{t('换头像')}</button>
-        </div>
-        <label class="rbt-field">
-          <span class="rbt-field-head"><span class="rbt-field-label">{t('名字')}</span><small class="rbt-field-hint">{t('发送给 AI，作为故事中的称呼。')}</small></span>
-          <input class="text_pole" value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }}
-            onBlur={(e) => { const v = (e.currentTarget as HTMLInputElement).value.trim(); if (v) void run(() => renamePersona(id, v)); else setName(personaName(id)); }} />
-        </label>
-        <label class="rbt-field">
-          <span class="rbt-field-head"><span class="rbt-field-label">{t('备注名')}</span><small class="rbt-field-hint">{t('不发送给 AI，用于区分同名人设。')}</small></span>
-          <input class="text_pole" value={title} placeholder={t('选填')} onInput={(e) => setTitle((e.currentTarget as HTMLInputElement).value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }}
-            onBlur={(e) => { const v = (e.currentTarget as HTMLInputElement).value.trim(); setTitle(v); void run(() => setPersonaTitle(id, v)); }} />
-        </label>
-        <label class="rbt-field">
-          <span class="rbt-field-head"><span class="rbt-field-label">{t('描述')}</span><small class="rbt-field-hint">{tokens === null ? t('发给 AI。') : t('发给 AI · 约 {n} Token', { n: tokens })}</small></span>
-          <textarea class="text_pole" rows={6} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={(e) => { const v = (e.currentTarget as HTMLTextAreaElement).value; setDesc(v); setPersonaDesc(id, v); }} />
-        </label>
-      </Section>
-      <BoundCards title={t('专用角色卡')} hint={t('与以下角色聊天时，自动切换至此人设。')} cards={cards} back={personaName(id)} empty={t('暂无专用角色卡。')}
-        onAdd={(c) => { bindPersona(id, c.avatar); personaTick.value++; }} onRemove={(c) => { unbindPersona(id, c.avatar); personaTick.value++; }} />
-      <button type="button" class="rbt-btn rbt-btn-small rbt-btn-danger rbt-delete-one" disabled={busy} onClick={async () => { if (await deletePersona(id, () => { personaTick.value++; })) { personaTick.value++; goBack(); } }}>{t('删除人设')}</button>
+    <div class={`rbt-page rbt-card-page rbt-pe rbt-pe-embed${isPhone() ? ' phone' : ''}`}>
+      <PersonaEditor key={id} id={id} onGone={goBack} onOpen={(next) => openDetail({ kind: 'persona', id: next }, personaName(id))} />
     </div>
   );
 }

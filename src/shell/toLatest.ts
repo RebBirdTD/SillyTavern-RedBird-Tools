@@ -113,13 +113,18 @@ export function installToLatest(): void {
     queued = false;
     const moving = scrolled;
     scrolled = false;
-    const on = !editingMessage() && (chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat) || (box.classList.contains('on') && hovered()));
+    const rest = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    // 鼠标还在按钮上（连着翻楼）：半屏以内也留着，真的到底了才收
+    const on = !editingMessage() && (rest > far(chat) || (rest > 1 && box.classList.contains('on') && hovered()));
     if (!on) { off(); return; }
     place();
     box.classList.add('on');
+    // 已经在最上面：到顶、上一楼没有用了。上面又加载出消息时位置会变，跟着再出来
+    const atTop = chat.scrollTop <= 1;
+    box.classList.toggle('top', atTop);
     if (!mouse.matches) {
       if (!moving) return;
-      box.classList.toggle('seek', pastLastTwo());
+      box.classList.toggle('seek', !atTop && pastLastTwo());
     }
     clearTimeout(timer);
     timer = window.setTimeout(hide, LINGER_MS);
