@@ -3,7 +3,7 @@ import { t } from '../i18n/i18n';
 import { TitleBar } from './TitleBar';
 import { APP_NAME } from '../core/name';
 import { useEffect } from 'preact/hooks';
-import { exportDiagnostics } from '../tools/diag';
+import { ReportButton } from './Report';
 import { FlowView } from './FlowView';
 import { CardPage } from './pages/CardPage';
 import { DropHint, GlobalTabs, GlobalToolbox, ImportButton, useDropImport } from './pages/GlobalToolbox';
@@ -114,7 +114,7 @@ export function Panel() {
       <div class="rbt-resize-handle" title={t('拖动调整宽度')} onPointerDown={onResizeStart} />
       {/* 第一行：这是哪里（标题）和怎么离开（✕）；第二行：标签 */}
       <TitleBar class="rbt-dock-titlebar" icon={shellActive.value ? 'fa-toolbox' : 'fa-feather-pointed'} title={shellActive.value ? <ToolboxTitle /> : APP_NAME} onClose={() => { panelOpen.value = false; }}>
-        <button type="button" class="rbt-titlebar-btn" title={t('导出诊断文件，用来排查问题')} aria-label={t('导出诊断文件')} onClick={() => { void exportDiagnostics(); }}><i class="fa-solid fa-file-arrow-down" /></button>
+        <ReportButton iconOnly />
       </TitleBar>
       <div class="rbt-header-tabs">
         <div class="rbt-tabs" role="tablist">

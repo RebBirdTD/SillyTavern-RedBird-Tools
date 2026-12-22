@@ -1,6 +1,7 @@
 /**
  * 「这张卡」页面用到的各个分区（原「角色档案 · 这张卡」）。
  */
+import { copyText } from '../../st/copy';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -245,7 +246,7 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
     const l = links[i];
     openFloatMenu(anchor, l.label, [
       { label: t('编辑'), icon: 'fa-pen', run: () => { setEditLabel(l.label); setEditUrl(l.url); setEditIdx(i); } },
-      { label: t('复制链接'), icon: 'fa-copy', run: async () => { try { await navigator.clipboard.writeText(l.url); toast('success', t('已复制链接。')); } catch { toast('error', t('没能复制。请手动选中链接复制。')); } } },
+      { label: t('复制链接'), icon: 'fa-copy', run: async () => { if (await copyText(l.url)) toast('success', t('已复制链接。')); else toast('error', t('没能复制。请手动选中链接复制。')); } },
       { label: t('删除'), icon: 'fa-trash-can', danger: true, run: () => removeLink(i) },
     ]);
   };

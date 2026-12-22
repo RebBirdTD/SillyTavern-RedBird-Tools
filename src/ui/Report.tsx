@@ -1,0 +1,58 @@
+/** 「排查信息」窗口：先给玩家看全文，再复制或存成文件，发给帮忙排查的人或 AI。 */
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { formatReport } from '../core/report';
+import { t } from '../i18n/i18n';
+import { copyText } from '../st/copy';
+import { saveFiles } from '../st/saveFile';
+import { toast } from '../st/st';
+import { loadStVersion, stVersion } from '../st/stVersion';
+import { exportDiagnostics, stamp } from '../tools/diag';
+import { collectReport } from '../tools/report';
+import { CheckRow } from './common';
+import { Sheet } from './Sheet';
+
+function ReportSheet({ onClose }: { onClose: () => void }) {
+  const [hideNames, setHideNames] = useState(false);
+  const [fullCss, setFullCss] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void loadStVersion(); }, []);
+  const st = stVersion.value;
+  // 内容在打开时定下来：看到的就是复制走的
+  const data = useMemo(collectReport, []);
+  const text = useMemo(() => formatReport({ ...data, stVersion: st }, { hideNames, fullCss }), [data, st, hideNames, fullCss]);
+
+  const copy = async () => {
+    if (await copyText(text)) toast('success', t('已复制排查信息。'));
+    else toast('error', t('没能复制。请点「存成文件」，或者手动选中上面的文字。'));
+  };
+  return (
+    <Sheet title={t('排查信息')} sub={t('遇到问题时，把这段发给帮你排查的人或 AI。不含聊天内容、人设描述和密钥。')} onClose={onClose}>
+      <pre class="rbt-report" tabIndex={0} aria-label={t('排查信息')}>{text}</pre>
+      <div>
+        <CheckRow label={t('隐藏预设和世界书的名字')} checked={hideNames} onChange={setHideNames} />
+        {data.css && <CheckRow label={t('附上自定义 CSS 全文')} detail={t('界面错位、颜色不对时勾上')} checked={fullCss} onChange={setFullCss} />}
+      </div>
+      <div class="rbt-report-acts">
+        <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => { void copy(); }}><i class="fa-solid fa-copy" aria-hidden="true" /> {t('复制')}</button>
+        <button type="button" class="rbt-btn" onClick={() => { void saveFiles([new File([text], `redbird-report-${stamp()}.txt`, { type: 'text/plain' })]); }}><i class="fa-solid fa-download" aria-hidden="true" /> {t('存成文件')}</button>
+      </div>
+      <div class="rbt-report-full">
+        <span>{t('完整诊断文件')}<small>{t('含聊天内容')}</small></span>
+        <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await exportDiagnostics(); } finally { setBusy(false); } }}>{t('导出')}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** 标题栏上的入口。全局工具箱写字，聊天工具箱窄，只放图标。 */
+export function ReportButton({ iconOnly }: { iconOnly?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" class={iconOnly ? 'rbt-titlebar-btn' : 'rbt-titlebar-pill'} title={iconOnly ? t('排查信息') : undefined} aria-label={iconOnly ? t('排查信息') : undefined} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <i class="fa-solid fa-stethoscope" aria-hidden="true" />{!iconOnly && t('排查信息')}
+      </button>
+      {open && <ReportSheet onClose={() => setOpen(false)} />}
+    </>
+  );
+}

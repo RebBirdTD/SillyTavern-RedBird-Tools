@@ -6,6 +6,7 @@ import { useEffect } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { GlobalTabs, GlobalToolbox } from '../ui/pages/GlobalToolbox';
 import { closeSheet, sheetOpen } from '../ui/views';
+import { ReportButton } from '../ui/Report';
 import { TitleBar } from '../ui/TitleBar';
 import { compact } from './Shell';
 
@@ -30,6 +31,7 @@ export function SheetHost() {
       <div class="rbt-sheet-backdrop" onMouseDown={() => closeSheet()} />
       <section class="rbt-sheet rbt-scope" role="dialog" aria-label={title}>
         <TitleBar class="rbt-sheet-bar" icon="fa-globe" title={title} onClose={() => closeSheet()}>
+          <ReportButton />
           {phone && <GlobalTabs />}
         </TitleBar>
         {/* 电脑上标签竖排在左边（八个标签横排太挤）；手机上屏幕窄，还是在标题下面横排 */}

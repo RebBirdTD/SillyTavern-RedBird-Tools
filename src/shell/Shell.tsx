@@ -4,6 +4,7 @@
  * 导航条只留 ☰、角色名（点了切换存档）、存档、人设头像（点了打开人设面板）和聊天工具箱；状态栏不显示。
  * 新聊天在存档列表和输入框左边的 ☰ 菜单里。
  */
+import { loadStVersion, stVersion } from '../st/stVersion';
 import { effect, signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
@@ -404,12 +405,6 @@ export async function leaveShell(): Promise<void> {
   if (ok) setShellEnabled(false);
 }
 
-/** ST version for the left footer, read once from ST's own /version endpoint. */
-const stVersion = signal('');
-function loadVersion(): void {
-  fetch('/version').then((r) => r.json()).then((v: { pkgVersion?: string }) => { if (v?.pkgVersion) stVersion.value = v.pkgVersion; }).catch(() => { /* ignore */ });
-}
-
 /** 手机上：当前这张卡的入口（电脑上它们在导航条里）。 */
 
 /** 左栏底部的 ⋯：酒馆的文档、GitHub、Discord 和版本号。 */
@@ -763,7 +758,7 @@ export function initShellState(): void {
     if (ev) c.eventSource.on(ev, bumpPersona);
   }
   readOnline();
-  loadVersion();
+  void loadStVersion();
   for (const ev of [c.eventTypes.ONLINE_STATUS_CHANGED, c.eventTypes.MAIN_API_CHANGED, c.eventTypes.CHATCOMPLETION_SOURCE_CHANGED, c.eventTypes.CONNECTION_PROFILE_LOADED]) {
     if (ev) c.eventSource.on(ev, () => setTimeout(readOnline, 0));
   }

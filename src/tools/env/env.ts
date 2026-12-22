@@ -2,6 +2,7 @@
  * 换卡体检：list everything that is active right now, grouped by scope (global / preset /
  * character / chat), flag things that leak across cards, and remember a per-card environment.
  */
+import { emptyScope, type ReportData } from '../../core/report';
 import { t } from '../../i18n/i18n';
 import { signal } from '@preact/signals';
 import {
@@ -261,6 +262,30 @@ export function buildEnvReport(): EnvReport {
 }
 
 /** 酒馆里还有这本世界书吗（列表还没读到时当作有，免得误判）。 */
+/** 「排查信息」用：现在真的会运行的正则和酒馆助手脚本，只要名字。预设、角色卡里有但没允许运行的，单独标出来。 */
+export function activeRegexAndScripts(): Pick<ReportData, 'regex' | 'regexBlocked' | 'scripts' | 'scriptsBlocked' | 'preset'> {
+  const es = ctx().extensionSettings ?? {};
+  const char = currentCharacter();
+  const preset = presetInfo();
+  const on = (list: Any[]) => list.filter((r) => !r.disabled).map((r) => regexKey(r));
+  const cardRegex: Any[] = char?.data?.extensions?.regex_scripts ?? [];
+  const presetOk = (es.preset_allowed_regex?.[preset.api] ?? []).includes(preset.name);
+  const cardOk = !!char && (es.character_allowed_regex ?? []).includes(char.avatar);
+  const th = es.tavern_helper?.script;
+  const names = (node: Any) => thScripts(node).filter((s) => s.enabled).map((s) => s.name);
+  const thPreset = names(preset.th);
+  const thCard = char ? names(char.data?.extensions?.tavern_helper ?? char.data?.extensions?.TavernHelper_scripts) : [];
+  const thPresetOk = (th?.enabled?.presets ?? []).includes(preset.name);
+  const thCardOk = !!char && thCharacterScriptsEnabled(es, char);
+  return {
+    preset: preset.name,
+    regex: { ...emptyScope(), global: on(es.regex ?? []), preset: presetOk ? on(preset.regex) : [], character: cardOk ? on(cardRegex) : [] },
+    regexBlocked: { preset: !presetOk && on(preset.regex).length > 0, character: !cardOk && on(cardRegex).length > 0 },
+    scripts: { ...emptyScope(), global: th?.enabled?.global !== false ? names(th?.scripts) : [], preset: thPresetOk ? thPreset : [], character: thCardOk ? thCard : [] },
+    scriptsBlocked: { preset: !thPresetOk && thPreset.length > 0, character: !thCardOk && thCard.length > 0 },
+  };
+}
+
 export function worldExists(name: string): boolean {
   const names: string[] | undefined = loaded.worldInfo?.world_names;
   return !names?.length || names.includes(name);
