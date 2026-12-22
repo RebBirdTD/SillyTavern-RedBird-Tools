@@ -10,8 +10,8 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { APP_NAME, askText, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
-import { PersonaEditor } from '../../persona/Panel';
-import { chatHasPersona, createPersona, lockChatPersona, personaCards, personaDesc, personaIds, personaLabel, personaName, personaThumb, personaTitle, pickAvatar, type PickedAvatar } from '../../st/personas';
+import { PersonaEditor, PersonaList } from '../../persona/Panel';
+import { chatHasPersona, createPersona, lockChatPersona, personaIds, personaLabel, personaName, pickAvatar, type PickedAvatar } from '../../st/personas';
 import {
   allCharacters,
   archiveVersion,
@@ -582,6 +582,8 @@ function ModelsPage() {
  * 正在聊的卡用自己的人设时，换全局不动现在的人设，离开这张卡后生效。
  * 下面是全部人设：头像、名字、描述，点进去改（PersonaDetail），不用先换成正在用的。
  */
+/** 人设库画到第几个：从人设页返回时接着用 */
+const personaListAt = { n: 60 };
 function PersonasPage() {
   void personaTick.value;
   useEffect(watchPersonas, []);
@@ -591,8 +593,6 @@ function PersonasPage() {
   const now = personaStatus();
   const held = !!currentCharacter() && (now.source === 'chat' || now.source === 'character' || now.source === 'group');
   const [busy, setBusy] = useState(false);
-  const [q, setQ] = useState('');
-  const shown = all.filter((id) => matchText(q, personaName(id), personaTitle(id)));
   const back = GLOBAL_TAB_LABELS.personas;
   const pick = async (id: string) => {
     if (!id || id === def) return;
@@ -601,25 +601,18 @@ function PersonasPage() {
   };
   return (
     <div class="rbt-page">
-      <div class="rbt-page-cols">
+      <div class="rbt-page-cols stack">
         <div class="rbt-page-group">
-          <Section title={t('全局人设')} hint={t('没设专用人设的卡都用它')}>
-            <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }}
-              options={all.map((id) => ({ value: id, label: personaLabel(id) }))} />
+          <Section title={t('全局人设')} hint={t('没设专用人设的卡都用它')} actions={
+            <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} end cls="rbt-pe-gsel"
+              options={all.map((id) => ({ value: id, label: personaLabel(id) }))} />}>
             {held && now.avatar !== def && <small class="rbt-muted">{t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: currentCharacter()?.name ?? '', persona: now.name })}</small>}
           </Section>
         </div>
         <div class="rbt-page-group">
-          <Section title={t('人设库')} actions={<button type="button" class="rbt-btn rbt-btn-small" onClick={() => openDetail({ kind: 'persona-new' }, back)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建人设')}</button>}>
-            <ListSearch q={q} setQ={setQ} count={all.length} placeholder={t('搜索人设')} />
-            {shown.map((id) => (
-              <NavRow key={id} img={personaThumb(id)} onClick={() => openDetail({ kind: 'persona', id }, back)}
-                title={<span class="rbt-persona-title">{personaName(id)}{id === now.avatar && <span class="rbt-pe-live sm">{t('当前')}</span>}{id === def && <Tag>{t('全局')}</Tag>}</span>}
-                sub={personaTitle(id) || personaDesc(id) ? <>{personaTitle(id) && <span class="rbt-persona-note">{personaTitle(id)}</span>}{personaDesc(id) && <span class="rbt-clamp2">{personaDesc(id)}</span>}</> : undefined}
-                trailing={<AvatarStack cards={personaCards(id)} />} />
-            ))}
+          <Section title={t('人设库')}>
+            <PersonaList ids={all} nav keep={personaListAt} onPick={(id) => openDetail({ kind: 'persona', id }, back)} />
             {!all.length && <small class="rbt-muted">{t('还没有人设。')}</small>}
-            {all.length > 0 && !shown.length && <small class="rbt-muted">{t('没有符合的{label}。', { label: t('人设') })}</small>}
           </Section>
         </div>
       </div>

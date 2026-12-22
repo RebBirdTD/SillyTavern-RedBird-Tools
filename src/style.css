@@ -359,6 +359,8 @@ body.rbt-resizing #sheld { transition: none !important; }
 :is(.rbt-page, .rbt-page-group, .rbt-page-cols) > :not(.rbt-keep-margin) { margin-bottom: 0; }
 @container (min-width: 820px) {
   .rbt-page-cols { grid-template-columns: 1fr 1fr; }
+  /* 上面只有一小块时上下排，不留半边空 */
+  .rbt-page-cols.stack { grid-template-columns: 1fr; }
   /* 列表在「选择」时页面上只剩它：铺成一栏，不留半边空 */
   .rbt-page-cols.one { grid-template-columns: minmax(0, 760px); }
 }
@@ -1762,10 +1764,8 @@ html.rbt-en .rbt-pick-k { padding-top: 8px; }
 #toast-container .rbt-up-fill { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--rbd-accent, #0a84ff); transition: width 0.2s linear; }
 
 /* ===== 人设：列表一行写名字、标签和两行描述；人设自己的页面上头像大一点 ===== */
-.rbt-navrow-title .rbt-persona-title { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
-.rbt-navrow-sub:has(> .rbt-clamp2), .rbt-navrow-sub:has(> .rbt-persona-note) { white-space: normal; }
+.rbt-navrow-sub:has(> .rbt-clamp2) { white-space: normal; }
 /* 用户设定名称：比描述亮一点，一行 */
-.rbt-persona-note { display: block; color: var(--t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-persona-av { display: flex; align-items: flex-end; gap: var(--rbd-s-3); }
 .rbt-persona-av img { width: 120px; height: 180px; border-radius: var(--rbd-r-l, 12px); object-fit: cover; object-position: 50% 15%; flex: none; }
 .rbt-form-row.rbt-wrap { flex-wrap: wrap; }

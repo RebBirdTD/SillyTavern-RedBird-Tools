@@ -81,17 +81,22 @@ export function PersonaPanel() {
   if (phone) {
     return phoneDetail.value && id
       ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
-      : <div class="rbt-pe phone"><PersonaList ids={ids} cur={''} onPick={select} /></div>;
+      : <div class="rbt-pe phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} /></div>;
   }
   return (
     <div class="rbt-pe">
-      <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} /></div>
+      <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} /></div>
       <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建人设」建一个。')}</div>}</div>
     </div>
   );
 }
 
-function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick: (id: string) => void }) {
+/**
+ * 人设列表：人设面板左边、手机上的人设面板、全局工具箱的人设库都用它。
+ * nav = 点了进下一页（行尾有 ›）；不是的话点了在右边显示，选中的那行有底色。
+ * keep 记着画到第几个，看完一个人设回来还在原处。
+ */
+export function PersonaList({ ids, cur = '', onPick, nav, keep }: { ids: string[]; cur?: string; onPick: (id: string) => void; nav?: boolean; keep: { n: number } }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const now = chatPersona();
@@ -99,10 +104,10 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
   // 当前人设排在最上面；在首页时是全局人设
   const top = now || def;
   const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x))).sort((a, b) => Number(b === top) - Number(a === top));
-  // 几百个人设时先画 60 个，往下滚再加。电脑上列表自己滚，手机上是整个面板滚
+  // 几百个人设时先画 60 个，往下滚再加。电脑上的人设面板是列表自己滚，手机和工具箱里是外面那层滚
   const listRef = useRef<HTMLElement | null>(null);
-  const [n, , end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, listAt.n);
-  useEffect(() => { listAt.n = n; }, [n]);
+  const [n, , end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, keep.n);
+  useEffect(() => { keep.n = n; }, [n]);
   const create = async () => {
     setBusy(true);
     try {
@@ -114,19 +119,31 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
     } catch (e) { toast('error', t('没能创建人设。请再试一次。（{error}）', { error: (e as Error).message })); } finally { setBusy(false); }
   };
   return (
-    <div class="rbt-pe-list" ref={(el) => { listRef.current = isPhone() ? scroller() : el; }}>
-      <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-      <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建人设')}</button>
+    <div class="rbt-pe-list" ref={(el) => { listRef.current = el && (nav ? el.closest<HTMLElement>('.rbt-sheet-body, .rbt-body') ?? scroller() : el); }}>
+      <div class="rbt-pe-top">
+        <div class="rbt-pe-searchbox">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+        </div>
+        <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {nav ? t('新建人设') : t('新建')}</button>
+      </div>
       {shown.slice(0, n).map((x) => {
         const cards = personaCards(x);
+        const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
+        const title = personaTitle(x);
+        const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, personaName(x)).trim();
         return (
-          <button type="button" key={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
+          <button type="button" key={x} data-persona={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
             <img class="rbt-pe-av" src={personaThumb(x)} alt="" loading="lazy" />
-            <span class="rbt-pe-rt"><b>{personaName(x)}</b>{personaTitle(x) && <small>{personaTitle(x)}</small>}</span>
-            {x === now && <span class="rbt-pe-live sm">{t('当前')}</span>}
-            {x === def && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}
-            {cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, 3).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > 3 && <span class="rbt-avstack-more">+{cards.length - 3}</span>}</span>}
-            {isPhone() && <i class="fa-solid fa-chevron-right rbt-pe-go" aria-hidden="true" />}
+            <span class="rbt-pe-rt">
+              <span class="rbt-pe-rn"><b>{personaName(x)}</b>
+                {x === now && <span class="rbt-pe-live sm">{t('当前')}</span>}
+                {x === def && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}
+              </span>
+              {(title || desc) && <small>{title && <em>{title}</em>}{title && desc && ' · '}{desc}</small>}
+            </span>
+            {cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, max).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > max && <span class="rbt-avstack-more">+{cards.length - max}</span>}</span>}
+            {nav && <i class="fa-solid fa-chevron-right rbt-pe-go" aria-hidden="true" />}
           </button>
         );
       })}
