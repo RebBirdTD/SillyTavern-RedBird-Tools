@@ -466,6 +466,8 @@ export function ImportDialog() {
           {withSource > 0 && <SourceFields src={src} set={setSrc} count={withSource} />}
         </div>
         <footer class="rbt-imp-foot">
+          {/* 手机切到后台或锁屏，系统会暂停甚至关掉酒馆，导入就断了 */}
+          {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}
           <small class="rbt-muted">{t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
           <button type="button" class="rbt-btn" disabled={busy} onClick={closeImport}>{t('取消')}</button>
           <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>

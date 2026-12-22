@@ -1288,6 +1288,7 @@
   "正在安装…": "Installing…",
   "正在查找用到它的地方…": "Finding where it's used…",
   "正在导入 {n}/{total}": "Importing {n}/{total}",
+  "导入完成前，请不要切到后台或锁屏。": "Keep this app open and the screen on until the import finishes.",
   "正在导入…": "Importing…",
   "正在更新…": "Updating…",
   "正在换": "Switching",
