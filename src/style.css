@@ -1631,7 +1631,8 @@ html.rbt-en .rbt-pick-k { padding-top: 8px; }
 .rbt-fold-sum.ok { color: var(--ok, #4cb782); }
 .rbt-fold-sum.warn { color: var(--warnc, #e0a040); }
 .rbt-fold-sum.dim { color: var(--t3); }
-.rbt-fold-body { display: flex; flex-direction: column; gap: 2px; margin-top: var(--rbd-s-3); padding-top: var(--rbd-s-2); border-top: 1px solid var(--hair); }
+/* 标题下面的线通到卡片两边（分的是整块），里面小节之间的线留边距，一眼能分出两级 */
+.rbt-fold-body { display: flex; flex-direction: column; gap: 2px; margin: var(--rbd-s-3) calc(-1 * var(--rbd-card)) 0; padding: var(--rbd-s-2) var(--rbd-card) 0; border-top: 1px solid var(--hair); }
 .rbt-fold-list { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
 
 /* 角色档案里的一条：圆点（绿 = 启用，灰 = 停用）、名字和原因、动作按钮、编辑 */
