@@ -603,7 +603,7 @@ function PersonasPage() {
     <div class="rbt-page">
       <div class="rbt-page-cols stack">
         <div class="rbt-page-group">
-          <Section title={t('全局人设')} hint={t('没设专用人设的卡都用它')} actions={
+          <Section title={t('全局人设')} hint={t('也就是酒馆的「默认人设」。没设专用人设的卡都用它。')} actions={
             <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} end cls="rbt-pe-gsel"
               options={all.map((id) => ({ value: id, label: personaLabel(id) }))} />}>
             {held && now.avatar !== def && <small class="rbt-muted">{t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: currentCharacter()?.name ?? '', persona: now.name })}</small>}

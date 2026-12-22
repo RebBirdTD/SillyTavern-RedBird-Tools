@@ -101,9 +101,9 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep }: { ids: string[
   const [busy, setBusy] = useState(false);
   const now = chatPersona();
   const def = globalId();
-  // 当前人设排在最上面；在首页时是全局人设
-  const top = now || def;
-  const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x))).sort((a, b) => Number(b === top) - Number(a === top));
+  // 当前人设排在最上面，接着是全局人设
+  const rank = (x: string) => (x === now ? 0 : x === def ? 1 : 2);
+  const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x))).sort((a, b) => rank(a) - rank(b));
   // 几百个人设时先画 60 个，往下滚再加。电脑上的人设面板是列表自己滚，手机和工具箱里是外面那层滚
   const listRef = useRef<HTMLElement | null>(null);
   const [n, , end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, keep.n);

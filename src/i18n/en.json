@@ -655,7 +655,6 @@
   "没能置顶「{name}」。请刷新页面再试一次。（错误 {code}）": "Couldn't pin “{name}”. Refresh the page and try again. (Error {code})",
   "没设本卡专用的卡也会换成它": "Characters without their own setting switch to it too",
   "没设美化的卡都用它": "Used by every character without its own theme",
-  "没设专用人设的卡都用它": "Used by every character without its own persona",
   "没设专用预设的卡都用它": "Used by every character without its own preset",
   "没选模型": "No model selected",
   "没有": "None",
@@ -1865,5 +1864,6 @@
   "{floors}已隐藏，本轮未发送。": "{floors} hidden, not sent this turn.",
   "切换人设并打开原版界面？": "Switch persona and open the original panel?",
   "酒馆只能编辑当前人设。继续会切换到「{name}」。": "SillyTavern can only edit the current persona. Continuing switches to “{name}”.",
-  "切换并打开": "Switch and open"
+  "切换并打开": "Switch and open",
+  "也就是酒馆的「默认人设」。没设专用人设的卡都用它。": "SillyTavern calls this the default persona. Cards without their own persona use it."
 }
