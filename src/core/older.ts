@@ -32,3 +32,37 @@ export function sideOffset(form: number, chat: number, edge: number, bar: number
   const limit = (wide ? chat - bar : edge) - 4;
   return right <= limit ? right - form : null;
 }
+
+/** 快速往上翻的判断：多长时间内、翻过几屏、至少多少像素（键盘弹出时一屏很矮，轻轻一滑就够一屏多） */
+const FLICK = { ms: 1500, screens: 1.2, min: 700 };
+/** 往下翻过多少像素才算改了方向：手指轻轻带一下不算 */
+const TURN = 60;
+
+/**
+ * 是不是在往上找前面的楼层：短时间内往上翻了一大段算是，慢慢滑着读不算；往下翻一小段就不再是。
+ * 每次滚动时告诉它时间、位置、整段高度、一屏高度，返回现在是不是。
+ */
+export function upSeeker(): { move(at: number, top: number, height: number, screen: number): boolean; reset(): void } {
+  let last: { top: number; height: number } | null = null;
+  let ups: { at: number; by: number }[] = [];
+  let down = 0, on = false;
+  return {
+    move(at, top, height, screen) {
+      const by = last ? top - last.top : 0, grew = last ? height - last.height : 0;
+      last = { top, height };
+      // 上面加了、收了内容，位置跟着一起变：不是人翻的
+      if (!by || by * grew > 0) return on;
+      if (by > 0) {
+        ups = [];
+        down += by;
+        if (down > TURN) on = false;
+      } else {
+        down = 0;
+        ups = [...ups.filter((u) => at - u.at < FLICK.ms), { at, by: -by }];
+        if (ups.reduce((n, u) => n + u.by, 0) > Math.max(screen * FLICK.screens, FLICK.min)) on = true;
+      }
+      return on;
+    },
+    reset() { last = null; ups = []; down = 0; on = false; },
+  };
+}

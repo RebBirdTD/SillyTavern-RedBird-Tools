@@ -1741,10 +1741,17 @@ body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: 
 .rbt-to-latest svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rbt-to-latest button:is(:hover, :focus-visible) { opacity: 1; }
 .rbt-to-latest-more { position: absolute; bottom: 100%; left: 0; opacity: 0; visibility: hidden; transition: opacity 0.12s ease; }
-/* 有鼠标就展开，窗口缩窄了也一样；键盘 Tab 到按钮上也展开。手机、平板只有「到底」 */
+/* 有鼠标就展开，窗口缩窄了也一样；键盘 Tab 到按钮上也展开 */
 @media (hover: hover) and (pointer: fine) {
   .rbt-to-latest:is(:hover, :has(:focus-visible)) .rbt-to-latest-more { opacity: 1; visibility: visible; }
   .rbt-to-latest:is(:hover, :has(:focus-visible))::before { top: calc(var(--rbt-size) * -3); }
+}
+/* 触屏：平时只有「到底」，快速往上翻时（.seek）上方多一个「上一楼」 */
+@media not all and (hover: hover) and (pointer: fine) {
+  .rbt-to-latest-more button:not(.rbt-to-latest-up) { display: none; }
+  .rbt-to-latest::before { transition: top 0.16s ease; }
+  .rbt-to-latest.seek .rbt-to-latest-more { opacity: 1; visibility: visible; }
+  .rbt-to-latest.seek::before { top: calc(var(--rbt-size) * -1); }
 }
 /* 手机：40px，点得到的范围放大到 44px */
 body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(100% + var(--rbd-s-2)); right: 4px; --rbt-size: 40px; }

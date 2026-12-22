@@ -1,13 +1,14 @@
 /**
  * 聊天翻楼：滚动时输入栏右上方淡入一个「到底」，停下一会儿就淡出。
- * 用鼠标时，移上去在它上方再出现到顶、上一楼、下一楼；手机上只有「到底」。
+ * 用鼠标时，移上去在它上方再出现到顶、上一楼、下一楼。
+ * 触屏上平时只有「到底」，快速往上翻（在找前面的楼层）时上方多一个「上一楼」，往下翻就收回。
  * 位置跟着输入栏（#send_form）走，不碰消息本身。
  * 电脑上放到正文栏右边的空白里，不压着消息的「⋯」和铅笔；窗口窄、正文拉满时没有空，退回输入栏右上方。
  * 只在三栏界面里显示（shell.css）。
  */
 import { ctx } from '../st/st';
 import { t } from '../i18n/i18n';
-import { sideOffset, stepFloor } from '../core/older';
+import { sideOffset, stepFloor, upSeeker } from '../core/older';
 import { compact } from './Shell';
 import { editingMessage, scrollChat } from './older';
 
@@ -51,11 +52,13 @@ export function installToLatest(): void {
 
   const box = document.createElement('div');
   box.className = 'rbt-to-latest';
+  const up = make('up', t('上一楼'), () => step(-1));
+  up.className = 'rbt-to-latest-up';
   const more = document.createElement('div');
   more.className = 'rbt-to-latest-more';
   more.append(
     make('top', t('到顶'), () => scrollChat(0)),
-    make('up', t('上一楼'), () => step(-1)),
+    up,
     make('down', t('下一楼'), () => step(1)),
   );
   // 直接跳，不放滚动动画：隔着很多楼时不用等
@@ -82,21 +85,26 @@ export function installToLatest(): void {
   /** 手机上点过以后，浏览器会一直当它「停在上面」，所以只认鼠标 */
   const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
   const hovered = () => mouse.matches && (box.matches(':hover') || !!box.querySelector(':focus-visible'));
+  const seeker = upSeeker();
   let timer = 0;
+  /** 收起来；下次出来从头判断 */
+  const off = () => { box.classList.remove('on', 'seek'); seeker.reset(); };
   const hide = () => {
     // 鼠标还停在上面（连着翻楼）：不收
     if (hovered()) { timer = window.setTimeout(hide, LINGER_MS); return; }
-    box.classList.remove('on');
+    off();
   };
   let queued = false;
   // 显示 / 藏起来用 class 切换（不用 hidden），这样能淡入淡出（shell.css）
   const check = () => {
     queued = false;
     const on = !editingMessage() && (chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat) || (box.classList.contains('on') && hovered()));
-    if (on) place();
-    box.classList.toggle('on', on);
     clearTimeout(timer);
-    if (on) timer = window.setTimeout(hide, LINGER_MS);
+    if (!on) { off(); return; }
+    place();
+    box.classList.toggle('seek', seeker.move(performance.now(), chat.scrollTop, chat.scrollHeight, chat.clientHeight));
+    box.classList.add('on');
+    timer = window.setTimeout(hide, LINGER_MS);
   };
   const soon = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
   chat.addEventListener('scroll', soon, { passive: true });
@@ -109,7 +117,7 @@ export function installToLatest(): void {
   // 拖工具箱的边：聊天区可能只平移
   new MutationObserver(() => { if (box.classList.contains('on')) soon(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] });
   // 换聊天、回首页：马上收起来，不等淡出
-  ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, () => box.classList.remove('on'));
+  ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, off);
   // 编辑消息时会上下翻着看，不出来挡着：打开编辑框时焦点会变，马上收起来
   chat.addEventListener('focusin', () => { if (editingMessage()) soon(); });
 }
