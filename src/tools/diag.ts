@@ -1,7 +1,4 @@
-/**
- * 导出诊断数据：把最近捕获的提示词归因、变量楼层、换卡体检结果存成一个 JSON 文件，
- * 写进酒馆的 data/<用户>/user/files/，方便排查问题（也方便把文件发给别人看）。
- */
+/** 聊天诊断文件：最近捕获的提示词归因、变量楼层、换卡体检结果，存成一个 JSON 文件。含聊天内容。 */
 import { t } from '../i18n/i18n';
 import { APP_NAME, ctx, currentCharacter, settings, toast } from '../st/st';
 import { planFor } from './env/autoapply';
@@ -11,6 +8,7 @@ import { captures } from './flow/capture';
 import { collectFloors, floorDiffs } from './vars/vars';
 import { isPhone } from '../ui/Menu';
 import { startupLog } from '../st/perf';
+import { saveFiles } from '../st/saveFile';
 
 export function toBase64Utf8(text: string): string {
   const bytes = new TextEncoder().encode(text);
@@ -26,11 +24,13 @@ export function stamp(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
+type Size = { transferKB: number; sizeKB: number } | null;
+
 /**
  * 打开页面时下载的两大块：角色卡列表（没开「懒加载角色」时是每张卡的全部内容）、设置（含所有预设）。
  * 查「手机打开很慢」用。transferKB = 实际传了多少，sizeKB = 解开后多大；浏览器没记下就是 null。
  */
-export function startupSizes(): unknown {
+export function startupSizes(): { cards: number; cardsNotLoaded: number; cardList: Size; settings: Size } {
   const entry = (path: string) => {
     const e = firstRequest(path);
     return e ? { transferKB: Math.round(e.transferSize / 1024), sizeKB: Math.round(e.decodedBodySize / 1024) } : null;
@@ -113,19 +113,13 @@ export function buildDiagnostics(): unknown {
   };
 }
 
-/** Save diagnostics into ST's user files folder. Returns the server-relative path. */
-export async function exportDiagnostics(): Promise<string | null> {
+/** 「聊天诊断文件」：存到玩家自己的设备上（以前存在酒馆的文件夹里，手机上拿不到）。 */
+export async function exportDiagnostics(): Promise<void> {
   try {
     const name = `redbird-diagnostics-${stamp()}.json`;
-    const body = JSON.stringify({ name, data: toBase64Utf8(JSON.stringify(buildDiagnostics(), null, 1)) });
-    const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    const { path } = await res.json();
-    toast('success', t('已保存诊断数据：{path}', { path }));
-    return path;
+    await saveFiles([new File([JSON.stringify(buildDiagnostics(), null, 1)], name, { type: 'application/json' })]);
   } catch (e) {
     console.error('[RedBird] export failed', e);
-    toast('error', t('没能导出诊断数据。请再试一次。（{err}）', { err: String(e) }));
-    return null;
+    toast('error', t('没能导出聊天诊断文件。请再试一次。（{err}）', { err: String(e) }));
   }
 }

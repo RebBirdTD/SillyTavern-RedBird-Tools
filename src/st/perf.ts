@@ -2,6 +2,7 @@
  * 慢操作日志：玩家说「卡死了」时，请他们打开浏览器控制台，把带 [RedBird] 的几行贴过来，就能看出是哪一步慢。
  * 只往控制台写，不弹提示。
  */
+import { ownPath, type ReportSpeed } from '../core/report';
 
 /** 从 t0（performance.now()）到现在超过 limit 毫秒，就记一行。 */
 export function slow(name: string, t0: number, limit = 50): void {
@@ -50,6 +51,19 @@ export function startupLog(): unknown {
     });
   return { exportedAtMs: Math.round(performance.now()), marks: marks.map(([at, name]) => ({ at, name })), stalls: stalls.map(([at, ms]) => ({ at, ms })), requests };
 }
+
+/** 「排查信息」用的几个数。请求只留路径，步骤的名字不带（里面可能有角色名）。 */
+export function startupNumbers(): Pick<ReportSpeed, 'readyMs' | 'stalls' | 'longestStallMs' | 'slowest'> {
+  const slowest = (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+    .filter((e) => e.startTime < RECORD_MS && e.duration >= 500)
+    .map((e) => ({ path: ownPath(e.name, location.origin), ms: Math.round(e.duration) }))
+    .filter((e) => e.path).sort((a, b) => b.ms - a.ms).slice(0, 3);
+  return {
+    readyMs: marks.find(([, name]) => name === READY)?.[0] ?? null,
+    stalls: stalls.length, longestStallMs: Math.max(0, ...stalls.map(([, ms]) => ms)), slowest,
+  };
+}
+export const READY = '工具箱准备好';
 
 /** 等 p 最多 ms 毫秒；超时返回 fallback（p 照样在后台跑完）。 */
 export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T, what: string): Promise<T> {

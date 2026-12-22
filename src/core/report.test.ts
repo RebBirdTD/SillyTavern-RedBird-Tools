@@ -4,14 +4,16 @@ vi.mock('../i18n/i18n', () => ({
   t: (zh: string, vars?: Record<string, string | number>) => zh.replace(/@@.*$/, '').replace(/\{(\w+)\}/g, (_m, k: string) => String(vars?.[k])),
 }));
 
-import { browserName, cleanError, emptyScope, errorPlace, formatReport, type ReportData } from './report';
+import { browserName, cleanError, emptyScope, errorPlace, formatReport, ownPath, type ReportData } from './report';
 
 const data = (over: Partial<ReportData> = {}): ReportData => ({
   stVersion: '1.20.1', toolVersion: '0.6.78', browser: 'Chrome 143 · Windows', phone: false, width: 1854, height: 904, shell: true, movingUI: false,
   theme: '暮色手账', redbirdLook: false, css: '.a{color:red}', extensions: [{ name: '酒馆助手', version: '4.6.2', url: 'https://github.com/a/b' }, { name: '没版本', version: '', url: '' }], extensionsOff: 2,
   regex: { ...emptyScope(), global: ['折叠思维链'] }, regexBlocked: { preset: false, character: true },
   scripts: emptyScope(), scriptsBlocked: { preset: false, character: false }, preset: '秘密预设',
-  worlds: { ...emptyScope(), global: ['秘密书', '通用'], character: ['秘密书'] }, errors: [], ...over,
+  worlds: { ...emptyScope(), global: ['秘密书', '通用'], character: ['秘密书'] }, errors: [], requests: [], pixelRatio: 1.25, fontScale: 1, panels: [{ name: '世界书', left: 927, top: 35, width: 1320, height: 800 }],
+  toolSettings: [['对白颜色', '不上色']], api: { type: 'OpenRouter', model: 'gpt-x', connected: true },
+  speed: { cards: 2, cardsKB: 2048, settingsKB: null, readyMs: 1500, stalls: 0, longestStallMs: 0, slowest: [] }, ...over,
 });
 
 describe('formatReport', () => {
@@ -32,6 +34,26 @@ describe('formatReport', () => {
   });
 });
 
+describe('问题、请求', () => {
+  it('没填问题时留两行空的，填了就写在最上面', () => {
+    expect(formatReport(data(), { hideNames: false, fullCss: false })).toMatch(/^问题：\n怎么触发的：\n/);
+    expect(formatReport(data(), { hideNames: false, fullCss: false, problem: ' 面板偏右 ' })).toMatch(/^【问题】\n面板偏右\n\n【环境】/);
+  });
+  it('失败的请求写成看得懂的名字', () => {
+    const s = formatReport(data({ requests: [{ at: 0, path: '/api/chats/save', status: 500, count: 2 }, { at: 0, path: '/x', status: 0, count: 1 }] }), { hideNames: false, fullCss: false });
+    expect(s).toMatch(/保存聊天（\/api\/chats\/save） 500 ×2/);
+    expect(s).toMatch(/\/x 没连上/);
+  });
+  it('只留酒馆自己的路径，去掉文件名', () => {
+    const o = 'http://192.168.1.5:8000';
+    expect(ownPath('/api/chats/save?x=1', o)).toBe('/api/chats/save');
+    expect(ownPath('/api/characters/all', o)).toBe('/api/characters/all');
+    expect(ownPath(`${o}/characters/%E9%9C%81%E8%93%9D.png`, o)).toBe('/characters/…');
+    expect(ownPath('/characters/all about her.png', o)).not.toContain('her');
+    expect(ownPath('https://my-proxy.example/v1/chat', o)).toBe('');
+  });
+});
+
 describe('cleanError', () => {
   it('去掉地址、参数、密钥和引用的原文', () => {
     expect(cleanError('Error: GET http://192.168.1.5:8000/api/x?token=abc failed')).toBe('Error: GET /api/x failed');
@@ -40,6 +62,8 @@ describe('cleanError', () => {
     const j = cleanError(`SyntaxError: Unexpected token '她', "她说"你好"再见" is not valid JSON`);
     expect(j).not.toMatch(/她|你好|再见/);
     expect(j).toContain('is not valid JSON');
+    expect(cleanError('Error: load /characters/all about her.png failed')).toBe('Error: load /characters/… failed');
+    expect(cleanError('Error: /api/characters/get failed')).toBe('Error: /api/characters/get failed');
     expect(cleanError(`Error: no match for "${'聊天内容'.repeat(8)}"`)).not.toContain('聊天');
   });
   it('普通报错保持原样', () => {

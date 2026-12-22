@@ -114,7 +114,7 @@ export function Panel() {
       <div class="rbt-resize-handle" title={t('拖动调整宽度')} onPointerDown={onResizeStart} />
       {/* 第一行：这是哪里（标题）和怎么离开（✕）；第二行：标签 */}
       <TitleBar class="rbt-dock-titlebar" icon={shellActive.value ? 'fa-toolbox' : 'fa-feather-pointed'} title={shellActive.value ? <ToolboxTitle /> : APP_NAME} onClose={() => { panelOpen.value = false; }}>
-        <ReportButton iconOnly />
+        <ReportButton />
       </TitleBar>
       <div class="rbt-header-tabs">
         <div class="rbt-tabs" role="tablist">

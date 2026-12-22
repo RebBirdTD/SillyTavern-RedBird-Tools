@@ -1048,10 +1048,18 @@ input.rbt-cb.rbt-cb[type='checkbox']:focus-visible { outline: 2px solid var(--rb
 .rbt-titlebar-pill ~ .rbt-titlebar-x { margin-left: 0; }
 /* 「排查信息」窗口（ui/Report.tsx） */
 .rbt-report {
-  margin: 0; padding: 14px 16px; max-height: min(340px, 38vh); overflow: auto; border: 0; border-radius: 10px;
+  margin: 0; padding: 14px 16px; max-height: min(300px, 32vh); overflow: auto; border: 0; border-radius: 10px;
   background: var(--rbd-bg0, #141416); color: var(--rbd-text1, #ececf1); font-family: inherit; font-size: 12.5px; line-height: 1.65;
   white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
 }
+.rbt-scope textarea.rbt-report-ask {
+  box-sizing: border-box; width: 100%; min-height: 58px; margin: 0; padding: 10px 12px; resize: vertical; flex: none;
+  border: 0; border-radius: 10px; background: var(--rbd-bg2, #2a2a2e); color: var(--rbd-text1, #ececf1); font-family: inherit; font-size: 13px; line-height: 1.5;
+}
+.rbt-scope textarea.rbt-report-ask::placeholder { color: var(--rbd-text2, #9ca1aa); opacity: 1; }
+@media (max-width: 1000px) { .rbt-scope textarea.rbt-report-ask { font-size: 16px; } } /* 小于 16px 时 iPhone 会放大页面 */
+.rbt-dock-titlebar { container-type: inline-size; }
+@container (max-width: 330px) { .rbt-titlebar-pill > span { display: none; } }
 .rbt-report-acts { display: flex; gap: 8px; }
 .rbt-scope .rbt-report-acts .rbt-btn { min-height: 38px; }
 .rbt-report-acts .rbt-btn-primary { flex: 1; }
