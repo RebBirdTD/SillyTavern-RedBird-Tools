@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.78",
+  "version": "0.6.79",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "人设面板换成了红鸟版：名字、描述、头像直接改，「使用范围」写清哪些聊天会自动用这个人设。红鸟适配美化里，对白默认改为柔橙色，可以在全局工具箱 › 美化 ›「对白颜色」里换。世界书条目不用展开就能复制、移动、删除，还修复了换书、移动条目时可能丢内容的问题。位置：左栏 › 人设，左栏 › 世界书。",
-  "rbt_whats_new_en": "The persona panel now has a RedBird version: edit the name, description and picture in place, and Where it applies shows which chats use a persona automatically. With the RedBird look, dialogue is now soft orange by default; change it in Global Toolbox › Theme › Dialogue color. Lorebook entries can be copied, moved or deleted without opening them, and we fixed cases where switching books or moving entries could lose content. Where: left sidebar › Persona, left sidebar › Lorebook."
+  "rbt_whats_new": "新增「排查信息」：遇到问题时，把版本、美化、插件、正则和报错一次复制出来，发给帮你排查的人或 AI。发之前能看到全文，不含聊天内容、人设描述和密钥。位置：全局工具箱右上角，聊天工具箱标题栏。",
+  "rbt_whats_new_en": "New: Troubleshooting. When something goes wrong, copy your versions, theme, plugins, regexes and errors in one go and send them to the person or AI helping you. You see the full text first, and it leaves out chat content, persona descriptions and keys. Where: top right of Global Toolbox, and the Chat Toolbox title bar."
 }
