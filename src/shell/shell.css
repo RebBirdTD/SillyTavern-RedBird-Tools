@@ -1746,7 +1746,7 @@ body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: 
   .rbt-to-latest:is(:hover, :has(:focus-visible)) .rbt-to-latest-more { opacity: 1; visibility: visible; }
   .rbt-to-latest:is(:hover, :has(:focus-visible))::before { top: calc(var(--rbt-size) * -3); }
 }
-/* 触屏：平时只有「到底」，快速往上翻时（.seek）上方多一个「上一楼」 */
+/* 触屏：平时只有「到底」，翻过最后两楼再滑动时（.seek）上方多一个「上一楼」 */
 @media not all and (hover: hover) and (pointer: fine) {
   .rbt-to-latest-more button:not(.rbt-to-latest-up) { display: none; }
   .rbt-to-latest::before { transition: top 0.16s ease; }
