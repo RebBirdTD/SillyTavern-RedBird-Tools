@@ -51,6 +51,8 @@ export interface Budget {
   chatLength: number;
   /** 发这一轮时隐藏着的楼层（楼层上有幽灵图标）。酒馆不发隐藏的楼层。 */
   hidden: number[];
+  /** 每一楼多少字：判断最早的楼是不是因为放不下才没发（core/budget.ts 的 ranOut） */
+  chars?: number[];
 }
 
 function readBudget(): Budget | undefined {
@@ -62,7 +64,7 @@ function readBudget(): Budget | undefined {
   const chat: Any[] = ctx().chat ?? [];
   const hidden: number[] = [];
   chat.forEach((m, i) => { if (m.is_system) hidden.push(i); });
-  return { context, reply, chatLength: chat.length, hidden };
+  return { context, reply, chatLength: chat.length, hidden, chars: chat.map((m) => String(m.mes ?? '').length) };
 }
 
 export const captures = signal<Capture[]>([]);

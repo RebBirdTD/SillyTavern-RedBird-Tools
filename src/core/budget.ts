@@ -18,6 +18,17 @@ export function unsentFloors(sent: number[], hidden: number[], before: number): 
   return out;
 }
 
+/**
+ * 最早的几楼没发出去，是不是因为放不下。酒馆从新往旧放，放不下下一楼才停，所以剩下的空间一定比那一楼小。
+ * 空间还很多，就不是满了（比如预设或插件改写、去掉了那几楼）。
+ * chars：没发出去的里面最新那一楼有多少字；一个字最多按 2 Token 算。旧版本记的轮次没有这个数，按上限的四分之一算。
+ */
+export function ranOut(context: number, reply: number, used: number, chars: number | undefined): boolean {
+  if (!context) return false;
+  const need = chars === undefined ? context / 4 : chars * 2 + context * 0.02;
+  return context - reply - used <= need;
+}
+
 /** [1,2,3,5,8,9] → 「第 1–3、5、8–9 楼」；段太多时只写前三段。 */
 export function floorsText(floors: number[]): string {
   const parts: string[] = [];

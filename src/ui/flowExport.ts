@@ -81,9 +81,10 @@ function inputLines(cap: Capture, v: SentView | null): string[] {
   }
   const { sent, unsent } = floorsOf(cap);
   const sentFloors = [...new Set(sent)].sort((x, y) => x - y);
-  if (sentFloors.length || unsent.other.length || unsent.hidden.length) out.push('');
+  if (sentFloors.length || unsent.other.length || unsent.missing.length || unsent.hidden.length) out.push('');
   if (sentFloors.length) out.push(kv(t('本轮发送的楼层'), floorsText(sentFloors)));
   if (unsent.other.length) out.push(kv(t('超出上下文长度，未发送'), floorsText(unsent.other)));
+  if (unsent.missing.length) out.push(kv(t('没有找到原文的楼层'), floorsText(unsent.missing)));
   if (unsent.hidden.length) out.push(kv(t('已隐藏，未发送'), floorsText(unsent.hidden)));
   return out;
 }

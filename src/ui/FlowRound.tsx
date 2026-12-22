@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { Category } from '../core/attribute';
 import { cacheBreak, costRows, PART_OF, sentParts, type CacheBreak, type CostRow, type Part } from '../core/costSplit';
-import { floorsText, unsentFloors } from '../core/budget';
+import { floorsText, ranOut, unsentFloors } from '../core/budget';
 import { fmtDuration, fmtMoney, readTiming, readUsage, sideCost, type ReplyUsage } from '../core/usage';
 import { genTypeLabel, type Capture } from '../tools/flow/capture';
 import { chatCost, openRouterBalance, pluginName, priceFor, usageTick } from '../tools/flow/usage';
@@ -107,12 +107,14 @@ const vsAvg = (v: number, avg: number | null, fmt: (x: number) => string, more: 
   return (d > 0 ? more : less).replace('{v}', fmt(Math.abs(d)));
 };
 
-/** 楼层：AI 看得到哪几楼、哪些放不下、哪些隐藏了。 */
-export function floorsOf(cap: Capture): { sent: number[]; unsent: { hidden: number[]; other: number[] } } {
+/** 楼层：AI 看得到哪几楼、哪些放不下（other）、哪些隐藏了、哪些没放进去但上下文还有空（missing）。 */
+export function floorsOf(cap: Capture): { sent: number[]; unsent: { hidden: number[]; other: number[]; missing: number[] } } {
   const sent = cap.result.messages.map((m) => m.chatIndex).filter((n): n is number => typeof n === 'number');
   const b = cap.budget;
   const unsent = b && !(cap.genType === 'quiet' && !sent.length) ? unsentFloors(sent, b.hidden, cap.targetFloor ?? b.chatLength) : { hidden: [], other: [] };
-  return { sent, unsent };
+  const { hidden, other } = unsent;
+  const cut = !!b && other.length > 0 && ranOut(b.context, b.reply, cap.result.totalTokens, b.chars?.[other[other.length - 1]]);
+  return { sent, unsent: { hidden, other: cut ? other : [], missing: cut ? [] : other } };
 }
 
 // ------------------------------------------------------------ 结论横幅 ---
@@ -593,6 +595,7 @@ export function ContextSection({ cap, v, onOpenSent }: { cap: Capture; v: SentVi
             : t('想让 AI 记得前面的剧情，可以用总结或记忆插件，或者把上下文长度调大（每一轮会更贵）。')}</p>
         </>
       )}
+      {unsent.missing.length > 0 && <p class="rbt-sec-note">{t('本轮输入里没有找到{floors}的原文。上下文还没满，可以在「查看输入明细」里核对。', { floors: floorsText(unsent.missing) })}</p>}
       {unsent.hidden.length > 0 && <p class="rbt-sec-note">{t('{floors}已用 /hide 隐藏，本轮未发送。', { floors: floorsText(unsent.hidden) })}</p>}
       {/* 第一层只画上下文长度条；放大和组成条在第二层「输入明细」 */}
       <ContextZoom cap={cap} used={used} compose={false} />

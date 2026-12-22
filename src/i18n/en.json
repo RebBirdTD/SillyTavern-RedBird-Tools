@@ -1861,5 +1861,7 @@
   "正在加载更早的消息": "Loading earlier messages",
   "到顶": "Go to top",
   "上一楼": "Previous message",
-  "下一楼": "Next message"
+  "下一楼": "Next message",
+  "本轮输入里没有找到{floors}的原文。上下文还没满，可以在「查看输入明细」里核对。": "The original text of {floors} was not found in this turn's input. The context is not full. Check it in \"View input details\".",
+  "没有找到原文的楼层": "Messages whose original text was not found"
 }
