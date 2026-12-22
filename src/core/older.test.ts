@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoCount, prepended, stepFloor } from './older';
+import { autoCount, prepended, sideOffset, stepFloor } from './older';
 
 describe('autoCount', () => {
   it('loads one step until the cap', () => {
@@ -32,5 +32,18 @@ describe('stepFloor', () => {
     expect(stepFloor([-900, -300, 500], 1)).toBe(500);
     expect(stepFloor([-600, 0, 800], 1)).toBe(800);
     expect(stepFloor([-600, 0], 1)).toBeNull();
+  });
+});
+
+describe('sideOffset', () => {
+  it('sits beside the column when there is room', () => {
+    expect(sideOffset(1148, 1280, 1280, 8)).toBe(38);
+  });
+  it('goes past the scrollbar of a narrow chat', () => {
+    expect(sideOffset(1000, 1006, 1280, 8)).toBe(44);
+  });
+  it('returns null when there is no room', () => {
+    expect(sideOffset(1058, 1100, 1100, 8)).toBeNull();
+    expect(sideOffset(1276, 1280, 1280, 8)).toBeNull();
   });
 });

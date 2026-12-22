@@ -1,11 +1,14 @@
 /**
  * 聊天翻楼：滚动时输入栏右上方淡入一个「到底」，停下一会儿就淡出。
  * 电脑上鼠标移上去，在它上方再出现到顶、上一楼、下一楼；手机上只有「到底」。
- * 放在输入栏（#send_form）里、消息外面：位置跟着输入栏的宽度和高度走，不碰消息本身。
+ * 位置跟着输入栏（#send_form）走，不碰消息本身。
+ * 电脑上放到正文栏右边的空白里，不压着消息的「⋯」和铅笔；窗口窄、正文拉满时没有空，退回输入栏右上方。
  * 只在三栏界面里显示（shell.css）。
  */
+import { ctx } from '../st/st';
 import { t } from '../i18n/i18n';
-import { stepFloor } from '../core/older';
+import { sideOffset, stepFloor } from '../core/older';
+import { compact } from './Shell';
 import { editingMessage, scrollChat } from './older';
 
 /** 离最底下半屏以内不出来：刚动一下就闪出一个按钮会分心 */
@@ -56,6 +59,22 @@ export function installToLatest(): void {
   box.append(more, make('bottom', t('回到最新消息'), () => scrollChat(chat.scrollHeight)));
   form.append(box);
 
+  /**
+   * 摆位置：每次滚动时看一眼，窗口宽度、工具箱开关、正文宽度都会变。
+   * 手机上放在输入栏里（键盘弹出时跟着走）；电脑上放在 body 下面：很多美化的聊天区很窄，伸出去的部分会被裁掉。
+   */
+  const place = () => {
+    const home = compact.value ? form : document.body;
+    if (box.parentElement !== home) home.append(box);
+    if (compact.value) return;
+    const f = form.getBoundingClientRect();
+    const edge = window.innerWidth - (parseFloat(getComputedStyle(document.body).getPropertyValue('--rbt-R')) || 0);
+    const x = sideOffset(f.right, chat.getBoundingClientRect().right, edge, chat.offsetWidth - chat.clientWidth);
+    // 外面：和一行高的输入栏上下居中；里面：输入栏右上方
+    box.style.left = `${f.right + (x ?? -4) - 28}px`;
+    box.style.top = `${x === null ? f.top - 36 : f.bottom - 35}px`;
+  };
+
   let timer = 0;
   const hide = () => {
     // 鼠标还停在上面（连着翻楼）：不收
@@ -67,12 +86,16 @@ export function installToLatest(): void {
   const check = () => {
     queued = false;
     const on = !editingMessage() && (chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat) || (box.classList.contains('on') && box.matches(':hover')));
+    if (on) place();
     box.classList.toggle('on', on);
     clearTimeout(timer);
     if (on) timer = window.setTimeout(hide, LINGER_MS);
   };
   const soon = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
   chat.addEventListener('scroll', soon, { passive: true });
+  window.addEventListener('resize', soon);
+  // 换聊天、回首页：马上收起来，不等淡出
+  ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, () => box.classList.remove('on'));
   // 编辑消息时会上下翻着看，不出来挡着：打开编辑框时焦点会变，马上收起来
   chat.addEventListener('focusin', () => { if (editingMessage()) soon(); });
 }

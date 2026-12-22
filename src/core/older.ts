@@ -20,3 +20,15 @@ export function stepFloor(tops: readonly number[], dir: -1 | 1, near = 4): numbe
   for (let i = tops.length - 1; i >= 0; i--) if (tops[i] < -near) return tops[i];
   return null;
 }
+
+/**
+ * 翻楼按钮放到正文栏右边：返回按钮右边要超出输入栏多少像素；放不下返回 null。
+ * form / chat / edge 是输入栏、聊天区、可用区域的右边界，bar 是聊天区滚动条的宽度。
+ * 聊天区只比输入栏宽一点时（别人的美化常见），按钮放到聊天区外面，不压着滚动条。
+ */
+export function sideOffset(form: number, chat: number, edge: number, bar: number, size = 28, gap = 10): number | null {
+  const wide = chat - bar - form >= size + gap + 4;
+  const right = (wide ? form : Math.max(form, chat)) + gap + size;
+  const limit = (wide ? chat - bar : edge) - 4;
+  return right <= limit ? right - form : null;
+}
