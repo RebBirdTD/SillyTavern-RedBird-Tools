@@ -22,6 +22,7 @@ import { openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { lookShown, useBuiltInLook } from '../look/look';
 import { LOOK_COPY } from '../ui/copy';
 import { slow } from '../st/perf';
+import { prepended } from '../core/older';
 
 /** 设置里的「手机消息用工具箱排版」。关掉时手机消息按酒馆原样排（给按原版界面做的美化用）。 */
 export const mesLayoutOn = signal(true);
@@ -268,12 +269,27 @@ function layoutAll(): void {
 }
 
 let queued = false;
-function layoutSoon(): void {
+let added = new Set<Element>();
+let removed = false;
+function layoutSoon(list: MutationRecord[]): void {
+  for (const r of list) {
+    for (const n of r.addedNodes) if (isMes(n)) added.add(n as Element);
+    removed ||= [...r.removedNodes].some(isMes);
+  }
   if (queued) return;
   queued = true;
   // 等酒馆把「最后一条」的标记挪好再排
-  setTimeout(() => { queued = false; layoutAll(); }, 0);
+  setTimeout(() => {
+    queued = false;
+    // 往前加载旧楼层：只排新来的，不用把整段再排一遍
+    const only = prepended([...document.querySelectorAll('#chat > .mes')], added, removed);
+    added = new Set();
+    removed = false;
+    if (only) only.forEach(layout); else layoutAll();
+  }, 0);
 }
+
+const isMes = (n: Node) => n instanceof Element && n.classList.contains('mes');
 
 let installed = false;
 
@@ -315,9 +331,8 @@ export function installMesActions(): void {
   phoneOn.subscribe(layoutAll);
   // 新消息、删消息、换聊天：酒馆会往 #chat 里加、删消息，「最后一条」也跟着变。
   // 只看消息本身的增删（小红鸟那一行、别的插件放的东西不算），没在排的时候不看
-  const isMes = (n: Node) => n instanceof Element && n.classList.contains('mes');
   new MutationObserver((list) => {
-    if (phoneOn.value && list.some((r) => [...r.addedNodes].some(isMes) || [...r.removedNodes].some(isMes))) layoutSoon();
+    if (phoneOn.value && list.some((r) => [...r.addedNodes].some(isMes) || [...r.removedNodes].some(isMes))) layoutSoon(list);
   }).observe(chat, { childList: true });
   // 编辑框出现或消失时加 / 拿掉操作栏。酒馆有时要先存完上一条才打开下一条，也有快捷键和别的插件会开关编辑，
   // 所以看编辑框本身，不看点击。只看消息正文（.mes_text）下面直接的增删，聊天输出时的大量变化很快就跳过。

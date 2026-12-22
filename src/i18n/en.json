@@ -1856,5 +1856,7 @@
   "像网址或密钥，没有写出": "left out: looks like a URL or key",
   "{scope}：{names}": "{scope}: {names}",
   "【{title}】": "[{title}] ",
-  "（{where}）": " ({where})"
+  "（{where}）": " ({where})",
+  "加载更早的消息": "Load earlier messages",
+  "正在加载更早的消息": "Loading earlier messages"
 }

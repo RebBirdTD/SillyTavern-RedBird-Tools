@@ -37,6 +37,7 @@ import { installWorldEditor } from './wi/mount';
 import { installPersonaPanel } from './persona/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
 import { installToLatest } from './shell/toLatest';
+import { installOlder } from './shell/older';
 import { installThWatch } from './tools/scripts/th';
 import { installScriptNotice } from './tools/scripts/notice';
 import { installChatSaves } from './shell/chatSaves';
@@ -361,6 +362,8 @@ async function init(): Promise<void> {
   installMesActions();
   // 聊天往上翻了以后，输入区上方的「↓」：回到最新消息
   installToLatest();
+  // 往上翻时自动加载更早的消息，回到最新后收掉
+  installOlder();
   // 回复开头的思考过程收进框里，也不再发给 AI（只改显示和发出去的那份）
   installThinkFold();
   installThWatch();
