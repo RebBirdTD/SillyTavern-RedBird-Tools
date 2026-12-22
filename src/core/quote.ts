@@ -17,6 +17,13 @@ export const QUOTE_COLORS: ({ id: string; label: string } & Record<LookKind, str
   { id: 'blue', label: t('天蓝'), dark: '#8ec5ff', light: '#2a6fb5', warm: '#2f6596' },
 ];
 
+/** 设置里存的 → 用哪种颜色。没选过的用柔橙（和酒馆自己的对白颜色最接近）；「不上色」存成 'none'，返回 null。 */
+export const QUOTE_DEFAULT = 'orange';
+export const QUOTE_NONE = 'none';
+export function quoteChoice(saved: string | null | undefined): string | null {
+  return saved === QUOTE_NONE ? null : saved ?? QUOTE_DEFAULT;
+}
+
 /** 这种颜色在这套美化上的值；没选（null）或不认识的 id 返回 null。 */
 export function quoteColor(id: string | null | undefined, look: LookKind): string | null {
   return QUOTE_COLORS.find((q) => q.id === id)?.[look] ?? null;

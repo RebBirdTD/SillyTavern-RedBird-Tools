@@ -7,7 +7,7 @@ import { t } from '../i18n/i18n';
 import { signal } from '@preact/signals';
 import { ctx, saveSettings, settings, toast, escHtml } from '../st/st';
 import { LOOK_COPY, LOOK_NAME } from '../ui/copy';
-import { quoteColor, type LookKind } from '../core/quote';
+import { quoteChoice, quoteColor, QUOTE_NONE, type LookKind } from '../core/quote';
 import { refreshShade, type BgShade } from './bgShade';
 export { BG_SHADES } from './bgShade';
 
@@ -63,7 +63,7 @@ export function applyLook(): void {
   for (const l of LOOKS) root.classList.toggle(`rbt-look-${l.id}`, shown && eff === l.id && l.id !== 'dark');
   root.style.setProperty('--rbd-accent', accentColor());
   // 对白颜色：同一种颜色在三套美化上各用调好的那个值（写在 <html> 上，盖过 look.css 里的默认）
-  quoteId.value = s.quoteColor ?? null;
+  quoteId.value = quoteChoice(s.quoteColor);
   const qc = shown ? quoteColor(quoteId.value, eff as LookKind) : null;
   if (qc) root.style.setProperty('--rbd-quote', qc); else root.style.removeProperty('--rbd-quote');
   // 有背景图时聊天区用深色那套的字，对白也用深色那套调好的值（look.css「有背景图」）
@@ -266,7 +266,7 @@ export function setLook(on: boolean): void {
 }
 
 export function setQuoteColor(id: string | null): void {
-  if (id) settings().quoteColor = id; else delete settings().quoteColor;
+  settings().quoteColor = id ?? QUOTE_NONE;
   saveSettings();
   applyLook();
 }

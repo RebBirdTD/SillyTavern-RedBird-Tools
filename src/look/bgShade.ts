@@ -4,7 +4,7 @@
  * 酒馆的背景图写在 #bg1 的 background-image 上（视频会先转成动图 webp，也能当图片读）。
  */
 import { t } from '../i18n/i18n';
-import { ON_IMAGE_TEXT, quoteColor, relLum, SHADE_UNKNOWN, shadeFor } from '../core/quote';
+import { ON_IMAGE_TEXT, quoteChoice, quoteColor, relLum, SHADE_UNKNOWN, shadeFor } from '../core/quote';
 import { settings } from '../st/st';
 
 /** 酒馆自带的透明、纯黑、纯白「背景」：当成没有背景图。 */
@@ -63,7 +63,7 @@ export type BgShade = (typeof BG_SHADES)[number]['id'];
 export function refreshShade(): void {
   const root = document.documentElement;
   if (!lastUrl) { root.style.removeProperty('--rbd-shade'); return; }
-  const q = quoteColor(settings().quoteColor, 'dark');
+  const q = quoteColor(quoteChoice(settings().quoteColor), 'dark');
   const base = lastAvg ? shadeFor(lastAvg, q ? [ON_IMAGE_TEXT, q] : [ON_IMAGE_TEXT]) : SHADE_UNKNOWN;
   const extra = BG_SHADES.find((x) => x.id === settings().bgShade)?.extra ?? 0;
   root.style.setProperty('--rbd-shade', String(Math.min(0.9, Math.max(0.15, base + extra))));

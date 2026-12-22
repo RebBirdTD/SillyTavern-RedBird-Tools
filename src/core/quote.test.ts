@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CANVAS, contrast, ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, SHADE_MAX, SHADE_MIN, shadeFor, type LookKind } from './quote';
+import { CANVAS, contrast, ON_IMAGE_TEXT, QUOTE_COLORS, quoteChoice, quoteColor, SHADE_MAX, SHADE_MIN, shadeFor, type LookKind } from './quote';
 
 describe('quote colors', () => {
   for (const q of QUOTE_COLORS) {
@@ -10,6 +10,9 @@ describe('quote colors', () => {
     }
   }
   it('no choice means no color', () => {
+    expect(quoteChoice(undefined)).toBe('orange');
+    expect(quoteChoice('none')).toBeNull();
+    expect(quoteChoice('teal')).toBe('teal');
     expect(quoteColor(null, 'dark')).toBeNull();
     expect(quoteColor('gone', 'light')).toBeNull();
     expect(quoteColor('teal', 'warm')).toBe('#22685c');
