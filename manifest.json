@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.83",
+  "version": "0.6.84",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "人设更好找、更好建了：全局工具箱和「人设」面板现在是同一种列表，当前人设和全局人设排在最前面；点「新建人设」马上建好，直接改名字。",
-  "rbt_whats_new_en": "Personas are easier to find and create: the Global toolbox and the persona panel now share one list, with your current and global personas first. New persona creates it right away, ready to rename."
+  "rbt_whats_new": "修复更新工具箱时的提示：更新后还没刷新，再点「更新」会提醒你刷新；如果更新后还是旧版本，会告诉你怎么重新安装。",
+  "rbt_whats_new_en": "Fixed the toolbox's update messages: if you updated but haven't refreshed, Update now reminds you to refresh; if you are still on an old version after updating, it tells you how to reinstall."
 }
