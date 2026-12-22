@@ -19,7 +19,7 @@ export function detectJson(j: unknown): ImportKind {
   if ('findRegex' in o) return 'regex';
   if (isThScript(o) || (first && isThScript(first))) return 'script';
   const data = o.data as Record<string, unknown> | undefined;
-  if (String(o.spec ?? '').startsWith('chara_card') || 'first_mes' in o || (data && 'first_mes' in data)) return 'character';
+  if (String(o.spec ?? '').startsWith('chara_card') || 'first_mes' in o || (data && typeof data === 'object' && 'first_mes' in data)) return 'character';
   if ('entries' in o && typeof o.entries === 'object') return 'world';
   // 美化（酒馆的界面主题）：有名字，再加上主题颜色或自定义 CSS
   if (typeof o.name === 'string' && ('main_text_color' in o || 'blur_tint_color' in o || 'custom_css' in o)) return 'theme';

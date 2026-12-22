@@ -50,3 +50,7 @@ describe('scriptWaitsForTheme', () => {
     expect(scriptWaitsForTheme("x.getPropertyValue('--SmartThemeBodyColor')", ':root{--SmartThemeBodyColor:red}')).toBe(false);
   });
 });
+
+it('data 不是对象的坏文件：认不出来，但不报错', () => {
+  expect(detectJson({ data: 'broken' })).toBe('unknown');
+});

@@ -197,12 +197,13 @@ function facts(it: ImportItem): string {
 let shrinking: Promise<unknown> = Promise.resolve();
 async function smallPicture(file: File): Promise<string> {
   try {
-    const bmp = await createImageBitmap(file, { resizeWidth: 160, resizeQuality: 'medium' });
+    // 有的浏览器不认缩小的参数：先整张解开，画完马上放掉
+    const bmp = await createImageBitmap(file, { resizeWidth: 160, resizeQuality: 'medium' }).catch(() => createImageBitmap(file));
     const cv = document.createElement('canvas');
-    cv.width = bmp.width; cv.height = bmp.height;
-    cv.getContext('2d')!.drawImage(bmp, 0, 0);
+    cv.width = 160; cv.height = Math.max(1, Math.round(160 * bmp.height / bmp.width));
+    cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
     bmp.close();
-    const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/jpeg', 0.85));
+    const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok));
     if (blob) return URL.createObjectURL(blob);
   } catch { /* 缩不了就用原图 */ }
   return URL.createObjectURL(file);
@@ -396,25 +397,24 @@ export function ImportDialog() {
         },
         useTheme: useStTheme,
         importScript: importThScripts,
+        reloadCharacters: () => ctx().getCharacters(),
         onProgress: (n, total) => setProgress(total > 1 ? { n, total } : null),
         replaceCharacters: async (list) => {
           if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
-          const c = ctx();
-          const find = (avatar: string) => (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
-          // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶换成卡作者的，这两样是玩家自己的，换完写回去
-          const keeps = list.map(({ avatar }) => { const old = find(avatar); return { avatar, chat: old?.chat, fav: old?.fav, data: { extensions: { fav: old?.data?.extensions?.fav ?? old?.fav } } }; });
-          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天
-          const cur = c.characters?.[c.characterId];
-          const open = cur && list.some((x) => x.avatar === cur.avatar) ? { avatar: cur.avatar, chat: cur.chat } : null;
           await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
-          for (const keep of keeps) {
-            if (!keep.chat) continue;
-            const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify(keep) });
-            const now = find(keep.avatar);
-            if (res.ok && now) { now.chat = keep.chat; now.fav = keep.fav; now.data ??= {}; now.data.extensions = { ...now.data.extensions, fav: keep.data.extensions.fav }; }
-          }
-          const n = ctx();
-          if (open && n.characters?.[n.characterId]?.avatar === open.avatar && typeof script.openCharacterChat === 'function') await script.openCharacterChat(open.chat);
+          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天
+          const c = ctx();
+          const cur = c.characters?.[c.characterId];
+          if (cur?.chat && list.some((x) => x.avatar === cur.avatar) && typeof script.openCharacterChat === 'function') await script.openCharacterChat(cur.chat);
+        },
+        // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶换成卡作者的，这两样是玩家自己的
+        keepOwn: async (avatar) => {
+          const c = ctx();
+          const old = (c.characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
+          if (!old?.chat) return;
+          const body = JSON.stringify({ avatar, chat: old.chat, fav: old.fav, data: { extensions: { fav: old.data?.extensions?.fav ?? old.fav } } });
+          const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: c.getRequestHeaders(), body });
+          if (!res.ok) throw new Error(String(res.status));
         },
         skipWorldPrompt: settings().autoImportWorld ? skipWorldPrompt : undefined,
         setCardTheme: (avatar, theme) => {
@@ -428,7 +428,10 @@ export function ImportDialog() {
       });
       const missed = done.filter((d) => !d.name && !d.failed && d.item.kind !== 'regex');
       // 等不到卡多半是列表刷新慢或正在回复
-      const names = (kind: (k: string) => boolean) => missed.filter((d) => kind(d.item.kind)).map((d) => t('「{name}」', { name: d.item.title })).join(t('、'));
+      const names = (kind: (k: string) => boolean) => {
+        const list = missed.filter((d) => kind(d.item.kind)).map((d) => t('「{name}」', { name: d.item.title }));
+        return list.length > 5 ? t('{names}等 {n} 个', { names: list.slice(0, 5).join(t('、')), n: list.length }) : list.join(t('、'));
+      };
       const cards = names((k) => k === 'character');
       const others = names((k) => k !== 'character');
       if (cards) toast('warning', t('角色列表里还没有{names}。请刷新页面再找。还是没有的话，等 AI 回复完，再导入一次。', { names: cards }), t('卡可能没导进来'));
