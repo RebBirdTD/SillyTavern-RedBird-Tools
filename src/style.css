@@ -1682,7 +1682,7 @@ html.rbt-en .rbt-pick-k { padding-top: 8px; }
 .rbt-revert-k { color: var(--t2); }
 .rbt-revert > .rbt-btn { align-self: flex-start; }
 /* 手机：选择框从底部弹出，放在页面最外层（工具箱面板里的 fixed 会被面板裁掉），用整屏大小的外壳定位 */
-.rbt-menu-portal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 3300; } /* 和手机底部菜单同一层：要盖住手机左栏（3200） */
+.rbt-menu-portal { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 10060; } /* 选择框总是从别的东西里打开的：要盖住手机左栏（3200）和弹出面板（.rbt-sheet2-wrap，10050） */
 .rbt-menu-portal .rbt-menu-scrim { display: block; position: absolute; inset: 0; background: rgba(0, 0, 0, .4); }
 .rbt-menu-portal .rbt-menu {
   position: absolute; left: 0; right: 0; bottom: 0; top: auto; max-height: 75vh; color: var(--t1);

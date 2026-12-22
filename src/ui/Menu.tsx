@@ -82,7 +82,7 @@ export function MoreMenu({ title, img, items, children }: { title: string; img?:
       {open && (
         <Menu title={title} img={img} cls="rbt-more-menu" menuRef={menuRef} style={pos} onClose={() => setOpen(false)}>
           {items.map((it) => (
-            <button key={it.text} type="button" role="menuitem" class={it.danger ? 'danger' : ''} onClick={() => { setOpen(false); it.onClick(); }}>{it.dot ? <span class={`rbt-wi-dot ${it.dot} rbt-menu-dot`} aria-hidden="true" /> : <i class={`fa-solid ${it.icon} fa-fw`} />} {it.text}{it.next && <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />}</button>
+            <button key={it.text} type="button" role="menuitem" class={it.danger ? 'danger' : ''} onClick={() => { ref.current?.querySelector('button')?.focus({ preventScroll: true }); setOpen(false); it.onClick(); }}>{it.dot ? <span class={`rbt-wi-dot ${it.dot} rbt-menu-dot`} aria-hidden="true" /> : <i class={`fa-solid ${it.icon} fa-fw`} />} {it.text}{it.next && <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />}</button>
           ))}
         </Menu>
       )}

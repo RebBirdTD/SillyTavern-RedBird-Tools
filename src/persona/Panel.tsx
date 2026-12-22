@@ -7,7 +7,7 @@ import type { RefObject } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { ctx, currentCharacter, loaded, toast } from '../st/st';
+import { chatId, ctx, currentCharacter, loaded, toast } from '../st/st';
 import {
   createPersona, currentPersona, deletePersona, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
@@ -226,6 +226,7 @@ type Run = (f: () => Promise<unknown> | unknown) => Promise<void>;
 /** 输入框：回车保存，Esc 取消这次输入。 */
 function fieldKeys(e: KeyboardEvent): void {
   const el = e.currentTarget as HTMLInputElement;
+  if (e.isComposing) return; // 输入法还在选字：Esc、回车是给输入法的
   // 拦住：酒馆自己也会用 Esc 关面板
   if (e.key === 'Escape') { el.value = el.defaultValue; e.stopPropagation(); }
   if (e.key === 'Enter' || e.key === 'Escape') el.blur();
@@ -303,7 +304,9 @@ function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGl
       // 开了「一张角色卡可以有几个专用人设」、这张卡真有几个：和酒馆进聊天时一样问用哪个
       const several = target && multi ? linkedPersonas(target.key) : [];
       if (target && several.length > 1 && loaded.personas?.askForPersonaSelection) {
+        const at = chatId();
         follow = await loaded.personas.askForPersonaSelection(t('选择人设'), t('「{card}」有几个专用人设，选这个存档用哪个。', { card: target.name }), several, { highlightPersonas: true }) || globalId();
+        if (chatId() !== at) return; // 选的时候换到别的聊天了
       }
       await lockChatPersona(null, follow);
     }

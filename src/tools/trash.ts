@@ -9,11 +9,10 @@
  * 正在用的预设和美化不能删（界面上也不让选）。
  */
 import { t } from '../i18n/i18n';
-import { ctx, loaded, reloadChatSafe, saveSettings, toast, type Any } from '../st/st';
+import { ctx, loaded, reloadChatSafe, saveSettings, setWorldOn, toast, type Any } from '../st/st';
 import { loadThemes, stThemes, type StTheme } from '../look/look';
 import { archiveVersion } from './cards/cards';
 import { refreshEnv } from './env/env';
-import { setWorldOn } from './env/setup';
 import { flushBook } from '../wi/bridge';
 
 export type TrashKind = 'preset' | 'world' | 'theme' | 'regex';

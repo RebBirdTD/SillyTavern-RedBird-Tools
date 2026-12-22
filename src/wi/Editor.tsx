@@ -31,7 +31,7 @@ import {
 } from './model';
 import {
   bookActions, bookNames, deleteEntry, duplicateEntry, editorBook, flushBook, loadBook, newEntry, numRange, openBook,
-  readCheck, readNum, readSelect, saveBook, savedHas, wiTick, writeCheck, writeNum, writeSelect,
+  readCheck, readNum, readSelect, saveBook, savedEntries, wiTick, writeCheck, writeNum, writeSelect,
 } from './bridge';
 import { setWiMode } from './mount';
 
@@ -123,6 +123,8 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const listRef = useRef<HTMLDivElement>(null);
   const moving = useRef<Promise<void>>(Promise.resolve());
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   // 书换了、或者别处改了这本书：重新拿（酒馆缓存每次给一份新拷贝，里面是最后一次存的内容）
   useEffect(() => {
@@ -237,38 +239,65 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     moving.current = moving.current.then(() => moveNow(book, uids, to, keep)).catch((e) => { console.error('[RedBird] move failed', e); });
   };
   const moveNow = async (from: string, uids: number[], to: string, keep: boolean) => {
-    const latest = async () => (loadedRef.current?.name === from && loadedRef.current.data) || loadBook(from);
+    // 编辑器还开着这本：用手上这份；关了：重新拿（书删了就是没有，不会再存出一本）
+    const latest = async () => (alive.current && loadedRef.current?.name === from && loadedRef.current.data) || loadBook(from);
     const src = await latest();
     const target = await loadBook(to);
     if (!src || !target) { toast('error', t('没能打开世界书「{book}」。请再试一次。', { book: src ? to : from })); return; }
-    const made: number[] = [];
-    const taken: number[] = [];
+    // 目标书里的编号 → 从哪条来的、搬的时候它是什么样
+    const made = new Map<number, { from: number; was: string }>();
+    const put = (nu: number, e: WiEntry) => {
+      const maxIdx = Object.values(target.entries).reduce((m, x) => Math.max(m, Number(x.displayIndex ?? -1)), -1);
+      target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: target.entries[nu]?.displayIndex ?? maxIdx + 1 };
+      made.set(nu, { from: e.uid, was: JSON.stringify(e) });
+    };
     for (const u of uids) {
       const e = src.entries[u];
       if (!e) continue;
       const nu = loaded.worldInfo?.getFreeWorldEntryUid?.(target);
       if (!Number.isInteger(nu)) break;
-      const maxIdx = Object.values(target.entries).reduce((m, x) => Math.max(m, Number(x.displayIndex ?? -1)), -1);
-      target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: maxIdx + 1 };
-      made.push(nu); taken.push(u);
+      put(nu, e);
     }
-    if (!made.length) return;
-    // saveBook 会先把这本书刚打的字写进文件
-    await saveBook(to, target, true).catch(() => {});
-    if (!(await savedHas(to, made))) {
+    if (!made.size) return;
+    // 存目标书，读回来比对内容（只看编号不够：那个编号可能是别的条目）
+    const store = async () => {
+      await saveBook(to, target, true).catch(() => {});
+      const got = await savedEntries(to);
+      return !!got && [...made.keys()].every((nu) => JSON.stringify(got[nu]) === JSON.stringify(target.entries[nu]));
+    };
+    const failed = () => {
       // 没写进去：酒馆缓存里的那份也拿掉，免得看着像搬过去了
-      for (const nu of made) delete target.entries[nu];
+      for (const nu of made.keys()) delete target.entries[nu];
       touch();
       toast('error', keep ? t('没能复制到「{book}」。请再试一次。', { book: to }) : t('没能移动到「{book}」，条目还在原来的世界书里。请再试一次。', { book: to }));
-      return;
-    }
+    };
+    if (!(await store())) { failed(); return; }
     if (!keep) {
-      // 等的这会儿可能又改过这本书：从最新的那份里删
-      const now = await latest();
-      if (now) { for (const u of taken) delete now.entries[u]; await saveBook(from, now, true); }
+      let now = await latest();
+      // 等的这会儿又改过要搬的条目：把新内容也搬过去，再删
+      for (let i = 0; now && i < 5; i++) {
+        const changed = [...made].filter(([, m]) => now!.entries[m.from] && JSON.stringify(now!.entries[m.from]) !== m.was);
+        if (!changed.length) break;
+        for (const [nu, m] of changed) put(nu, now.entries[m.from]);
+        if (i === 4 || !(await store())) { failed(); void saveBook(to, target, true); return; }
+        now = await latest();
+      }
+      if (now) {
+        const back: WiEntry[] = [];
+        for (const { from: u } of made.values()) if (now.entries[u]) { back.push(now.entries[u]); delete now.entries[u]; }
+        await saveBook(from, now, true).catch(() => {});
+        const got = await savedEntries(from);
+        if (!got || back.some((e) => String(e.uid) in got)) {
+          const again = (await latest()) ?? now;
+          for (const e of back) again.entries[e.uid] ??= e;
+          if (bookRef.current === from) touch();
+          toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from }));
+          return;
+        }
+      }
     }
     if (bookRef.current === from) { setPicked(new Set()); touch(); }
-    toast('success', keep ? t('已复制 {n} 条到「{book}」。', { n: made.length, book: to }) : t('已移动 {n} 条到「{book}」。', { n: made.length, book: to }));
+    toast('success', keep ? t('已复制 {n} 条到「{book}」。', { n: made.size, book: to }) : t('已移动 {n} 条到「{book}」。', { n: made.size, book: to }));
   };
 
   /** ⋯ ›「用关键字填空白标题」 */
@@ -534,7 +563,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
 export function ModeSwitch({ mode }: { mode: 'red' | 'st' }) {
   const toSt = mode === 'red';
   return (
-    <button type="button" class="rbt-wi-modebtn" title={toSt ? t('酒馆原来的世界书编辑器。别的插件对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
+    <button type="button" class={`rbt-wi-modebtn${toSt ? '' : ' cta'}`} title={toSt ? t('酒馆原来的世界书编辑器。别的插件对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
       onClick={() => setWiMode(toSt ? 'st' : 'red')}>
       <i class="fa-solid fa-right-left" aria-hidden="true" />{toSt ? t('原版界面') : t('红鸟版界面')}
     </button>

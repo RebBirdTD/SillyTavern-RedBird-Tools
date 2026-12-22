@@ -1770,5 +1770,6 @@
   "没能复制到「{book}」。请再试一次。": "Couldn't copy to \"{book}\". Please try again.",
   "没能移动到「{book}」，条目还在原来的世界书里。请再试一次。": "Couldn't move to \"{book}\". The entries are still in the original lorebook. Please try again.",
   "选择人设": "Choose a persona",
-  "「{card}」有几个专用人设，选这个存档用哪个。": "\"{card}\" has more than one persona. Choose the one for this chat."
+  "「{card}」有几个专用人设，选这个存档用哪个。": "\"{card}\" has more than one persona. Choose the one for this chat.",
+  "已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。": "Copied to \"{to}\", but couldn't remove them from \"{from}\". Please delete them in \"{from}\"."
 }

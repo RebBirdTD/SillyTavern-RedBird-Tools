@@ -13,7 +13,7 @@ import { t } from '../i18n/i18n';
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { normalizeUrl } from '../core/cards';
-import { charaFileName, ctx, loaded, runSlash, settings, slashQuote, stModule, toast } from '../st/st';
+import { charaFileName, ctx, loaded, settings, setWorldOn, stModule, toast } from '../st/st';
 import { openCard } from '../tools/env/autoapply';
 import { keepPreset } from '../tools/env/setup';
 import { skipWorldPrompt, setCardTheme, setRecommendedPreset, updateRecord, archiveVersion } from '../tools/cards/cards';
@@ -345,7 +345,7 @@ export function ImportDialog() {
       const done = await runImport(usable.map((it) => ({ ...it, ...src })), {
         characterAvatars: () => (ctx().characters ?? []).map((c: { avatar: string }) => c.avatar),
         keepPreset,
-        setWorldGlobal: async (n) => { await runSlash(`/world state=on silent=true ${slashQuote(n)}`); },
+        setWorldGlobal: (n) => setWorldOn(n, true),
         openCharacter: async (avatar) => { await openCard(avatar); },
         saveSource: (kind, name, rec) => updateSource(kind, name, { author: rec.author, links: rec.links, notes: rec.notes }),
         saveCardRecord: (avatar, rec) => {

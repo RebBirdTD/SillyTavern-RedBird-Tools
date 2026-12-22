@@ -191,6 +191,21 @@ export function slashQuote(v: string): string {
   return `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
+/**
+ * 开 / 关一本全局世界书。所有地方都用它，不用酒馆的 /world 命令：那条命令把名字按逗号拆开，名字里有逗号的书会没反应、或者开成别的书。
+ * 改的是酒馆自己的多选框，和手动在里面选一样。
+ */
+export async function setWorldOn(name: string, on: boolean): Promise<void> {
+  const sel = document.getElementById('world_info') as HTMLSelectElement | null;
+  const i = (loaded.worldInfo?.world_names ?? []).indexOf(name);
+  const opt = sel && i >= 0 ? [...sel.options].find((o) => o.value !== '' && Number(o.value) === i) : null;
+  if (!sel || !opt || opt.selected === on) return;
+  opt.selected = on;
+  const $ = window.jQuery;
+  if ($) $(sel).trigger('change');
+  else sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 export { APP_NAME };
 
 export function toast(kind: 'info' | 'success' | 'warning' | 'error', msg: string, title = APP_NAME, opts: Any = {}): void {

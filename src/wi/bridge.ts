@@ -63,30 +63,47 @@ function redrawStLater(name: string): void {
 
 /**
  * 打字类的改动，酒馆等一秒才写进文件；而且所有书共用一个计时器，这一秒里只要存了别的书，这次就被取消、改动就丢了。
- * 所以记着「还没写进文件的那本」：存别的书之前、换书、关面板、删书、重命名之前，先把它马上写进去。
+ * 所以自己记着「还没写进文件的那本」、自己计时：到点，或者存别的书、换书、关面板、删书、重命名之前，马上写进去。
  */
 let unsaved: { name: string; data: WiData } | null = null;
+let typeTimer: ReturnType<typeof setTimeout> | undefined;
+/** 正在写的（还没等到服务器回话） */
+const writing = new Set<Promise<unknown>>();
+function write(name: string, data: WiData): Promise<unknown> {
+  const w = Promise.resolve(loaded.worldInfo?.saveWorldInfo?.(name, data, true));
+  writing.add(w);
+  void w.catch(() => {}).then(() => writing.delete(w));
+  return w;
+}
+/** 把还没写的写进去，并等正在写的都写完（删书前要等：晚到的一次保存会把刚删的书又建出来）。 */
 export async function flushBook(): Promise<void> {
+  clearTimeout(typeTimer);
   const u = unsaved;
   unsaved = null;
-  if (u && bookNames().includes(u.name)) await loaded.worldInfo?.saveWorldInfo?.(u.name, u.data, true);
+  if (u && bookNames().includes(u.name)) void write(u.name, u.data);
+  await Promise.allSettled([...writing]);
 }
 
-/** 读服务器上的这本书，看这几个编号是不是真的写进去了（酒馆存书失败时不报错）。 */
-export async function savedHas(name: string, uids: number[]): Promise<boolean> {
+/** 直接问服务器要这本书的条目（酒馆存书失败时不报错，只能读回来看）。读不到是 null。 */
+export async function savedEntries(name: string): Promise<WiData['entries'] | null> {
   try {
     const r = await fetch('/api/worldinfo/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name }), cache: 'no-cache' });
-    const d = r.ok ? await r.json() : null;
-    return !!d?.entries && uids.every((u) => String(u) in d.entries);
-  } catch { return false; }
+    return r.ok ? ((await r.json())?.entries ?? null) : null;
+  } catch { return null; }
 }
 
-/** 存：文字类的改动传 now=false（酒馆自己会等一会儿再存，连续打字只存一次），开关、批量改传 true。 */
+/** 存：文字类的改动传 now=false（停下来一会儿再存，连续打字只存一次），开关、批量改传 true。 */
 export async function saveBook(name: string, data: WiData, now: boolean): Promise<void> {
-  // 不用等：两本书是两个文件；上一本的存会先把酒馆的计时器取消，再轮到这一本
+  // 不用等：两本书是两个文件
   if (unsaved && unsaved.name !== name) void flushBook();
-  unsaved = now ? null : { name, data };
-  await loaded.worldInfo?.saveWorldInfo?.(name, data, now);
+  clearTimeout(typeTimer);
+  if (now) { unsaved = null; await write(name, data); }
+  else {
+    unsaved = { name, data };
+    // 让酒馆的缓存马上是新的；真正写文件由下面的计时器来（写的时候酒馆会取消它自己那次）
+    await loaded.worldInfo?.saveWorldInfo?.(name, data, false);
+    typeTimer = setTimeout(() => { void flushBook(); }, 900);
+  }
   redrawStLater(name);
 }
 
@@ -140,15 +157,19 @@ export const bookActions = {
     const before = bookNames();
     if (!(await withStBook(name, 'world_popup_name_button'))) return false;
     // 工具箱的备注、文件夹是按书名记的：等酒馆改完名（旧名字没了、多出一个新的），跟着搬过去
+    // 只认名字框里最后写的那个名字：取消以后又去新建、删除别的书，不能算到这次改名上
     let idle = 0;
-    for (let i = 0; i < 600; i++) {
-      await sleep(500);
+    let typed = '';
+    for (let i = 0; i < 3000; i++) {
+      await sleep(100);
+      const box = document.querySelector<HTMLInputElement>('dialog[open] .popup-input');
+      if (box) typed = box.value;
       const now = bookNames();
       const added = now.filter((n) => !before.includes(n));
-      if (!now.includes(name)) { if (added.length === 1) renameSource('world', name, added[0]); break; }
+      if (!now.includes(name)) { if (added.length === 1 && added[0] === typed.trim()) renameSource('world', name, added[0]); break; }
       // 名字框关了十秒、名字没变：取消了
       idle = document.querySelector('dialog[open]') ? 0 : idle + 1;
-      if (idle > 20) break;
+      if (idle > 100) break;
     }
     return true;
   },
@@ -257,8 +278,6 @@ export function installBridge(): void {
   installed = true;
   const c = ctx();
   const types = c.eventTypes ?? c.event_types ?? {};
-  // 酒馆写完了这本书：不用再补存
-  if (types.WORLDINFO_UPDATED) c.eventSource?.on?.(types.WORLDINFO_UPDATED, (name: string) => { if (unsaved?.name === name) unsaved = null; });
   for (const ev of [types.WORLDINFO_UPDATED, types.WORLDINFO_SETTINGS_UPDATED, types.CHAT_CHANGED]) {
     if (ev) c.eventSource?.on?.(ev, bump);
   }

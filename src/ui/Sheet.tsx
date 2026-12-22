@@ -18,12 +18,14 @@ export function Sheet({ title, sub, onClose, wide, children }: { title: string; 
   useEffect(() => {
     // Esc 只关这一块，不要连带关掉下面的酒馆面板
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Tab' && box.current && !document.querySelector('.rbt-menu-portal .rbt-menu')) {
-        const all = [...box.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !(x as HTMLButtonElement).disabled && x.getClientRects().length);
+      if (e.key === 'Tab' && box.current) {
+        // 手机上选择框盖在这一块上面：开着时 Tab 在选择框里转
+        const root = document.querySelector<HTMLElement>('.rbt-menu-portal .rbt-menu') ?? box.current;
+        const all = [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !(x as HTMLButtonElement).disabled && x.getClientRects().length);
         if (!all.length) return;
         const at = document.activeElement as HTMLElement | null;
         const first = all[0], last = all[all.length - 1];
-        const inside = !!at && at !== box.current && box.current.contains(at);
+        const inside = !!at && at !== root && root.contains(at);
         if (e.shiftKey ? !inside || at === first : !inside || at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
         return;
       }

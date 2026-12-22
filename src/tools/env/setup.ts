@@ -12,7 +12,7 @@
  * 美化（cardLook.ts 自己换、自己换回）和人设（酒馆自己的「连接到角色」）不走这里。
  */
 import { t } from '../../i18n/i18n';
-import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe, runSlash, saveSettings, settings, slashQuote, toast, type Any, type Baseline, type EnvProfile } from '../../st/st';
+import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe, saveSettings, settings, setWorldOn, toast, type Any, type Baseline, type EnvProfile } from '../../st/st';
 import { markDeleted } from '../../st/store';
 import { migrateProfile, migrateWorlds, worldDefault, type WorldFacts } from '../../core/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, setModel, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
@@ -551,18 +551,6 @@ export async function revertCard(avatar: string): Promise<() => Promise<void>> {
 export function regexName(id: string): string {
   const r = globalRegex().find((x: Any) => String(x.id) === id);
   return r?.scriptName || t('(未命名正则)');
-}
-
-/** 开 / 关一本全局世界书。酒馆的 /world 会把名字按逗号拆开，名字里有逗号的改酒馆那个多选框。 */
-export async function setWorldOn(name: string, on: boolean): Promise<void> {
-  if (!name.includes(',')) { await runSlash(`/world state=${on ? 'on' : 'off'} silent=true ${slashQuote(name)}`); return; }
-  const sel = document.getElementById('world_info') as HTMLSelectElement | null;
-  const i = (loaded.worldInfo?.world_names ?? []).indexOf(name);
-  const opt = sel && i >= 0 ? [...sel.options].find((o) => Number(o.value) === i) : null;
-  if (!sel || !opt) return;
-  opt.selected = on;
-  const $ = window.jQuery;
-  if ($) $(sel).trigger('change'); else sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 // ------------------------------------------- 世界书属于哪张卡、附加世界书 ---

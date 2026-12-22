@@ -193,21 +193,25 @@ export function setPersonaDesc(id: string, description: string): void {
  * 这段聊天锁定的人设（酒馆的「锁定到这个聊天」，记在存档里，比本卡专用、全局都优先）。
  * id = null 是解开，换回 follow（本卡的人设）。
  */
+let lockTurn = 0;
 export async function lockChatPersona(id: string | null, follow = ''): Promise<void> {
+  const turn = ++lockTurn;
   const c = ctx();
   const at = chatId();
   const meta = c.chatMetadata;
   if (!meta) return;
   if (id) meta.persona = id; else delete meta.persona;
   const to = id ?? follow;
+  // 先写进存档文件，再换人设：还没聊过的群聊，换人设时酒馆会从文件重新读一次聊天，没存的锁会被冲掉
+  await c.saveMetadata?.();
+  if (chatId() !== at || turn !== lockTurn) return;
   // 解开时不要酒馆的提示：开了「自动锁定」它会说「已自动锁定到当前聊天」，可下面马上就解开了
   if (to && to !== currentPersona()) await loaded.personas?.setUserAvatar?.(to, id ? undefined : { toastPersonaNameChange: false });
   // 酒馆开了「自动锁定」时，上面换人设会顺手再锁上：玩家选的是「跟着本卡」，去掉
-  // 还没聊过的群聊，换人设时酒馆会重新读一次聊天，chatMetadata 换成了新的一份：重新拿，再写一次
-  if (chatId() !== at) return;
+  // 换到别的聊天了，或者等的这会儿又点了一次锁定：听后来的那次
+  if (chatId() !== at || turn !== lockTurn) return;
   const cur = ctx().chatMetadata;
-  if (cur) { if (id) cur.persona = id; else delete cur.persona; }
-  await ctx().saveMetadata?.();
+  if (!id && cur?.persona) { delete cur.persona; await ctx().saveMetadata?.(); }
   // 人设没换时酒馆不会发事件：让顶栏和酒馆人设面板里的锁也跟着变
   loaded.personas?.setPersonaDescription?.();
   emit('PERSONA_UPDATED', currentPersona());
