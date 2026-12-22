@@ -1695,7 +1695,6 @@
   "在这里打开只是编辑，不会改变哪些聊天用它。": "Opening a book here is only for editing; it does not change which chats use it.",
   "选择世界书": "Choose a lorebook",
   "编辑世界书": "Edit lorebook",
-  "这个聊天没有用到世界书。": "This chat uses no lorebook.",
   "查看全部 {n} 本世界书（全局工具箱）": "See all {n} lorebooks (Global Toolbox)",
   "还没有人设。点左边「新建人设」建一个。": "No personas yet. Click New persona on the left to make one.",
   "新人设": "New persona",
@@ -1765,5 +1764,11 @@
   "其他所有聊天都用{name}": "All other chats use {name}",
   "这些聊天会自动用{name}": "These chats use {name} automatically",
   "冲突时的优先顺序：存档 > 角色卡 > 全局": "Priority if they conflict: chat > character > global",
-  "当前聊天换成这个人设": "Use in this chat"
+  "当前聊天换成这个人设": "Use in this chat",
+  "这个聊天的角色卡和存档都没有关联世界书。": "Neither this character nor this chat has a linked lorebook.",
+  "没能撤销：世界书「{book}」已经不在了。": "Couldn't undo: the lorebook \"{book}\" no longer exists.",
+  "没能复制到「{book}」。请再试一次。": "Couldn't copy to \"{book}\". Please try again.",
+  "没能移动到「{book}」，条目还在原来的世界书里。请再试一次。": "Couldn't move to \"{book}\". The entries are still in the original lorebook. Please try again.",
+  "选择人设": "Choose a persona",
+  "「{card}」有几个专用人设，选这个存档用哪个。": "\"{card}\" has more than one persona. Choose the one for this chat."
 }

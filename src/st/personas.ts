@@ -5,7 +5,7 @@
  * - 头像：User Avatars/ 下的图片，文件名就是人设的 id
  */
 import { t } from '../i18n/i18n';
-import { APP_NAME, confirmText, ctx, currentCharacter, loaded, stModule, toast, type Any } from './st';
+import { APP_NAME, chatId, confirmText, ctx, currentCharacter, loaded, stModule, toast, type Any } from './st';
 
 const pu = (): Any => ctx().powerUserSettings ?? {};
 export const currentPersona = (): string => String(loaded.personas?.user_avatar ?? '');
@@ -33,7 +33,7 @@ export const personaThumb = (id: string): string => stamped(id, ctx().getThumbna
 export function personaForChat(key: string, locked: string): string {
   const all = pu().personas ?? {};
   if (locked && locked in all) return locked;
-  const linked = Object.entries(pu().persona_descriptions ?? {}).find(([id, d]: [string, Any]) => id in all && d?.connections?.some((x: Any) => x?.id === key));
+  const linked = Object.entries(pu().persona_descriptions ?? {}).find(([id, d]: [string, Any]) => id in all && d?.connections?.some((x: Any) => String(x?.id) === key));
   if (linked) return linked[0];
   const def = String(pu().default_persona ?? '');
   if (def && def in all) return def;
@@ -48,13 +48,22 @@ export function personaCards(id: string): { avatar: string; name: string }[] {
   return conns.filter((x) => x.type === 'character').map((x) => chars.find((c) => c.avatar === x.id)).filter(Boolean).map((c) => ({ avatar: c.avatar, name: c.name }));
 }
 
+/** 专用这个人设的群组（酒馆的「连接」里绑了的群组）。 */
+export function personaGroups(id: string): { id: string; name: string }[] {
+  const conns = (pu().persona_descriptions?.[id]?.connections ?? []) as { type: string; id: string }[];
+  const groups = (ctx().groups ?? []) as Any[];
+  return conns.filter((x) => x.type === 'group').map((x) => groups.find((g) => String(g.id) === String(x.id))).filter(Boolean).map((g) => ({ id: String(g.id), name: String(g.name ?? '') }));
+}
+
 /** 人设还没有 persona_descriptions 这一条（只填过名字和头像）时建一条：正在用的抄酒馆现在的描述，别的留空。 */
 export function ensureDescriptor(id: string): Any | null {
   const p = pu();
   if (id === currentPersona()) loaded.personas?.getOrCreatePersonaDescriptor?.();
   const all = p.persona_descriptions ?? (p.persona_descriptions = {});
   if (!all[id] && p.personas?.[id] !== undefined) {
-    all[id] = { description: '', position: p.persona_description_position ?? 0, depth: p.persona_description_depth ?? 2, role: p.persona_description_role ?? 0, lorebook: '', connections: [], title: '' };
+    // 不是正在用的：放在哪用酒馆的默认值，别抄正在用的那个人设的
+    const o = id === currentPersona() ? p : {};
+    all[id] = { description: '', position: o.persona_description_position ?? 0, depth: o.persona_description_depth ?? 2, role: o.persona_description_role ?? 0, lorebook: '', connections: [], title: '' };
   }
   return all[id] ?? null;
 }
@@ -113,7 +122,12 @@ export async function setPersonaAvatar(id: string, picked: PickedAvatar): Promis
   await upload(id, picked.file, picked.crop);
   URL.revokeObjectURL(picked.url);
   if (id === currentPersona()) {
-    for (const img of document.querySelectorAll<HTMLImageElement>('#chat .mes[is_user="true"][force_avatar="false"] .avatar img')) img.src = personaThumb(id);  }
+    for (const img of document.querySelectorAll<HTMLImageElement>('#chat .mes[is_user="true"][force_avatar="false"] .avatar img')) img.src = personaThumb(id);
+  }
+  // 用人设发的消息记着自己的头像地址（force_avatar）：是这个人设的也换成新图
+  for (const img of document.querySelectorAll<HTMLImageElement>('#chat .mes[is_user="true"]:not([force_avatar="false"]) .avatar img')) {
+    if (img.src.includes(`file=${encodeURIComponent(id)}`)) img.src = personaThumb(id);
+  }
   emit('PERSONA_UPDATED', id);
   await refreshPanel(id);
 }
@@ -181,6 +195,7 @@ export function setPersonaDesc(id: string, description: string): void {
  */
 export async function lockChatPersona(id: string | null, follow = ''): Promise<void> {
   const c = ctx();
+  const at = chatId();
   const meta = c.chatMetadata;
   if (!meta) return;
   if (id) meta.persona = id; else delete meta.persona;
@@ -188,19 +203,28 @@ export async function lockChatPersona(id: string | null, follow = ''): Promise<v
   // 解开时不要酒馆的提示：开了「自动锁定」它会说「已自动锁定到当前聊天」，可下面马上就解开了
   if (to && to !== currentPersona()) await loaded.personas?.setUserAvatar?.(to, id ? undefined : { toastPersonaNameChange: false });
   // 酒馆开了「自动锁定」时，上面换人设会顺手再锁上：玩家选的是「跟着本卡」，去掉
-  if (!id) delete meta.persona;
-  await c.saveMetadata?.();
+  // 还没聊过的群聊，换人设时酒馆会重新读一次聊天，chatMetadata 换成了新的一份：重新拿，再写一次
+  if (chatId() !== at) return;
+  const cur = ctx().chatMetadata;
+  if (cur) { if (id) cur.persona = id; else delete cur.persona; }
+  await ctx().saveMetadata?.();
   // 人设没换时酒馆不会发事件：让顶栏和酒馆人设面板里的锁也跟着变
   loaded.personas?.setPersonaDescription?.();
   emit('PERSONA_UPDATED', currentPersona());
 }
 
-/** 正在聊的卡自己的人设（酒馆「连接到角色」绑的第一个），没有是 ''。 */
-function cardPersona(): string {
-  const avatar = currentCharacter()?.avatar;
+/** 正在聊的群组 id 或角色卡（人设绑定用的 key），没有是 '' */
+const chatKey = (): string => String(ctx().groupId || currentCharacter()?.avatar || '');
+/** 专用这张卡或这个群组的人设 */
+export function linkedPersonas(key: string): string[] {
+  if (!key) return [];
   const all = pu().persona_descriptions ?? {};
-  if (!avatar) return '';
-  return Object.keys(all).find((k) => pu().personas?.[k] !== undefined && ((all[k].connections ?? []) as { type: string; id: string }[]).some((x) => x.type === 'character' && x.id === avatar)) ?? '';
+  return Object.keys(all).filter((x) => pu().personas?.[x] !== undefined && ((all[x]?.connections ?? []) as { id: string }[]).some((c) => String(c.id) === key));
+}
+/** 这段聊天有自己的人设（存档锁定的，或者卡、群组专用的），不跟全局人设走。看的是记下的设置，不看现在临时换成了谁 */
+export function chatHasPersona(): boolean {
+  const locked = String(ctx().chatMetadata?.persona ?? '');
+  return (!!locked && pu().personas?.[locked] !== undefined) || linkedPersonas(chatKey()).length > 0;
 }
 
 // ------------------------------------------------------------ 删 ---
@@ -216,7 +240,8 @@ export async function deletePersona(id: string, onUndo: () => void): Promise<boo
   const desc = p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null;
   const wasDefault = p.default_persona === id;
   const c = ctx();
-  const chatAt = String(c.getCurrentChatId?.() ?? '');
+  // 带上是哪张卡：两张卡可能有同名的存档
+  const chatAt = chatId();
   const wasCurrent = id === currentPersona();
   const wasLocked = c.chatMetadata?.persona === id;
   const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
@@ -227,9 +252,9 @@ export async function deletePersona(id: string, onUndo: () => void): Promise<boo
   if (wasLocked) { delete c.chatMetadata.persona; await c.saveMetadata?.(); }
   c.saveSettingsDebounced();
   emit('PERSONA_DELETED', { avatarId: id, name });
-  // 删的是正在用的：和酒馆打开聊天时一样，先用这张卡自己的人设，再用全局人设，都没有就用剩下的第一个
+  // 删的是正在用的：和酒馆打开聊天时一样挑（存档锁定的 > 卡或群组专用的 > 全局人设），都没有就用剩下的第一个
   if (wasCurrent) {
-    const next = cardPersona() || p.default_persona || personaIds()[0];
+    const next = [personaForChat(chatKey(), String(ctx().chatMetadata?.persona ?? '')), ...personaIds()].find((x) => p.personas[x] !== undefined);
     if (next) await loaded.personas?.setUserAvatar?.(next);
   }
   await refreshPanel();
@@ -244,7 +269,7 @@ export async function deletePersona(id: string, onUndo: () => void): Promise<boo
         ctx().saveSettingsDebounced();
         emit('PERSONA_CREATED', { avatarId: id, name });
         // 还在原来那段聊天里：锁定和正在用的人设也换回来
-        if (String(ctx().getCurrentChatId?.() ?? '') === chatAt) {
+        if (chatId() === chatAt) {
           if (wasLocked) { ctx().chatMetadata.persona = id; await ctx().saveMetadata?.(); }
           if (wasCurrent && currentPersona() !== id) await loaded.personas?.setUserAvatar?.(id);
         }
@@ -259,13 +284,14 @@ export async function deletePersona(id: string, onUndo: () => void): Promise<boo
 // ------------------------------------------------------------ 更多设置 ---
 
 export interface PersonaPlace { position: number; depth: number; role: number; lorebook: string }
-/** 这个人设的描述放在哪、人设世界书。没设过的用酒馆的默认值。 */
+/** 这个人设的描述放在哪、人设世界书。没设过的：正在用的读酒馆现在的值，别的用酒馆的默认值。 */
 export function personaPlace(id: string): PersonaPlace {
   const d = pu().persona_descriptions?.[id] ?? {};
+  const o = id === currentPersona() ? pu() : {};
   return {
-    position: Number(d.position ?? pu().persona_description_position ?? 0),
-    depth: Number(d.depth ?? pu().persona_description_depth ?? 2),
-    role: Number(d.role ?? pu().persona_description_role ?? 0),
+    position: Number(d.position ?? o.persona_description_position ?? 0),
+    depth: Number(d.depth ?? o.persona_description_depth ?? 2),
+    role: Number(d.role ?? o.persona_description_role ?? 0),
     lorebook: String(d.lorebook ?? ''),
   };
 }

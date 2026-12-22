@@ -56,6 +56,8 @@ describe('entry helpers', () => {
   it('splits keywords but keeps a regex whole', () => {
     expect(splitKeys('王都, 王城，白塔区\n王都')).toEqual(['王都', '王城', '白塔区']);
     expect(splitKeys('/a,b/i')).toEqual(['/a,b/i']);
+    expect(splitKeys('/cat/i, /dog/i')).toEqual(['/cat/i', '/dog/i']);
+    expect(splitKeys('town, /a\\/b,c/i, x')).toEqual(['town', '/a\\/b,c/i', 'x']);
   });
 });
 

@@ -8,7 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { askText, confirmText, loaded, toast } from '../st/st';
+import { askText, confirmText, ctx, loaded, toast, type Any } from '../st/st';
 import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
 import { isPhone, MoreMenu } from '../ui/Menu';
 import { MenuAct, Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -16,22 +16,22 @@ import { Ruler } from '../ui/Ruler';
 import { Sheet } from '../ui/Sheet';
 import { WorldAbout, worldCards } from '../ui/pages/GlobalToolbox';
 import { thumbnailUrl } from '../tools/cards/cards';
-import { setGlobal, trueGlobalWorlds } from '../tools/env/setup';
+import { attachedBooks, setGlobal, trueGlobalWorlds } from '../tools/env/setup';
 import { refreshEnv } from '../tools/env/env';
 import { trash } from '../tools/trash';
 import { saveFiles } from '../st/saveFile';
 import { openWorldInST } from '../ui/pages/parts';
 import { IconPicker } from '../shell/Home';
 import { homeActive } from '../shell/Shell';
-import { openGlobal } from '../ui/views';
+import { openDetail, openGlobal } from '../ui/views';
 import { currentBookScopes } from '../tools/flow/capture';
 import {
   applyAll, chance, counts, FILTERS, filterLabel, fillTitles, ops, orderFromList, POS, positionChoices, positionLabel, samePos, SORTS, sortLabel, sortShort, splitKeys,
   titleOf, triggerOf, visibleEntries, type Filter, type PosChoice, type Sort, type Trigger, type WiData, type WiEntry,
 } from './model';
 import {
-  bookActions, bookNames, deleteEntry, duplicateEntry, editorBook, loadBook, newEntry, numRange, openBook,
-  readCheck, readNum, readSelect, saveBook, wiTick, writeCheck, writeNum, writeSelect,
+  bookActions, bookNames, deleteEntry, duplicateEntry, editorBook, flushBook, loadBook, newEntry, numRange, openBook,
+  readCheck, readNum, readSelect, saveBook, savedHas, wiTick, writeCheck, writeNum, writeSelect,
 } from './bridge';
 import { setWiMode } from './mount';
 
@@ -67,7 +67,7 @@ function NoBook() {
     <div class="rbt-wi-nobook">
       <i class="fa-solid fa-book-atlas rbt-wi-nobook-ic" aria-hidden="true" />
       <h3>{t('选一本世界书来编辑')}</h3>
-      <p>{home ? t('现在在首页。进入角色的聊天后，这里会直接打开那张卡的世界书。') : t('这个聊天没有用到世界书。')}</p>
+      <p>{home ? t('现在在首页。进入角色的聊天后，这里会直接打开那张卡的世界书。') : t('这个聊天的角色卡和存档都没有关联世界书。')}</p>
       <BookPicker book="" cta />
       <small class="rbt-wi-nobook-note">{t('在这里打开只是编辑，不会改变哪些聊天用它。')}</small>
       <div class="rbt-wi-nobook-acts">
@@ -102,6 +102,15 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const [rev, setRev] = useState(0);
   const [order, setOrder] = useState(0);
   const touch = (reorder = true) => { setRev((r) => r + 1); if (reorder) setOrder((r) => r + 1); };
+  // 全局工具箱停靠在右边、拉得很窄时：条目换成手机那种排法（按这一块的宽度，不按屏幕）
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (!embedded || !rootRef.current) return;
+    const ro = new ResizeObserver(([x]) => setNarrow(x.contentRect.width < 560));
+    ro.observe(rootRef.current);
+    return () => ro.disconnect();
+  }, [embedded, !!book]);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>(() => remembered('rbt-wi-filter', 'all', FILTERS));
   const [sort, setSort] = useState<Sort>(() => remembered('rbt-wi-sort', 'order', SORTS));
@@ -113,6 +122,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const listRef = useRef<HTMLDivElement>(null);
+  const moving = useRef<Promise<void>>(Promise.resolve());
 
   // 书换了、或者别处改了这本书：重新拿（酒馆缓存每次给一份新拷贝，里面是最后一次存的内容）
   useEffect(() => {
@@ -131,7 +141,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     return () => { live = false; };
   }, [book, wiTick.value]);
   // 换书时清掉展开、选择和搜索
-  useEffect(() => { setOpen(new Set()); setPicked(new Set()); setManaging(false); setQ(''); setFresh(new Set()); }, [book]);
+  useEffect(() => { setOpen(new Set()); setPicked(new Set()); setManaging(false); setQ(''); setFresh(new Set()); return () => { void flushBook(); }; }, [book]);
 
   // 排好的顺序只记编号：只在搜索、筛选、排序变了，或者有意重排（order）时重算；每次画的时候再从手上这份数据里取条目
   const ids = useMemo(() => {
@@ -141,6 +151,8 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     return [...top, ...sorted.filter((u) => !fresh.has(u))];
   }, [book, order, q, filter, sort, fresh, !!data]);
   const list = ids.map((u) => data?.entries[u]).filter((e): e is WiEntry => !!e);
+  // 只对看得到的选中项动手：选了以后又搜索、筛选，藏起来的那些不算
+  const act = list.filter((e) => picked.has(e.uid)).map((e) => e.uid);
   const { total, on } = useMemo(() => counts(data), [data, rev]);
   const hasVector = useMemo(() => Object.values(data?.entries ?? {}).some((e) => triggerOf(e) === 'vector'), [data, rev]);
   const scroller = useRef<HTMLElement | null>(null);
@@ -188,7 +200,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       // 酒馆的缓存每次读都给一份新拷贝，这 8 秒里存过、重读过，手上这份可能已经旧了：先拿最新的再放回去
       onclick: async () => {
         const target = await loadBook(book);
-        if (!target) return;
+        if (!target) { toast('error', t('没能撤销：世界书「{book}」已经不在了。', { book })); return; }
         for (const e of kept) {
           // 这 8 秒里新建或复制的条目可能占了原来的编号：换一个空的
           let uid = e.uid;
@@ -215,27 +227,48 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     touch(); save(true);
   };
 
-  /** 移到 / 复制到另一本书：自己搬（一次存两本书、提示一次），不一条条调用酒馆的移动。 */
-  const move = async (uids: number[], to: string, keep: boolean) => {
-    if (!book || !data || !uids.length || to === book) return;
+  /**
+   * 移到 / 复制到另一本书：自己搬（提示一次），不一条条调用酒馆的移动。
+   * 先存目标书，读回来确认真的写进去了，才从这本里删：中间断网、存失败，条目还在原来的书里。
+   * 一次搬一批：上一批没搬完时排队，不然两批各拿一份目标书，后存的会盖掉先存的。
+   */
+  const move = (uids: number[], to: string, keep: boolean) => {
+    if (!book || !uids.length || to === book) return;
+    moving.current = moving.current.then(() => moveNow(book, uids, to, keep)).catch((e) => { console.error('[RedBird] move failed', e); });
+  };
+  const moveNow = async (from: string, uids: number[], to: string, keep: boolean) => {
+    const latest = async () => (loadedRef.current?.name === from && loadedRef.current.data) || loadBook(from);
+    const src = await latest();
     const target = await loadBook(to);
-    if (!target) { toast('error', t('没能打开世界书「{book}」。请再试一次。', { book: to })); return; }
-    let moved = 0;
+    if (!src || !target) { toast('error', t('没能打开世界书「{book}」。请再试一次。', { book: src ? to : from })); return; }
+    const made: number[] = [];
+    const taken: number[] = [];
     for (const u of uids) {
-      const e = data.entries[u];
+      const e = src.entries[u];
       if (!e) continue;
       const nu = loaded.worldInfo?.getFreeWorldEntryUid?.(target);
       if (!Number.isInteger(nu)) break;
       const maxIdx = Object.values(target.entries).reduce((m, x) => Math.max(m, Number(x.displayIndex ?? -1)), -1);
       target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: maxIdx + 1 };
-      if (!keep) delete data.entries[u];
-      moved++;
+      made.push(nu); taken.push(u);
     }
-    // 源书也马上存：酒馆只有一个延迟存的计时器，先存别的书会把这本书刚打的字的那次存取消掉
-    await saveBook(book, data, true);
-    await saveBook(to, target, true);
-    setPicked(new Set()); touch();
-    toast('success', keep ? t('已复制 {n} 条到「{book}」。', { n: moved, book: to }) : t('已移动 {n} 条到「{book}」。', { n: moved, book: to }));
+    if (!made.length) return;
+    // saveBook 会先把这本书刚打的字写进文件
+    await saveBook(to, target, true).catch(() => {});
+    if (!(await savedHas(to, made))) {
+      // 没写进去：酒馆缓存里的那份也拿掉，免得看着像搬过去了
+      for (const nu of made) delete target.entries[nu];
+      touch();
+      toast('error', keep ? t('没能复制到「{book}」。请再试一次。', { book: to }) : t('没能移动到「{book}」，条目还在原来的世界书里。请再试一次。', { book: to }));
+      return;
+    }
+    if (!keep) {
+      // 等的这会儿可能又改过这本书：从最新的那份里删
+      const now = await latest();
+      if (now) { for (const u of taken) delete now.entries[u]; await saveBook(from, now, true); }
+    }
+    if (bookRef.current === from) { setPicked(new Set()); touch(); }
+    toast('success', keep ? t('已复制 {n} 条到「{book}」。', { n: made.length, book: to }) : t('已移动 {n} 条到「{book}」。', { n: made.length, book: to }));
   };
 
   /** ⋯ ›「用关键字填空白标题」 */
@@ -258,9 +291,9 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   };
 
   const stopManaging = () => { setManaging(false); setPicked(new Set()); };
-  const batch = (fn: (e: WiEntry) => boolean) => { if (!data) return; if (applyAll(data, [...picked], fn)) { touch(); save(true); } };
+  const batch = (fn: (e: WiEntry) => boolean) => { if (!data) return; if (applyAll(data, act, fn)) { touch(); save(true); } };
   const askOrder = () => {
-    void askText(t('把 {n} 条的顺序改成', { n: picked.size }), '100', t('确定')).then((v) => {
+    void askText(t('把 {n} 条的顺序改成', { n: act.length }), '100', t('确定')).then((v) => {
       if (v === null) return;
       const num = Number(v);
       if (!Number.isFinite(num) || v === '') { toast('warning', t('顺序要填数字。')); return; }
@@ -278,13 +311,13 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   }
 
   const shown = list.slice(0, n);
-  const pe = data ? [...picked].map((u) => data.entries[u]).filter(Boolean) : [];
-  const allState = pickState(list.filter((e) => picked.has(e.uid)).length, list.length);
+  const pe = list.filter((e) => picked.has(e.uid));
+  const allState = pickState(act.length, list.length);
   const pickAll = () => setPicked(allState === 'all' ? new Set() : new Set(list.map((e) => e.uid)));
   const searching = !!q.trim() || filter !== 'all';
 
   return (
-    <div class="rbt-wi" data-lint-spacing="ok">
+    <div class={'rbt-wi' + (narrow ? ' narrow' : '')} data-lint-spacing="ok" ref={rootRef}>
       {/* 管理时只管条目：书不能换，书的操作也收起来 */}
       <EditorHead book={book} total={total} locked={managing} embedded={embedded} onGone={onGone} onFill={fill} onApplyOrder={() => { void applyOrder(); }} />
       <div class={'rbt-wi-tools' + (managing ? ' managing' : '')}>
@@ -304,9 +337,9 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
 
       {/* 快速筛选：点一下只看这一种（再点「全部」回来）。没有向量条目时不显示「向量」 */}
       {total > 0 && (
-        <div class="rbt-wi-pills" role="radiogroup" aria-label={t('筛选')}>
+        <div class="rbt-wi-pills" role="group" aria-label={t('筛选')}>
           {FILTERS.filter((f) => f !== 'vector' || hasVector || filter === 'vector').map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={filter === f} class={'rbt-wi-pill' + (filter === f ? ' on' : '')}
+            <button key={f} type="button" aria-pressed={filter === f} class={'rbt-wi-pill' + (filter === f ? ' on' : '')}
               onClick={() => { setFilter(f); remember('rbt-wi-filter', f); }}>
               {(f === 'constant' || f === 'keyword' || f === 'vector') && <span class={`rbt-wi-dot ${f}`} aria-hidden="true" />}{filterLabel(f)}
             </button>
@@ -320,7 +353,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
           <span class="rbt-wi-colname">{managing ? '' : t('开关')}</span>
           <span class="rbt-wi-count">
             {searching ? t('找到 {n} 条（共 {total}）', { n: list.length, total }) : t('{total} 条 · 已开 {on}', { total, on })}
-            {!managing && open.size >= 2 && <button type="button" class="rbt-linkbtn rbt-wi-collapse" onClick={() => setOpen(new Set())}>{t('全部收起')}</button>}
+            {!managing && open.size >= 2 && <button type="button" class="rbt-linkbtn rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</button>}
           </span>
           <span class="rbt-wi-colname">{t('触发方式')}</span>
           <span class="rbt-wi-colname">{t('插入位置')}</span>
@@ -337,25 +370,25 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
         {shown.map((e) => (managing
           ? <PickRowItem key={e.uid} e={e} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
           : open.has(e.uid)
-            ? <EntryCard key={e.uid} e={e} book={book} edit={edit} onClose={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { void move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />
-            : <EntryRow key={e.uid} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { void move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}
+            ? <EntryCard key={e.uid} e={e} book={book} edit={edit} onClose={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />
+            : <EntryRow key={e.uid} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}
         {end}
       </div>
 
       {managing && (
         <ManageBar label={t('对选中的条目')} all={{ state: allState, disabled: !list.length, onClick: pickAll }} onExit={stopManaging}>
-          <ManageSeg label={t('开关')} disabled={!picked.size} options={[
+          <ManageSeg label={t('开关')} disabled={!act.length} options={[
             { key: 'on', text: t('开启'), on: !!pe.length && pe.every((e) => !e.disable), onClick: () => batch(ops.enable(true)) },
             { key: 'off', text: t('关闭'), on: !!pe.length && pe.every((e) => e.disable), onClick: () => batch(ops.enable(false)) },
           ]} />
-          <ManageSeg label={t('触发方式')} disabled={!picked.size} options={[
+          <ManageSeg label={t('触发方式')} disabled={!act.length} options={[
             { key: 'c', text: <><span class="rbt-wi-dot constant" aria-hidden="true" />{t('常驻')}</>, on: !!pe.length && pe.every((e) => triggerOf(e) === 'constant'), onClick: () => batch(ops.trigger('constant')) },
             { key: 'k', text: <><span class="rbt-wi-dot keyword" aria-hidden="true" />{t('关键字')}</>, on: !!pe.length && pe.every((e) => triggerOf(e) === 'keyword'), onClick: () => batch(ops.trigger('keyword')) },
           ]} />
-          <PosMenuBtn disabled={!picked.size} onPick={(c) => batch(ops.position(c))} />
-          <ManageBtn icon="fa-arrow-down-1-9" disabled={!picked.size} onClick={askOrder}>{t('顺序')}</ManageBtn>
-          <BookMenuBtn book={book} disabled={!picked.size} onPick={(to, keep) => { void move([...picked], to, keep); }} />
-          <ManageBtn icon="fa-trash-can" danger disabled={!picked.size} onClick={() => { void remove([...picked]); }}>{picked.size ? t('删除 ({n})', { n: picked.size }) : t('删除')}</ManageBtn>
+          <PosMenuBtn disabled={!act.length} onPick={(c) => batch(ops.position(c))} />
+          <ManageBtn icon="fa-arrow-down-1-9" disabled={!act.length} onClick={askOrder}>{t('顺序')}</ManageBtn>
+          <BookMenuBtn book={book} disabled={!act.length} onPick={(to, keep) => { move(act, to, keep); }} />
+          <ManageBtn icon="fa-trash-can" danger disabled={!act.length} onClick={() => { void remove(act); }}>{act.length ? t('删除 ({n})', { n: act.length }) : t('删除')}</ManageBtn>
         </ManageBar>
       )}
     </div>
@@ -396,12 +429,24 @@ function OwnerLine({ book, total, onOpen }: { book: string; total: number; onOpe
   );
 }
 
+/** 群聊里各个成员的角色卡用的世界书 */
+function groupBooks(): string[] {
+  const c = ctx();
+  const g = c.groupId ? (c.groups ?? []).find((x: Any) => x.id === c.groupId) : null;
+  return (g?.members ?? []).flatMap((avatar: string) => {
+    const linked = (c.characters ?? []).find((x: Any) => x.avatar === avatar)?.data?.extensions?.world;
+    return [...(linked ? [linked] : []), ...attachedBooks(avatar)];
+  });
+}
+
 /** 切换世界书的列表：这个聊天用到的在前（带头像），下面是全部。 */
 function bookOptions(book: string, pick: (name: string) => void): Opt[] {
   const s = currentBookScopes();
   // 首页（没有在聊的角色）：只有全局世界书算「用到」，小标题也写清是全局的，不写「这个聊天」
   const home = homeActive.value;
   const used = home ? new Set(trueGlobalWorlds()) : new Set([...s.character, ...s.chat, ...s.persona, ...s.global]);
+  // 群聊：酒馆轮到哪个成员说话就加载谁的书
+  if (!home) for (const b of groupBooks()) used.add(b);
   const usedGroup = home ? t('全局世界书') : t('这个聊天用到');
   const allGroup = t('全部世界书');
   const opt = (name: string, group: string): Opt => {
@@ -460,7 +505,7 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
         ]} />}
       </div>
       <OwnerLine book={book} total={total} onOpen={locked ? undefined : () => setAbout(true)} />
-      {about && <Sheet title={book} sub={t('关联的角色卡和备注')} onClose={() => setAbout(false)}><WorldAbout name={book} /></Sheet>}
+      {about && <Sheet title={book} sub={t('关联的角色卡和备注')} onClose={() => setAbout(false)}><WorldAbout name={book} onProfile={(avatar) => { setAbout(false); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
     </div>
   );
 }
@@ -693,7 +738,8 @@ function EntryRow({ e, onOpen, ...a }: RowActs & { e: WiEntry; onOpen: () => voi
 /** 「移动到…」选书：列出别的书，最上面「复制到…」和「移动到…」两种。 */
 function MoveTo({ book, open, onClose, onPick, children }: { book: string; open: boolean; onClose: () => void; onPick: (to: string, keep: boolean) => void; children: ComponentChildren }) {
   const [keep, setKeep] = useState(false);
-  const names = bookNames().filter((n) => n !== book);
+  // 每个收起的条目都有一个：没打开时不列书
+  const names = open ? bookNames().filter((n) => n !== book) : [];
   return (
     <Popup title={keep ? t('复制到世界书') : t('移动到世界书')} placeholder={t('搜世界书名字')} open={open} onClose={onClose} cls="rbt-wi-bookpop rbt-wi-movepop"
       top={<div class="rbt-vseg rbt-wi-seg sm" role="group">
@@ -902,7 +948,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
         <div>
           <h4>{t('次要关键字')}</h4>
           <div class="rbt-wi-grp">
-            <div class="rbt-wi-grow-row keys"><KeyInput keys={e.keysecondary ?? []} onChange={(keysecondary) => set({ keysecondary })} /></div>
+            <div class="rbt-wi-grow-row keys"><KeyInput keys={e.keysecondary ?? []} onChange={(keysecondary) => set(keysecondary.length ? { keysecondary, selective: true } : { keysecondary })} /></div>
             <Row label={t('和主要关键字的关系')}><Select title={t('和主要关键字的关系')} value={String(e.selectiveLogic ?? 0)} options={LOGIC} onChange={(v) => set({ selectiveLogic: Number(v), selective: true })} /></Row>
           </div>
           <h4>{t('匹配')}</h4>
@@ -948,7 +994,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
             <div class="rbt-wi-grow-row filter">
               <span class="rbt-wi-gl">{t('角色过滤')}</span>
               <span class="rbt-wi-ctl rbt-wi-filtersum">{filter || t('不过滤，所有角色都生效')}</span>
-              <button type="button" class="rbt-linkbtn rbt-wi-filterlink" onClick={() => { openWorldInST(a.book); setWiMode('st', titleOf(e)); }}>{t('在原版界面里改')} <i class="fa-solid fa-arrow-right" aria-hidden="true" /></button>
+              <button type="button" class="rbt-linkbtn rbt-wi-filterlink" onClick={() => { openWorldInST(a.book); setWiMode('st', String(e.comment ?? '').trim() || (e.key ?? [])[0] || String(e.content ?? '').trim().slice(0, 30)); }}>{t('在原版界面里改')} <i class="fa-solid fa-arrow-right" aria-hidden="true" /></button>
             </div>
           </div>
           <h4>{t('其他')}</h4>

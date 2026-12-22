@@ -3,21 +3,23 @@
  * 顶部大头像（背景是同一张图的模糊版），下面资料、「哪些聊天会自动用这个人设」、更多设置、删除。
  * 手机上先是列表，点进一个人设才是详情。数据都写在酒馆自己的地方（见 st/personas.ts），和酒馆原版面板改的是同一份。
  */
+import type { RefObject } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { ctx, currentCharacter, loaded, toast } from '../st/st';
 import {
-  createPersona, currentPersona, deletePersona, lockChatPersona, personaCards, personaDesc, personaForChat, personaIds, personaImage,
+  createPersona, currentPersona, deletePersona, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, useTokenCount } from '../ui/common';
+import { CheckRow, useBatch, useTokenCount } from '../ui/common';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
 import { bindPersona, boundPersonas, matchText, personaTick, unbindPersona, watchPersonas } from '../ui/pages/parts';
 import { setGlobalPersona } from '../ui/pages/GlobalToolbox';
-import { isTempChat } from '../shell/Shell';
+import { compact, isTempChat } from '../shell/Shell';
+import { openDrawer } from '../shell/drawers';
 import { allCharacters, thumbnailUrl } from '../tools/cards/cards';
 import { shortSaveName } from '../shell/recent';
 import { bookNames } from '../wi/bridge';
@@ -26,10 +28,22 @@ import { setPeMode } from './mount';
 /** 正在看的人设；手机上是不是在详情页 */
 const selected = signal('');
 const phoneDetail = signal(false);
+const scroller = () => document.getElementById('PersonaManagement');
+/** 列表画到第几个、（手机上）滚到哪：看完一个人设回来还在原处 */
+let listAt = { n: 60, top: 0 };
+let want = '';
+/** 打开人设面板，直接看这个人设（不换当前人设） */
+export function openPersona(id: string): void {
+  want = id;
+  openDrawer('persona');
+}
+
 /** 每次打开面板：选中现在用的人设。从聊天里打开时手机上直接进它的详情，在首页打开先看列表。 */
 export function resetPersonaView(): void {
+  if (want) { selected.value = want; phoneDetail.value = true; want = ''; listAt = { n: 60, top: 0 }; return; }
   selected.value = chatPersona() || globalId() || currentPersona();
-  phoneDetail.value = !!ctx().getCurrentChatId?.();
+  phoneDetail.value = !!chatPersona();
+  listAt = { n: 60, top: 0 };
 }
 
 const pu = () => ctx().powerUserSettings ?? {};
@@ -52,12 +66,19 @@ const lockedId = (): string => String(ctx().chatMetadata?.persona ?? '');
 
 export function PersonaPanel() {
   void personaTick.value;
+  void compact.value; // 窗口拉过 1000px、平板转屏：两栏和手机排法跟着换
   useEffect(watchPersonas, []);
   const ids = personaIds();
   let id = selected.value;
   if (!id || !ids.includes(id)) id = ids.includes(currentPersona()) ? currentPersona() : ids[0] ?? '';
   const phone = isPhone();
-  const select = (x: string) => { selected.value = x; phoneDetail.value = true; };
+  const select = (x: string) => {
+    if (phone && !phoneDetail.value) listAt.top = scroller()?.scrollTop ?? 0;
+    selected.value = x; phoneDetail.value = true;
+  };
+  // 换了人设从头看；手机上回到列表时回到原来的位置
+  const showDetail = !phone || phoneDetail.value;
+  useLayoutEffect(() => { const s = scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
   if (phone) {
     return phoneDetail.value && id
       ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><Detail key={id} id={id} onGone={(next) => { selected.value = next; phoneDetail.value = false; }} /></div>
@@ -79,6 +100,10 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
   // 当前人设排在最上面；在首页时是全局人设
   const top = now || def;
   const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x))).sort((a, b) => Number(b === top) - Number(a === top));
+  // 几百个人设时先画 60 个，往下滚再加。电脑上列表自己滚，手机上是整个面板滚
+  const listRef = useRef<HTMLElement | null>(null);
+  const [n, , end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, listAt.n);
+  useEffect(() => { listAt.n = n; }, [n]);
   const create = async () => {
     setBusy(true);
     try {
@@ -90,10 +115,10 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
     } catch (e) { toast('error', t('没能创建人设。请再试一次。（{error}）', { error: (e as Error).message })); } finally { setBusy(false); }
   };
   return (
-    <div class="rbt-pe-list">
+    <div class="rbt-pe-list" ref={(el) => { listRef.current = isPhone() ? scroller() : el; }}>
       <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
       <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建人设')}</button>
-      {shown.map((x) => {
+      {shown.slice(0, n).map((x) => {
         const cards = personaCards(x);
         return (
           <button type="button" key={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
@@ -106,6 +131,7 @@ function PersonaList({ ids, cur, onPick }: { ids: string[]; cur: string; onPick:
           </button>
         );
       })}
+      {end}
       {!shown.length && q && <div class="rbt-pe-none">{t('没有名字里带「{q}」的人设。', { q })}</div>}
     </div>
   );
@@ -143,7 +169,7 @@ function Detail({ id, onGone }: { id: string; onGone: (next: string) => void }) 
     // 正在聊的这段还用别的人设时，说出原因
     const lockId = target ? lockedId() : '';
     const lockName = lockId && lockId !== id && pu().personas?.[lockId] !== undefined ? personaName(lockId) : '';
-    const bound = target && !target.group ? boundPersonas(target.key) : [];
+    const bound = target ? linkedPersonas(target.key) : [];
     const other = bound.length && !bound.includes(id) ? personaName(bound[0]) : '';
     const why = lockName ? t('这个存档还是用{other}，因为它锁定在这个存档。', { other: lockName })
       : other && target ? t('和{card}聊天时还是用{other}，因为{other}是{card}的专用人设。', { card: target.name, other }) : '';
@@ -197,22 +223,29 @@ function Detail({ id, onGone }: { id: string; onGone: (next: string) => void }) 
 
 type Run = (f: () => Promise<unknown> | unknown) => Promise<void>;
 
+/** 输入框：回车保存，Esc 取消这次输入。 */
+function fieldKeys(e: KeyboardEvent): void {
+  const el = e.currentTarget as HTMLInputElement;
+  // 拦住：酒馆自己也会用 Esc 关面板
+  if (e.key === 'Escape') { el.value = el.defaultValue; e.stopPropagation(); }
+  if (e.key === 'Enter' || e.key === 'Escape') el.blur();
+}
+
 /** 名字、备注名、描述：直接改，离开输入框（或按回车）时保存。 */
 function Profile({ id, run }: { id: string; run: Run }) {
   const [desc, setDesc] = useState(personaDesc(id));
   const tokens = useTokenCount(desc);
-  const enter = (e: KeyboardEvent) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); };
   return (
     <section class="rbt-pe-card">
       <h4>{t('资料')}</h4>
       <label class="rbt-field">
         <span class="rbt-field-head"><span class="rbt-field-label">{t('名字')}</span><small class="rbt-field-hint">{t('发给 AI，作为故事里你的称呼')}</small></span>
-        <input class="text_pole rbt-pe-name-in" key={`n${personaName(id)}`} defaultValue={personaName(id)} onKeyDown={enter}
+        <input class="text_pole rbt-pe-name-in" key={`n${personaName(id)}`} defaultValue={personaName(id)} onKeyDown={fieldKeys}
           onBlur={(e) => { const el = e.currentTarget as HTMLInputElement; const v = el.value.trim(); if (v && v !== personaName(id)) void run(() => renamePersona(id, v)); else el.value = personaName(id); }} />
       </label>
       <label class="rbt-field">
         <span class="rbt-field-head"><span class="rbt-field-label">{t('备注名')}</span><small class="rbt-field-hint">{t('不发给 AI，用来区分同名人设')}</small></span>
-        <input class="text_pole" key={`t${personaTitle(id)}`} defaultValue={personaTitle(id)} placeholder={t('选填')} onKeyDown={enter}
+        <input class="text_pole" key={`t${personaTitle(id)}`} defaultValue={personaTitle(id)} placeholder={t('选填')} onKeyDown={fieldKeys}
           onBlur={(e) => { const v = (e.currentTarget as HTMLInputElement).value.trim(); if (v !== personaTitle(id)) void run(() => setPersonaTitle(id, v)); }} />
       </label>
       <label class="rbt-field">
@@ -229,6 +262,7 @@ function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGl
   const [open, setOpen] = useState(false);
   const target = chatTarget();
   const cards = personaCards(id);
+  const groups = personaGroups(id);
   const have = new Set(cards.map((c) => c.avatar));
   const locked = lockedId();
   const multi = !!pu().persona_allow_multi_connections;
@@ -253,9 +287,26 @@ function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGl
       if (next && next !== id) await loaded.personas?.setUserAvatar?.(next, { toastPersonaNameChange: false });
     }
   };
+  const unbindGroup = async (gid: string) => {
+    const d = pu().persona_descriptions?.[id];
+    if (d?.connections) d.connections = d.connections.filter((x: { type: string; id: string }) => !(x.type === 'group' && String(x.id) === gid));
+    ctx().saveSettingsDebounced();
+    if (target?.group && target.key === gid && !locked && currentPersona() === id) {
+      const next = personaForChat(gid, '');
+      if (next && next !== id) await loaded.personas?.setUserAvatar?.(next, { toastPersonaNameChange: false });
+    }
+  };
   const lock = async (on: boolean) => {
     if (on) await lockChatPersona(id);
-    else await lockChatPersona(null, target ? personaForChat(target.key, '') : '');
+    else {
+      let follow = target ? personaForChat(target.key, '') : '';
+      // 开了「一张角色卡可以有几个专用人设」、这张卡真有几个：和酒馆进聊天时一样问用哪个
+      const several = target && multi ? linkedPersonas(target.key) : [];
+      if (target && several.length > 1 && loaded.personas?.askForPersonaSelection) {
+        follow = await loaded.personas.askForPersonaSelection(t('选择人设'), t('「{card}」有几个专用人设，选这个存档用哪个。', { card: target.name }), several, { highlightPersonas: true }) || globalId();
+      }
+      await lockChatPersona(null, follow);
+    }
   };
   const name = personaName(id);
   const isLocked = !!target && locked === id;
@@ -285,12 +336,17 @@ function Where({ id, run, isGlobal, toggleGlobal }: { id: string; run: Run; isGl
         <span class="rbt-pe-wic"><i class="fa-solid fa-address-card" aria-hidden="true" /></span>
         <div class="rbt-pe-wt">
           <b>{t('角色卡')}</b>
-          <small>{cards.length ? t('和这些角色卡聊天时用{name}', { name }) : t('没有添加角色卡。添加后，和它聊天时用{name}', { name })}</small>
-          {cards.length > 0 && (
+          <small>{cards.length || groups.length ? t('和这些角色卡聊天时用{name}', { name }) : t('没有添加角色卡。添加后，和它聊天时用{name}', { name })}</small>
+          {cards.length + groups.length > 0 && (
             <div class="rbt-pe-chips">
               {cards.map((c) => (
                 <span key={c.avatar} class="rbt-pe-chip"><img src={thumbnailUrl(c.avatar)} alt="" />{c.name}
                   <button type="button" aria-label={t('不再是「{card}」的专用人设', { card: c.name })} title={t('不再是「{card}」的专用人设', { card: c.name })} onClick={() => void run(() => unbind(c.avatar))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+                </span>
+              ))}
+              {groups.map((g) => (
+                <span key={g.id} class="rbt-pe-chip"><i class="fa-solid fa-user-group" aria-hidden="true" />{g.name}
+                  <button type="button" aria-label={t('不再是「{card}」的专用人设', { card: g.name })} title={t('不再是「{card}」的专用人设', { card: g.name })} onClick={() => void run(() => unbindGroup(g.id))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
                 </span>
               ))}
             </div>
@@ -348,7 +404,7 @@ function More({ id }: { id: string }) {
             <div class="rbt-pe-mrow">
               <span class="rbt-pe-ml">{t('深度和角色')}</span>
               <input ref={depthRef} class="text_pole rbt-wi-num" type="number" min={0} max={999} key={`d${p.depth}`} defaultValue={String(p.depth)} aria-label={t('深度')}
-                onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }}
+                onKeyDown={fieldKeys}
                 onBlur={(e) => { const n = Math.max(0, Math.round(Number((e.currentTarget as HTMLInputElement).value))); if (Number.isFinite(n) && n !== p.depth) { setPersonaPlace(id, { depth: n }); personaTick.value++; } }} />
               <span class="rbt-wi-unit">{t('条消息之前，作为')}</span>
               <Select title={t('角色')} value={p.role} options={ROLES} onChange={(v) => { setPersonaPlace(id, { role: Number(v) }); personaTick.value++; }} />

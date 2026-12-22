@@ -4,13 +4,29 @@
  */
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 
 export function Sheet({ title, sub, onClose, wide, children }: { title: string; sub?: string; onClose: () => void; wide?: boolean; children: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // 键盘：打开时焦点进到这一块，Tab 只在里面转，关掉后回到原来的按钮
+    const before = document.activeElement as HTMLElement | null;
+    box.current?.focus({ preventScroll: true });
+    return () => { if (before?.isConnected) before.focus({ preventScroll: true }); };
+  }, []);
   useEffect(() => {
     // Esc 只关这一块，不要连带关掉下面的酒馆面板
     const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && box.current && !document.querySelector('.rbt-menu-portal .rbt-menu')) {
+        const all = [...box.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !(x as HTMLButtonElement).disabled && x.getClientRects().length);
+        if (!all.length) return;
+        const at = document.activeElement as HTMLElement | null;
+        const first = all[0], last = all[all.length - 1];
+        const inside = !!at && at !== box.current && box.current.contains(at);
+        if (e.shiftKey ? !inside || at === first : !inside || at === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+        return;
+      }
       if (e.key !== 'Escape') return;
       // 面板里开着的下拉菜单、正在输入的数值框先处理这一下 Esc（关菜单、取消输入），面板不关
       const el = e.target as HTMLElement | null;
@@ -24,7 +40,7 @@ export function Sheet({ title, sub, onClose, wide, children }: { title: string; 
   return createPortal(
     <div class="rbt-scope rbt-sheet2-wrap">
       <div class="rbt-sheet2-scrim" onClick={onClose} />
-      <div class={`rbt-sheet2 ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div class={`rbt-sheet2 ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div class="rbt-sheet2-grab" aria-hidden="true" />
         <div class="rbt-sheet2-head">
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>

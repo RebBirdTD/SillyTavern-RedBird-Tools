@@ -166,3 +166,12 @@ button.rbt-pe-back > i { font-size: 14px; }
   .rbt-pe-pic { box-shadow: none; }
   .rbt-pe-hin { padding: 28px var(--rbd-inset, 24px) 12px 20px; }
 }
+
+/* 电脑：列表自己滚，点下面的人设时右边一直在眼前；搜索和新建留在顶上 */
+@media (min-width: 1001px) {
+  .rbt-pe-side > .rbt-pe-list { max-height: calc(100dvh - 77px - 24px); overflow-y: auto; scrollbar-width: thin; }
+  .rbt-pe-list > * { flex: none; }
+}
+/* 群组没有头像，用图标；✕ 在手机上放大到好点的大小 */
+.rbt-pe-chip > i { width: 24px; text-align: center; font-size: 12px; color: var(--t2); }
+@media (max-width: 1000px) { .rbt-pe-chip > button { width: 36px; height: 36px; } }

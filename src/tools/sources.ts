@@ -75,6 +75,17 @@ export function updateSource(kind: SourceKind, key: string, patch: Partial<Omit<
   sourcesTick.value++;
 }
 
+/** 改名了：备注、作者、文件夹这些跟着搬到新名字。新名字已经有记录就不动。 */
+export function renameSource(kind: SourceKind, from: string, to: string): void {
+  const all = store(kind);
+  if (!all[from] || all[to]) return;
+  all[to] = { ...all[from], updatedAt: new Date().toISOString() };
+  delete all[from];
+  markDeleted(SECTION[kind], from);
+  saveSettings();
+  sourcesTick.value++;
+}
+
 // ------------------------------------------------------------- series ---
 
 /** A version number written in the name: v1.1.7, 8.0, 8_0 → "1.1.7", "8.0". */

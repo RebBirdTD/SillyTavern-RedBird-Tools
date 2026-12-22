@@ -9,10 +9,12 @@
  * 正在用的预设和美化不能删（界面上也不让选）。
  */
 import { t } from '../i18n/i18n';
-import { ctx, loaded, reloadChatSafe, runSlash, saveSettings, slashQuote, toast, type Any } from '../st/st';
+import { ctx, loaded, reloadChatSafe, saveSettings, toast, type Any } from '../st/st';
 import { loadThemes, stThemes, type StTheme } from '../look/look';
 import { archiveVersion } from './cards/cards';
 import { refreshEnv } from './env/env';
+import { setWorldOn } from './env/setup';
+import { flushBook } from '../wi/bridge';
 
 export type TrashKind = 'preset' | 'world' | 'theme' | 'regex';
 
@@ -27,6 +29,8 @@ interface Removed {
   /** 世界书：删之前是不是全局开着；正则：原来在列表里的位置 */
   wasGlobal?: boolean;
   index?: number;
+  /** 世界书：哪些卡附加了它（charLore 里的名字） */
+  aux?: string[];
 }
 
 function toBase64(text: string): string {
@@ -39,10 +43,27 @@ function toBase64(text: string): string {
 async function backup(kind: TrashKind, items: Removed[]): Promise<string> {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+$/, '').replace('T', '-');
   const file = `rbt-deleted-${kind}-${stamp}.json`;
-  const body = JSON.stringify({ rbtDeleted: kind, at: new Date().toISOString(), items: items.map(({ name, data, wasGlobal, index }) => ({ name, data, wasGlobal, index })) }, null, 2);
+  const body = JSON.stringify({ rbtDeleted: kind, at: new Date().toISOString(), items: items.map(({ name, data, wasGlobal, index, aux }) => ({ name, data, wasGlobal, index, aux })) }, null, 2);
   const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: file, data: toBase64(body) }) });
   if (!res.ok) throw new Error(t('错误 {status}', { status: res.status }));
   return file;
+}
+
+/** 附加了这本书的卡（charLore 里记的名字） */
+function auxOwners(book: string): string[] {
+  return (loaded.worldInfo?.world_info?.charLore ?? []).filter((e: Any) => e.extraBooks?.includes(book)).map((e: Any) => e.name);
+}
+/** 这本书只附加给这些卡 */
+function setAuxOwners(book: string, owners: string[]): void {
+  const wi = loaded.worldInfo?.world_info;
+  if (!wi || (!owners.length && !auxOwners(book).length)) return;
+  const lore: Any[] = (wi.charLore ?? []).map((e: Any) => ({ ...e, extraBooks: (e.extraBooks ?? []).filter((b: string) => b !== book) }));
+  for (const name of owners) {
+    const e = lore.find((x) => x.name === name);
+    if (e) e.extraBooks.push(book); else lore.push({ name, extraBooks: [book] });
+  }
+  wi.charLore = lore.filter((e) => e.extraBooks.length);
+  ctx().saveSettingsDebounced?.();
 }
 
 const presetManager = (): Any => ctx().getPresetManager?.();
@@ -60,7 +81,7 @@ async function collect(kind: TrashKind, ids: string[]): Promise<Removed[]> {
   } else if (kind === 'world') {
     for (const name of ids) {
       const data = await loaded.worldInfo?.loadWorldInfo?.(name);
-      if (data) out.push({ kind, id: name, name, data: structuredClone(data), wasGlobal: globalWorlds().includes(name) });
+      if (data) out.push({ kind, id: name, name, data: structuredClone(data), wasGlobal: globalWorlds().includes(name), aux: auxOwners(name) });
     }
   } else if (kind === 'theme') {
     for (const name of ids) {
@@ -85,12 +106,18 @@ async function remove(items: Removed[]): Promise<Removed[]> {
     saveSettings();
     return items;
   }
+  // 刚打的字还没写进文件：先写完，不然删掉以后它又把书存回来
+  if (kind === 'world') await flushBook();
   for (const it of items) {
     try {
       if (kind === 'preset') {
         if (await presetManager()?.deletePreset?.(it.id)) done.push(it);
       } else if (kind === 'world') {
-        if (await loaded.worldInfo?.deleteWorldInfo?.(it.id)) done.push(it);
+        if (await loaded.worldInfo?.deleteWorldInfo?.(it.id)) {
+          done.push(it);
+          // 酒馆只在它自己的删除按钮里清「附加世界书」；不清的话，以后建一本同名的会被这些卡加载
+          setAuxOwners(it.id, []);
+        }
       } else if (kind === 'theme') {
         const res = await fetch('/api/themes/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: it.id }) });
         if (res.ok) {
@@ -121,7 +148,8 @@ async function restore(items: Removed[]): Promise<void> {
     else if (kind === 'world') {
       await loaded.worldInfo?.saveWorldInfo?.(it.name, it.data, true);
       await loaded.worldInfo?.updateWorldInfoList?.();
-      if (it.wasGlobal) await runSlash(`/world state=on silent=true ${slashQuote(it.name)}`);
+      if (it.wasGlobal) await setWorldOn(it.name, true);
+      if (it.aux?.length) setAuxOwners(it.name, it.aux);
     } else if (kind === 'theme') {
       await fetch('/api/themes/save', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(it.data) });
     }

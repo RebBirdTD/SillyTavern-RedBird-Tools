@@ -10,6 +10,7 @@
 import { signal } from '@preact/signals';
 import { ctx, loaded } from '../st/st';
 import { openBookInEditor } from '../shell/worldNote';
+import { renameSource } from '../tools/sources';
 import type { WiData } from './model';
 
 /** 书、书的内容、全局设置变了就加一，界面重新读。 */
@@ -38,8 +39,7 @@ export function openBook(name: string): void {
 export async function loadBook(name: string): Promise<WiData | null> {
   if (!name) return null;
   // 已经不在了（比如刚重命名、刚删掉）：不要去拿，酒馆会当成一本空书缓存起来，再存就又建出一本空的
-  const names = bookNames();
-  if (names.length && !names.includes(name)) return null;
+  if (Array.isArray(loaded.worldInfo?.world_names) && !bookNames().includes(name)) return null;
   const data = await loaded.worldInfo?.loadWorldInfo?.(name);
   return data && typeof data === 'object' && data.entries ? (data as WiData) : null;
 }
@@ -61,8 +61,31 @@ function redrawStLater(name: string): void {
   redrawTimer = setTimeout(() => { if (editorBook() === name) loaded.worldInfo?.reloadEditor?.(name); }, 1500);
 }
 
+/**
+ * 打字类的改动，酒馆等一秒才写进文件；而且所有书共用一个计时器，这一秒里只要存了别的书，这次就被取消、改动就丢了。
+ * 所以记着「还没写进文件的那本」：存别的书之前、换书、关面板、删书、重命名之前，先把它马上写进去。
+ */
+let unsaved: { name: string; data: WiData } | null = null;
+export async function flushBook(): Promise<void> {
+  const u = unsaved;
+  unsaved = null;
+  if (u && bookNames().includes(u.name)) await loaded.worldInfo?.saveWorldInfo?.(u.name, u.data, true);
+}
+
+/** 读服务器上的这本书，看这几个编号是不是真的写进去了（酒馆存书失败时不报错）。 */
+export async function savedHas(name: string, uids: number[]): Promise<boolean> {
+  try {
+    const r = await fetch('/api/worldinfo/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name }), cache: 'no-cache' });
+    const d = r.ok ? await r.json() : null;
+    return !!d?.entries && uids.every((u) => String(u) in d.entries);
+  } catch { return false; }
+}
+
 /** 存：文字类的改动传 now=false（酒馆自己会等一会儿再存，连续打字只存一次），开关、批量改传 true。 */
 export async function saveBook(name: string, data: WiData, now: boolean): Promise<void> {
+  // 不用等：两本书是两个文件；上一本的存会先把酒馆的计时器取消，再轮到这一本
+  if (unsaved && unsaved.name !== name) void flushBook();
+  unsaved = now ? null : { name, data };
   await loaded.worldInfo?.saveWorldInfo?.(name, data, now);
   redrawStLater(name);
 }
@@ -95,6 +118,7 @@ function stHandler(id: string): unknown {
  * 等按钮重新绑好再点。
  */
 async function withStBook(name: string, id: string): Promise<boolean> {
+  await flushBook();
   const before = stHandler(id);
   if (editorBook() !== name) openBook(name);
   else loaded.worldInfo?.reloadEditor?.(name, true);
@@ -112,7 +136,22 @@ async function withStBook(name: string, id: string): Promise<boolean> {
 export const bookActions = {
   create: () => clickSt('world_create_button'),
   import: () => clickSt('world_import_button'),
-  rename: (name: string) => withStBook(name, 'world_popup_name_button'),
+  rename: async (name: string) => {
+    const before = bookNames();
+    if (!(await withStBook(name, 'world_popup_name_button'))) return false;
+    // 工具箱的备注、文件夹是按书名记的：等酒馆改完名（旧名字没了、多出一个新的），跟着搬过去
+    let idle = 0;
+    for (let i = 0; i < 600; i++) {
+      await sleep(500);
+      const now = bookNames();
+      const added = now.filter((n) => !before.includes(n));
+      if (!now.includes(name)) { if (added.length === 1) renameSource('world', name, added[0]); break; }
+      // 名字框关了十秒、名字没变：取消了
+      idle = document.querySelector('dialog[open]') ? 0 : idle + 1;
+      if (idle > 20) break;
+    }
+    return true;
+  },
   duplicate: (name: string) => withStBook(name, 'world_duplicate'),
 };
 
@@ -218,6 +257,8 @@ export function installBridge(): void {
   installed = true;
   const c = ctx();
   const types = c.eventTypes ?? c.event_types ?? {};
+  // 酒馆写完了这本书：不用再补存
+  if (types.WORLDINFO_UPDATED) c.eventSource?.on?.(types.WORLDINFO_UPDATED, (name: string) => { if (unsaved?.name === name) unsaved = null; });
   for (const ev of [types.WORLDINFO_UPDATED, types.WORLDINFO_SETTINGS_UPDATED, types.CHAT_CHANGED]) {
     if (ev) c.eventSource?.on?.(ev, bump);
   }

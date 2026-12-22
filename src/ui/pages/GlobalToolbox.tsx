@@ -10,7 +10,9 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { APP_NAME, askText, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
-import { createPersona, currentPersona, deletePersona, lockChatPersona, personaCards, personaDesc, personaIds, personaImage, personaLabel, personaName, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaTitle, type PickedAvatar } from '../../st/personas';
+import { openPersona } from '../../persona/Panel';
+import { peMode } from '../../persona/mount';
+import { chatHasPersona, createPersona, currentPersona, deletePersona, lockChatPersona, personaCards, personaDesc, personaIds, personaImage, personaLabel, personaName, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaTitle, type PickedAvatar } from '../../st/personas';
 import {
   allCharacters,
   archiveVersion,
@@ -58,7 +60,7 @@ import { CardsTablePage } from './CardsTable';
 import { ScopePage } from './scope';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
-import { compact, shellOn } from '../../shell/Shell';
+import { compact, isTempChat, shellOn } from '../../shell/Shell';
 import { PresetScriptsSection, ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, Select, type Opt } from './setupParts';
 import { MoreMenu } from '../Menu';
@@ -369,10 +371,12 @@ function DetailHead({ title, tags, note, actions }: { title: string; tags?: prea
  * 「专用它的卡」这类：列出卡，标题右边「添加角色卡」，每张卡的 ⋯ 里去掉。
  * `fixed` 返回原因的卡不能在这里去掉（比如角色卡自己绑的世界书），灰字写原因；`note` 是能去掉的卡的灰字。
  */
-function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeText = t('取消专用'), fixed, note }: {
+function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeText = t('取消专用'), fixed, note, onProfile }: {
   title: string; hint?: string; cards: { avatar: string; name: string }[]; back: string; empty: string;
   onAdd: (c: { avatar: string; name: string }) => unknown; onRemove: (c: { avatar: string; name: string }) => unknown;
   removeText?: string; fixed?: (avatar: string) => string | null; note?: string;
+  /** 点「角色档案」：不传就在全局工具箱里往下打开 */
+  onProfile?: (avatar: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const have = new Set(cards.map((c) => c.avatar));
@@ -393,7 +397,7 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
               <div key={c.avatar} class="rbt-cardrow">
                 <img class="rbt-navrow-img" src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />
                 <span class="rbt-navrow-main"><span class="rbt-navrow-title">{c.name}</span>{(why ?? note) && <span class="rbt-navrow-sub">{why ?? note}</span>}</span>
-                <button type="button" class="rbt-btn rbt-btn-small" onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back)}>{VIEW_LABELS.card} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
+                <button type="button" class="rbt-btn rbt-btn-small" onClick={() => (onProfile ? onProfile(c.avatar) : openDetail({ kind: 'card', avatar: c.avatar }, back))}>{VIEW_LABELS.card} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
                 {!why && <button type="button" class="rbt-btn rbt-btn-small rbt-btn-quiet" onClick={() => { void onRemove(c); }}>{removeText}</button>}
               </div>
             );
@@ -628,10 +632,12 @@ function PersonasPage() {
 export async function setGlobalPersona(id: string): Promise<void> {
   const c = ctx();
   const now = personaStatus();
-  const held = !!currentCharacter() && (now.source === 'chat' || now.source === 'character' || now.source === 'group');
+  // 群聊、临时聊天也算在聊天里
+  const inChat = !!c.getCurrentChatId?.() || isTempChat();
+  const held = inChat && chatHasPersona();
   c.powerUserSettings.default_persona = id;
   c.saveSettingsDebounced();
-  if (currentCharacter() && !held && now.avatar !== id) await loaded.personas?.setUserAvatar?.(id);
+  if (inChat && !held && now.avatar !== id) await loaded.personas?.setUserAvatar?.(id);
   personaTick.value++;
 }
 
@@ -671,6 +677,8 @@ function PersonaDetail({ id }: { id: string }) {
   // 不常用的设置（描述放在哪一段、人设世界书、改名后同步旧消息）留在酒馆的人设面板里。
   // 酒馆只能改正在用的人设：不是正在用的，先问要不要换过去
   const advanced = async () => {
+    // 红鸟版人设面板哪个人设都能改，不用先换过去
+    if (shellOn.value && peMode.value === 'red') { openPersona(id); return; }
     if (!isNow) {
       if (!(await confirmText(t('切换人设并打开高级设置？'), t('酒馆只能编辑当前人设。继续会切换到「{name}」。', { name: personaName(id) }), t('切换并打开')))) return;
       await loaded.personas?.setUserAvatar?.(id);
@@ -878,13 +886,13 @@ function WorldsPage() {
 }
 
 /** 一本世界书的「我的备注」和「关联角色卡」：全局工具箱的世界书页和世界书面板的 ⋯ 里是同一块 */
-export function WorldAbout({ name }: { name: string }) {
+export function WorldAbout({ name, onProfile }: { name: string; onProfile?: (avatar: string) => void }) {
   void archiveVersion.value;
   const cards = overview().byWorld.get(name) ?? [];
   return (
     <>
       <NotesSection kind="world" id={name} />
-      <BoundCards title={t('关联角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('还没有关联的角色卡。')} removeText={t('解除关联')} note={t('手动关联')}
+      <BoundCards title={t('关联角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('还没有关联的角色卡。')} removeText={t('解除关联')} note={t('手动关联')} onProfile={onProfile}
         fixed={(avatar) => (cards.find((c) => c.avatar === avatar)?.world.name === name ? t('角色卡绑定 · 在角色档案中管理') : null)}
         onAdd={(c) => attachBook(c.avatar, name)} onRemove={(c) => detachBook(c.avatar, name)} />
     </>

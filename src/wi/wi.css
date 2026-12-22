@@ -381,3 +381,15 @@ button.rbt-wi-pill.on { background: var(--accent-soft); color: var(--accent-ink)
 button.rbt-wi-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button.rbt-wi-pill > .rbt-wi-dot { margin: 0; }
 @media (max-width: 1000px) { button.rbt-wi-pill { height: 34px; padding: 0 14px; } .rbt-wi-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
+
+/* 手机：底部弹出的选择框要盖住已经打开的那块面板（全局世界书设置、关联的角色卡和备注） */
+body:has(> .rbt-sheet2-wrap) > .rbt-menu-portal { z-index: 10060; }
+
+/* 停靠的工具箱很窄时：和手机同样的排法 */
+.rbt-wi.narrow :is(.rbt-wi-row, button.rbt-wi-row.pick) { grid-template-columns: 40px minmax(0, 1fr) 36px 28px; gap: 8px; min-height: 56px; }
+.rbt-wi.narrow .rbt-wi-colhead { grid-template-columns: minmax(0, 1fr); }
+.rbt-wi.narrow .rbt-wi-colhead > :not(.rbt-wi-count) { display: none; }
+.rbt-wi.narrow .rbt-wi-row > :is(.rbt-wi-trig, .rbt-wi-pos, .rbt-wi-order) { display: none; }
+.rbt-wi.narrow .rbt-wi-sub { display: flex; }
+.rbt-wi.narrow .rbt-wi-search { flex: 1 1 100%; }
+.rbt-sheet2:focus { outline: none; }

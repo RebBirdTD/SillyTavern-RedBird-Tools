@@ -168,7 +168,7 @@ export async function applyLive(changes: Record<string, unknown>, { inChatLoad =
   }
   for (const [key, v] of Object.entries(changes)) {
     if (!key.startsWith('w:') || liveValue(key) === !!v) continue;
-    await runSlash(`/world state=${v ? 'on' : 'off'} silent=true ${slashQuote(key.slice(2))}`);
+    await setWorldOn(key.slice(2), !!v);
     if (liveValue(key) === !!v) done.push(key);
   }
   const rx = Object.entries(changes).filter(([k, v]) => k.startsWith('r:') && liveValue(k) !== undefined && liveValue(k) !== !!v);
@@ -553,6 +553,18 @@ export function regexName(id: string): string {
   return r?.scriptName || t('(未命名正则)');
 }
 
+/** 开 / 关一本全局世界书。酒馆的 /world 会把名字按逗号拆开，名字里有逗号的改酒馆那个多选框。 */
+export async function setWorldOn(name: string, on: boolean): Promise<void> {
+  if (!name.includes(',')) { await runSlash(`/world state=${on ? 'on' : 'off'} silent=true ${slashQuote(name)}`); return; }
+  const sel = document.getElementById('world_info') as HTMLSelectElement | null;
+  const i = (loaded.worldInfo?.world_names ?? []).indexOf(name);
+  const opt = sel && i >= 0 ? [...sel.options].find((o) => Number(o.value) === i) : null;
+  if (!sel || !opt) return;
+  opt.selected = on;
+  const $ = window.jQuery;
+  if ($) $(sel).trigger('change'); else sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 // ------------------------------------------- 世界书属于哪张卡、附加世界书 ---
 
 function findCharacter(avatar: string): Any | undefined {
@@ -565,13 +577,12 @@ export function attachedBooks(avatar: string): string[] {
   return [...(e?.extraBooks ?? [])];
 }
 
-/** 改这张卡的附加世界书：用酒馆自己的函数（老版本酒馆没有时，照它的写法改）。 */
+/** 改这张卡的附加世界书。不用酒馆的 charSetAuxWorlds：正在新建角色时它会改到那个还没存的新角色上。写法和它一样。 */
 function setAttached(avatar: string, books: string[]): void {
   const file = charaFileName(avatar);
   const next = [...new Set(books.filter(Boolean))];
   const wi = loaded.worldInfo;
-  if (typeof wi?.charSetAuxWorlds === 'function') wi.charSetAuxWorlds(file, next);
-  else {
+  {
     const lore: Any[] = wi?.world_info?.charLore ?? [];
     const i = lore.findIndex((e) => e.name === file);
     if (!next.length) { if (i !== -1) lore.splice(i, 1); }

@@ -355,7 +355,7 @@ export function watchPersonas(): void {
   personaWatch = true;
   const c = ctx();
   const bump = () => { personaTick.value++; };
-  for (const k of ['PERSONA_CHANGED', 'PERSONA_CREATED', 'PERSONA_UPDATED', 'PERSONA_RENAMED', 'PERSONA_DELETED', 'SETTINGS_UPDATED']) {
+  for (const k of ['PERSONA_CHANGED', 'PERSONA_CREATED', 'PERSONA_UPDATED', 'PERSONA_RENAMED', 'PERSONA_DELETED', 'PERSONA_LOCK_CHANGED', 'SETTINGS_UPDATED']) {
     const ev = c.eventTypes?.[k];
     if (ev) c.eventSource?.on(ev, bump);
   }

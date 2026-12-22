@@ -2,7 +2,7 @@
  * 角色档案：每一项写现在用的是什么、谁在用（全局 / 本卡专用 / …），点框在原地改。
  * 规则见 dev/角色档案重做-spec.md；读写本卡专用走 tools/env/setup.ts。
  */
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { signal } from '@preact/signals';
 import { matchSearch } from '../../core/text';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -20,7 +20,7 @@ import { bindPersona, boundPersonas, personaTick, unbindPersona, watchPersonas }
 import { lockChatPersona, personaIds, personaLabel, personaName, personaThumb, personaTitle } from '../../st/personas';
 import { editRegex } from './GlobalPage';
 import { GLOBAL_TAB_LABELS, openDetail, openGlobal, useFocusSection, type Detail } from '../views';
-import { Toggle } from '../common';
+import { Toggle, useBatch } from '../common';
 import { t } from '../../i18n/i18n';
 
 // --------------------------------------------------------------- bits ---
@@ -69,6 +69,16 @@ export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, 
   );
 }
 
+/** 选择框里的选项。很多时（几百上千张卡、几百本世界书）先画 60 个，往下滚再接着加：一次全画，手机上要等好几秒。 */
+function MenuOpts({ list, scroller, lineFirst, groupLines }: { list: Opt[]; scroller: RefObject<HTMLElement>; lineFirst: boolean; groupLines?: boolean }) {
+  const [n, , end] = useBatch(scroller, list.length, 60);
+  const sel = list.findIndex((o) => o.selected);
+  return <>
+    {list.slice(0, Math.max(n, sel + 1)).map((o, i) => [o.group && o.group !== list[i - 1]?.group && groupLines && (i > 0 || lineFirst) && <MenuLine key={`l:${o.group}`} />, o.group && o.group !== list[i - 1]?.group && <MenuHead key={`g:${o.group}`}>{o.group}</MenuHead>, <MenuOpt key={o.key} title={o.title} sub={o.sub} subLeads={o.subLeads ?? (o.subLead ? [o.subLead] : undefined)} lead={o.lead} wideLead={o.wideLead} trail={o.trail} side={o.side} selected={o.selected} disabled={o.disabled} onPick={o.onPick} />])}
+    {end}
+  </>;
+}
+
 /** 点一个按钮（children）弹出的选择框，PickRow、「＋ 附加世界书」、首页的排序和筛选共用。 */
 export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, groupLines, children }: {
   title: string; placeholder?: string; open: boolean; onClose: () => void;
@@ -88,6 +98,7 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) { setQ(''); return; }
     // 电脑上选择框往下展开，按钮在面板底部时会被面板挡住一截：把面板滚到能看全
@@ -126,10 +137,10 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
         <div class="rbt-menu" role="listbox" aria-label={title} ref={sheetRef}>
           <div class="rbt-menu-title">{title}<button type="button" class="rbt-iconbtn" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
           {!noSearch && (options?.length ?? 0) > 8 && <input class="text_pole rbt-input rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />}
-          <div class="rbt-menu-scroll">
+          <div class="rbt-menu-scroll" ref={scrollRef}>
             {!q.trim() && top}
             {head && <>{!q.trim() && top && <MenuLine />}<MenuHead>{head}</MenuHead></>}
-            {list.map((o, i) => [o.group && o.group !== list[i - 1]?.group && groupLines && (i > 0 || (!q.trim() && top)) && <MenuLine key={`l:${o.group}`} />, o.group && o.group !== list[i - 1]?.group && <MenuHead key={`g:${o.group}`}>{o.group}</MenuHead>, <MenuOpt key={o.key} title={o.title} sub={o.sub} subLeads={o.subLeads ?? (o.subLead ? [o.subLead] : undefined)} lead={o.lead} wideLead={o.wideLead} trail={o.trail} side={o.side} selected={o.selected} disabled={o.disabled} onPick={o.onPick} />])}
+            <MenuOpts key={q} list={list} scroller={scrollRef} lineFirst={!q.trim() && !!top} groupLines={groupLines} />
             {q.trim() && !list.length && <div class="rbt-menu-empty">{t('没有找到「{q}」', { q: q.trim() })}</div>}
             {!q.trim() && bottom}
           </div>

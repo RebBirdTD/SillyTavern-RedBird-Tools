@@ -257,7 +257,7 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
   const ref = useRef<HTMLDivElement>(null);
   const [name, setName] = useState('');
   useEffect(() => {
-    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.rbt-tag-btn')) onClose(); };
+    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.rbt-tag-anchor')) onClose(); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('keydown', esc);

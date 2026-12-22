@@ -235,12 +235,17 @@ export const ops = {
 
 /** 把输入框里的一串关键字拆开（逗号、中文逗号、换行都算分隔），去掉空的和重复的。 */
 export function splitKeys(text: string): string[] {
-  // 正则关键字（/…/flags）里本来就可能有逗号，整个算一个
-  if (/^\/.+\/[a-z]*$/s.test(text.trim())) return [text.trim()];
   const out: string[] = [];
-  for (const k of text.split(/[,，\n]/)) {
-    const s = k.trim();
+  let rest = text;
+  while (rest) {
+    rest = rest.replace(/^[\s,，]+/, '');
+    if (!rest) break;
+    // 正则关键字（/…/flags）里本来就可能有逗号，整个算一个；里面的 / 要写成 \/（和酒馆一样）
+    const m = rest.match(/^\/(?:\\.|[^\\/\n])+\/[a-z]*(?=\s*(?:[,，\n]|$))/) ?? rest.match(/^[^,，\n]+/);
+    if (!m) break;
+    const s = m[0].trim();
     if (s && !out.includes(s)) out.push(s);
+    rest = rest.slice(m[0].length);
   }
   return out;
 }

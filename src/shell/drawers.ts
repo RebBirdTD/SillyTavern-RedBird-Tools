@@ -377,6 +377,8 @@ function onKeyDown(e: KeyboardEvent): void {
   if (nestedOpen()) return;
   // 开着「⋯」小菜单、选择框时，Esc 只关菜单（菜单自己处理）
   if (document.querySelector('.rbt-float-menu, .rbt-float-asheet, .rbt-more-menu, .rbt-pick.open .rbt-menu, .rbt-menu-portal .rbt-menu, .rbt-asheet, .rbt-sheet2')) return;
+  // 人设面板里正在打字：Esc 只取消这个框的输入（框自己处理），面板不关
+  if ((e.target as HTMLElement | null)?.matches?.('#rbt-pe-root .rbt-pe-card input')) return;
   const open = openDrawers.value;
   const ext = extDrawers.value.filter((x) => openExt.value.includes(x.id));
   if (!open.length && !ext.length) return;
