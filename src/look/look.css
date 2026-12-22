@@ -447,7 +447,8 @@ html.rbt-look.rbt-has-bg #send_form {
   border-color: rgba(255, 255, 255, 0.1);
 }
 /* 「↓ 回到最新」放在输入栏里，跟着用输入栏的深色 */
-html.rbt-look.rbt-has-bg #send_form > .rbt-to-latest { background: rgba(10, 10, 12, 0.9); }
+/* 有背景图时聊天区用深色那套的字，翻楼按钮也跟着用浅色 */
+html.rbt-look.rbt-has-bg body.rbt-shell #send_form > .rbt-to-latest { --rbt-ink: #ececf1; --rbt-paper: #1c1c1f; }
 html.rbt-look #send_form.no-connection { border-color: color-mix(in srgb, #ff453a 50%, transparent); }
 html.rbt-look #send_textarea { background-color: transparent; border-color: transparent; }
 /* 输入栏两边的图标保持一行，不要因为栏变窄就挤成两行把输入栏撑高 */

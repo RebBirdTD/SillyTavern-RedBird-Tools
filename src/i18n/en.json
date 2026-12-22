@@ -1858,5 +1858,8 @@
   "【{title}】": "[{title}] ",
   "（{where}）": " ({where})",
   "加载更早的消息": "Load earlier messages",
-  "正在加载更早的消息": "Loading earlier messages"
+  "正在加载更早的消息": "Loading earlier messages",
+  "到顶": "Go to top",
+  "上一楼": "Previous message",
+  "下一楼": "Next message"
 }

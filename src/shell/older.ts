@@ -71,6 +71,13 @@ function hold(): { fix: () => void; watch: () => void } {
   return { fix, watch };
 }
 
+/** 工具箱自己滚动聊天（回底、翻楼）：先放开上面那个锚，不然新楼层撑开时会把位置拉回去 */
+export function scrollChat(top: number): void {
+  release?.();
+  moved = true;
+  chat.scrollTo({ top, behavior: 'instant' });
+}
+
 /** 往前加载 n 楼，停在正在看的那一行 */
 export async function loadOlder(n: number): Promise<void> {
   const from = idOf(firstMes(chat));
@@ -118,7 +125,7 @@ async function trim(): Promise<void> {
     firstMes(chat)?.before(b);
   }
   label();
-  chat.scrollTo({ top: chat.scrollHeight, behavior: 'instant' });
+  scrollChat(chat.scrollHeight);
   // 第 0 楼收掉以后，它带的全局样式由酒馆重新钉上（酒馆设置里的「固定样式」）
   (await stModule(ST_MODULES.powerUser))?.applyStylePins?.();
   // 显示的楼层变了，酒馆没有单独的事件，借用「加载了更早的消息」：酒馆助手靠它核对画过哪些楼。

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoCount, prepended } from './older';
+import { autoCount, prepended, stepFloor } from './older';
 
 describe('autoCount', () => {
   it('loads one step until the cap', () => {
@@ -19,5 +19,18 @@ describe('prepended', () => {
     expect(prepended([1, 2, 3, 4], new Set([1]), true)).toBeNull();
     expect(prepended([1, 2], new Set([1, 2]), false)).toBeNull();
     expect(prepended([1, 2, 3], new Set([1, 3]), false)).toBeNull();
+  });
+});
+
+describe('stepFloor', () => {
+  it('goes to the start of the current message first, then to the one before', () => {
+    expect(stepFloor([-900, -300, 500], -1)).toBe(-300);
+    expect(stepFloor([-600, 0, 800], -1)).toBe(-600);
+    expect(stepFloor([0, 800], -1)).toBeNull();
+  });
+  it('goes down to the next start', () => {
+    expect(stepFloor([-900, -300, 500], 1)).toBe(500);
+    expect(stepFloor([-600, 0, 800], 1)).toBe(800);
+    expect(stepFloor([-600, 0], 1)).toBeNull();
   });
 });

@@ -1,35 +1,78 @@
 /**
- * 聊天往上翻了一段以后，输入栏右上方淡入一个「↓」，点了回到最新消息。
- * 放在右边不挡正文；按钮放在输入栏（#send_form）里、消息外面：位置跟着输入栏的宽度和高度走，不碰消息本身。
+ * 聊天翻楼：滚动时输入栏右上方淡入一个「到底」，停下一会儿就淡出。
+ * 电脑上鼠标移上去，在它上方再出现到顶、上一楼、下一楼；手机上只有「到底」。
+ * 放在输入栏（#send_form）里、消息外面：位置跟着输入栏的宽度和高度走，不碰消息本身。
  * 只在三栏界面里显示（shell.css）。
  */
 import { t } from '../i18n/i18n';
-import { editingMessage } from './older';
+import { stepFloor } from '../core/older';
+import { editingMessage, scrollChat } from './older';
 
-/** 往上翻过半屏才显示：刚动一下不出来，免得滑一点就闪出一个按钮 */
+/** 离最底下半屏以内不出来：刚动一下就闪出一个按钮会分心 */
 const far = (chat: HTMLElement): number => chat.clientHeight / 2;
+/** 停下多久淡出：要够把鼠标从正文移到按钮上 */
+const LINGER_MS = 2500;
+
+/** 粗细一样的四个线条图标；到顶、到底是「箭头顶着一条线」 */
+const ICONS = {
+  top: 'M6 4.5h12M12 19.5V9M7.5 13 12 8.5l4.5 4.5',
+  up: 'm7 14.5 5-5 5 5',
+  down: 'm7 9.5 5 5 5-5',
+  bottom: 'M6 19.5h12M12 4.5V15M7.5 11l4.5 4.5 4.5-4.5',
+};
+
+function make(icon: keyof typeof ICONS, label: string, run: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`;
+  b.addEventListener('click', run);
+  return b;
+}
 
 export function installToLatest(): void {
   const chat = document.getElementById('chat');
   const form = document.getElementById('send_form');
   if (!chat || !form) { setTimeout(installToLatest, 1000); return; }
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'rbt-to-latest fa-solid fa-arrow-down';
-  b.title = t('回到最新消息');
-  b.setAttribute('aria-label', b.title);
+
+  /** 上一楼（-1）先回到这一楼的开头，已经在开头才到上一楼；下一楼（1）到下一楼的开头，没有就到底 */
+  const step = (dir: -1 | 1) => {
+    const top = chat.getBoundingClientRect().top;
+    const y = stepFloor([...chat.querySelectorAll(':scope > .mes')].map((m) => m.getBoundingClientRect().top - top), dir);
+    scrollChat(y === null ? (dir < 0 ? 0 : chat.scrollHeight) : chat.scrollTop + y);
+  };
+
+  const box = document.createElement('div');
+  box.className = 'rbt-to-latest';
+  const more = document.createElement('div');
+  more.className = 'rbt-to-latest-more';
+  more.append(
+    make('top', t('到顶'), () => scrollChat(0)),
+    make('up', t('上一楼'), () => step(-1)),
+    make('down', t('下一楼'), () => step(1)),
+  );
   // 直接跳，不放滚动动画：隔着很多楼时不用等
-  b.addEventListener('click', () => { chat.scrollTop = chat.scrollHeight; });
-  form.append(b);
+  box.append(more, make('bottom', t('回到最新消息'), () => scrollChat(chat.scrollHeight)));
+  form.append(box);
+
+  let timer = 0;
+  const hide = () => {
+    // 鼠标还停在上面（连着翻楼）：不收
+    if (box.matches(':hover')) { timer = window.setTimeout(hide, LINGER_MS); return; }
+    box.classList.remove('on');
+  };
   let queued = false;
   // 显示 / 藏起来用 class 切换（不用 hidden），这样能淡入淡出（shell.css）
-  const check = () => { queued = false; b.classList.toggle('on', !editingMessage() && chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat)); };
+  const check = () => {
+    queued = false;
+    const on = !editingMessage() && (chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat) || (box.classList.contains('on') && box.matches(':hover')));
+    box.classList.toggle('on', on);
+    clearTimeout(timer);
+    if (on) timer = window.setTimeout(hide, LINGER_MS);
+  };
   const soon = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
   chat.addEventListener('scroll', soon, { passive: true });
-  // 编辑消息时会上下翻着看，不出来挡着：打开、关掉编辑框时焦点会变
-  chat.addEventListener('focusin', soon);
-  chat.addEventListener('focusout', soon);
-  // 换聊天、加载更早的消息、来了新消息：没滚动，离最底下的距离也变了
-  new MutationObserver(soon).observe(chat, { childList: true });
-  soon(); // 装上时聊天可能已经停在中间
+  // 编辑消息时会上下翻着看，不出来挡着：打开编辑框时焦点会变，马上收起来
+  chat.addEventListener('focusin', () => { if (editingMessage()) soon(); });
 }

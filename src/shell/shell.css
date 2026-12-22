@@ -1707,9 +1707,6 @@ body.rbt-shell.rbt-compact #Backgrounds :is(#bg_thumb_zoom_in, #bg_thumb_zoom_ou
 /* 头像是一整块实心圆，看起来比同样大的线条图标重：比旁边的图标（17px）只大一点 */
 .rbt-nav-persona img { width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; object-fit: cover; display: block; } /* 居中：图片是块元素，不会跟着按钮的文字居中，以前偏左 3px */
 
-/* 回到最新消息（toLatest.ts）：聊天往上翻过半屏才淡入，在输入区上方正中（靠边时不好找）。不在三栏界面里不显示。
-   底色用实色（bg1）再垫一圈细边和阴影：它浮在消息的字上面，透明底会看不清。
-   没显示时用 visibility 藏起来：点不到、Tab 也跳过；淡出时等透明度变完再藏 */
 /* 看不见的固定元素，顶栏变色时换一个，让 iPhone 重新取状态栏颜色（见 statusBar.ts） */
 .rbt-edge-kick { position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
 .rbt-to-latest { display: none; }
@@ -1718,16 +1715,36 @@ body.rbt-shell.rbt-compact #Backgrounds :is(#bg_thumb_zoom_in, #bg_thumb_zoom_ou
 body.rbt-shell.PWA:has(#send_textarea:focus) #sheld { padding-bottom: 0 !important; }
 /* 和输入栏右边对齐，在输入栏上方 8px（输入栏本来不是定位元素，要设成 relative，按钮才按它来摆） */
 body.rbt-shell #send_form { position: relative; }
+/* 翻楼（toLatest.ts）：底色是半透明的面板色，跟着美化走，深色浅色都不突兀；不用磨砂（在输入栏里不生效，手机上还会卡）。不在三栏界面里不显示。
+   没显示时用 visibility 藏起来：点不到、Tab 也跳过；淡出时等透明度变完再藏 */
 body.rbt-shell #send_form > .rbt-to-latest {
-  position: absolute; bottom: calc(100% + var(--rbd-s-2)); right: 0;
-  display: flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text2, inherit); font-size: 14px; cursor: pointer;
-  box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --rbt-ink: var(--SmartThemeBodyColor, #ddd);
+  --rbt-paper: var(--rbd-bg1, #1e1e21);
+  position: absolute; bottom: calc(100% + var(--rbd-s-2)); right: 4px; display: block; width: 28px; color: var(--rbt-ink);
   opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
 }
 body.rbt-shell #send_form > .rbt-to-latest.on { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
-body.rbt-shell.rbt-compact #send_form > .rbt-to-latest { width: 40px; height: 40px; }
+.rbt-to-latest::before {
+  content: ''; position: absolute; inset: 0; border-radius: 14px;
+  background: linear-gradient(color-mix(in srgb, var(--rbt-ink) 10%, transparent) 0 0), color-mix(in srgb, var(--rbt-paper) 80%, transparent);
+}
+.rbt-to-latest button {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; margin: 0; padding: 0; border: 0; background: none; color: inherit; opacity: 0.7; cursor: pointer;
+}
+.rbt-to-latest svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rbt-to-latest button:is(:hover, :focus-visible) { opacity: 1; }
+.rbt-to-latest-more { position: absolute; bottom: 100%; left: 0; opacity: 0; visibility: hidden; transition: opacity 0.12s ease; }
+/* 有鼠标才展开；手机、平板只有「到底」 */
+@media (hover: hover) and (pointer: fine) {
+  body:not(.rbt-compact) .rbt-to-latest:hover .rbt-to-latest-more { opacity: 1; visibility: visible; }
+  body:not(.rbt-compact) .rbt-to-latest:hover::before { top: -84px; }
+}
+/* 手机：看着一样小，点得到的范围放大到 44px */
+body.rbt-shell.rbt-compact #send_form > .rbt-to-latest { width: 32px; }
+.rbt-compact .rbt-to-latest::before { border-radius: 16px; }
+.rbt-compact .rbt-to-latest > button { width: 32px; height: 32px; }
+.rbt-compact .rbt-to-latest > button::after { content: ''; position: absolute; inset: -6px; }
 /* 手机上的操作单：字居中；有下一步的那一项，「›」贴在右边，不把字挤歪 */
 .rbt-asheet-items button { position: relative; }
 .rbt-asheet-items button > .rbt-menu-next { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); margin: 0; padding: 0; font-size: 13px; opacity: .6; }
