@@ -186,15 +186,6 @@ async function waitFor(ok: () => boolean, ms: number): Promise<boolean> {
   return ok();
 }
 
-/** Wait until `get()` returns a list containing something not in `before`. */
-async function waitForNew(get: () => string[], before: Set<string>, ms: number): Promise<string | null> {
-  for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(300)) {
-    const fresh = get().find((n) => !before.has(n));
-    if (fresh) return fresh;
-  }
-  return null;
-}
-
 /** `failed`：酒馆已经说了没导入成功（它自己弹了提示），不用再问。 */
 export interface ImportDone { item: ImportItem; name: string | null; failed?: boolean }
 
@@ -218,20 +209,40 @@ async function importReply(url: RegExp, start: () => unknown, name = ''): Promis
   return reply;
 }
 
+/** 做 `start` 的这段时间里，酒馆每导完一张卡就报一次：文件名和服务器的回复（读不懂算 `{ error: true }`）。 */
+async function cardReplies(got: (name: string, reply: unknown) => void, start: () => unknown): Promise<void> {
+  const orig = window.fetch;
+  const pending: Promise<void>[] = [];
+  const watch: typeof fetch = (input, init) => {
+    const res = orig(input, init);
+    const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const file = /\/api\/characters\/import(?:[?#]|$)/.test(href) && init?.body instanceof FormData ? init.body.get('avatar') : null;
+    if (file instanceof File) pending.push(res.then((r) => (r.ok ? r.clone().json() : { error: true })).catch(() => ({ error: true })).then((x) => got(file.name, x)));
+    return res;
+  };
+  window.fetch = watch;
+  // 等的时候别的插件又包了一层：留着它的，我们这层只是原样转发
+  try { await start(); } finally { if (window.fetch === watch) window.fetch = orig; await Promise.all(pending); }
+}
+
 /** 预设、世界书：等酒馆导完，返回存好的名字。没存下来（玩家取消、文件坏了、保存失败）返回 null，酒馆自己已经提示过。 */
 async function savedName(url: RegExp, start: () => unknown, sent?: string): Promise<string | null> {
   const name = (await importReply(url, start, sent) as { name?: unknown } | undefined)?.name;
   return typeof name === 'string' && name ? name : null;
 }
 
-/** 酒馆导入预设的那一步。用 jQuery 的 triggerHandler 触发，才拿得到酒馆的 Promise：弹窗答完、保存完、换上新预设才算完。 */
-function importPreset(file: File): unknown {
-  const input = document.getElementById('openai_preset_import_file') as HTMLInputElement;
+/** 把文件交给酒馆的导入框。用 jQuery 的 triggerHandler 触发，才拿得到酒馆的 Promise，知道它什么时候全部做完。 */
+function handOver(inputId: string, files: File[], event: 'change' | 'input'): unknown {
+  const input = document.getElementById(inputId) as HTMLInputElement;
   const dt = new DataTransfer();
-  dt.items.add(file);
+  for (const f of files) dt.items.add(f);
   input.files = dt.files;
-  return (window as Any).jQuery(input).triggerHandler('input');
+  return (window as Any).jQuery(input).triggerHandler(event);
 }
+/** 弹窗答完、保存完、换上新预设才算完。 */
+const importPreset = (file: File): unknown => handOver('openai_preset_import_file', [file], 'input');
+/** 全部存好、角色列表刷新完、标签的弹窗答完才算完。 */
+const importCards = (files: File[]): unknown => handOver('character_import_file', files, 'change');
 
 /**
  * Import with ST's own importers, then apply the extra choices. `hooks` keeps this module free of
@@ -258,8 +269,10 @@ export async function runImport(items: ImportItem[], hooks: {
   normalizeUrl: (s: string) => string;
   /** Switch ST's UI theme to this one (and turn the toolbox's own look off). */
   useTheme: (name: string) => Promise<void>;
-  /** 用这个文件更新酒馆里已有的卡 `avatar`（酒馆的替换角色卡）。等酒馆把角色列表也刷新完才返回。 */
-  replaceCharacter: (file: File, avatar: string) => Promise<void>;
+  /** 用文件更新酒馆里已有的卡（酒馆的替换角色卡），一次全交过去。等酒馆把角色列表也刷新完才返回。 */
+  replaceCharacters: (list: { file: File; avatar: string }[]) => Promise<void>;
+  /** 角色卡导完了几张 */
+  onProgress?: (done: number, total: number) => void;
   /** 酒馆助手脚本：放进全局脚本。`run`：导入后马上运行。返回脚本名，没导进去返回 null。 */
   importScript: (data: unknown, run: boolean) => Promise<string | null>;
 }): Promise<ImportDone[]> {
@@ -314,25 +327,50 @@ export async function runImport(items: ImportItem[], hooks: {
   }
   const rx = items.filter((i) => i.kind === 'regex');
   if (rx.length) { feed('import_regex_file', rx.map((i) => i.file), 'change'); for (const it of rx) done.push({ item: it, name: baseName(it.file) }); }
-  // Character cards one at a time, so each new card can be matched to its file.
+  // 角色卡一次全交给酒馆：它一张张存，最后只刷新一次角色列表。
+  // 分开交的话，每张都要重新读一遍所有的卡，几十张大卡会卡死手机。
   let lastCard: string | null = null;
-  for (const it of items.filter((i) => i.kind === 'character')) {
-    const before = new Set(hooks.characterAvatars());
-    // 更新已有的卡：用酒馆自己的「替换角色卡」，文件名不变，聊天记录还在
-    let replacing: Promise<unknown> | undefined;
-    const reply = await importReply(/\/api\/characters\/import(?:[?#]|$)/, () => {
-      if (it.replace) replacing = hooks.replaceCharacter(it.file, it.replace);
-      else feed('character_import_file', [it.file], 'change');
-    });
-    if (replacing) {
-      try { await replacing; } catch (e) { toast('error', t('没能更新「{name}」。请刷新页面再试一次。（{msg}）', { name: it.title, msg: (e as Error).message }), t('导入')); done.push({ item: it, name: null, failed: true }); continue; }
-    }
-    const file = (reply as { file_name?: unknown } | undefined)?.file_name;
-    // 酒馆说没导入成功：它已经提示过了，接着导下一个
-    if (reply !== undefined && typeof file !== 'string') { done.push({ item: it, name: null, failed: true }); continue; }
-    const avatar = reply === undefined
-      ? await waitForNew(hooks.characterAvatars, before, 15000)
-      : await waitFor(() => hooks.characterAvatars().includes(`${file}.png`), 15000) ? `${file}.png` : null;
+  const cards = items.filter((i) => i.kind === 'character');
+  const replies = new Map<ImportItem, unknown>();
+  const batch = async (list: ImportItem[], start: () => unknown) => {
+    if (!list.length) return;
+    const waiting = [...list];
+    await cardReplies((name, reply) => {
+      const at = waiting.findIndex((i) => i.file.name === name);
+      if (at < 0) return;
+      const [it] = waiting.splice(at, 1);
+      replies.set(it, reply);
+      hooks.onProgress?.(replies.size, cards.length);
+    }, start);
+  };
+  if (cards.length) hooks.onProgress?.(0, cards.length);
+  // 更新已有的卡：用酒馆自己的「替换角色卡」，文件名不变，聊天记录还在
+  const updates = cards.filter((i) => i.replace);
+  let updateError = '';
+  try { await batch(updates, () => hooks.replaceCharacters(updates.map((i) => ({ file: i.file, avatar: i.replace! })))); } catch (e) { updateError = (e as Error).message; }
+  const added = cards.filter((i) => !i.replace);
+  // 正在回复时酒馆会拒绝导入，它自己会提示；没导进去的在最后一起说
+  const avatarOf = (it: ImportItem): string | null => {
+    const file = (replies.get(it) as { file_name?: unknown } | undefined)?.file_name;
+    return typeof file === 'string' ? `${file}.png` : null;
+  };
+  const allListed = (list: ImportItem[]) => { const have = new Set(hooks.characterAvatars()); return list.map(avatarOf).every((a) => !a || have.has(a)); };
+  // 卡都存好、进了列表就算完：酒馆接着可能一张张问要不要导入标签，不用等玩家答完
+  const finished = async (list: ImportItem[], all: Promise<unknown>) => {
+    let over = false;
+    const end = all.finally(() => { over = true; });
+    const listed = (async () => { while (!over && !(list.every((i) => replies.has(i)) && allListed(list))) await wait(200); })();
+    await Promise.race([end, listed]);
+  };
+  try { await batch(added, () => finished(added, Promise.resolve(importCards(added.map((i) => i.file))))); } catch { /* see above */ }
+  if (replies.size) await waitFor(() => allListed(cards), 15000);
+  const have = new Set(hooks.characterAvatars());
+  for (const it of cards) {
+    if (it.replace && updateError) { toast('error', t('没能更新「{name}」。请刷新页面再试一次。（{msg}）', { name: it.title, msg: updateError }), t('导入')); done.push({ item: it, name: null, failed: true }); continue; }
+    const file = avatarOf(it);
+    // 酒馆说没导入成功：它已经提示过了
+    if (replies.has(it) && !file) { done.push({ item: it, name: null, failed: true }); continue; }
+    const avatar = file && have.has(file) ? file : null;
     if (avatar && (linksOf(it).length || it.notes.trim())) hooks.saveCardRecord(avatar, { links: linksOf(it), notes: it.notes.trim() });
     if (avatar && it.activate) lastCard = avatar;
     // 一起发布的世界书 / 预设：绑到这张卡上

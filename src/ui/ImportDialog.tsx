@@ -11,7 +11,7 @@
 import { LOOK_COPY } from './copy';
 import { t } from '../i18n/i18n';
 import { signal } from '@preact/signals';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { normalizeUrl } from '../core/cards';
 import { charaFileName, ctx, loaded, settings, setWorldOn, stModule, toast } from '../st/st';
 import { openCard } from '../tools/env/autoapply';
@@ -193,10 +193,35 @@ function facts(it: ImportItem): string {
   return k;
 }
 
-/** 角色卡 PNG 的头像。 */
+/** 一次只缩一张：几十张立绘同时解开，手机内存不够。 */
+let shrinking: Promise<unknown> = Promise.resolve();
+async function smallPicture(file: File): Promise<string> {
+  try {
+    const bmp = await createImageBitmap(file, { resizeWidth: 160, resizeQuality: 'medium' });
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    cv.getContext('2d')!.drawImage(bmp, 0, 0);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/jpeg', 0.85));
+    if (blob) return URL.createObjectURL(blob);
+  } catch { /* 缩不了就用原图 */ }
+  return URL.createObjectURL(file);
+}
+
+/** 角色卡 PNG 的头像，缩小过的。 */
 function useThumb(it: ImportItem): string | null {
-  const url = useMemo(() => (it.kind === 'character' && /\.png$/i.test(it.file.name) ? URL.createObjectURL(it.file) : null), [it.file]);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (it.kind !== 'character' || !/\.png$/i.test(it.file.name)) { setUrl(null); return; }
+    let gone = false;
+    let made = '';
+    shrinking = shrinking.then(async () => {
+      if (gone) return;
+      made = await smallPicture(it.file);
+      if (gone) URL.revokeObjectURL(made); else setUrl(made);
+    });
+    return () => { gone = true; if (made) URL.revokeObjectURL(made); };
+  }, [it.file, it.kind]);
   return url;
 }
 
@@ -316,6 +341,7 @@ function SourceFields({ src, set, count }: { src: Source; set: (s: Source) => vo
 export function ImportDialog() {
   const items = draft.value;
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
   const [src, setSrc] = useState<Source>(NO_SOURCE);
   useEffect(() => { if (!items) setSrc(NO_SOURCE); }, [items]);
   const open = !!items || picking.value;
@@ -370,23 +396,25 @@ export function ImportDialog() {
         },
         useTheme: useStTheme,
         importScript: importThScripts,
-        // 不能先 await：酒馆要在这一步里马上发出导入请求，工具箱才拿得到它的回复
-        replaceCharacter: (file, avatar) => {
-          if (typeof script?.processDroppedFiles !== 'function') return Promise.reject(new Error(t('没找到酒馆的替换角色卡功能')));
+        onProgress: (n, total) => setProgress(total > 1 ? { n, total } : null),
+        replaceCharacters: async (list) => {
+          if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
           const c = ctx();
-          const old = (c.characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
+          const find = (avatar: string) => (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
           // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶换成卡作者的，这两样是玩家自己的，换完写回去
-          const keep = { chat: old?.chat, fav: old?.fav, data: { extensions: { fav: old?.data?.extensions?.fav ?? old?.fav } } };
-          // 正在聊的就是这张卡：和酒馆自己替换卡一样，换完重新打开这段聊天
-          const open = c.characters?.[c.characterId]?.avatar === avatar ? c.characters[c.characterId].chat : null;
-          return script.processDroppedFiles([file], new Map([[file, avatar]])).then(async () => {
-            if (keep.chat) {
-              const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ avatar, ...keep }) });
-              const now = (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
-              if (res.ok && now) { now.chat = keep.chat; now.fav = keep.fav; now.data ??= {}; now.data.extensions = { ...now.data.extensions, fav: keep.data.extensions.fav }; }
-            }
-            if (open && typeof script.openCharacterChat === 'function') await script.openCharacterChat(open);
-          });
+          const keeps = list.map(({ avatar }) => { const old = find(avatar); return { avatar, chat: old?.chat, fav: old?.fav, data: { extensions: { fav: old?.data?.extensions?.fav ?? old?.fav } } }; });
+          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天
+          const cur = c.characters?.[c.characterId];
+          const open = cur && list.some((x) => x.avatar === cur.avatar) ? { avatar: cur.avatar, chat: cur.chat } : null;
+          await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
+          for (const keep of keeps) {
+            if (!keep.chat) continue;
+            const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify(keep) });
+            const now = find(keep.avatar);
+            if (res.ok && now) { now.chat = keep.chat; now.fav = keep.fav; now.data ??= {}; now.data.extensions = { ...now.data.extensions, fav: keep.data.extensions.fav }; }
+          }
+          const n = ctx();
+          if (open && n.characters?.[n.characterId]?.avatar === open.avatar && typeof script.openCharacterChat === 'function') await script.openCharacterChat(open.chat);
         },
         skipWorldPrompt: settings().autoImportWorld ? skipWorldPrompt : undefined,
         setCardTheme: (avatar, theme) => {
@@ -413,6 +441,7 @@ export function ImportDialog() {
       closeImport();
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -439,7 +468,7 @@ export function ImportDialog() {
         <footer class="rbt-imp-foot">
           <small class="rbt-muted">{t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
           <button type="button" class="rbt-btn" disabled={busy} onClick={closeImport}>{t('取消')}</button>
-          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{busy ? t('正在导入…') : t('导入 {n} 个', { n: usable.length })}</button>
+          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
         </footer>
       </section>
     </>

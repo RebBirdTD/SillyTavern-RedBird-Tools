@@ -22,9 +22,8 @@ export function pngTextChunks(bytes: Uint8Array): Record<string, string> {
       while (z < end && bytes[z] !== 0) z++;
       // 和酒馆一样：关键字不分大小写（有的工具写成 "Chara"）
       const key = String.fromCharCode(...bytes.subarray(start, z)).toLowerCase();
-      let text = '';
-      for (let i = z + 1; i < end; i++) text += String.fromCharCode(bytes[i]);
-      out[key] = text;
+      // 整段一起解：几十万字的卡一个字一个字拼，会临时占掉几十 MB 内存
+      out[key] = new TextDecoder('latin1').decode(bytes.subarray(z + 1, end));
     }
     if (type === 'IEND') break;
     p = end + 4;

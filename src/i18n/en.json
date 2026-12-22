@@ -1287,6 +1287,7 @@
   "正文回复速度：{n} Token/秒": "Reply speed: {n} tokens/s",
   "正在安装…": "Installing…",
   "正在查找用到它的地方…": "Finding where it's used…",
+  "正在导入 {n}/{total}": "Importing {n}/{total}",
   "正在导入…": "Importing…",
   "正在更新…": "Updating…",
   "正在换": "Switching",
