@@ -11,7 +11,8 @@ import { startupNumbers } from '../st/perf';
 import { stVersion } from '../st/stVersion';
 import { isPhone } from '../ui/Menu';
 import { shellActive } from '../ui/views';
-import { drawerByKey, openDrawers } from '../shell/drawers';
+import { drawerByKey, openDrawers, type DrawerKey } from '../shell/drawers';
+import { checkLayout } from './layoutCheck';
 import { installedExtensions } from './cards/cards';
 import { startupSizes } from './diag';
 import { activeRegex, worldExists } from './env/env';
@@ -38,6 +39,7 @@ function themeNow(): { theme: string; css: string } {
 }
 
 let lastPanel: PanelSpot | null = null;
+let lastPanelKey: DrawerKey | null = null;
 const spot = (name: string, el: Element | null | undefined): PanelSpot | null => {
   const r = el?.getBoundingClientRect();
   return r?.width ? { name, left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) } : null;
@@ -48,6 +50,7 @@ export function watchPanelSpot(): void {
   effect(() => {
     const key = openDrawers.value[openDrawers.value.length - 1];
     if (!key) return;
+    lastPanelKey = key;
     const timer = setTimeout(() => {
       const d = drawerByKey[key];
       lastPanel = spot(d.label, document.getElementById(d.id)) ?? lastPanel;
@@ -119,6 +122,7 @@ export function collectReport(): ReportData {
     pixelRatio: window.devicePixelRatio || 1,
     fontScale: Number(ctx().powerUserSettings?.font_scale) || 1,
     panels: [lastPanel, spot(t('全局工具箱'), document.querySelector('.rbt-sheet'))].filter((x) => !!x),
+    layout: checkLayout(plainName(theme), lastPanelKey),
     toolSettings: toolSettings(red),
     api: apiNow(),
     speed: { cards: sizes.cards, cardsKB: sizes.cardList?.sizeKB ?? null, settingsKB: sizes.settings?.sizeKB ?? null, ...startupNumbers() },

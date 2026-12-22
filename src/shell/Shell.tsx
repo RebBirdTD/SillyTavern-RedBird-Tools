@@ -32,7 +32,7 @@ import {
   renameRecentChat,
   isCurrentChat,
   openRecentChat,
-  refreshRecentSoon,
+  firstRecentLoad,
   prettyChatName,
   shortSaveName,
   recentChats,
@@ -301,7 +301,7 @@ const RECENT_PAGE = 40;
 function ChatList({ q }: { q: string }) {
   void chatTick.value; // re-render current-chat highlight
   const [limit, setLimit] = useState(RECENT_PAGE);
-  useEffect(() => { if (!recentChats.value.length) refreshRecentSoon(200); }, []);
+  useEffect(firstRecentLoad, []);
   const query = q.trim().toLowerCase();
   const matched = useMemo(() => recentChats.value.filter((r) => matchSearch(query, r.name, r.preview, r.chatId)), [recentChats.value, query]);
   const more = query ? 0 : Math.max(0, matched.length - limit);

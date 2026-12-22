@@ -23,6 +23,9 @@ const GROUP_SAVE = /\/api\/chats\/group\/save(?:[?#]|$)/;
 
 type Kind = 'chat' | 'card' | 'group';
 
+/** 正在读几个聊天 / 角色卡，上一次读完是什么时候（performance.now()）。「最近聊过」靠它避开读聊天的时候。 */
+export const chatReads = { now: 0, last: 0 };
+
 /** 这个请求读的是不是正在打开的那个存档 / 那张卡 / 那个群聊（读别的存档的请求，比如存档搜索，不算）。 */
 function isCurrent(kind: Kind, key: string): boolean {
   const c = ctx();
@@ -44,7 +47,11 @@ export function installChatGuard(): void {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = urlOf(input);
     const kind: Kind | null = CHAT_GET.test(url) ? 'chat' : CHAR_GET.test(url) ? 'card' : GROUP_GET.test(url) ? 'group' : null;
-    if (kind) return watchRead(orig, kind, input, init);
+    if (kind) {
+      chatReads.now++;
+      try { return await watchRead(orig, kind, input, init); }
+      finally { chatReads.now--; chatReads.last = performance.now(); }
+    }
     try {
       if (CHAT_SAVE.test(url)) { const r = await checkChatSave(orig, init); if (r) return r; }
       else if (GROUP_SAVE.test(url)) { const r = await checkGroupSave(orig, init); if (r) return r; }

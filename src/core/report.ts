@@ -12,6 +12,8 @@ export interface ReportError { at: number; text: string; where: string; count: n
 
 /** 酒馆请求失败：只记路径和错误码。status 0 = 没连上 */
 export interface FailedRequest { at: number; path: string; status: number; count: number }
+/** 「界面检查」的结果；checked = false：酒馆原版界面，没有检查 */
+export type ReportLayout = { checked: false } | { checked: true; wrong: { name: string; what: string; from: { source: string; rules: string[] }[] }[] };
 /** 最近打开的面板在窗口里的位置 */
 export interface PanelSpot { name: string; left: number; top: number; width: number; height: number }
 
@@ -62,6 +64,7 @@ export interface ReportData {
   pixelRatio: number;
   fontScale: number;
   panels: PanelSpot[];
+  layout: ReportLayout;
   /** 会影响显示的设置：[名字, 现在的值] */
   toolSettings: [string, string][];
   api: { type: string; model: string; state: 'on' | 'off' | 'unchecked' | 'badUrl' };
@@ -107,6 +110,21 @@ export function textChunks(text: string, size = 3000): string[] {
   return out;
 }
 
+function layoutLines(x: ReportLayout, hide: (s: string) => string): string[] {
+  if (!x.checked) return [head(t('界面检查'), t('酒馆原版界面，没有检查'))];
+  if (!x.wrong.length) return [head(t('界面检查'), t('位置正常'))];
+  const groups = new Map<string, typeof x.wrong>();
+  for (const w of x.wrong) { const k = JSON.stringify(w.from); groups.set(k, [...(groups.get(k) ?? []), w]); }
+  return [
+    head(t('界面检查'), t('{n} 处不对', { n: x.wrong.length })),
+    // 同一个来源弄乱好几处：放在一起，来源只写一次
+    ...[...groups.values()].flatMap((g) => [
+      ...g.map((w) => t('{name}：{value}', { name: w.name, value: w.what })),
+      ...(g[0].from.length ? g[0].from.flatMap((f) => [t('改动来自：{source}', { source: hide(f.source) }), ...f.rules.map(hide)]) : [t('没有找到是哪条样式改的')]),
+    ]),
+  ];
+}
+
 /** 问题描述以外的全部内容 */
 export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss: boolean }): string {
   const p2 = (n: number) => String(n).padStart(2, '0');
@@ -129,6 +147,7 @@ export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss:
       ...d.panels.map((p) => t('面板「{name}」：左 {x}，上 {y}，宽 {w}，高 {h}', { name: p.name, x: p.left, y: p.top, w: p.width, h: p.height })),
       ...(d.movingUI ? [t('酒馆的「可移动界面」：开着')] : []),
     ],
+    layoutLines(d.layout, hide),
     [
       head(t('美化')),
       d.redbirdLook ? d.theme : t('{name}（不是红鸟适配美化）', { name: hide(d.theme) || t('未知') }),

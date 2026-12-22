@@ -8,6 +8,7 @@ import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
 import { opening } from '../tools/env/autoapply';
+import { chatReads } from '../st/chatGuard';
 
 export interface RecentChat {
   key: string;
@@ -27,7 +28,8 @@ export interface RecentChat {
 }
 
 export const recentChats = signal<RecentChat[]>([]);
-export const recentLoading = signal(false);
+/** 一开始就是「读取中」：第一次读完才知道有没有聊天 */
+export const recentLoading = signal(true);
 
 function pinnedState(): Record<string, Any> {
   try {
@@ -80,8 +82,21 @@ function parseTime(v: unknown): number {
   return 0;
 }
 
+let running = false;
+let again = false;
+/** 上次读成功时有几张卡；-1 = 还没读成功过 */
+let loadedChars = -1;
+
+/** 酒馆查这个列表要把最近 200 个存档从头到尾读一遍，存档大时手机上要好几秒，所以同时只查一次。 */
 export async function loadRecentChats(): Promise<void> {
+  if (running) { again = true; return; }
+  running = true;
+  try { do { again = false; await fetchRecentChats(); } while (again); } finally { running = false; }
+}
+
+async function fetchRecentChats(): Promise<void> {
   const c = ctx();
+  const chars = c.characters?.length ?? 0;
   recentLoading.value = true;
   try {
     const pins = pinnedState();
@@ -117,6 +132,7 @@ export async function loadRecentChats(): Promise<void> {
     }
     out.sort(byPinThenTime);
     recentChats.value = out;
+    loadedChars = chars;
   } catch (e) {
     console.warn('[RedBird] loading recent chats failed', e);
   } finally {
@@ -325,23 +341,45 @@ export function refreshRecentSoon(delay = 1200): void {
   timer = setTimeout(() => { void loadRecentChats(); }, delay);
 }
 
+/** 酒馆准备好了没有（APP_READY） */
+let appReady = false;
+/** 读完聊天后再等这么久：换卡会接连读角色卡、聊天 */
+const QUIET_MS = 1500;
+const GIVE_UP_MS = 60_000;
+
+/**
+ * 打开页面时读列表：让正在打开的聊天先读完。
+ * 两个一起读会抢同一个服务器：5 MB 的聊天，读它的时间会变成原来的 6 倍（酒馆开着「自动载入上次的聊天」时每次都撞上）。
+ */
+function loadWhenQuiet(since = performance.now()): void {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const now = performance.now();
+    const opensLast = !!ctx().powerUserSettings?.auto_load_chat;
+    const busy = (opensLast && !appReady) || chatReads.now > 0 || (chatReads.last > 0 && now - chatReads.last < QUIET_MS);
+    if (busy && now - since < GIVE_UP_MS) loadWhenQuiet(since);
+    else void loadRecentChats();
+  }, 400);
+}
+
+/** 左栏第一次画出来时：角色卡还没载入就不读（不认识的卡会被丢掉，读了也是空的），等下面的事件。 */
+export function firstRecentLoad(): void {
+  if (!recentChats.value.length && ctx().characters?.length) loadWhenQuiet();
+}
+
 export function installRecentWatch(): void {
   const c = ctx();
   const es = c.eventSource;
   const et = c.eventTypes;
-  // The character list loads after extensions; chats of unknown characters are dropped, so load again then.
-  // (Both events and the list's first mount go through the same debounce: one request at startup.)
-  // 启动时两个事件常常隔着一两秒先后到：角色数没变、刚拉过的就不再拉
-  let lastStartup = { at: 0, chars: -1 };
-  const startupLoad = () => {
-    const chars = ctx().characters?.length ?? 0;
-    if (Date.now() - lastStartup.at < 5000 && chars === lastStartup.chars) return;
-    lastStartup = { at: Date.now(), chars };
-    refreshRecentSoon(400);
-  };
-  for (const ev of [et.APP_READY, et.CHARACTER_PAGE_LOADED]) {
-    if (ev) es.on(ev, startupLoad);
-  }
+  // 角色列表在插件之后才载入，每次重画也会发这个事件：卡的数量没变就不用再读
+  const startupLoad = () => { if ((ctx().characters?.length ?? 0) !== loadedChars) loadWhenQuiet(); };
+  if (et.CHARACTER_PAGE_LOADED) es.on(et.CHARACTER_PAGE_LOADED, startupLoad);
+  es.on(et.APP_READY, () => {
+    appReady = true;
+    // 上次的聊天这时才开始读：从现在起等够一会儿
+    if (ctx().powerUserSettings?.auto_load_chat) chatReads.last = performance.now();
+    startupLoad();
+  });
   // 打开一个聊天不会改变列表内容（当前高亮由界面自己算），所以换聊天不再重新下载；新建、删除、改名才拉
   for (const ev of [et.CHAT_CREATED, et.CHAT_RENAMED, et.CHAT_DELETED, et.GROUP_CHAT_DELETED, et.CHARACTER_RENAMED, et.CHARACTER_DELETED]) {
     if (ev) es.on(ev, () => refreshRecentSoon(300));

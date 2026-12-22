@@ -12,6 +12,7 @@ const data = (over: Partial<ReportData> = {}): ReportData => ({
   regex: { ...emptyScope(), global: ['折叠思维链'] }, regexBlocked: { preset: false, character: true },
   scripts: emptyScope(), helperPreset: '', scriptsBlocked: { preset: false, character: false }, preset: '秘密预设',
   worlds: { ...emptyScope(), global: ['秘密书', '通用'], character: ['秘密书'] }, worldsMissing: [], regexOff: false, helper: 'ok', errors: [], requests: [], pixelRatio: 1.25, fontScale: 1, panels: [{ name: '世界书', left: 927, top: 35, width: 1320, height: 800 }],
+  layout: { checked: true, wrong: [] },
   toolSettings: [['对白颜色', '不上色']], api: { type: 'OpenRouter', model: 'gpt-x', state: 'on' },
   speed: { cards: 2, cardsKB: 2048, settingsKB: null, readyMs: 1500, stalls: 0, longestStallMs: 0, slowest: [] }, ...over,
 });
@@ -29,6 +30,13 @@ describe('formatReport', () => {
     expect(s).toContain('全局：（已隐藏） 清理');
     expect(s).not.toMatch(/秘密|通用/);
     expect(s).toContain('【世界书】开着 2 本，名字已隐藏');
+  });
+  it('界面检查：正常、不对、没检查各写一种', () => {
+    const f = (layout: ReportData['layout']) => formatReport(data({ layout }), { hideNames: false, fullCss: false });
+    expect(f({ checked: true, wrong: [] })).toContain('【界面检查】位置正常');
+    expect(f({ checked: false })).toContain('【界面检查】酒馆原版界面，没有检查');
+    expect(f({ checked: true, wrong: [{ name: '输入栏', what: '盖住聊天区 90 像素', from: [{ source: '美化「X」的自定义 CSS', rules: ['#form_sheld { bottom: 0 }'] }] }, { name: '顶栏', what: '没有显示', from: [] }] }))
+      .toContain('【界面检查】2 处不对\n输入栏：盖住聊天区 90 像素\n改动来自：美化「X」的自定义 CSS\n#form_sheld { bottom: 0 }\n顶栏：没有显示\n没有找到是哪条样式改的');
   });
   it('勾上才附 CSS 全文', () => {
     expect(formatReport(data(), { hideNames: false, fullCss: true })).toContain('【自定义 CSS 全文】\n.a{color:red}');
