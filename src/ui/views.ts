@@ -116,8 +116,8 @@ export function setGlobalTab(tab: GlobalTab): void {
 // ------------------------------------------------------------ detail ---
 
 export type Detail = { kind: 'card'; avatar: string } | { kind: 'preset'; name: string } | { kind: 'world'; name: string } | { kind: 'theme'; name: string }
-  | { kind: 'persona'; id: string } | { kind: 'persona-new'; forCard?: string; forChat?: string };
-interface DetailEntry { d: Detail; back: string }
+  | { kind: 'persona'; id: string } | { kind: 'persona-new'; forCard?: string; forChat?: string; chatKey?: string };
+interface DetailEntry { d: Detail; back: string; /** 从哪张列表点进来的：列表当时的位置，返回时交还给它 */ list?: unknown }
 
 /** A stack, so card → preset → card can go back step by step. Cleared when switching tabs. */
 export const detailStack = signal<DetailEntry[]>([]);
@@ -128,9 +128,9 @@ export function currentDetail(): DetailEntry | null {
 
 
 /** `back` names where 「‹」 returns to, e.g. the tab name or the previous detail title. */
-export function openDetail(d: Detail, back: string, focus?: string): void {
+export function openDetail(d: Detail, back: string, focus?: string, list?: unknown): void {
   focusSection.value = focus ?? null;
-  detailStack.value = [...detailStack.value, { d, back }];
+  detailStack.value = [...detailStack.value, { d, back, list }];
 }
 
 /**
@@ -156,5 +156,25 @@ export function useFocusSection(title: string, ref: { current: HTMLElement | nul
 
 export function goBack(): void {
   focusSection.value = null;
+  const list = currentDetail()?.list ?? null;
   detailStack.value = detailStack.value.slice(0, -1);
+  returned = list; // 放在换页后面：换页会清掉上一次的
+}
+
+let returned: unknown = null;
+/** 点「‹」回到列表时，取回当时的位置；只能取一次。不是返回来的就是 null，列表从头开始。 */
+export function takeReturned<T>(): T | null {
+  const r = returned as T | null;
+  returned = null;
+  return r;
+}
+
+let moves = 0;
+/** 换页、开关工具箱都算走动（停靠栏自己的开关和标签在 Panel.tsx 里登记） */
+export const countMove = (): void => { moves++; returned = null; };
+for (const s of [detailStack, sheetOpen, globalTab] as { subscribe(f: () => void): unknown }[]) s.subscribe(countMove);
+/** 要等一会儿的操作开始时记一下，做完再问：用户是不是一直没去别的页面。去了就别再把人拉回来。 */
+export function stayMark(): () => boolean {
+  const at = moves;
+  return () => moves === at;
 }

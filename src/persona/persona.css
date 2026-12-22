@@ -34,8 +34,9 @@ button.rbt-pe-row.on { background: var(--g3); }
 button.rbt-pe-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 img.rbt-pe-av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center 20%; flex: none; }
 .rbt-pe-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rbt-pe-rn { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.rbt-pe-rn > b { min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 放不下时标签换到下一行，名字先占满 */
+.rbt-pe-rn { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.rbt-pe-rn > b { min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-pe-rn > .rbt-pe-live { align-self: center; }
 .rbt-pe-rt > small { font-size: 12.5px; color: var(--t3); opacity: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-pe-rt > small > em { font-style: normal; color: var(--t2); }
@@ -209,4 +210,10 @@ button.rbt-pe-back > i { font-size: 14px; }
   .rbt-pe-rn > b { font-size: 15px; }
 }
 /* 全局工具箱「全局人设」：选择框放在标题右边 */
-.rbt-pe-gsel { width: 320px; max-width: 52vw; }
+.rbt-card-section-top:has(.rbt-pe-gsel) > .rbt-card-section-title { flex: 1 0 auto; white-space: nowrap; }
+.rbt-card-section-actions:has(> .rbt-pe-gsel) { flex: 0 1 320px; min-width: 0; }
+.rbt-pe-gsel { flex: 1; width: 100%; min-width: 0; }
+/* 弹出的列表按整行标题算宽度，停靠栏窄时不会伸到外面 */
+.rbt-card-section-top:has(.rbt-pe-gsel) { position: relative; }
+.rbt-pick.rbt-select.rbt-pe-gsel { position: static; }
+.rbt-pick.rbt-select.end.rbt-pe-gsel .rbt-menu { min-width: min(320px, 100%); max-width: 100%; }

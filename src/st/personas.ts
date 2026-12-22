@@ -74,8 +74,10 @@ export function ensureDescriptor(id: string): Any | null {
 }
 
 const emit = (key: string, data: unknown) => { const ev = ctx().eventTypes?.[key]; if (ev) void ctx().eventSource?.emit(ev, data); };
-/** 酒馆人设面板里的列表重新画一遍（面板开着时能马上看到）。 */
-const refreshPanel = (id?: string) => loaded.personas?.getUserAvatars?.(true, id ?? '');
+/** 酒馆人设面板里的列表重新画一遍（面板开着时能马上看到）。只是重画：没画成（断网）不算前面的操作失败。 */
+const refreshPanel = async (id?: string): Promise<void> => {
+  try { await loaded.personas?.getUserAvatars?.(true, id ?? ''); } catch (e) { console.warn('[RedBird] persona list refresh failed', e); }
+};
 
 // ------------------------------------------------------------ 头像 ---
 
@@ -251,7 +253,8 @@ export async function deletePersona(id: string, onUndo: () => void): Promise<boo
   delete p.personas[id];
   delete p.persona_descriptions?.[id];
   if (wasDefault) p.default_persona = null;
-  if (wasLocked) { delete c.chatMetadata.persona; await c.saveMetadata?.(); }
+  // 等的时候可能换了聊天、锁了别的人设：只去掉锁着它的
+  if (ctx().chatMetadata?.persona === id) { delete ctx().chatMetadata.persona; await ctx().saveMetadata?.(); }
   c.saveSettingsDebounced();
   emit('PERSONA_DELETED', { avatarId: id, name });
   // 删的是正在用的：和酒馆打开聊天时一样挑（存档锁定的 > 卡或群组专用的 > 全局人设），都没有就用剩下的第一个
@@ -272,7 +275,7 @@ export async function deletePersona(id: string, onUndo: () => void): Promise<boo
         emit('PERSONA_CREATED', { avatarId: id, name });
         // 还在原来那段聊天里：锁定和正在用的人设也换回来
         if (chatId() === chatAt) {
-          if (wasLocked) { ctx().chatMetadata.persona = id; await ctx().saveMetadata?.(); }
+          if (wasLocked && !ctx().chatMetadata.persona) { ctx().chatMetadata.persona = id; await ctx().saveMetadata?.(); }
           if (wasCurrent && currentPersona() !== id) await loaded.personas?.setUserAvatar?.(id);
         }
         await refreshPanel(id);

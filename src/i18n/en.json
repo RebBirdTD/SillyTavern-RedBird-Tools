@@ -1671,7 +1671,6 @@
   "选择世界书": "Choose a lorebook",
   "编辑世界书": "Edit lorebook",
   "查看全部 {n} 本世界书（全局工具箱）": "See all {n} lorebooks (Global Toolbox)",
-  "还没有人设。点左边「新建人设」建一个。": "No personas yet. Click New persona on the left to make one.",
   "新人设": "New persona",
   "搜索 {n} 个人设": "Search {n} personas",
   "没有名字里带「{q}」的人设。": "No persona name contains “{q}”.",
@@ -1865,5 +1864,7 @@
   "切换人设并打开原版界面？": "Switch persona and open the original panel?",
   "酒馆只能编辑当前人设。继续会切换到「{name}」。": "SillyTavern can only edit the current persona. Continuing switches to “{name}”.",
   "切换并打开": "Switch and open",
-  "也就是酒馆的「默认人设」。没设专用人设的卡都用它。": "SillyTavern calls this the default persona. Cards without their own persona use it."
+  "也就是酒馆的「默认人设」。没设专用人设的卡都用它。": "SillyTavern calls this the default persona. Characters without their own persona use it.",
+  "还没有人设。点左边「新建」建一个。": "No personas yet. Click New on the left to make one.",
+  "这里已经是另一段聊天，锁定的人设没有恢复。回到原来的聊天，再选「{name}」。": "This is a different chat, so the locked persona was not restored. Go back to the original chat and choose “{name}” again."
 }

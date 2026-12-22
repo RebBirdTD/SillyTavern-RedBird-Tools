@@ -29,13 +29,20 @@ import { setPeMode } from './mount';
 const selected = signal('');
 const phoneDetail = signal(false);
 const scroller = () => document.getElementById('PersonaManagement');
-/** 列表画到第几个、（手机上）滚到哪：看完一个人设回来还在原处 */
-let listAt = { n: 60, top: 0 };
+/** 列表画到第几个、滚到哪、搜了什么：看完一个人设回来还在原处 */
+export interface ListAt { n: number; top: number; q: string }
+let listAt: ListAt = { n: 60, top: 0, q: '' };
+/** 刚新建的人设：它的名字框一出来就选中，好马上改 */
+const nameFocus = signal('');
+/** 面板里点过几次人设：新建要等一会儿，等的时候点了别的就不跳过去 */
+let picks = 0;
 /** 每次打开面板：选中现在用的人设。从聊天里打开时手机上直接进它的详情，在首页打开先看列表。 */
 export function resetPersonaView(): void {
   selected.value = chatPersona() || globalId() || currentPersona();
   phoneDetail.value = !!chatPersona();
-  listAt = { n: 60, top: 0 };
+  listAt = { n: 60, top: 0, q: '' };
+  picks++;
+  nameFocus.value = '';
 }
 
 const pu = () => ctx().powerUserSettings ?? {};
@@ -63,6 +70,8 @@ function gone(id: string, next: string): boolean {
   return true;
 }
 
+const stayPick = () => { const at = picks; return () => picks === at; };
+
 export function PersonaPanel() {
   void personaTick.value;
   void compact.value; // 窗口拉过 1000px、平板转屏：两栏和手机排法跟着换
@@ -74,6 +83,7 @@ export function PersonaPanel() {
   const select = (x: string) => {
     if (phone && !phoneDetail.value) listAt.top = scroller()?.scrollTop ?? 0;
     selected.value = x; phoneDetail.value = true;
+    picks++;
   };
   // 换了人设从头看；手机上回到列表时回到原来的位置
   const showDetail = !phone || phoneDetail.value;
@@ -81,12 +91,12 @@ export function PersonaPanel() {
   if (phone) {
     return phoneDetail.value && id
       ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
-      : <div class="rbt-pe phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} /></div>;
+      : <div class="rbt-pe phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} stay={stayPick} /></div>;
   }
   return (
     <div class="rbt-pe">
-      <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} /></div>
-      <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建人设」建一个。')}</div>}</div>
+      <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} stay={stayPick} /></div>
+      <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建」建一个。')}</div>}</div>
     </div>
   );
 }
@@ -94,10 +104,10 @@ export function PersonaPanel() {
 /**
  * 人设列表：人设面板左边、手机上的人设面板、全局工具箱的人设库都用它。
  * nav = 点了进下一页（行尾有 ›）；不是的话点了在右边显示，选中的那行有底色。
- * keep 记着画到第几个，看完一个人设回来还在原处。
+ * keep 记着画到第几个、搜了什么，看完一个人设回来还在原处。
  */
-export function PersonaList({ ids, cur = '', onPick, nav, keep }: { ids: string[]; cur?: string; onPick: (id: string) => void; nav?: boolean; keep: { n: number } }) {
-  const [q, setQ] = useState('');
+export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: string[]; cur?: string; onPick: (id: string) => void; nav?: boolean; keep: ListAt; /** 记下现在在哪，返回的函数回答「是不是还在这」 */ stay: () => () => boolean }) {
+  const [q, setQ] = useState(keep.q);
   const [busy, setBusy] = useState(false);
   const now = chatPersona();
   const def = globalId();
@@ -106,16 +116,18 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep }: { ids: string[
   const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x))).sort((a, b) => rank(a) - rank(b));
   // 几百个人设时先画 60 个，往下滚再加。电脑上的人设面板是列表自己滚，手机和工具箱里是外面那层滚
   const listRef = useRef<HTMLElement | null>(null);
-  const [n, , end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, keep.n);
-  useEffect(() => { keep.n = n; }, [n]);
+  const [n, setN, end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, keep.n);
+  useEffect(() => { keep.n = n; keep.q = q; }, [n, q]);
   const create = async () => {
     setBusy(true);
+    const still = stay();
     try {
       const nid = await createPersona({ name: t('新人设'), description: '' });
       personaTick.value++;
+      // 传头像时要等：等的时候去了别处，就不把人拉过来
+      if (!still()) return;
+      nameFocus.value = nid;
       onPick(nid);
-      // 新建的直接把名字框选中，好马上改
-      setTimeout(() => { const el = document.querySelector<HTMLInputElement>('.rbt-pe-name-in'); el?.focus(); el?.select(); }, 80);
     } catch (e) { toast('error', t('没能创建人设。请再试一次。（{error}）', { error: (e as Error).message })); } finally { setBusy(false); }
   };
   return (
@@ -123,7 +135,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep }: { ids: string[
       <div class="rbt-pe-top">
         <div class="rbt-pe-searchbox">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+          <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => { setQ((e.currentTarget as HTMLInputElement).value); setN(60); }} />
         </div>
         <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {nav ? t('新建人设') : t('新建')}</button>
       </div>
@@ -131,7 +143,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep }: { ids: string[
         const cards = personaCards(x);
         const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
         const title = personaTitle(x);
-        const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, personaName(x)).trim();
+        const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
         return (
           <button type="button" key={x} data-persona={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
             <img class="rbt-pe-av" src={personaThumb(x)} alt="" loading="lazy" />
@@ -261,12 +273,20 @@ function Profile({ id, run }: { id: string; run: Run }) {
   const desc = personaDesc(id);
   const [, redraw] = useState(0);
   const tokens = useTokenCount(desc);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const fresh = nameFocus.value === id;
+  useLayoutEffect(() => {
+    if (!fresh) return;
+    nameFocus.value = '';
+    nameRef.current?.focus();
+    nameRef.current?.select();
+  }, [fresh]);
   return (
     <section class="rbt-pe-card">
       <h4>{t('资料')}</h4>
       <label class="rbt-field">
         <span class="rbt-field-head"><span class="rbt-field-label">{t('名字')}</span><small class="rbt-field-hint">{t('发给 AI，作为故事里你的称呼')}</small></span>
-        <input class="text_pole rbt-pe-name-in" key={`n${personaName(id)}`} defaultValue={personaName(id)} onKeyDown={fieldKeys}
+        <input ref={nameRef} class="text_pole rbt-pe-name-in" key={`n${personaName(id)}`} defaultValue={personaName(id)} onKeyDown={fieldKeys}
           onBlur={(e) => { const el = e.currentTarget as HTMLInputElement; const v = el.value.trim(); if (v && v !== personaName(id)) void run(() => renamePersona(id, v)); else el.value = personaName(id); }} />
       </label>
       <label class="rbt-field">

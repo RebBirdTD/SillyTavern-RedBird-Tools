@@ -8,7 +8,7 @@ import { matchSearch } from '../../core/text';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { isPhone } from '../Menu';
-import { APP_NAME, ctx, loaded, settings, toast, type Any } from '../../st/st';
+import { APP_NAME, chatId, ctx, loaded, settings, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { currentModel, modelLabel, modelsApply, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
 import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardUse, worldFacts } from '../../tools/env/setup';
@@ -399,6 +399,7 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
   // global = 用现有的全局人设（id 不用）；asGlobal = 把 id 设成全局人设，这张卡跟着全局
   const apply = async (to: 'global' | 'asGlobal' | 'card' | 'chat', id: string) => {
     close();
+    const at = chatId();
     const before = { def, bound: bound.slice(), locked, was: String(loaded.personas?.user_avatar ?? '') };
     // 这段聊天接下来用的人设
     const now = to === 'global' ? def : id;
@@ -426,7 +427,9 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
         if (pu.default_persona !== before.def) { pu.default_persona = before.def; c.saveSettingsDebounced(); }
         for (const b of boundPersonas(info.avatar)) unbindPersona(b, info.avatar);
         for (const b of before.bound) bindPersona(b, info.avatar);
-        if (live) await lockChatPersona(before.locked || null, before.was);
+        // 换到别的聊天了：不能把锁写到那一段上
+        if (live && chatId() === at) await lockChatPersona(before.locked || null, before.was);
+        else if (live && before.locked) toast('info', t('这里已经是另一段聊天，锁定的人设没有恢复。回到原来的聊天，再选「{name}」。', { name: personaLabel(before.locked) }));
         personaTick.value++;
       },
     });
@@ -450,7 +453,7 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
           {setOpt(kind === 'card', 'card', t('设为本卡专用'), t('这张卡的所有聊天都用'))}
           {live && setOpt(kind === 'chat', 'chat', t('设为本存档专用'), t('只有这段聊天用'))}
           <MenuLine />
-          <MenuAct icon="fa-plus" title={t('新建人设')} onPick={() => goto({ kind: 'persona-new', ...(kind === 'chat' ? { forChat: String(c.getCurrentChatId?.() ?? '') } : { forCard: info.avatar }) })} />
+          <MenuAct icon="fa-plus" title={t('新建人设')} onPick={() => goto({ kind: 'persona-new', ...(kind === 'chat' ? { forChat: String(c.getCurrentChatId?.() ?? ''), chatKey: chatId() } : { forCard: info.avatar }) })} />
           {/* 不单独设，跟着全局人设走（这张卡连的、这段聊天锁定的都解开） */}
           <MenuOpt title={def ? t('使用全局人设：{name}', { name: personaLabel(def) }) : t('使用全局人设')} sub={def ? undefined : t('酒馆里还没设默认人设，会沿用上次用的')} lead={def ? personaThumb(def) : undefined}
             selected={isGlobal} onPick={() => { if (isGlobal) close(); else void apply('global', ''); }} />

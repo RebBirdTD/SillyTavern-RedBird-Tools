@@ -760,6 +760,10 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-dock-global { position: relative; min-height: 100%; }
 .rbt-dock-subtabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .rbt-dock-subtabs .rbt-import-btn { margin-left: auto; margin-right: 0; }
+/* 停靠栏放不下所有标签时，标签自己左右滑，不撑宽整栏 */
+.rbt-dock-subtabs .rbt-sheet-tabs { min-width: 0; max-width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; }
+.rbt-dock-subtabs .rbt-sheet-tabs::-webkit-scrollbar { display: none; }
+.rbt-dock-subtabs .rbt-sheet-tabs button { flex: none; }
 .rbt-drop-hint {
   position: absolute; inset: 8px; z-index: 20;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;

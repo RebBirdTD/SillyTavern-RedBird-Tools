@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.82",
+  "version": "0.6.83",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "手机上翻聊天更方便了：「到底」按钮会一直在，往上翻过两楼还会出现「上一楼」。在全局工具箱和聊天工具箱里编辑人设，现在也是新的人设界面。",
-  "rbt_whats_new_en": "Easier chat browsing on phones: the jump-to-latest button now stays on screen, and a previous-message button appears once you scroll up past the last two messages. Editing a persona from the Global or Chat toolbox now opens the new persona editor too."
+  "rbt_whats_new": "人设更好找、更好建了：全局工具箱和「人设」面板现在是同一种列表，当前人设和全局人设排在最前面；点「新建人设」马上建好，直接改名字。",
+  "rbt_whats_new_en": "Personas are easier to find and create: the Global toolbox and the persona panel now share one list, with your current and global personas first. New persona creates it right away, ready to rename."
 }

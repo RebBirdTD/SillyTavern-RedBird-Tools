@@ -8,7 +8,7 @@ import { FlowView } from './FlowView';
 import { CardPage } from './pages/CardPage';
 import { DropHint, GlobalTabs, GlobalToolbox, ImportButton, useDropImport } from './pages/GlobalToolbox';
 import { VarsView } from './VarsView';
-import { shellActive, VIEW_LABELS, type ViewId } from './views';
+import { countMove, shellActive, VIEW_LABELS, type ViewId } from './views';
 import { charsTick } from '../shell/characters';
 import { ctx, currentCharacter } from '../st/st';
 
@@ -16,6 +16,8 @@ export type TabId = ViewId;
 
 export const panelOpen = signal(false);
 export const activeTab = signal<TabId>('card');
+panelOpen.subscribe(countMove);
+activeTab.subscribe(countMove);
 
 /** In shell mode the management views open as overlays, so the dock keeps only the watch-while-playing tabs. */
 function tabsNow(): TabId[] {
