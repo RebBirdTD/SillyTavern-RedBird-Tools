@@ -1,6 +1,8 @@
 /**
  * 长聊天：往上翻到离顶部一屏左右、停下来时，自动加载更早的几楼；回到最新消息后，把多加载的收掉。
  *
+ * 另外：正文宽度变了以后，停在原来正在看的那一段。
+ *
  * 只用酒馆自己的 showMoreMessages 加载，聊天里始终是连着的一段、最后一楼是最新的，酒馆和别的插件不用改。
  * 每次只加载几楼：一楼可以有几千字和前端界面，酒馆点一次加载 100 楼，手机会卡十几秒。
  * 只在三栏界面里做；没开三栏时完全是酒馆原样。
@@ -75,7 +77,76 @@ function hold(): { fix: () => void; watch: () => void } {
 export function scrollChat(top: number): void {
   release?.();
   moved = true;
+  place = null;
   chat.scrollTo({ top, behavior: 'instant' });
+}
+
+/**
+ * 正文变宽变窄（缩放窗口、横竖屏、开关左栏和工具箱）时文字会重新换行，浏览器只记得滚了多少像素，正在看的那段就跑掉了。
+ * 所以停稳时记下聊天区顶边落在哪一段的几分之几，宽度变了再对回去。原本在最底下的，还在最底下。
+ */
+type Place = 'bottom' | { mes: HTMLElement; part: HTMLElement; inMes: number; inPart: number };
+let place: Place | null = null;
+let width = 0;
+/** 记位置时的排版尺寸和滚动位置：尺寸变了以后的滚动是浏览器被迫挪的，不算玩家滚动 */
+let shape = '';
+let ownTop = -1;
+/** 宽度刚变，正在把位置对回去 */
+let following = false;
+const shapeNow = () => `${chat.clientWidth}|${chat.clientHeight}|${chat.scrollHeight}`;
+
+function remember(): void {
+  shape = shapeNow();
+  ownTop = chat.scrollTop;
+  if (atBottom()) { place = 'bottom'; return; }
+  const top = chat.getBoundingClientRect().top;
+  const under = (list: Iterable<Element>) => [...list].find((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > top; }) as HTMLElement | undefined;
+  const mes = under(chat.querySelectorAll(':scope > .mes'));
+  if (!mes) { place = null; return; }
+  const part = under(mes.querySelectorAll(':scope .mes_text > *')) ?? mes;
+  const at = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.height ? (top - r.top) / r.height : 0; };
+  place = { mes, part, inMes: at(mes), inPart: at(part) };
+}
+
+/** 滚回记下的位置 */
+function putBack(): void {
+  if (!place) return;
+  let to = chat.scrollHeight;
+  if (place !== 'bottom') {
+    // 那一段可能被重新渲染过：退回按整楼算
+    const [e, k] = place.part.isConnected ? [place.part, place.inPart] : [place.mes, place.inMes];
+    if (!e.isConnected) { place = null; return; }
+    const r = e.getBoundingClientRect();
+    // 0 到 1 之外 = 顶边在这一段前面的空隙里，空隙不跟着段落变高
+    to = chat.scrollTop + r.top - chat.getBoundingClientRect().top + Math.max(0, Math.min(1, k)) * r.height;
+  }
+  if (Math.abs(to - chat.scrollTop) >= 1) chat.scrollTo({ top: to, behavior: 'instant' });
+  shape = shapeNow();
+  ownTop = chat.scrollTop;
+}
+
+function widthChanged(): void {
+  const w = chat.clientWidth;
+  if (!w || w === width) return;
+  width = w;
+  if (!shellOn.value || !place || busy) return;
+  release?.();
+  putBack();
+  // 换成手机布局时排版会再变一次，图片、前端界面也会晚一点才变成新的高度：接着对一会儿，玩家一动就停
+  chat.style.overflowAnchor = 'none';
+  const ro = new ResizeObserver(() => { if (release === stop) putBack(); });
+  const stop = () => {
+    ro.disconnect();
+    clearTimeout(timer);
+    chat.style.overflowAnchor = '';
+    following = false;
+    if (release === stop) release = null;
+  };
+  release = stop;
+  following = true;
+  const timer = window.setTimeout(stop, HOLD_MS);
+  ro.observe(chat);
+  for (const m of chat.querySelectorAll(':scope > .mes')) ro.observe(m);
 }
 
 /** 往前加载 n 楼，停在正在看的那一行 */
@@ -145,6 +216,8 @@ function label(): void {
 let quiet = 0;
 let trimTimer = 0;
 function settle(): void {
+  // 正在对位置时不重新记，不然每次差一点，越差越多
+  if (shellOn.value && !touching && !busy && !following) remember();
   if (!shellOn.value || touching || busy || !moved) return;
   if (atBottom()) {
     if (base !== null) trimTimer = window.setTimeout(() => { if (!touching) void trim(); }, TRIM_MS);
@@ -166,7 +239,15 @@ export function installOlder(): void {
   const el = document.getElementById('chat');
   if (!el) { setTimeout(installOlder, 1000); return; }
   chat = el;
-  chat.addEventListener('scroll', wait, { passive: true });
+  width = chat.clientWidth;
+  chat.addEventListener('scroll', () => {
+    if (place && Math.abs(chat.scrollTop - ownTop) > 1 && shapeNow() === shape) {
+      place = null;
+      if (following) release?.(); // 有人滚走了（玩家，或酒馆自己滚到底）：不再往回对
+    }
+    wait();
+  }, { passive: true });
+  new ResizeObserver(widthChanged).observe(chat);
   // 玩家自己动了：不再替他补滚动位置
   const mine = () => { moved = true; release?.(); };
   chat.addEventListener('wheel', mine, { passive: true });
@@ -188,6 +269,6 @@ export function installOlder(): void {
   new MutationObserver(label).observe(chat, { childList: true });
   shellOn.subscribe(label);
   const c = ctx();
-  c.eventSource.on(c.eventTypes.CHAT_CHANGED, () => { moved = false; base = null; release?.(); });
+  c.eventSource.on(c.eventTypes.CHAT_CHANGED, () => { moved = false; base = null; place = null; release?.(); });
   label();
 }
