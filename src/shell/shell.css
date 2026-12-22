@@ -1720,33 +1720,34 @@ body.rbt-shell #send_form { position: relative; }
 body.rbt-shell .rbt-to-latest {
   --rbt-ink: var(--SmartThemeBodyColor, #ddd);
   --rbt-paper: var(--rbd-bg1, #1e1e21);
-  display: block; width: 28px; color: var(--rbt-ink);
+  --rbt-size: 34px;
+  display: block; width: var(--rbt-size); color: var(--rbt-ink);
   opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s linear 0.2s;
 }
 /* 电脑上在 body 下面，位置由 toLatest.ts 按输入栏算 */
-body.rbt-shell > .rbt-to-latest { position: fixed; z-index: 31; }
+body.rbt-shell > .rbt-to-latest { position: fixed; left: var(--rbt-x); top: var(--rbt-y); z-index: 31; }
 body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
 .rbt-to-latest::before {
-  content: ''; position: absolute; inset: 0; border-radius: 14px;
-  background: linear-gradient(color-mix(in srgb, var(--rbt-ink) 12%, transparent) 0 0), var(--rbt-paper);
+  content: ''; position: absolute; inset: 0; border-radius: calc(var(--rbt-size) / 2);
+  /* 分两行写：旧浏览器不认 color-mix 时，至少还有实色底 */
+  background-color: var(--rbt-paper);
+  background-image: linear-gradient(color-mix(in srgb, var(--rbt-ink) 18%, transparent) 0 0);
 }
 .rbt-to-latest button {
   position: relative; display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; margin: 0; padding: 0; border: 0; background: none; color: inherit; opacity: 0.8; cursor: pointer;
+  width: var(--rbt-size); height: var(--rbt-size); margin: 0; padding: 0; border: 0; background: none; color: inherit; opacity: 0.9; cursor: pointer;
 }
-.rbt-to-latest svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rbt-to-latest svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rbt-to-latest button:is(:hover, :focus-visible) { opacity: 1; }
 .rbt-to-latest-more { position: absolute; bottom: 100%; left: 0; opacity: 0; visibility: hidden; transition: opacity 0.12s ease; }
-/* 有鼠标才展开；手机、平板只有「到底」 */
+/* 有鼠标就展开，窗口缩窄了也一样；手机、平板只有「到底」 */
 @media (hover: hover) and (pointer: fine) {
-  body:not(.rbt-compact) .rbt-to-latest:hover .rbt-to-latest-more { opacity: 1; visibility: visible; }
-  body:not(.rbt-compact) .rbt-to-latest:hover::before { top: -84px; }
+  .rbt-to-latest:hover .rbt-to-latest-more { opacity: 1; visibility: visible; }
+  .rbt-to-latest:hover::before { top: calc(var(--rbt-size) * -3); }
 }
-/* 手机：看着一样小，点得到的范围放大到 44px */
-body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(100% + var(--rbd-s-2)); right: 4px; width: 32px; }
-.rbt-compact .rbt-to-latest::before { border-radius: 16px; }
-.rbt-compact .rbt-to-latest > button { width: 32px; height: 32px; }
-.rbt-compact .rbt-to-latest > button::after { content: ''; position: absolute; inset: -6px; }
+/* 手机：40px，点得到的范围放大到 44px */
+body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(100% + var(--rbd-s-2)); right: 4px; --rbt-size: 40px; }
+.rbt-compact .rbt-to-latest > button::after { content: ''; position: absolute; inset: -2px; }
 /* 手机上的操作单：字居中；有下一步的那一项，「›」贴在右边，不把字挤歪 */
 .rbt-asheet-items button { position: relative; }
 .rbt-asheet-items button > .rbt-menu-next { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); margin: 0; padding: 0; font-size: 13px; opacity: .6; }

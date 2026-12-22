@@ -1,6 +1,6 @@
 /**
  * 聊天翻楼：滚动时输入栏右上方淡入一个「到底」，停下一会儿就淡出。
- * 电脑上鼠标移上去，在它上方再出现到顶、上一楼、下一楼；手机上只有「到底」。
+ * 用鼠标时，移上去在它上方再出现到顶、上一楼、下一楼；手机上只有「到底」。
  * 位置跟着输入栏（#send_form）走，不碰消息本身。
  * 电脑上放到正文栏右边的空白里，不压着消息的「⋯」和铅笔；窗口窄、正文拉满时没有空，退回输入栏右上方。
  * 只在三栏界面里显示（shell.css）。
@@ -15,6 +15,8 @@ import { editingMessage, scrollChat } from './older';
 const far = (chat: HTMLElement): number => chat.clientHeight / 2;
 /** 停下多久淡出：要够把鼠标从正文移到按钮上 */
 const LINGER_MS = 2500;
+/** 电脑上按钮的直径（和 shell.css 的 --rbt-size 一样） */
+const SIZE = 34;
 
 /** 粗细一样的四个线条图标；到顶、到底是「箭头顶着一条线」 */
 const ICONS = {
@@ -69,23 +71,27 @@ export function installToLatest(): void {
     if (compact.value) return;
     const f = form.getBoundingClientRect();
     const edge = window.innerWidth - (parseFloat(getComputedStyle(document.body).getPropertyValue('--rbt-R')) || 0);
-    const x = sideOffset(f.right, chat.getBoundingClientRect().right, edge, chat.offsetWidth - chat.clientWidth);
+    const x = sideOffset(f.right, chat.getBoundingClientRect().right, edge, chat.offsetWidth - chat.clientWidth, SIZE);
     // 外面：和一行高的输入栏上下居中；里面：输入栏右上方
-    box.style.left = `${f.right + (x ?? -4) - 28}px`;
-    box.style.top = `${x === null ? f.top - 36 : f.bottom - 35}px`;
+    // 只写成变量，由 shell.css 里「在 body 下面」那条用：换到手机布局时不会带着电脑上的坐标跑出窗口
+    box.style.setProperty('--rbt-x', `${f.right + (x ?? -4) - SIZE}px`);
+    box.style.setProperty('--rbt-y', `${x === null ? f.top - SIZE - 8 : f.bottom - (42 + SIZE) / 2}px`);
   };
 
+  /** 手机上点过以后，浏览器会一直当它「停在上面」，所以只认鼠标 */
+  const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const hovered = () => mouse.matches && box.matches(':hover');
   let timer = 0;
   const hide = () => {
     // 鼠标还停在上面（连着翻楼）：不收
-    if (box.matches(':hover')) { timer = window.setTimeout(hide, LINGER_MS); return; }
+    if (hovered()) { timer = window.setTimeout(hide, LINGER_MS); return; }
     box.classList.remove('on');
   };
   let queued = false;
   // 显示 / 藏起来用 class 切换（不用 hidden），这样能淡入淡出（shell.css）
   const check = () => {
     queued = false;
-    const on = !editingMessage() && (chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat) || (box.classList.contains('on') && box.matches(':hover')));
+    const on = !editingMessage() && (chat.scrollHeight - chat.scrollTop - chat.clientHeight > far(chat) || (box.classList.contains('on') && hovered()));
     if (on) place();
     box.classList.toggle('on', on);
     clearTimeout(timer);
@@ -93,7 +99,10 @@ export function installToLatest(): void {
   };
   const soon = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
   chat.addEventListener('scroll', soon, { passive: true });
-  window.addEventListener('resize', soon);
+  // 窗口、工具箱、输入栏高度变了：等它们真的变完再摆（窗口的 resize 事件来得太早，那时宽度还是旧的）
+  const moved = new ResizeObserver(() => { if (box.classList.contains('on')) soon(); });
+  moved.observe(chat);
+  moved.observe(form);
   // 换聊天、回首页：马上收起来，不等淡出
   ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, () => box.classList.remove('on'));
   // 编辑消息时会上下翻着看，不出来挡着：打开编辑框时焦点会变，马上收起来
