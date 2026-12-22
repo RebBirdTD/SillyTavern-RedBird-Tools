@@ -36,7 +36,7 @@ function PreviewButton({ onDone }: { onDone: () => void }) {
     <button
       class="rbt-btn"
       disabled={previewBusy.value}
-      title={t('把下一轮要发给 AI 的内容先拼出来看看，不会真的发送，不花钱，也不改动聊天')}
+      title={t('把下一轮要发给 AI 的内容先拼出来看看，不会真的发送，不花钱')}
       onClick={async () => {
         const ok = await previewNextPrompt();
         if (ok) onDone();
@@ -160,10 +160,10 @@ export function FlowView() {
   const prev = cap ? previousCapture(list, cap) : null;
   const brk = useMemo(() => (cap && prev ? cacheBreak(prev.result.messages, cap.result.messages) : null), [cap, prev]);
   const sent = useMemo(() => (cap ? buildSent(
-    { messages: cap.result.messages, wi: wiInfo(cap.wi), total: inputOf(cap) },
-    prev ? { messages: prev.result.messages, wi: wiInfo(prev.wi), total: inputOf(prev) } : null,
+    { messages: cap.result.messages, wi: wiInfo(cap.wi), total: inputOf(cap), exact: !!cap.usage?.input },
+    prev ? { messages: prev.result.messages, wi: wiInfo(prev.wi), total: inputOf(prev), exact: !!prev.usage?.input } : null,
   // 接口的用量是回复写完后才挂到同一个对象上的：总数变了也要重算
-  ) : null), [cap, prev, cap && inputOf(cap), prev && inputOf(prev)]);
+  ) : null), [cap, prev, cap && inputOf(cap), prev && inputOf(prev), !!cap?.usage?.input, !!prev?.usage?.input]);
 
   if (page === 'chat') {
     return (
@@ -220,7 +220,7 @@ export function FlowView() {
           </div>
           <div class="rbt-in-top">
             <Big value={cap.usage?.input ? sent.total.toLocaleString('en-US') : t('约 {m}', { m: sent.total.toLocaleString('en-US') })} unit="Token" />
-            {sent.delta !== null && <span class="rbt-in-cmp">{vsLast(sent.delta)}</span>}
+            {sent.delta !== null && <span class="rbt-in-cmp">{vsLast(sent.delta, sent.deltaExact)}</span>}
           </div>
           {/* 上下文长度条 → 放大「本轮输入」→ 按来源的组成条；下面是按发送顺序的每一条。
               括号：接口给了缓存就画实际缓存了多少；否则画和上一轮开头相同、可走缓存的那一段 */}
@@ -234,7 +234,7 @@ export function FlowView() {
             <UnitToggle />
           </div>
           <p class="rbt-sec-note rbt-sent-order">{t('从上到下是实际发送顺序。')}</p>
-          <SentList v={sent} presetName={cap.presetName} pct={showPct.value} />
+          <SentList v={sent} presetName={cap.presetName} pct={showPct.value} exactCache={cap.usage?.cached != null} />
         </section>
       </div>
     );

@@ -1,6 +1,7 @@
 /**
  * 信息流：capture every real chat-completion request and attribute its pieces to sources.
  */
+import { historySlot } from '../../core/budget';
 import { t } from '../../i18n/i18n';
 import { signal } from '@preact/signals';
 import { alignIdentifiers, type StructuredMessage } from '../../core/align';
@@ -51,8 +52,15 @@ export interface Budget {
   chatLength: number;
   /** 发这一轮时隐藏着的楼层（楼层上有幽灵图标）。酒馆不发隐藏的楼层。 */
   hidden: number[];
-  /** 每一楼多少字：判断最早的楼是不是因为放不下才没发（core/budget.ts 的 ranOut） */
-  chars?: number[];
+  /** 正文是空的楼层、工具调用的楼层：不说它们没发 */
+  blank?: number[];
+  tools?: number[];
+  /** 聊天记录不是酒馆照着聊天放的（见 fromChat）：不说哪几楼没发 */
+  custom?: boolean;
+  /** 酒馆放聊天记录时因为放不下停了（见 watchHistory） */
+  full?: boolean;
+  /** 停下之前，最早那一楼再往前，有几条放过了但内容是空的 */
+  emptied?: number;
 }
 
 function readBudget(): Budget | undefined {
@@ -63,8 +71,14 @@ function readBudget(): Budget | undefined {
   if (!context && !reply) return undefined;
   const chat: Any[] = ctx().chat ?? [];
   const hidden: number[] = [];
-  chat.forEach((m, i) => { if (m.is_system) hidden.push(i); });
-  return { context, reply, chatLength: chat.length, hidden, chars: chat.map((m) => String(m.mes ?? '').length) };
+  const blank: number[] = [], tools: number[] = [];
+  chat.forEach((m, i) => {
+    const tool = !!m.extra?.tool_invocations; // 工具调用也带隐藏标记，但不是玩家隐藏的
+    if (m.is_system && !tool) hidden.push(i);
+    else if (tool) tools.push(i);
+    else if (!String(m.mes ?? '').trim()) blank.push(i);
+  });
+  return { context, reply, chatLength: chat.length, hidden, blank, tools };
 }
 
 export const captures = signal<Capture[]>([]);
@@ -216,6 +230,54 @@ function collectWI(entries: Any[], scopes: BookScopes, chat: Any[]): ActivatedWI
   });
 }
 
+/** 酒馆放聊天记录的经过：放到第几条放不下（没有 = 都放下了），哪几条内容是空的 */
+interface HistoryLog { refused?: number; empty: number[] }
+
+/**
+ * 放不放得下，由酒馆拼提示词时问 canAfford 决定：从最新一条往旧放，第一条放不下就停。
+ * 这里只旁听它问了哪几条、怎么答的，不改结果；不从剩多少空间、少了哪几楼去推。
+ * 键是那一次拼出来的提示词集合。getChat 拼出来的每一条也记下是哪个集合的，发请求时靠它认出是不是同一份
+ * （插件和 /genraw 自己拼的提示词也用这个类，但不经过 promptManager，那里留着的是别的一轮）。
+ */
+const logs = new WeakMap<object, HistoryLog>();
+const madeBy = new WeakMap<object, object>();
+const mine = new WeakSet<object>();
+/**
+ * 酒馆自己生成时拼的集合：先发「生成开始」，再拼提示词。
+ * 酒馆助手的脚本也用酒馆的函数拼、类型也写 normal，但不发「生成开始」，聊天记录可以是裁短过、换过的。
+ */
+const fromChat = new WeakSet<object>();
+let started = false;
+function watchHistory(): void {
+  const proto = loaded.openai?.ChatCompletion?.prototype;
+  if (!proto) return;
+  const wrap = (name: string, after: (self: Any, arg: Any, result: Any) => void) => {
+    const orig = proto[name];
+    if (typeof orig !== 'function' || mine.has(orig)) return;
+    const fn = function (this: Any, ...args: Any[]) {
+      const result = orig.apply(this, args);
+      if (this?.messages) after(this, args[0], result);
+      return result;
+    };
+    mine.add(fn);
+    proto[name] = fn;
+  };
+  const log = (self: Any, message: Any, ok: boolean) => {
+    const n = historySlot(message?.identifier);
+    if (n === null) return;
+    const l = logs.get(self.messages) ?? { empty: [] };
+    if (!ok) l.refused = n;
+    else if (!message.content && !message.tool_calls && !l.empty.includes(n)) l.empty.push(n);
+    logs.set(self.messages, l);
+  };
+  wrap('canAfford', (self, message, ok) => log(self, message, ok));
+  wrap('canAffordAll', (self, messages, ok) => { if (!ok) log(self, messages?.[0], ok); });
+  wrap('getChat', (self, _arg, chat) => { if (Array.isArray(chat)) {
+    for (const m of chat) madeBy.set(m, self.messages);
+    if (started && self.messages === loaded.openai?.promptManager?.messages) { fromChat.add(self.messages); started = false; }
+  } });
+}
+
 function flattenCollection(coll: Any, out: StructuredMessage[] = []): StructuredMessage[] {
   for (const item of coll?.collection ?? []) {
     if (Array.isArray(item?.collection)) flattenCollection(item, out);
@@ -266,19 +328,21 @@ function presetName(): string {
 // ------------------------------------------------------------- capture ---
 
 /** chatLen：拼好提示词那一刻聊天有几楼（分析是等页面空闲才做的，那时 AI 这一楼可能已经开始写、加进聊天了） */
-function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[], wiRaw: Any[], type: string, chatLen: number): Capture {
+function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[], wiRaw: Any[], type: string, chatLen: number, custom: boolean): Capture {
   const c = ctx();
   const char = currentCharacter();
   const scopes = currentBookScopes();
-  const chat: Any[] = (c.chat ?? []).slice(0, chatLen);
+  // 换一版时最后一楼就是要重写的那一楼，酒馆不发它
+  const chat: Any[] = (c.chat ?? []).slice(0, type === 'swipe' ? chatLen - 1 : chatLen);
   const wi = collectWI(wiRaw, scopes, chat);
   const { prompts, overridden } = presetPrompts();
   const chatMessages: ChatMessageInfo[] = chat
-    .map((m: Any, index: number) => ({ index, isUser: !!m.is_user, name: String(m.name ?? ''), text: String(m.mes ?? ''), sys: !!m.is_system }))
+    .map((m: Any, index: number) => ({ index, isUser: !!m.is_user, name: String(m.name ?? ''), text: String(m.mes ?? ''), narrator: m.extra?.type === 'narrator', sys: !!m.is_system }))
     .filter((m) => !m.sys)
     .map(({ sys: _sys, ...m }) => m);
 
   const result = attribute({
+    custom,
     chat: chatOut,
     identifiers: structured.length ? alignIdentifiers(chatOut, structured) : null,
     presetPrompts: prompts,
@@ -293,7 +357,7 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
   // 换一版、继续：写在最后一楼上；重新生成：酒馆拼提示词之前已经删了最后一楼，和新发一样写在最后面
   const targetFloor = type === 'quiet' || type === 'impersonate'
     ? null
-    : ['swipe', 'continue'].includes(type) ? chat.length - 1 : chat.length;
+    : ['swipe', 'continue'].includes(type) ? chatLen - 1 : chatLen;
 
   return {
     id,
@@ -345,25 +409,30 @@ export function installFlowCapture(): void {
   readChat();
 
   // 每次生成重新收触发的世界书：这次没触发的，不能接着用上一次的
-  es.on(et.GENERATION_STARTED, (_type: string, _params: Any, dryRun: boolean) => { if (!dryRun) pendingWI = []; });
+  es.on(et.GENERATION_STARTED, (_type: string, _params: Any, dryRun: boolean) => { watchHistory(); started = true; if (!dryRun) pendingWI = []; });
 
   es.on(et.WORLD_INFO_ACTIVATED, (entries: Any[]) => {
     pendingWI = Array.isArray(entries) ? [...entries] : [];
   });
 
   /** 记一轮，回它的编号。messages：发给 AI 的消息；type：哪种生成；dry：预览（不发请求，要马上出结果）。 */
-  const record = (messages: Any[], type: string, dry: boolean): number => {
+  const record = (messages: Any[], type: string, dry: boolean, own: boolean): number => {
     const id = nextId++;
     building.set(id, null);
     // Snapshot synchronously (later code may mutate), analyse after the request is on its way.
     const chatOut = messages.map((m: Any) => ({ role: m.role, content: m.content }));
-    const structured = flattenCollection(loaded.openai?.promptManager?.messages);
+    // own：这份提示词是酒馆拼的。插件自己拼的请求不经过 promptManager，那里留着的是别的一轮
+    const root = own ? loaded.openai?.promptManager?.messages : null;
+    const structured = flattenCollection(root);
     const wiRaw = pendingWI;
     const chatLen = ctx().chat?.length ?? 0;
     const at = chatId();
     const budget = readBudget();
+    const custom = !root || !fromChat.has(root);
+    if (budget) budget.custom = custom;
+    const history = root ? logs.get(root) : undefined;
     // 酒馆刚用模型的分词器把这一轮算过一遍（在发这个事件之前），总数以它为准
-    const stTokens = Number(loaded.openai?.promptManager?.tokenUsage) || 0;
+    const stTokens = !own ? 0 : Number(loaded.openai?.promptManager?.tokenUsage) || 0;
     pendingWI = [];
     // 页面空闲时再分析（最多等 1.5 秒），别和酒馆刚开始的流式输出抢时间；「预览」要马上出结果
     const later = (fn: () => void): void => {
@@ -377,8 +446,14 @@ export function installFlowCapture(): void {
       if (chatId() !== at) return;
       const t0 = performance.now();
       try {
-        const cap = buildCapture(id, chatOut, structured, wiRaw, type, chatLen);
+        const cap = buildCapture(id, chatOut, structured, wiRaw, type, chatLen, custom);
         cap.result = scaleTokens(cap.result, stTokens);
+        if (budget && history) {
+          const slots = cap.result.messages.filter((m) => m.kind === 'chat' && m.chatIndex !== undefined).map((m) => historySlot(m.identifier)).filter((n) => n !== null);
+          const oldest = Math.min(...slots);
+          budget.full = history.refused !== undefined;
+          budget.emptied = history.empty.filter((n) => n < oldest).length;
+        }
         cap.budget = budget;
         if (usage) cap.usage = usage;
         // 原始提示词只留最新一轮（导出诊断只用最新的），旧的几轮去掉这一份
@@ -392,7 +467,7 @@ export function installFlowCapture(): void {
   };
 
   // 预览不发请求，只有「提示词拼好了」这一步
-  const onPromptReady = (data: Any) => { if (data?.dryRun && previewing && Array.isArray(data.chat)) record(data.chat, 'preview', true); };
+  const onPromptReady = (data: Any) => { if (data?.dryRun && previewing && Array.isArray(data.chat)) record(data.chat, 'preview', true, true); };
   /**
    * 酒馆每个聊天补全请求发出前都发这个事件，数据就是要发的请求：messages 是最后发出去的提示词，
    * type 是酒馆自己写的这次是哪种生成（正文：normal、swipe、regenerate、continue；插件后台和 /genraw：quiet）。
@@ -402,7 +477,9 @@ export function installFlowCapture(): void {
     if (!data || !Array.isArray(data.messages)) return;
     const type = typeof data.type === 'string' && data.type ? data.type : 'quiet';
     // 扮演用户不写进聊天里的某一楼，用量那边也不跟（见 usage.ts 的 onStart）
-    const id = record(data.messages, type, false);
+    const root = loaded.openai?.promptManager?.messages;
+    const own = !!root && data.messages.some((m: Any) => madeBy.get(m) === root);
+    const id = record(data.messages, type, false, own);
     if (type !== 'quiet' && type !== 'impersonate') mainPrompt = { id, at: Date.now() };
   };
 

@@ -21,7 +21,7 @@ const C_THINK = 'color-mix(in srgb, var(--rbd-accent, #0a84ff) 55%, var(--t1))';
 /** 一屏最多几根柱子，多了分页 */
 const PAGE = 60;
 
-interface Bar { floor: number; segs: { v: number; color: string }[]; hot: boolean }
+interface Bar { floor: number; segs: { v: number; color: string }[]; hot: boolean; /** 接口给了缓存数 */ known?: boolean }
 
 /** 这段聊天每一楼的统计。聊天变了、记了新用量时重算。 */
 export function useFloors(): FloorStat[] {
@@ -44,7 +44,7 @@ function Legend({ items }: { items: [string, string][] }) {
  * - 最近 60 楼：一楼一根；
  * - 全部：所有楼平均分成不超过 60 段，一段一根（agg = sum：这段加起来；avg：这段的平均），点一段放大看这几楼。
  */
-function Bars({ bars, lines, detail, selected, onSelect, agg }: {
+function Bars({ bars, lines, detail, selected, onSelect, agg, hotBin }: {
   bars: Bar[];
   /** 横线：name「平均」「上限」，fmt 把数值写成字 */
   lines: { v: number; name: string; fmt: (v: number) => string; dashed?: boolean }[];
@@ -52,11 +52,14 @@ function Bars({ bars, lines, detail, selected, onSelect, agg }: {
   selected: number | null;
   onSelect: (floor: number | null) => void;
   agg: 'sum' | 'avg';
+  /** 合成一段以后算不算突出；不写 = 比平均高一半 */
+  hotBin?: (chunk: Bar[]) => boolean;
 }) {
   const many = bars.length > PAGE;
   const [mode, setMode] = useState<'recent' | 'all'>('recent');
   /** 放大看的那一段（bars 的下标，左闭右开） */
-  const [zoom, setZoom] = useState<[number, number] | null>(null);
+  const [zoomed, setZoom] = useState<[number, number] | null>(null);
+  const zoom = zoomed && zoomed[0] < bars.length ? zoomed : null; // 删了楼、换了聊天：那一段可能不在了
   const size = Math.ceil(bars.length / PAGE);
   const selIdx = selected == null ? -1 : bars.findIndex((b) => b.floor === selected);
   // 从排行里点了一楼、它不在眼前：放大到它所在的那一段
@@ -76,7 +79,7 @@ function Bars({ bars, lines, detail, selected, onSelect, agg }: {
       bins.push({ floor: chunk[0].floor, to: chunk[chunk.length - 1].floor, at: k * size, segs, hot: false });
     }
     const mean = bins.reduce((n, b) => n + total(b), 0) / bins.length;
-    for (const b of bins) b.hot = total(b) > mean * 1.5;
+    for (const b of bins) b.hot = hotBin ? hotBin(bars.slice(b.at, b.at + size)) : total(b) > mean * 1.5;
     shown = bins;
   }
   // 「全部」里一根是一段：加起来的那种（花费），平均线换成「平均每 N 楼」；平均的那种（上下文、用时）不用换
@@ -114,7 +117,8 @@ function Bars({ bars, lines, detail, selected, onSelect, agg }: {
         ))}
       </div>
       {drawn.length > 0 && <div class="rbt-legend2">{drawn.map((l) => <span key={l.label}><i class={`rbt-swatch line ${l.dashed ? 'dashed' : ''}`} />{l.label}</span>)}</div>}
-      {selected != null && (
+      {/* 重新生成时酒馆先删掉那一楼：选着的楼可能已经不在了 */}
+      {selIdx >= 0 && selected != null && (
         <div class="rbt-chart-detail">
           {detail(selected)}
           {roundOf(selected) && <button type="button" class="rbt-linkbtn" onClick={() => { flowFocus.value = selected; }}>{t('看这一轮的明细')}</button>}
@@ -187,16 +191,16 @@ export function ContextChart() {
   const limit = ctx().mainApi === 'openai' ? Number(s?.openai_max_context) || 0 : 0;
   const maxIn = Math.max(...floors.map((f) => f.input));
   // 上限比最高的柱子高太多就不画（不然柱子都挤在底下）
-  const lines = limit && limit <= maxIn * 1.6 ? [{ v: limit, name: t('上限'), fmt: fmtTokens, dashed: true }] : [];
+  const lines = limit && limit <= maxIn * 1.6 ? [{ v: limit, name: t('现在的上限'), fmt: fmtTokens, dashed: true }] : [];
   const bars: Bar[] = floors.map((f) => {
     const c = Math.min(f.cached ?? 0, f.input);
-    return { floor: f.floor, segs: [{ v: c, color: C_CACHE }, { v: f.input - c, color: C_REPLY }], hot: cacheWorks && f.cached != null && c < f.input * 0.5 };
+    return { floor: f.floor, segs: [{ v: c, color: C_CACHE }, { v: f.input - c, color: C_REPLY }], hot: cacheWorks && f.cached != null && c < f.input * 0.5, known: f.cached != null };
   });
   const byFloor = new Map(floors.map((f) => [f.floor, f]));
   return (
     <>
       <div class="rbt-big"><b>{fmtTokens(Math.round(avg))}<small>tokens</small></b><span>{share != null ? t('每轮平均发送，其中缓存占 {n}%', { n: share }) : t('每轮平均发送')}</span></div>
-      <Bars bars={bars} lines={lines} agg="avg" selected={sel} onSelect={setSel}
+      <Bars bars={bars} lines={lines} agg="avg" hotBin={(c) => { const k = c.filter((b) => b.known), sum = (i: number) => k.reduce((n, b) => n + b.segs[i].v, 0); return cacheWorks && k.length > 0 && sum(0) < sum(1); }} selected={sel} onSelect={setSel}
         detail={(n) => { const f = byFloor.get(n)!; const c = f.cached ?? 0; return (<>
           <b>{t('第 {n} 楼 · {v}', { n, v: fmtTokens(f.input) })}</b>
           {f.cached != null && <small>{t('缓存 {a} · 全价 {b}', { a: fmtTokens(c), b: fmtTokens(f.input - c) })}</small>}

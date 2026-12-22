@@ -4,29 +4,48 @@
  */
 import { t } from '../i18n/i18n';
 
-/**
- * sent：这一轮发出去的楼层；hidden：发的时候隐藏着的楼层；
- * before：只看这一楼之前的（一楼都没发时，用正在生成的那一楼或聊天的长度）。
- * 第 0 楼是开场白，有的预设本来就不发：没隐藏的第 0 楼不算。
- */
-export function unsentFloors(sent: number[], hidden: number[], before: number): { hidden: number[]; other: number[] } {
-  // 放不下的是最早的那几楼；隐藏的哪一楼都可能是
-  const end = sent.length ? Math.min(...sent) : before;
-  const s = new Set(sent), h = new Set(hidden);
-  const out = { hidden: hidden.filter((i) => i < before && !s.has(i)), other: [] as number[] };
-  for (let i = 1; i < end; i++) if (!h.has(i)) out.other.push(i);
-  return out;
+/** 酒馆给聊天记录编的号：chatHistory-7 → 7（1 是最早的一条；工具调用前面多一截 toolCall-）。不是聊天记录 = null */
+export function historySlot(id: unknown): number | null {
+  const m = /^(?:toolCall-)?chatHistory-(\d+)$/.exec(String(id ?? ''));
+  return m ? Number(m[1]) : null;
+}
+
+export interface FloorFacts {
+  /** 在输入里找到的楼层 */
+  sent: number[];
+  /** 找到的楼层里，单独占一条聊天记录的最早一楼（没有 = null） */
+  oldest: number | null;
+  /** 发的时候隐藏着的楼层 */
+  hidden: number[];
+  /** 正文本来就是空的楼层：不报告 */
+  blank: number[];
+  /** 工具调用的楼层：不报告 */
+  tools: number[];
+  /** 只看这一楼之前的 */
+  before: number;
+  /** 酒馆放到某一条时放不下，停了：那一条和更早的都没发 */
+  full: boolean;
+  /** 停下之前，比 oldest 更早、放过了但内容是空的有几条（正则清空了整楼）：这几楼不是放不下 */
+  emptied: number;
 }
 
 /**
- * 最早的几楼没发出去，是不是因为放不下。酒馆从新往旧放，放不下下一楼才停，所以剩下的空间一定比那一楼小。
- * 空间还很多，就不是满了（比如预设或插件改写、去掉了那几楼）。
- * chars：没发出去的里面最新那一楼有多少字；一个字最多按 2 Token 算。旧版本记的轮次没有这个数，按上限的四分之一算。
+ * 没发的楼分三种：hidden = 隐藏的；cut = 放不下；missing = 只是没找到，不说原因。
+ * 酒馆从最新一楼往前放，放不下就停：所以放不下的楼都比找到的最早一楼更早。
+ * 第 0 楼是开场白，有的预设本来就不发：不是放不下就不算。
  */
-export function ranOut(context: number, reply: number, used: number, chars: number | undefined): boolean {
-  if (!context) return false;
-  const need = chars === undefined ? context / 4 : chars * 2 + context * 0.02;
-  return context - reply - used <= need;
+export function splitUnsent({ sent, oldest, hidden, blank, tools, before, full, emptied }: FloorFacts): { hidden: number[]; other: number[]; missing: number[] } {
+  const s = new Set(sent), h = new Set(hidden), b = new Set(blank), tool = new Set(tools);
+  const out = { hidden: hidden.filter((i) => i < before && !s.has(i)), other: [] as number[], missing: [] as number[] };
+  let left = emptied;
+  for (let i = before - 1; i >= 0; i--) {
+    if (h.has(i) || s.has(i) || tool.has(i)) continue;
+    const early = oldest === null || i < oldest;
+    if (full && early && left <= 0) { if (!b.has(i)) out.other.unshift(i); continue; }
+    if (early) left--;
+    if (i > 0 && !b.has(i)) out.missing.unshift(i);
+  }
+  return out;
 }
 
 /** [1,2,3,5,8,9] → 「第 1–3、5、8–9 楼」；段太多时只写前三段。 */

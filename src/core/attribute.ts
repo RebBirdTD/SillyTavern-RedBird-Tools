@@ -74,9 +74,13 @@ export interface ChatMessageInfo {
   isUser: boolean;
   name: string;
   text: string;
+  /** 旁白（/sys）：酒馆按 system 发，不占聊天记录的一条 */
+  narrator?: boolean;
 }
 
 export interface AttributionInput {
+  /** 聊天记录不是酒馆照着聊天放的（酒馆助手的脚本会裁短、换掉、加一条临时的）：文字对不上就不按顺序猜是哪一楼 */
+  custom?: boolean;
   chat: { role: string; content: unknown }[];
   /** identifier for each chat message, from ST's prompt manager; null if it could not be aligned. */
   identifiers: (string | undefined)[] | null;
@@ -120,6 +124,8 @@ export interface AttributionResult {
   totals: Record<Category, number>;
   totalTokens: number;
   aligned: boolean;
+  /** 原文发了、但没有单独占一条消息的楼（旧版本记的轮次没有） */
+  elsewhere?: number[];
 }
 
 // --------------------------------------------------------------- labels ---
@@ -239,16 +245,85 @@ function segmentsFrom(
 
 // ------------------------------------------------------------ matching ---
 
-function probes(text: string): string[] {
-  const n = looseNormalize(text);
-  if (n.length <= 16) return n.length >= 2 ? [n] : [];
+interface Floor { text: string; ps: string[]; isUser: boolean }
+
+function probes(n: string): string[] {
+  if (n.length <= 16) return n ? [n] : [];
   const mid = Math.floor(n.length / 2);
   return [n.slice(0, 16), n.slice(mid - 8, mid + 8), n.slice(-16)];
 }
 
-function similar(promptText: string, chatText: string): boolean {
-  const hay = looseNormalize(promptText);
-  return probes(chatText).some((p) => hay.includes(p));
+/** 一段文字从 i 起 4 个字合成的数，用来查表 */
+const gram = (s: string, i: number): number =>
+  Math.imul((s.charCodeAt(i) << 16) | s.charCodeAt(i + 1), 0x9e3779b1) ^ ((s.charCodeAt(i + 2) << 16) | s.charCodeAt(i + 3));
+
+/** 所有楼层的片段做成一张表：一条消息从头到尾查一遍，就知道对上哪几楼的哪几段，不用拿每一楼去搜（几百楼、每楼几千字时很慢）。 */
+class FloorIndex {
+  private byGram = new Map<number, string[]>();
+  private owners = new Map<string, number[]>();
+  /** 不到 4 个字的楼层，查不了表 */
+  private tiny: number[] = [];
+  constructor(private floors: Floor[]) {
+    floors.forEach((f, k) => {
+      for (const p of new Set(f.ps)) {
+        if (p.length < 4) { this.tiny.push(k); continue; }
+        const own = this.owners.get(p);
+        if (own) { own.push(k); continue; }
+        this.owners.set(p, [k]);
+        const g = gram(p, 0), list = this.byGram.get(g);
+        if (list) list.push(p); else this.byGram.set(g, [p]);
+      }
+    });
+  }
+
+  /** 哪几楼的全文连着出现在 hay 里（不到 4 个字的楼层不查） */
+  whole(hay: string): Set<number> {
+    const out = new Set<number>();
+    for (let i = 0; i + 4 <= hay.length; i++) {
+      for (const p of this.byGram.get(gram(hay, i)) ?? []) {
+        for (const k of this.owners.get(p)!) if (this.floors[k].ps[0] === p && !out.has(k) && hay.startsWith(this.floors[k].text, i)) out.add(k);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * 这一条聊天记录是哪一楼：只看 ptr 和更早的，从新往旧。
+   * 很多卡每楼结尾都是一样的状态栏，所以对上「好几楼都有的一段」不算数，除非就在旁边几楼里、又没有更像的；
+   * 对上「只有这一楼有的一段」就是它（正则可能改了开头和结尾）。角色不对的不要，除非整楼都对上。
+   */
+  find(hay: string, isUser: boolean, ptr: number): number {
+    // 多半就是紧挨着的那一楼：先直接比，不用查表
+    const next = this.floors[ptr];
+    if (next.ps.length === 3 && next.isUser === isUser && next.ps.every((p) => hay.includes(p))) return ptr;
+    const got = new Map<number, Set<string>>();
+    const add = (k: number, p: string) => { if (k <= ptr) { const s = got.get(k); if (s) s.add(p); else got.set(k, new Set([p])); } };
+    const found = new Set<string>();
+    for (let i = 0; i + 4 <= hay.length; i++) {
+      for (const p of this.byGram.get(gram(hay, i)) ?? []) {
+        if (found.has(p) || !hay.startsWith(p, i)) continue;
+        found.add(p);
+        for (const k of this.owners.get(p)!) add(k, p);
+      }
+    }
+    for (const k of this.tiny) if (k <= ptr && hay.length <= 22 && hay.includes(this.floors[k].ps[0])) add(k, this.floors[k].ps[0]);
+    let best = -1, most = 1, near = -1;
+    for (const k of [...got.keys()].sort((a, b) => b - a)) {
+      const f = this.floors[k], hit = got.get(k)!;
+      if (f.ps.length === 1) {
+        // 很短的一楼（「继续」）会碰巧出现在长消息里：长度差太多不算
+        const p = f.ps[0];
+        if (hay === p || (p.length > 1 && f.isUser === isUser && hay.length <= p.length * 2 + 16)) return k;
+        continue;
+      }
+      if (hit.size === new Set(f.ps).size && (f.isUser === isUser || hay.includes(f.text))) return k;
+      if (f.isUser !== isUser) continue;
+      if ([...hit].some((p) => this.owners.get(p)!.length === 1)) return k;
+      if (hit.size > most) { most = hit.size; best = k; }
+      if (near < 0 && k >= ptr - 3) near = k;
+    }
+    return best >= 0 ? best : near;
+  }
 }
 
 // ---------------------------------------------------------------- main ---
@@ -336,17 +411,20 @@ export function attribute(input: AttributionInput): AttributionResult {
   const chatSlots = bases.map((b, i) => (b === 'chat?' ? i : -1)).filter((i) => i >= 0);
   const floorOf = new Map<number, ChatMessageInfo>();
   const orphanSlots = new Set<number>();
+  const floors: Floor[] = input.chatMessages.map((m) => { const text = looseNormalize(m.text); return { text, ps: probes(text), isUser: m.isUser }; });
+  const index = new FloorIndex(floors);
   let ptr = input.chatMessages.length - 1;
   for (let s = chatSlots.length - 1; s >= 0; s--) {
     const slot = chatSlots[s];
     if (ptr < 0) { orphanSlots.add(slot); continue; }
-    let found = -1;
-    for (let k = ptr; k >= Math.max(0, ptr - 3); k--) {
-      if (similar(draft[slot].content, input.chatMessages[k].text)) { found = k; break; }
-    }
+    const isUser = draft[slot].role === 'user';
+    const found = index.find(looseNormalize(draft[slot].content), isUser, ptr);
     // More slots than floors left and this one matches nothing → it is not a chat floor.
     if (found < 0 && s + 1 > ptr + 1) { orphanSlots.add(slot); continue; }
-    const pick = found >= 0 ? found : ptr;
+    // 文字对不上（正则整楼改写过）：确实是酒馆的聊天记录才按顺序往前数，说话的人要一样
+    let pick = found;
+    for (let k = draft[slot].identifier && !input.custom ? ptr : -1; pick < 0 && k >= 0; k--) if (floors[k].isUser === isUser) pick = k;
+    if (pick < 0) { orphanSlots.add(slot); continue; }
     floorOf.set(slot, input.chatMessages[pick]);
     ptr = pick - 1;
   }
@@ -398,7 +476,36 @@ export function attribute(input: AttributionInput): AttributionResult {
   const totals = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, 0])) as Record<Category, number>;
   for (const m of messages) for (const s of m.segments) totals[s.category] += s.tokens;
   const totalTokens = messages.reduce((n, m) => n + m.tokens, 0);
-  return { messages, totals, totalTokens, aligned: input.identifiers !== null };
+  // 没有单独占一条、但原文在别的地方发了的楼（插件把聊天记录并成一条、旁白楼层）
+  const own = new Set(messages.map((m) => m.chatIndex));
+  // 要整楼原文连着都在才算。已经对上某一楼的消息，只有还带着别的内容时才再找（插件把几楼并成了一条）
+  const bigger = new Set<number>(), alone = new Set<string>();
+  let sys = '';
+  if (input.chatMessages.some((m) => !own.has(m.index))) {
+    draft.forEach((d, i) => {
+      let text = looseNormalize(d.content);
+      const at = floorOf.get(i);
+      if (d.identifier === 'emptyUserMessageReplacement') return; // 酒馆「发送空消息时用的文字」，不是哪一楼
+      if (at) {
+        // 去掉这一楼自己，剩下的才可能是别的楼
+        const mine = floors[input.chatMessages.indexOf(at)].text;
+        if (text.includes(mine)) text = text.replace(mine, () => '\n');
+        else if (text.length <= mine.length + 8) return;
+      } else {
+        alone.add(text);
+        if (d.role === 'system') sys += `\n${text}`;
+      }
+      for (const k of index.whole(text)) bigger.add(k);
+    });
+  }
+  // 太短的（「继续」）只认单独一条，或旁白（酒馆把旁白和别的系统提示词并在一起）
+  const elsewhere = input.chatMessages.filter((m, i) => {
+    const text = floors[i].text;
+    if (own.has(m.index) || !text) return false;
+    if (text.length < 8) return alone.has(text) || (!!m.narrator && text.length > 1 && sys.includes(text));
+    return bigger.has(i);
+  }).map((m) => m.index);
+  return { messages, totals, totalTokens, aligned: input.identifiers !== null, elsewhere };
 }
 
 /**

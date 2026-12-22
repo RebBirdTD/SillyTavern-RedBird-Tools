@@ -25,6 +25,8 @@ export interface ReplyUsage {
   wait?: number;
   think?: number;
   write?: number;
+  /** 这条回复带着思考（不管量没量到思考用时） */
+  thought?: boolean;
   /** 玩家点了停止，没写完 */
   stopped?: boolean;
   /** 插件在后台发的请求（总结、配图标签…），算在最近一条回复上。按插件分开记，键是插件文件夹（认不出 = ''） */

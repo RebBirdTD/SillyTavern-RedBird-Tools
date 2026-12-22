@@ -1897,6 +1897,9 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-fstrip i { display: block; flex-basis: 0; min-width: 3px; border-radius: 3px; }
 .rbt-fstrip i.cut, .rbt-swatch.fs-cut { background: repeating-linear-gradient(135deg, var(--warnc, #e0a040) 0 2px, transparent 2px 5px); }
 .rbt-fstrip i.hidden, .rbt-swatch.fs-hidden { background: color-mix(in srgb, var(--t1) 15%, transparent); }
+/* 空的楼层、工具调用：留个浅底，不进图例 */
+.rbt-fstrip i.skip { background: color-mix(in srgb, var(--t1) 7%, transparent); }
+.rbt-fstrip i.missing, .rbt-swatch.fs-missing { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t1) 45%, transparent); }
 .rbt-fstrip-k { display: flex; justify-content: space-between; margin-top: -8px; font-size: 11.5px; color: var(--t2); font-variant-numeric: tabular-nums; }
 .rbt-ctr.sub > span:nth-child(3) { font-weight: 400; color: var(--t2); }
 /* 花费怎么估算：收成一行，点开看单价 */

@@ -151,7 +151,15 @@ function GroupRow({ g, note, presetName, val }: { g: SentGroup; note: string; pr
   );
 }
 
-export function SentList({ v, presetName, pct }: { v: SentView; presetName: string; pct: boolean }) {
+/**
+ * 和上一轮从哪里开始不同的那条分隔线。known = 接口说了实际缓存多少：以它为准，这里只写哪里不同，不说价钱
+ * （缓存可能来自更早的一轮，和「与上一轮相同」的部分不一定一样长）。
+ */
+export const cutLabel = (first: boolean, known: boolean): string => known
+  ? (first ? t('与上一轮开头不同') : t('以上与上一轮相同'))
+  : (first ? t('与上一轮开头不同，全部按全价') : t('以上可走缓存，以下按全价'));
+
+export function SentList({ v, presetName, pct, exactCache }: { v: SentView; presetName: string; pct: boolean; exactCache: boolean }) {
   const val: Val = (n) => {
     if (!pct) return <>{fmt(n)}<small>t</small></>;
     const p = v.total ? (n / v.total) * 100 : 0;
@@ -170,7 +178,7 @@ export function SentList({ v, presetName, pct }: { v: SentView; presetName: stri
       {v.groups.map((g, i) => (
         <div key={`${i}:${g.items[0].key}`}>
           {/* 第一组就和上一轮不同：上面没有可走缓存的部分 */}
-          {i === v.cutGroup && <div class="rbt-sent-cut">{i === 0 ? t('与上一轮开头不同，全部按全价') : t('以上可走缓存，以下按全价')}</div>}
+          {i === v.cutGroup && <div class="rbt-sent-cut">{cutLabel(i === 0, exactCache)}</div>}
           <GroupRow g={g} note={groupNote(g, next[i])} presetName={presetName} val={val} />
         </div>
       ))}

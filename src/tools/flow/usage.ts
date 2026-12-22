@@ -65,6 +65,8 @@ interface Gen {
   startLen: number;
   /** 「继续」：开始时这一楼已经有的正文（接口不给用量时，只数这次新写的） */
   base: string;
+  /** 「继续」之前那一楼已有的思考：只算新写的 */
+  baseThink: string;
   /** 玩家点了停止 */
   stopped: boolean;
   /** 发送那部分约多少钱（第一次估价时算；undefined = 还没算，null = 算不了） */
@@ -169,7 +171,8 @@ export function pluginName(key: string): string {
 
 /** 模型在 OpenRouter 的价格（每个 token 多少美元）。只有主接口是 OpenRouter、酒馆读过模型列表时才有。 */
 export function priceFor(model: string): Price | null {
-  if (!model) return null;
+  // 别的接口也用同一个列表，但单价的单位不一样（NanoGPT 是每百万 Token 的价），当成 OpenRouter 的会算错一百万倍
+  if (!model || ctx().chatCompletionSettings?.chat_completion_source !== 'openrouter') return null;
   const list: Any[] = loaded.openai?.model_list ?? [];
   const p = list.find((x) => x?.id === model)?.pricing;
   const n = (v: unknown) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -215,7 +218,8 @@ function onStart(type: string, params: Any, dryRun: boolean): void {
   const now = Date.now();
   const chat: Any[] = ctx().chat ?? [];
   const base = type === 'continue' ? String(chat[chat.length - 1]?.mes ?? '') : '';
-  cur = { clock: { start: now, thinkAt: null, writeAt: null, lastAt: now }, claimed: false, round: 0, inFlight: false, usage: null, textLen: 0, thinkLen: 0, endAt: null, type, startLen: chat.length, base, stopped: false, expired: false, hiddenAt: null, send: undefined, ...lastReply() };
+  const baseThink = type === 'continue' ? String(chat[chat.length - 1]?.extra?.reasoning ?? '') : '';
+  cur = { clock: { start: now, thinkAt: null, writeAt: null, lastAt: now }, claimed: false, round: 0, inFlight: false, usage: null, textLen: 0, thinkLen: 0, endAt: null, type, startLen: chat.length, base, baseThink, stopped: false, expired: false, hiddenAt: null, send: undefined, ...lastReply() };
   if (ticker) clearInterval(ticker);
   ticker = setInterval(paintRow, 1000);
   paintRow();
@@ -295,7 +299,7 @@ async function onReceived(id: unknown, type: unknown): Promise<void> {
   const split = splitClock(g.clock, end);
   const write = (u: ReplyUsage | null, side?: ReplyUsage['side']) => {
     // 重新生成时酒馆会把上一版的附加信息带过来：插件在后台花的从零记（用量晚到时留着这期间记下的）
-    const rec: ReplyUsage = { ...(u ?? blankUsage()), ...split, ...(g.stopped ? { stopped: true } : {}), ...(side ? { side } : {}) };
+    const rec: ReplyUsage = { ...(u ?? blankUsage()), ...split, ...(g.stopped ? { stopped: true } : {}), ...(newPart(String(m.extra?.reasoning ?? ''), g.baseThink).trim() ? { thought: true } : {}), ...(side ? { side } : {}) };
     setExtra(m, 'rbt_usage', rec, sid);
     // 也挂到这一轮抓到的提示词上（花费明细要用）
     if (g.round) setRoundUsage(g.round, rec);
@@ -303,7 +307,7 @@ async function onReceived(id: unknown, type: unknown): Promise<void> {
   };
   const first = write(got === 'late' ? null : got);
   // 接口没给用量（或者还没到）：趁这一版的正文还在这一楼上，先数出来
-  if (!first.output) countReply(first, m, i, at, g.base);
+  if (!first.output) countReply(first, m, i, at, g);
   if (got === 'late') {
     // 晚到时已经换了聊天：只改那条消息的记录，不画也不存（第 i 楼和存档都是另一段聊天的了）
     void g.usage!.then((u) => {
@@ -317,17 +321,18 @@ async function onReceived(id: unknown, type: unknown): Promise<void> {
   renderOne(i);
 }
 
+/** 「继续」：去掉之前就有的，只留这次新写的 */
+const newPart = (all: string, base: string): string => (base && all.startsWith(base) ? all.slice(base.length) : all);
+
 /**
  * 接口没给用量：趁这一版刚写完，用酒馆的分词器数正文和思考，记进这一轮的记录。
  * 不在显示时数：那时这一楼可能已经换成别的版本了。
  */
-function countReply(rec: ReplyUsage, m: Any, i: number, at: string, base: string): void {
+function countReply(rec: ReplyUsage, m: Any, i: number, at: string, g: Gen): void {
   // 数不出来（酒馆没给数字）就不记，不能记成 0
   const count = (s: string): Promise<number> => (s ? Promise.resolve(ctx().getTokenCountAsync?.(s)).then((v) => { if (typeof v !== 'number') throw new Error('no token count'); return v; }) : Promise.resolve(0));
-  const mes = String(m.mes ?? '');
-  // 「继续」：只数这次新写的
-  const text = base && mes.startsWith(base) ? mes.slice(base.length) : mes;
-  void Promise.all([count(text), count(String(m.extra?.reasoning ?? ''))]).then(([text, think]) => {
+  const text = newPart(String(m.mes ?? ''), g.base);
+  void Promise.all([count(text), count(newPart(String(m.extra?.reasoning ?? ''), g.baseThink))]).then(([text, think]) => {
     rec.counted = { out: text + think, think };
     captures.value = [...captures.value];
     if (chatId() === at) { renderOne(i); saveSoon(); }

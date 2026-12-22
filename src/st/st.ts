@@ -290,6 +290,8 @@ export interface RbtSettings {
   bgShade?: 'lighter' | 'auto' | 'darker' | 'darkest';
   /** Don't warn again before switching to someone else's look. */
   themeWarnOff?: boolean;
+  /** 手机上「先显示 20 楼」提醒过了（只提醒一次） */
+  fewFloorsTip?: boolean;
   /** 「可能是同一系列」的提示里点了「不是」的：按种类（preset / world / theme）记下那个词，以后不再提。 */
   seriesNoSuggest?: Record<string, string[]>;
   /** 收起回复开头的思考过程：只改显示和发给 AI 的那份，消息原文和酒馆设置都不动（见 tools/thinkFold.ts）。 */

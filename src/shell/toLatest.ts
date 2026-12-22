@@ -44,7 +44,8 @@ export function installToLatest(): void {
   /** 上一楼（-1）先回到这一楼的开头，已经在开头才到上一楼；下一楼（1）到下一楼的开头，没有就到底 */
   const step = (dir: -1 | 1) => {
     const top = chat.getBoundingClientRect().top;
-    const y = stepFloor([...chat.querySelectorAll(':scope > .mes')].map((m) => m.getBoundingClientRect().top - top), dir);
+    const y = stepFloor([...chat.querySelectorAll(':scope > .mes')].map((m) => m.getBoundingClientRect())
+      .filter((r) => r.height > 0).map((r) => r.top - top), dir); // 高度是 0 = 被美化或插件藏起来的楼
     scrollChat(y === null ? (dir < 0 ? 0 : chat.scrollHeight) : chat.scrollTop + y);
   };
 
@@ -80,7 +81,7 @@ export function installToLatest(): void {
 
   /** 手机上点过以后，浏览器会一直当它「停在上面」，所以只认鼠标 */
   const mouse = window.matchMedia('(hover: hover) and (pointer: fine)');
-  const hovered = () => mouse.matches && box.matches(':hover');
+  const hovered = () => mouse.matches && (box.matches(':hover') || !!box.querySelector(':focus-visible'));
   let timer = 0;
   const hide = () => {
     // 鼠标还停在上面（连着翻楼）：不收
@@ -103,6 +104,10 @@ export function installToLatest(): void {
   const moved = new ResizeObserver(() => { if (box.classList.contains('on')) soon(); });
   moved.observe(chat);
   moved.observe(form);
+  // 开关左栏：聊天区平移、大小不变，移完再摆一次
+  document.getElementById('sheld')?.addEventListener('transitionend', () => { if (box.classList.contains('on')) soon(); });
+  // 拖工具箱的边：聊天区可能只平移
+  new MutationObserver(() => { if (box.classList.contains('on')) soon(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] });
   // 换聊天、回首页：马上收起来，不等淡出
   ctx().eventSource.on(ctx().eventTypes.CHAT_CHANGED, () => box.classList.remove('on'));
   // 编辑消息时会上下翻着看，不出来挡着：打开编辑框时焦点会变，马上收起来

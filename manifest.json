@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.80",
+  "version": "0.6.81",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复：换角色卡或人设的头像后，左栏、顶栏、聊天和首页里的头像马上换成新的，不用再刷新网页。",
-  "rbt_whats_new_en": "Fixed: after you change a character or persona avatar, the left panel, top bar, chat and Home show the new picture right away. No page refresh needed."
+  "rbt_whats_new": "长聊天更好翻了：往上翻会自动加载更早的消息（手机上打开长聊天时，先点提示改成显示 20 楼）；电脑上，把鼠标移到正文右边的「到底」按钮上，可以到顶、到上一楼、到下一楼。还修复了花费明细误报「上下文已满」的问题。",
+  "rbt_whats_new_en": "Long chats are easier to browse: scrolling up loads earlier messages automatically (on phones, tap the tip that appears in a long chat to show 20 messages first). On desktop, hover the jump button beside the chat to go to the top, or to the previous or next message. Also fixed: the Costs tab could say the context was full when it was not."
 }

@@ -54,6 +54,8 @@ export interface SentView {
   /** 和上一轮开头一样的部分（分隔线以上） */
   same: number;
   total: number;
+  /** 两轮都有接口给的准数，delta 是直接相减的；不然是逐条估的 */
+  deltaExact: boolean;
   /** 比上一轮多（负数是少）；没有上一轮时为 null */
   delta: number | null;
 }
@@ -63,6 +65,8 @@ export interface SentInput {
   wi: WIInfo[];
   /** 这一轮输入的总 Token（接口给的准数，没有就用估算） */
   total: number;
+  /** total 是接口给的准数（不是估的） */
+  exact?: boolean;
 }
 
 /** key 里「第几次出现」的分隔符：用名字里不会有的字符（名字里可能有 #） */
@@ -146,7 +150,7 @@ export function buildSent(cur: SentInput, prev: SentInput | null): SentView {
   // 第一处和上一轮不一样的地方：按顺序逐条比（缓存只认从开头起一模一样的部分）
   let cut: number | null = null;
   if (before) {
-    const i = items.findIndex((it, j) => before[j]?.key !== it.key || before[j]?.text !== it.text);
+    const i = items.findIndex((it, j) => before[j]?.key !== it.key || before[j]?.text !== it.text || before[j]?.role !== it.role || before[j]?.msg.join() !== it.msg.join());
     cut = i < 0 ? (before.length > items.length ? items.length : null) : i;
     if (cut === items.length) cut = null;
   }
@@ -156,12 +160,15 @@ export function buildSent(cur: SentInput, prev: SentInput | null): SentView {
     let n = 0;
     cutGroup = groups.findIndex((g) => { const at = n; n += g.items.length; return at === cut; });
   }
-  const same = cut === null ? (before ? cur.total : 0) : items.slice(0, cut).reduce((n, it) => n + it.tokens, 0);
+  const same = !prev ? 0 : Math.min(cur.total, prev.total, cut === null ? cur.total : items.slice(0, cut).reduce((n, it) => n + it.tokens, 0));
 
   // 比上一轮多多少：逐条比，内容没变的算 0；新增算这一轮的，移除算上一轮的，修改算两轮之差。
-  // 不直接拿两轮的总数相减：每一轮的估算各自缩放过（酒馆分词器、接口总数），没变的预设也会差几个
+  // 两轮都有接口的准数就直接相减（工具定义这类不在提示词里的变化也算得到）。
+  // 有一轮是估的就不能减：每一轮的估算各自缩放过（酒馆分词器、接口总数），没变的预设也会差几个
   let delta: number | null = null;
-  if (before) {
+  const deltaExact = !!(prev && cur.exact && prev.exact);
+  if (deltaExact) delta = cur.total - prev!.total;
+  else if (before) {
     const rawSum = raw.reduce((n, r) => n + r.raw, 0);
     const k = rawSum > 0 ? cur.total / rawSum : 1;
     // 上一轮的条目按这一轮的比例换算，新增那条算进去的正好是它在列表里显示的数
@@ -170,5 +177,5 @@ export function buildSent(cur: SentInput, prev: SentInput | null): SentView {
     delta = items.reduce((n, it) => n + (it.status === 'same' ? 0 : it.tokens - (it.status === 'changed' ? prevTok.get(it.key) ?? 0 : 0)), 0)
       - before.filter((r) => !curKeys.has(r.key)).reduce((n, r) => n + (prevTok.get(r.key) ?? 0), 0);
   }
-  return { items, groups, cutGroup, same, total: cur.total, delta };
+  return { items, groups, cutGroup, same, total: cur.total, delta, deltaExact };
 }

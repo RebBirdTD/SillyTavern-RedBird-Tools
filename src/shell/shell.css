@@ -1726,6 +1726,7 @@ body.rbt-shell .rbt-to-latest {
 }
 /* 电脑上在 body 下面，位置由 toLatest.ts 按输入栏算 */
 body.rbt-shell > .rbt-to-latest { position: fixed; left: var(--rbt-x); top: var(--rbt-y); z-index: 31; }
+body.rbt-shell.rbt-home > .rbt-to-latest { display: none; }
 body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
 .rbt-to-latest::before {
   content: ''; position: absolute; inset: 0; border-radius: calc(var(--rbt-size) / 2);
@@ -1740,10 +1741,10 @@ body.rbt-shell .rbt-to-latest.on { opacity: 1; visibility: visible; transition: 
 .rbt-to-latest svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rbt-to-latest button:is(:hover, :focus-visible) { opacity: 1; }
 .rbt-to-latest-more { position: absolute; bottom: 100%; left: 0; opacity: 0; visibility: hidden; transition: opacity 0.12s ease; }
-/* 有鼠标就展开，窗口缩窄了也一样；手机、平板只有「到底」 */
+/* 有鼠标就展开，窗口缩窄了也一样；键盘 Tab 到按钮上也展开。手机、平板只有「到底」 */
 @media (hover: hover) and (pointer: fine) {
-  .rbt-to-latest:hover .rbt-to-latest-more { opacity: 1; visibility: visible; }
-  .rbt-to-latest:hover::before { top: calc(var(--rbt-size) * -3); }
+  .rbt-to-latest:is(:hover, :has(:focus-visible)) .rbt-to-latest-more { opacity: 1; visibility: visible; }
+  .rbt-to-latest:is(:hover, :has(:focus-visible))::before { top: calc(var(--rbt-size) * -3); }
 }
 /* 手机：40px，点得到的范围放大到 44px */
 body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(100% + var(--rbd-s-2)); right: 4px; --rbt-size: 40px; }

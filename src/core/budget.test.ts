@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorsText, ranOut, unsentFloors } from './budget';
-
-describe('unsentFloors', () => {
-  it('splits floors before the earliest sent one into hidden and not hidden', () => {
-    expect(unsentFloors([6, 7, 8], [0, 1, 2, 5], 9)).toEqual({ hidden: [0, 1, 2, 5], other: [3, 4] });
-  });
-  it('all earlier floors hidden: nothing else missing', () => {
-    expect(unsentFloors([69, 70], Array.from({ length: 69 }, (_, i) => i), 71).other).toEqual([]);
-  });
-  it('the greeting alone is not counted when it is not hidden', () => {
-    expect(unsentFloors([1, 2], [], 3)).toEqual({ hidden: [], other: [] });
-  });
-  it('hidden floors in the middle count too (greeting sent, 1–2 hidden)', () => {
-    expect(unsentFloors([0, 3, 4, 5], [1, 2], 6)).toEqual({ hidden: [1, 2], other: [] });
-  });
-  it('nothing sent: looks at every floor before the given one', () => {
-    expect(unsentFloors([], [2], 4)).toEqual({ hidden: [2], other: [1, 3] });
-  });
-});
+import { floorsText, historySlot, splitUnsent, type FloorFacts } from './budget';
 
 describe('floorsText', () => {
   it('joins runs', () => {
@@ -27,14 +9,31 @@ describe('floorsText', () => {
   });
 });
 
-describe('ranOut', () => {
-  it('is not full when most of the context is free', () => {
-    expect(ranOut(2_000_000, 65_536, 23_408, 3000)).toBe(false);
-    expect(ranOut(2_000_000, 65_536, 23_408, undefined)).toBe(false);
+describe('historySlot', () => {
+  it('reads the number SillyTavern gives a chat message', () => {
+    expect(['chatHistory-7', 'toolCall-chatHistory-3', 'dialogueExamples 0', undefined].map(historySlot)).toEqual([7, 3, null, null]);
   });
-  it('is full when the next message did not fit', () => {
-    expect(ranOut(32_000, 4_000, 26_500, 3000)).toBe(true);
-    expect(ranOut(8_000, 1_000, 4_000, 3000)).toBe(true);
-    expect(ranOut(32_000, 4_000, 27_900, undefined)).toBe(true);
+});
+
+describe('splitUnsent', () => {
+  const f = (x: Partial<FloorFacts>) => splitUnsent({ sent: [], oldest: x.sent?.length ? Math.min(...x.sent) : null, hidden: [], blank: [], tools: [], before: 6, full: false, emptied: 0, ...x });
+  it('never blames the context when nothing was refused', () => {
+    expect(f({ sent: [2, 3, 4, 5] })).toEqual({ hidden: [], other: [], missing: [1] });
+  });
+  it('names the floors before the oldest one sent, skipping hidden ones', () => {
+    expect(f({ sent: [4, 5], hidden: [1], full: true })).toEqual({ hidden: [1], other: [0, 2, 3], missing: [] });
+  });
+  it('a floor emptied by a regex before the refusal is not blamed on the context', () => {
+    expect(f({ sent: [2, 3], before: 4, full: true, emptied: 1 })).toEqual({ hidden: [], other: [0], missing: [1] });
+  });
+  it('gaps between sent floors are never blamed on the context', () => {
+    expect(f({ sent: [2, 3, 5], full: true })).toEqual({ hidden: [], other: [0, 1], missing: [4] });
+  });
+  it('leaves out empty floors and tool calls', () => {
+    expect(f({ sent: [0, 2, 5], blank: [3], tools: [1] })).toEqual({ hidden: [], other: [], missing: [4] });
+    expect(f({ sent: [3, 4], before: 5, tools: [1], full: true })).toEqual({ hidden: [], other: [0, 2], missing: [] });
+  });
+  it('nothing fitted: every floor that is not hidden', () => {
+    expect(f({ hidden: [2], before: 4, full: true })).toEqual({ hidden: [2], other: [0, 1, 3], missing: [] });
   });
 });

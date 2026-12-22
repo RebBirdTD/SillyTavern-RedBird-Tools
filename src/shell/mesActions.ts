@@ -283,9 +283,11 @@ function layoutSoon(list: MutationRecord[]): void {
     queued = false;
     // 往前加载旧楼层：只排新来的，不用把整段再排一遍
     const only = prepended([...document.querySelectorAll('#chat > .mes')], added, removed);
+    const last = document.querySelector('#chat > .mes.last_mes');
+    // 删消息后补旧楼层时，「最后一条」的标记也可能刚挪过来，一起排
+    if (only) { only.forEach(layout); if (last && !added.has(last)) layout(last); } else layoutAll();
     added = new Set();
     removed = false;
-    if (only) only.forEach(layout); else layoutAll();
   }, 0);
 }
 

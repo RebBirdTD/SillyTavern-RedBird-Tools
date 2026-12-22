@@ -18,6 +18,62 @@ function baseInput(over: Partial<AttributionInput> = {}): AttributionInput {
   };
 }
 
+describe('attribute: which floor a history message is', () => {
+  const name = (n: number) => `第${n}天清晨，${'甲乙丙丁戊己庚辛'[n % 8]}${n}号信使带来的消息是${n * 7919}，`.repeat(4);
+  const floors = (n: number, foot: string) => Array.from({ length: n }, (_, i) => ({ index: i, isUser: i % 2 === 1, name: 'x', text: name(i) + foot }));
+  const run = (all: ReturnType<typeof floors>, sent: number[]) => attribute(baseInput({
+    chat: sent.map((i) => ({ role: i % 2 ? 'user' : 'assistant', content: all[i].text })), identifiers: sent.map((_, k) => `chatHistory-${k + 1}`), chatMessages: all,
+  }));
+  it('is not fooled by the same status bar at the end of every message', () => {
+    const all = floors(8, '【状态栏：好感度十点，体力满格，天气晴朗，地点王都广场】');
+    expect(run(all, [0, 1, 2, 5, 6, 7]).messages.map((m) => m.chatIndex)).toEqual([0, 1, 2, 5, 6, 7]);
+  });
+  it('finds floors after a long gap', () => {
+    const sent = [0, 1, 2, 3, 4, 61, 62, 63, 64, 65];
+    expect(run(floors(66, ''), sent).messages.map((m) => m.chatIndex)).toEqual(sent);
+  });
+  it('reports floors sent as narration or merged into another message', () => {
+    const all = floors(3, '');
+    const r = attribute(baseInput({ chat: [{ role: 'system', content: all[1].text }, { role: 'assistant', content: all[2].text }], identifiers: ['chatHistory-1', 'chatHistory-2'], chatMessages: all }));
+    expect(r.elsewhere).toEqual([1]);
+  });
+  it('same beginning and end but another middle is not the same floor', () => {
+    const mk = (mid: string, i: number) => ({ index: i, isUser: false, name: 'x', text: `【状态栏开始，好感度十点，体力满格，天气晴】${mid}【状态栏结束，地点王都广场，时间清晨】` });
+    const all = [mk('她推开了门，走进大雪里。'.repeat(5), 0), mk('他坐在火炉边，读一封旧信。'.repeat(5), 1)];
+    const r = attribute(baseInput({ chat: [{ role: 'assistant', content: all[1].text }], identifiers: ['chatHistory-2'], chatMessages: all }));
+    expect([r.messages[0].chatIndex, r.elsewhere]).toEqual([1, []]);
+  });
+  it('a short message that was sent does not vouch for older identical ones', () => {
+    const all = ['开场白很长很长很长', '继续', '她点点头，往前走去。', '继续', '他停下脚步，回过头来。', '继续'].map((text, i) => ({ index: i, isUser: i % 2 === 1, name: 'x', text }));
+    const r = attribute(baseInput({ chat: [{ role: 'assistant', content: all[4].text }, { role: 'user', content: '继续' }], identifiers: ['chatHistory-5', 'chatHistory-6'], chatMessages: all }));
+    expect([r.messages.map((m) => m.chatIndex), r.elsewhere]).toEqual([[4, 5], []]);
+  });
+  it('a script that adds its own instruction does not push real floors aside', () => {
+    const all = floors(7, '');
+    const chat = [{ role: 'user', content: all[5].text }, { role: 'assistant', content: all[6].text }, { role: 'user', content: '总结一下' }];
+    const r = attribute(baseInput({ custom: true, chat, identifiers: ['chatHistory-2', 'chatHistory-3', 'chatHistory-4'], chatMessages: all }));
+    expect(r.messages.map((m) => m.chatIndex)).toEqual([5, 6, undefined]);
+  });
+  it('a name in front or a filler message does not vouch for older identical floors; merged ones are found', () => {
+    const all = ['开场白很长很长很长', '继续往前走吧好不好', '她点点头。', '继续往前走吧好不好', '我们去王都看看。'].map((text, i) => ({ index: i, isUser: i % 2 === 1 || i === 4, name: 'x', text }));
+    const one = (content: string, id: string) => attribute(baseInput({ chat: [{ role: 'user', content }], identifiers: [id], chatMessages: all.slice(0, 4) }));
+    expect(one('Alexandra: 继续往前走吧好不好', 'chatHistory-4').elsewhere).toEqual([]);
+    expect(one('继续往前走吧好不好', 'emptyUserMessageReplacement').elsewhere).toEqual([]);
+    const m = attribute(baseInput({ chat: [{ role: 'user', content: '继续往前走吧好不好\n我们去王都看看。' }], identifiers: ['chatHistory-4'], chatMessages: all }));
+    expect([...m.messages.map((x) => x.chatIndex), ...m.elsewhere!].sort()).toEqual([1, 3, 4].filter((n) => n !== 1 || m.elsewhere!.includes(1)));
+  });
+  it('one-character floors go to the right speaker', () => {
+    const all = ['你好', '嗯'].map((text, i) => ({ index: i, isUser: i === 1, name: 'x', text }));
+    const r = attribute(baseInput({ chat: [{ role: 'assistant', content: '你好' }, { role: 'user', content: '嗯' }], identifiers: ['chatHistory-1', 'chatHistory-2'], chatMessages: all }));
+    expect(r.messages.map((m) => m.chatIndex)).toEqual([0, 1]);
+  });
+  it('short narration is found where SillyTavern merged it', () => {
+    const all = [{ index: 0, isUser: false, name: 'x', text: '开场' }, { index: 1, isUser: false, name: '旁白', text: '天黑了', narrator: true }, { index: 2, isUser: true, name: '我', text: '继续' }];
+    const r = attribute(baseInput({ chat: [{ role: 'system', content: '写好故事。\n天黑了' }, { role: 'user', content: '继续' }], identifiers: ['main', 'chatHistory-3'], chatMessages: all }));
+    expect(r.elsewhere).toEqual([1]);
+  });
+});
+
 describe('attribute', () => {
   it('labels top-level prompts by identifier and maps chat floors', () => {
     const chat = [

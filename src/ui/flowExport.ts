@@ -16,8 +16,8 @@ import { genTypeLabel } from '../tools/flow/capture';
 import { chatCost, pluginName } from '../tools/flow/usage';
 import { installedVersion } from '../tools/update';
 import { USAGE_COPY as U } from './copy';
-import { chatAverages, floorsOf, fmtInt, money, perM, replyTokens, roundCostData, roundTitle, sec, sumMoney, timingOf, vsLast } from './FlowRound';
-import { PART_NAME, fullName, tagsOf, wiInfo, wiTag } from './FlowSent';
+import { chatAverages, floorsOf, fmtInt, money, perM, mixed, replyLimit, replyTokens, roundCostData, roundTitle, sec, sumMoney, timingOf, vsLast } from './FlowRound';
+import { PART_NAME, cutLabel, fullName, tagsOf, wiInfo, wiTag } from './FlowSent';
 import { floorText } from './FlowView';
 
 /** 文件第一部分说的是哪一轮：「第 23 楼的明细」。按钮下面的说明和文件里的标题都用它。 */
@@ -64,11 +64,11 @@ function inputLines(cap: Capture, v: SentView | null): string[] {
   const exact = !!u?.input;
   const used = v?.total ?? (exact ? u!.input : cap.result.totalTokens);
   const out = [kv(cap.genType === 'preview' ? t('预计本轮输入') : t('本轮输入'), exact ? tokens(used) : `${t('约 {m}', { m: fmtInt(used) })} Token`)];
-  if (v && v.delta !== null) out.push(vsLast(v.delta));
+  if (v && v.delta !== null) out.push(vsLast(v.delta, v.deltaExact));
   if (u?.cached != null) out.push(kv(t('其中已缓存'), tokens(u.cached)));
   else if (v && v.delta !== null) out.push(kv(t('和上一轮开头相同，可走缓存'), `${t('约 {m}', { m: fmtInt(v.same) })} Token`));
   if (b?.context) out.push(kv(t('上下文长度'), tokens(b.context)));
-  if (b?.reply) out.push(kv(t('最大回复长度'), tokens(b.reply)));
+  if (b?.reply && !((u?.output ?? 0) > b.reply)) out.push(kv(t('最大回复长度'), tokens(b.reply)));
   if (v) {
     // 按来源：各条加起来正好等于本轮输入
     const by = new Map<Part, number>();
@@ -94,15 +94,16 @@ function replyLines(cap: Capture): string[] {
   const r = replyTokens(u);
   if (!u || (!u.output && u.wait == null)) return [t('写完后显示。')];
   if (!r) return [t('接口未返回用量，本轮看不到花费和 Token。')];
-  const limit = cap.budget?.reply || 0;
-  const out = [kv(t('回复'), tokens(r.out))];
+  const limit = replyLimit(cap, r.out);
+  const about = (n: number) => (u.output ? tokens(n) : t('约 {m}', { m: tokens(n) })); // 接口没给用量：酒馆自己数的
+  const out = [kv(t('回复'), about(r.out))];
   if (limit > 0) {
     out.push(r.out / limit < 0.01
       ? t('最大回复长度 {n} Token 的不到 1%', { n: fmtInt(limit) })
       : t('最大回复长度 {n} Token 的 {p}', { n: fmtInt(limit), p: `${Math.round((r.out / limit) * 100)}%` }));
   }
-  if (r.think > 0) out.push(`  ${kv(t('思考'), tokens(r.think))}`);
-  out.push(`  ${kv(t('正文回复'), tokens(Math.max(0, r.out - r.think)))}`);
+  if (r.think > 0) out.push(`  ${kv(t('思考'), about(r.think))}`);
+  out.push(`  ${kv(mixed(u) ? t('思考和正文') : t('正文回复'), about(Math.max(0, r.out - r.think)))}`);
   return out;
 }
 
@@ -115,7 +116,7 @@ function timeLines(cap: Capture): string[] {
   const out = [kv(t('合计'), sec(tm.total)), `  ${kv(t('等待'), sec(tm.wait))}`];
   if (tm.think > 0) out.push(`  ${kv(t('思考'), sec(tm.think))}`);
   out.push(`  ${kv(t('正文回复'), sec(tm.write))}`);
-  if (text && tm.write > 1000) out.push(t('正文回复速度：{n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }));
+  if (text && !mixed(u) && tm.write > 1000) out.push(u.output ? t('正文回复速度：{n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }) : t('正文回复速度：约 {n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }));
   const side = Object.entries(u.side ?? {}).filter(([, x]) => x.ms);
   if (side.length) {
     out.push('', t('插件后台调用（不计入回复用时）'));
@@ -146,13 +147,13 @@ const itemHead = (it: SentItem) => {
   ].join(' | ');
 };
 
-function itemLines(v: SentView): string[] {
+function itemLines(v: SentView, exactCache: boolean): string[] {
   const out = [t('从上到下是实际发送顺序。'), t('「消息 N」是发给接口的第 N 条消息，前面是它的角色。一条消息里的内容按来源拆成几条。')];
   // 分隔线画在哪一条前面（和页面一样，落在一组的开头）
   let n = 0;
   const cut = v.cutGroup === null ? -1 : v.groups.slice(0, v.cutGroup).reduce((a, g) => a + g.items.length, 0);
   for (const it of v.items) {
-    if (n === cut) out.push(`-- ${n === 0 ? t('与上一轮开头不同，全部按全价') : t('以上可走缓存，以下按全价')} --`);
+    if (n === cut) out.push(`-- ${cutLabel(n === 0, exactCache)} --`);
     n++;
     out.push(`${n}. ${itemHead(it)}`);
   }
@@ -188,7 +189,7 @@ function roundLines(cap: Capture, v: SentView | null, notes: string[]): string[]
   }
   head(t('触发的世界书条目'), wiLines(cap));
   if (v) {
-    head(t('输入内容（{n} 条）', { n: v.items.length }), itemLines(v));
+    head(t('输入内容（{n} 条）', { n: v.items.length }), itemLines(v, cap.usage?.cached != null));
     head(t('输入内容全文'), textLines(v));
   }
   return out;
@@ -213,7 +214,9 @@ function floorLines(): string[] {
   if (!floors.length) return [t('这个存档还没有花费记录。')];
   const out = [t('花费和 Token 合计包含这一楼所有回复版本（含重新生成）和插件后台调用；输入、已缓存、回复、回复用时是现在显示的这一版。'), ''];
   for (const s of floors) {
-    const r = replyTokens(readUsage(chat[s.floor]?.extra) ?? undefined);
+    const u = readUsage(chat[s.floor]?.extra) ?? undefined;
+    const r = replyTokens(u);
+    const n = (v: number) => (u?.output ? fmtInt(v) : t('约 {m}', { m: fmtInt(v) })); // 接口没给用量：酒馆自己数的
     const tm = s.timing;
     out.push([
       t('第 {n} 楼', { n: s.floor }),
@@ -221,7 +224,7 @@ function floorLines(): string[] {
       s.model ? t('模型 {m}', { m: s.model }) : '',
       s.input ? kv(t('输入'), fmtInt(s.input)) : '',
       s.cached != null ? kv(t('已缓存'), fmtInt(s.cached)) : '',
-      r ? kv(t('回复'), r.think > 0 ? `${fmtInt(r.out)}（${kv(t('思考'), fmtInt(r.think))}）` : fmtInt(r.out)) : '',
+      r ? kv(t('回复'), r.think > 0 ? `${n(r.out)}（${kv(t('思考'), n(r.think))}）` : n(r.out)) : '',
       s.tokens ? kv(t('Token 合计'), fmtInt(s.tokens)) : '',
       s.cost != null ? kv(t('花费'), s.side ? `${money(s.cost)}（${kv(t('其中插件'), money(s.side))}）` : money(s.cost)) : '',
       s.used > 1 ? kv(t('回复版本'), String(s.used)) : '',
@@ -245,7 +248,7 @@ function recordLines(list: Capture[], cap: Capture | null): string[] {
       c.presetName ? t('预设「{name}」', { name: c.presetName }) : '',
       kv(t('输入'), u?.input ? tokens(u.input) : `${t('约 {m}', { m: fmtInt(c.result.totalTokens) })} Token`),
       u?.cached != null ? kv(t('已缓存'), fmtInt(u.cached)) : '',
-      r ? kv(t('回复'), tokens(r.out)) : '',
+      r ? kv(t('回复'), u?.output ? tokens(r.out) : t('约 {m}', { m: tokens(r.out) })) : '',
       u?.cost != null ? kv(t('花费'), money(u.cost)) : '',
       tm ? kv(t('回复用时'), sec(tm.total)) : '',
       c.wi.length ? t('世界书 {n} 条', { n: c.wi.length }) : '',

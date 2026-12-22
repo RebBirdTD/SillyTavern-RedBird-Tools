@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { Category } from '../core/attribute';
 import { cacheBreak, costRows, PART_OF, sentParts, type CacheBreak, type CostRow, type Part } from '../core/costSplit';
-import { floorsText, ranOut, unsentFloors } from '../core/budget';
+import { floorsText, splitUnsent } from '../core/budget';
 import { fmtDuration, fmtMoney, readTiming, readUsage, sideCost, type ReplyUsage } from '../core/usage';
 import { genTypeLabel, type Capture } from '../tools/flow/capture';
 import { chatCost, openRouterBalance, pluginName, priceFor, usageTick } from '../tools/flow/usage';
@@ -107,14 +107,14 @@ const vsAvg = (v: number, avg: number | null, fmt: (x: number) => string, more: 
   return (d > 0 ? more : less).replace('{v}', fmt(Math.abs(d)));
 };
 
-/** 楼层：AI 看得到哪几楼、哪些放不下（other）、哪些隐藏了、哪些没放进去但上下文还有空（missing）。 */
+/** 楼层：AI 看得到哪几楼、哪些放不下（other）、哪些隐藏了、哪些没找到原文（missing，不知道为什么）。 */
 export function floorsOf(cap: Capture): { sent: number[]; unsent: { hidden: number[]; other: number[]; missing: number[] } } {
-  const sent = cap.result.messages.map((m) => m.chatIndex).filter((n): n is number => typeof n === 'number');
+  const own = cap.result.messages.map((m) => m.chatIndex).filter((n): n is number => typeof n === 'number');
+  const sent = [...own, ...(cap.result.elsewhere ?? [])];
   const b = cap.budget;
-  const unsent = b && !(cap.genType === 'quiet' && !sent.length) ? unsentFloors(sent, b.hidden, cap.targetFloor ?? b.chatLength) : { hidden: [], other: [] };
-  const { hidden, other } = unsent;
-  const cut = !!b && other.length > 0 && ranOut(b.context, b.reply, cap.result.totalTokens, b.chars?.[other[other.length - 1]]);
-  return { sent, unsent: { hidden, other: cut ? other : [], missing: cut ? [] : other } };
+  // 插件和脚本自己拼的：本来就可以不带、只带一部分聊天，不说哪几楼没发
+  const unsent = b && !b.custom && (sent.length || b.full) ? splitUnsent({ sent, oldest: own.length ? Math.min(...own) : null, hidden: b.hidden, blank: b.blank ?? [], tools: b.tools ?? [], before: cap.targetFloor ?? b.chatLength, full: !!b.full, emptied: b.emptied ?? 0 }) : { hidden: [], other: [], missing: [] };
+  return { sent, unsent };
 }
 
 // ------------------------------------------------------------ 结论横幅 ---
@@ -207,7 +207,7 @@ export function bannerFor(cap: Capture, brk: CacheBreak | null, prev: Capture | 
   let kind = '';
   const off = dismissed();
   const on = (k: string) => !off.includes(k);
-  if (on('cut') && u && b?.reply && u.output >= b.reply * 0.98) {
+  if (on('cut') && u && b?.reply && u.output === b.reply) { // 超过了说明实际上限更高（酒馆会给 Claude 的思考加长），不能说是写满了
     kind = 'cut';
     title = t('回复达到最大回复长度，可能不完整');
     body = [t('最大回复长度为 {n} Token。调高后重新生成。', { n: fmtTokens(b.reply) })];
@@ -522,7 +522,7 @@ export function ContextZoom({ cap, used, bracket, compose = true }: { cap: Captu
   return (
     <>
       {/* 第一层：占比写在图例里；第二层没有图例，右边写本轮输入占多少 */}
-      {limit > 0 && <BarCap left={<>{t('上下文长度 {n} Token', { n: fmtTokens(limit) })}<EditLink field="context" /></>} right={full ? t('已满') : compose ? t('本轮输入 {p}', { p: ofLimit(used) }) : undefined} />}
+      {limit > 0 && <BarCap left={<>{t('上下文长度 {n} Token', { n: fmtTokens(limit) })}<EditLink field="context" /></>} right={compose ? t('本轮输入 {p}', { p: ofLimit(used) }) : full ? t('已满') : undefined} />}
       {/* 三块叠在一起、中间不留缝：梯形的上边对齐「本轮输入」那一段，下边对齐整条组成条 */}
       <div class="rbt-zoom-stack">
       {limit > 0 && (
@@ -562,9 +562,12 @@ export function ContextZoom({ cap, used, bracket, compose = true }: { cap: Captu
 }
 
 /** 总数右边的比较：比上一轮多 / 少多少（没有上一轮就不写） */
-export function vsLast(delta: number | null): string {
+export function vsLast(delta: number | null, exact: boolean): string {
   if (delta === null) return '';
-  return delta > 0 ? t('比上一轮多 {n} Token', { n: fmtInt(delta) }) : delta < 0 ? t('比上一轮少 {n} Token', { n: fmtInt(-delta) }) : t('与上一轮相同');
+  const v = { n: fmtInt(Math.abs(delta)) };
+  if (delta > 0) return exact ? t('比上一轮多 {n} Token', v) : t('比上一轮多约 {n} Token', v);
+  if (delta < 0) return exact ? t('比上一轮少 {n} Token', v) : t('比上一轮少约 {n} Token', v);
+  return exact ? t('和上一轮一样多') : t('与上一轮相同');
 }
 
 /** 「输入」卡片：总数和比较、出问题时的提醒（上下文已满、隐藏了楼层）；最下面一个按钮进第二层「输入明细」。 */
@@ -576,6 +579,11 @@ export function ContextSection({ cap, v, onOpenSent }: { cap: Capture; v: SentVi
   const used = exact ? u!.input : cap.result.totalTokens;
   const { sent, unsent } = floorsOf(cap);
   const sentFloors = [...new Set(sent)].sort((a, c) => a - c);
+  // 放不放得下是酒馆按自己数的 Token 决定的，满了时长度条也按这个数画，不然会一边写已满、一边空着一截
+  const cut = unsent.other.length > 0;
+  const stCount = cap.result.totalTokens;
+  const free = (b?.context ?? 0) - stCount - (b?.reply ?? 0);
+  const off = exact && Math.abs(stCount - used) > used * 0.02;
   // 酒馆自带的「总结」「向量记忆」插进来的内容有固定标记，认得准；第三方插件靠名字猜不准，不算
   const memory = cap.result.messages.flatMap((m) => m.segments.map((s) => (typeof s.label === 'string' ? s.label : s.label.zh)))
     .map((zh) => ({ '总结（Summarize）': t('总结'), 向量记忆: t('向量记忆') } as Record<string, string>)[zh]).find(Boolean);
@@ -583,48 +591,49 @@ export function ContextSection({ cap, v, onOpenSent }: { cap: Capture; v: SentVi
     <Sec title={t('输入')} right={<UnitToggle />}>
       <div class="rbt-in-top">
         <Big label={preview ? t('预计本轮输入') : undefined} value={exact ? fmtInt(used) : t('约 {m}', { m: fmtInt(used) })} unit="Token" />
-        {v.delta !== null && <span class="rbt-in-cmp">{vsLast(v.delta)}</span>}
+        {v.delta !== null && <span class="rbt-in-cmp">{vsLast(v.delta, v.deltaExact)}</span>}
       </div>
       {/* 上下文满了：最早的楼不再发送。写清楚是哪几楼、以后会怎样，再画一条楼层条 */}
       {unsent.other.length > 0 && (
         <>
-          <p class="rbt-warn-line"><b>{t('上下文已满')}</b>{t('：{floors}没有发送。每发一条新消息，最早的一楼也不再发送。', { floors: floorsText(unsent.other) })}</p>
-          <FloorStrip total={cap.targetFloor ?? b?.chatLength ?? 0} sent={sentFloors} hidden={unsent.hidden} />
+          <p class="rbt-warn-line"><b>{t('上下文已满')}</b>{t('：{floors}没有发送。', { floors: floorsText(unsent.other) })}</p>
+          <FloorStrip total={cap.targetFloor ?? b?.chatLength ?? 0} sent={sentFloors} hidden={unsent.hidden} cut={unsent.other} missing={unsent.missing} />
           <p class="rbt-sec-note">{memory
             ? t('本轮还发了「{name}」插进来的内容。', { name: memory })
             : t('想让 AI 记得前面的剧情，可以用总结或记忆插件，或者把上下文长度调大（每一轮会更贵）。')}</p>
         </>
       )}
-      {unsent.missing.length > 0 && <p class="rbt-sec-note">{t('本轮输入里没有找到{floors}的原文。上下文还没满，可以在「查看输入明细」里核对。', { floors: floorsText(unsent.missing) })}</p>}
-      {unsent.hidden.length > 0 && <p class="rbt-sec-note">{t('{floors}已用 /hide 隐藏，本轮未发送。', { floors: floorsText(unsent.hidden) })}</p>}
+      {unsent.missing.length > 0 && <p class="rbt-sec-note">{t('本轮输入里没有找到{floors}的原文，可以在「查看输入明细」里核对。', { floors: floorsText(unsent.missing) })}</p>}
+      {unsent.hidden.length > 0 && <p class="rbt-sec-note">{t('{floors}已隐藏，本轮未发送。', { floors: floorsText(unsent.hidden) })}</p>}
       {/* 第一层只画上下文长度条；放大和组成条在第二层「输入明细」 */}
-      <ContextZoom cap={cap} used={used} compose={false} />
+      <ContextZoom cap={cap} used={cut ? stCount : used} compose={false} />
+      {cut && <p class="rbt-sec-note">{free > 0 && t('剩下的空间放不下再往前的一条。')}{off && t('酒馆估算本轮输入 {a} Token，按这个数决定发哪几楼；接口实际算了 {b} Token。', { a: fmtInt(stCount), b: fmtInt(used) })}</p>}
       <button type="button" class="rbt-btn rbt-in-btn" onClick={onOpenSent}>{t('查看输入明细')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
     </Sec>
   );
 }
 
 /** 楼层条：第 0 楼到最新一楼，哪些发送了、哪些超出上下文长度没发、哪些隐藏了。只在有楼没发送时画。 */
-function FloorStrip({ total, sent, hidden }: { total: number; sent: number[]; hidden: number[] }) {
+function FloorStrip({ total, sent, hidden, cut, missing }: { total: number; sent: number[]; hidden: number[]; cut: number[]; missing: number[] }) {
   if (total <= 0) return null;
-  const s = new Set(sent), h = new Set(hidden);
-  const kind = (i: number) => (s.has(i) ? 'sent' : h.has(i) ? 'hidden' : 'cut');
+  const s = new Set(sent), h = new Set(hidden), c = new Set(cut), m = new Set(missing);
+  const kind = (i: number) => (s.has(i) ? 'sent' : h.has(i) ? 'hidden' : c.has(i) ? 'cut' : m.has(i) ? 'missing' : 'skip');
   // 第 0 楼是开场白，有的预设本来就不发：没隐藏也没发时不画（和「没有发送」那句一致）
-  const start = !s.has(0) && !h.has(0) ? 1 : 0;
+  const start = kind(0) === 'skip' ? 1 : 0;
   const runs: { kind: string; from: number; to: number }[] = [];
   for (let i = start; i < total; i++) {
     const k = kind(i), last = runs[runs.length - 1];
     if (last?.kind === k) last.to = i; else runs.push({ kind: k, from: i, to: i });
   }
-  const NAME: Record<string, string> = { cut: t('超出上下文长度，未发送'), hidden: t('已隐藏'), sent: t('已发送') };
+  const NAME: Record<string, string> = { cut: t('超出上下文长度，未发送'), hidden: t('已隐藏'), missing: t('没有找到原文'), sent: t('已发送') };
   return (
     <>
-      <div class="rbt-fstrip" role="img" aria-label={runs.map((r) => t('第 {a}–{b} 楼{what}', { a: r.from, b: r.to, what: NAME[r.kind] })).join(t('，'))}>
+      <div class="rbt-fstrip" role="img" aria-label={runs.filter((r) => NAME[r.kind]).map((r) => t('第 {a}–{b} 楼{what}', { a: r.from, b: r.to, what: NAME[r.kind] })).join(t('，'))}>
         {runs.map((r, i) => <i key={i} class={r.kind} style={{ flexGrow: r.to - r.from + 1, background: r.kind === 'sent' ? PART_COLOR.chat : undefined }} />)}
       </div>
       <div class="rbt-fstrip-k"><span>{t('第 {n} 楼', { n: start })}</span><span>{t('第 {n} 楼', { n: total - 1 })}</span></div>
       <div class="rbt-legend2">
-        {(['cut', 'hidden', 'sent'] as const).filter((k) => runs.some((r) => r.kind === k)).map((k) => (
+        {(['cut', 'hidden', 'missing', 'sent'] as const).filter((k) => runs.some((r) => r.kind === k)).map((k) => (
           <span key={k}><i class={`rbt-swatch fs-${k}`} style={k === 'sent' ? { background: PART_COLOR.chat } : undefined} />{NAME[k]}</span>
         ))}
       </div>
@@ -657,6 +666,12 @@ export function replyTokens(u: ReplyUsage | undefined): { out: number; think: nu
   return u?.output ? { out: u.output, think: u.reasoning ?? 0 } : u?.counted ?? null;
 }
 
+/** 想过，但接口没说思考用了多少 Token（Claude 的接口就不给）：总数里两样混在一起 */
+export const mixed = (u: ReplyUsage): boolean => !!u.output && u.reasoning == null && ((u.think ?? 0) > 0 || !!u.thought);
+
+/** 这一轮的最大回复长度；写得比它还多时不知道实际是多少，返回 0 */
+export const replyLimit = (cap: Capture, out: number): number => { const n = cap.budget?.reply || 0; return out > n ? 0 : n; };
+
 /** 「回复」：AI 写了多少 Token，占最大回复长度多少，思考和正文各多少。预览还没写，不显示。 */
 export function OutputSection({ cap }: { cap: Capture }) {
   const u: ReplyUsage | undefined = cap.usage;
@@ -668,14 +683,16 @@ export function OutputSection({ cap }: { cap: Capture }) {
   if (!r) return null;
   const { out, think: thinkTokens } = r;
   const text = Math.max(0, out - thinkTokens);
-  const limit = cap.budget?.reply || 0;
+  // 写得比设置还多：实际上限更高（酒馆会给 Claude 的思考加长），不拿这个设置算占比
+  const limit = replyLimit(cap, out);
   // 条：按最大回复长度画，看得出写满了多少
   const pct = (n: number) => `${Math.min(100, (n / (limit || out || 1)) * 100)}%`;
   // 图例：数值是 Token；占比是占最大回复长度多少（没有这个设置时占这一轮回复多少）
-  const val = (n: number) => (showPct.value ? pctText(n, limit || out) : tok(n));
+  // 接口没给用量、酒馆自己数的：写「约」
+  const val = (n: number) => { const v = showPct.value ? pctText(n, limit || out) : tok(n); return u.output ? v : <>{t('约 {m}', { m: '' })}{v}</>; };
   return head(
     <>
-      <Big value={fmtInt(out)} unit="Token" sub={limit > 0 ? <>{out / limit < 0.01
+      <Big value={u.output ? fmtInt(out) : t('约 {m}', { m: fmtInt(out) })} unit="Token" sub={limit > 0 ? <>{out / limit < 0.01
         ? t('最大回复长度 {n} Token 的不到 1%', { n: fmtInt(limit) })
         : t('最大回复长度 {n} Token 的 {p}', { n: fmtInt(limit), p: `${Math.round((out / limit) * 100)}%` })}<EditLink field="reply" /></> : undefined} />
       {out > 0 && (
@@ -686,7 +703,7 @@ export function OutputSection({ cap }: { cap: Capture }) {
       )}
       <div class="rbt-legend2">
         {thinkTokens > 0 && <span><i class="rbt-swatch" style={{ background: C_THINK }} />{t('思考')} <b>{val(thinkTokens)}</b></span>}
-        <span><i class="rbt-swatch" style={{ background: C_WRITE }} />{t('正文回复')} <b>{val(text)}</b></span>
+        <span><i class="rbt-swatch" style={{ background: C_WRITE }} />{mixed(u) ? t('思考和正文') : t('正文回复')} <b>{val(text)}</b></span>
         {limit > out && <span><i class="rbt-swatch free" />{t('未使用')} <b>{val(limit - out)}</b></span>}
       </div>
     </>,
@@ -702,7 +719,8 @@ export function TimeSection({ cap }: { cap: Capture }) {
   const tm = timingOf(u);
   if (!tm) return null;
   const text = r ? Math.max(0, r.out - r.think) : 0;
-  const speed = text && tm.write > 1000 ? t('正文回复速度：{n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }) : '';
+  // 接口没说思考占多少时，分不出正文有多少 Token，不算速度
+  const speed = text && !mixed(u) && tm.write > 1000 ? (u.output ? t('正文回复速度：{n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }) : t('正文回复速度：约 {n} Token/秒', { n: Math.round(text / (tm.write / 1000)) })) : '';
   const tpct = (n: number) => `${tm.total ? (n / tm.total) * 100 : 0}%`;
   const side = Object.entries(u.side ?? {}).filter(([, x]) => x.ms);
   const tv = (ms: number) => (showPct.value ? pctText(ms, tm.total) : sec(ms));
