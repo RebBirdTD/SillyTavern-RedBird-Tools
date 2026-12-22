@@ -24,9 +24,9 @@ export function personaDesc(id: string): string {
 /** 换过头像的人设：图片地址后面加上时间，不然浏览器还显示缓存里的旧图。 */
 const stamp: Record<string, number> = {};
 const stamped = (id: string, url: string): string => (stamp[id] ? `${url}${url.includes('?') ? '&' : '?'}t=${stamp[id]}` : url);
-/** 在酒馆原版面板里又换了一次：工具箱加过时间的地址也要跟着变。返回现在用的时间，没加过是 0。刚加的不用再变。 */
+/** 图又换了一次：工具箱加过时间的地址也要跟着变。返回新的时间，没加过是 0。 */
 export function restampPersona(id: string): number {
-  if (stamp[id] && Date.now() - stamp[id] > 10_000) stamp[id] = Date.now();
+  if (stamp[id]) stamp[id] = Math.max(Date.now(), stamp[id] + 1);
   return stamp[id] ?? 0;
 }
 export const personaThumb = (id: string): string => stamped(id, ctx().getThumbnailUrl?.('persona', id) ?? `User Avatars/${id}`);
@@ -122,17 +122,10 @@ const imageOf = async (url: string): Promise<Blob> => {
   return r.blob();
 };
 
-/** 换头像。正在用的人设：聊天里自己那几条消息的头像也跟着换。 */
+/** 换头像。页面上（包括聊天里）用着它的地方，由 avatarRefresh.ts 一起换。 */
 export async function setPersonaAvatar(id: string, picked: PickedAvatar): Promise<void> {
   await upload(id, picked.file, picked.crop);
   URL.revokeObjectURL(picked.url);
-  if (id === currentPersona()) {
-    for (const img of document.querySelectorAll<HTMLImageElement>('#chat .mes[is_user="true"][force_avatar="false"] .avatar img')) img.src = personaThumb(id);
-  }
-  // 用人设发的消息记着自己的头像地址（force_avatar）：是这个人设的也换成新图
-  for (const img of document.querySelectorAll<HTMLImageElement>('#chat .mes[is_user="true"]:not([force_avatar="false"]) .avatar img')) {
-    if (img.src.includes(`file=${encodeURIComponent(id)}`)) img.src = personaThumb(id);
-  }
   emit('PERSONA_UPDATED', id);
   await refreshPanel(id);
 }

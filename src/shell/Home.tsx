@@ -2,7 +2,7 @@
  * 首页：角色画廊。图片是视觉中心——竖版大卡片，立绘铺满，底部用图片自己的颜色渐变 + 模糊托住名字。
  * 左栏只放最近的聊天；挑角色、新建 / 导入都在这里。
  */
-import { sharpImage, sharpNow } from './sharpImg';
+import { sharpImage, sharpNow, sharpRev } from './sharpImg';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -103,6 +103,7 @@ function sampleTint(img: HTMLImageElement): string | null {
  */
 function useCardImage(it: CharItem): { src: string; ref: (el: HTMLElement | null) => void } {
   const avatar = it.kind === 'character' ? it.key.slice(2) : '';
+  const rev = sharpRev(avatar);
   const [src, setSrc] = useState(() => (avatar && sharpNow(avatar)) || it.thumb);
   const [el, setEl] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -122,7 +123,7 @@ function useCardImage(it: CharItem): { src: string; ref: (el: HTMLElement | null
     }, { rootMargin: '200px' });
     io.observe(el);
     return () => { alive = false; io.disconnect(); };
-  }, [avatar, it.thumb, el]);
+  }, [avatar, it.thumb, el, rev]);
   return { src, ref: setEl };
 }
 

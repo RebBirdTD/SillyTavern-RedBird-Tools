@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.79",
+  "version": "0.6.80",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "新增「排查信息」：遇到问题时，把版本、美化、插件、正则和报错一次复制出来，发给帮你排查的人或 AI。发之前能看到全文，不含聊天内容、人设描述和密钥。位置：全局工具箱右上角，聊天工具箱标题栏。",
-  "rbt_whats_new_en": "New: Troubleshooting. When something goes wrong, copy your versions, theme, plugins, regexes and errors in one go and send them to the person or AI helping you. You see the full text first, and it leaves out chat content, persona descriptions and keys. Where: top right of Global Toolbox, and the Chat Toolbox title bar."
+  "rbt_whats_new": "修复：换角色卡或人设的头像后，左栏、顶栏、聊天和首页里的头像马上换成新的，不用再刷新网页。",
+  "rbt_whats_new_en": "Fixed: after you change a character or persona avatar, the left panel, top bar, chat and Home show the new picture right away. No page refresh needed."
 }

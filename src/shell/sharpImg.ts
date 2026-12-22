@@ -13,6 +13,7 @@
  *   这次打开页面里照样换上清晰图，只是下次还要重新做。
  */
 
+import { signal } from '@preact/signals';
 import { mark } from '../st/perf';
 
 const DB = 'rbt-card-images';
@@ -23,6 +24,9 @@ const MAX_PARALLEL = 2;
 /** 这次打开页面里已经做好的：头像文件名 → blob: 地址 */
 const ready = new Map<string, string>();
 const inflight = new Map<string, Promise<string | null>>();
+/** 头像文件名 → 这次打开页面里换过几次头像 */
+const revs = signal<Record<string, number>>({});
+export const sharpRev = (avatar: string): number => revs.value[avatar] ?? 0;
 const queue: (() => void)[] = [];
 let running = 0;
 
@@ -89,6 +93,9 @@ async function shrink(blob: Blob): Promise<Blob | null> {
 }
 
 async function make(avatar: string, thumb: string): Promise<string | null> {
+  const rev = revs.peek()[avatar] ?? 0;
+  // 做到一半换了头像：这张是旧的，不存也不用
+  const outdated = () => (revs.peek()[avatar] ?? 0) !== rev;
   const v = await version(thumb);
   const saved = await store<Saved | undefined>('readonly', (s) => s.get(avatar)).catch(() => undefined);
   let blob = saved && saved.v === v ? saved.blob : null;
@@ -104,11 +111,12 @@ async function make(avatar: string, thumb: string): Promise<string | null> {
       mark(`首页清晰图：做好 ${avatar}，原图 ${Math.round(raw.size / 1024)} KB，用了 ${Math.round(performance.now() - t0)}ms`);
       return small;
     });
-    if (!made) return null;
+    if (!made || outdated()) return null;
     blob = made;
     // 同一张卡只留一份（换了头像就覆盖旧的）
     await store('readwrite', (s) => s.put({ v, blob: made } satisfies Saved, avatar)).catch((e) => { console.warn('[RedBird] 首页清晰图没存进浏览器，下次打开还要重新做', e); mark(`首页清晰图：没存进浏览器 ${avatar}（${String(e).slice(0, 80)}）`); });
   }
+  if (outdated()) return null;
   const url = URL.createObjectURL(blob);
   ready.set(avatar, url);
   return url;
@@ -119,9 +127,16 @@ export function sharpNow(avatar: string): string | undefined {
   return ready.get(avatar);
 }
 
-/** 换了头像：这次打开页面里做好的那张不能再用，下次显示时重新做。 */
+/** 换了头像：做好的、正在做的、存在浏览器里的旧图都不能再用，显示着的卡片马上重新做。 */
 export function forgetSharp(avatar: string): void {
+  const old = ready.get(avatar);
   ready.delete(avatar);
+  inflight.delete(avatar);
+  // 版本只精确到秒，同一秒里换两次会认不出，所以直接删掉存的那张
+  if (supported()) void store('readwrite', (s) => s.delete(avatar)).catch(() => { /* 没存进去过 */ });
+  revs.value = { ...revs.peek(), [avatar]: (revs.peek()[avatar] ?? 0) + 1 };
+  // 等显示着它的卡片换掉再释放
+  if (old) setTimeout(() => URL.revokeObjectURL(old), 10_000);
 }
 
 /** 拿这张卡的清晰图；做不了就返回 null，继续用缩略图。 */
@@ -131,8 +146,10 @@ export function sharpImage(avatar: string, thumb: string): Promise<string | null
   if (done) return Promise.resolve(done);
   let p = inflight.get(avatar);
   if (!p) {
-    p = make(avatar, thumb).catch((e) => { console.warn('[RedBird] 首页清晰图没做成', avatar, e); return null; }).finally(() => inflight.delete(avatar));
-    inflight.set(avatar, p);
+    p = make(avatar, thumb).catch((e) => { console.warn('[RedBird] 首页清晰图没做成', avatar, e); return null; });
+    const mine = p;
+    inflight.set(avatar, mine);
+    void mine.finally(() => { if (inflight.get(avatar) === mine) inflight.delete(avatar); });
   }
   return p;
 }
