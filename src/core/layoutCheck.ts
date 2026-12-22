@@ -16,6 +16,8 @@ export interface LayoutState {
   collapsed: boolean;
   /** 首页：没有聊天区和输入栏 */
   home: boolean;
+  /** 聊天栏自己的左右内边距（iPhone 横屏时酒馆给刘海留的） */
+  padLeft?: number; padRight?: number;
 }
 export type Boxes = Partial<Record<Part, Box | null>>;
 
@@ -67,10 +69,12 @@ export function wrongParts(s: LayoutState, b: Boxes): Wrong[] {
       else if (right(sheld) > end + TOL) at('sheld', 'right', end, right(sheld));
       else if (off(sheld.left - edge, end - right(sheld))) add('sheld', t('不在正中：左边空 {a}，右边空 {b}', { a: n(sheld.left - edge), b: n(end - right(sheld)) }));
     }
+    const inL = sheld ? sheld.left + (s.padLeft ?? 0) : 0;
+    const inR = sheld ? right(sheld) - (s.padRight ?? 0) : 0;
     const chat = seen('chat');
     const form = seen('form');
-    if (sheld && chat) { at('chat', 'left', sheld.left, chat.left); at('chat', 'right', right(sheld), right(chat)); if (chat.top < sheld.top - TOL) at('chat', 'top', sheld.top, chat.top); }
-    if (sheld && form) { at('form', 'left', sheld.left, form.left); at('form', 'right', right(sheld), right(form)); if (bottom(form) > bottom(sheld) + TOL) at('form', 'bottom', bottom(sheld), bottom(form)); }
+    if (sheld && chat) { at('chat', 'left', inL, chat.left); at('chat', 'right', inR, right(chat)); if (chat.top < sheld.top - TOL) at('chat', 'top', sheld.top, chat.top); }
+    if (sheld && form) { at('form', 'left', inL, form.left); at('form', 'right', inR, right(form)); if (bottom(form) > bottom(sheld) + TOL) at('form', 'bottom', bottom(sheld), bottom(form)); }
     if (chat && form && form.top < bottom(chat) - TOL) add('form', t('盖住聊天区 {n} 像素', { n: n(bottom(chat) - form.top) }));
   }
   for (const part of ['panel', 'sheet'] as const) {
@@ -85,8 +89,16 @@ export function wrongParts(s: LayoutState, b: Boxes): Wrong[] {
   return out;
 }
 
-/** 选择器里引号中的内容可能是角色名（[ch_name="…"]），去掉；太长截断。 */
+/** 选择器里 [属性=值] 的值可能是角色名（[ch_name="…"]），去掉；太长截断。 */
 export function safeSelector(sel: string, max = 160): string {
-  const x = sel.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/\s+/g, ' ').trim();
+  const x = sel.replace(/\\[\s\S]|"(?:\\[\s\S]|[^"\\])*"?|'(?:\\[\s\S]|[^'\\])*'?/g, (m) => (m[0] === '\\' ? m : '…'))
+    .replace(/\[([^\]=]*)=[^\]]*\]?/g, '[$1=…]').replace(/\s+/g, ' ').trim();
   return x.length > max ? `${x.slice(0, max)}…` : x;
+}
+
+/** 样式的值：只照写尺寸、位置这类短的；带引号、网址的可能有私人内容，不写。变量里什么都能放，只写单个数字。 */
+export function safeValue(v: string, prop = '', max = 60): string {
+  const x = v.trim();
+  if (prop.startsWith('--') && !/^[-+]?[\d.]+(?:px|%|r?em|[dsl]?v[wh]|deg)?$/.test(x)) return '…';
+  return /["'\\]|url\(|:\/\/|@/i.test(x) ? '…' : x.length > max ? `${x.slice(0, max)}…` : x;
 }

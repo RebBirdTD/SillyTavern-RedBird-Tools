@@ -122,7 +122,7 @@ export function collectReport(): ReportData {
     pixelRatio: window.devicePixelRatio || 1,
     fontScale: Number(ctx().powerUserSettings?.font_scale) || 1,
     panels: [lastPanel, spot(t('全局工具箱'), document.querySelector('.rbt-sheet'))].filter((x) => !!x),
-    layout: checkLayout(plainName(theme), lastPanelKey),
+    layout: checkLayout(red ? '' : plainName(theme), lastPanelKey),
     toolSettings: toolSettings(red),
     api: apiNow(),
     speed: { cards: sizes.cards, cardsKB: sizes.cardList?.sizeKB ?? null, settingsKB: sizes.settings?.sizeKB ?? null, ...startupNumbers() },

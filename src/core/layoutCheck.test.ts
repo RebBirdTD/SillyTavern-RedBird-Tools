@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../i18n/i18n', () => ({ t: (zh: string, v?: Record<string, string | number>) => zh.replace(/\{(\w+)\}/g, (_m, k: string) => String(v?.[k])) }));
 
-import { safeSelector, wrongParts, type Boxes, type LayoutState } from './layoutCheck';
+import { safeSelector, safeValue, wrongParts, type Boxes, type LayoutState } from './layoutCheck';
 
 const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height });
 const desk: LayoutState = { w: 1280, h: 800, phone: false, collapsed: false, home: false };
@@ -32,5 +32,26 @@ describe('wrongParts', () => {
 });
 
 it('选择器里的名字不写出来', () => {
-  expect(safeSelector('.mes[ch_name="霁蓝"]\n  .a')).toBe('.mes[ch_name="…"] .a');
+  expect(safeSelector('.mes[ch_name="霁蓝"]\n  .a')).toBe('.mes[ch_name=…] .a');
+  expect(safeSelector(String.raw`.a[x="b\"霁蓝"] .c`)).toBe('.a[x=…] .c');
+  expect(safeSelector('.a[x=霁蓝] .c')).toBe('.a[x=…] .c');
+  expect(safeSelector(String.raw`.a\"[ch_name="霁蓝"]`)).not.toContain('霁蓝');
+  expect(safeSelector('.a[x="霁蓝')).not.toContain('霁蓝');
+  expect(safeSelector('.a[open] > .b:not(.c)')).toBe('.a[open] > .b:not(.c)');
+});
+
+it('样式的值里不带文字和网址', () => {
+  expect(safeValue(' calc(100% - 20px) ')).toBe('calc(100% - 20px)');
+  expect(safeValue('url(https://a.b/?k=1)')).toBe('…');
+  expect(safeValue('"悄悄话"')).toBe('…');
+  expect(safeValue('霁蓝', '--name')).toBe('…');
+  expect(safeValue('-12px', '--x')).toBe('-12px');
+  expect(safeValue('123-secret', '--x')).toBe('…');
+});
+
+it('iPhone 横屏：酒馆给刘海留的边距不算错', () => {
+  const s: LayoutState = { w: 844, h: 390, phone: true, collapsed: false, home: false };
+  const b: Boxes = { nav: box(0, 0, 844, 52), sheld: box(0, 52, 844, 338), chat: box(44, 52, 756, 260), form: box(44, 312, 756, 78) };
+  expect(wrongParts({ ...s, padLeft: 44, padRight: 44 }, b)).toEqual([]);
+  expect(wrongParts(s, b).length).toBe(2);
 });

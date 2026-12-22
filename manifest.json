@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.84",
+  "version": "0.6.85",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复更新工具箱时的提示：更新后还没刷新，再点「更新」会提醒你刷新；如果更新后还是旧版本，会告诉你怎么重新安装。",
-  "rbt_whats_new_en": "Fixed the toolbox's update messages: if you updated but haven't refreshed, Update now reminds you to refresh; if you are still on an old version after updating, it tells you how to reinstall."
+  "rbt_whats_new": "修复打开酒馆时，自动载入上次的聊天可能很慢的问题。界面错位时，打开「排查信息」，新的「界面检查」会写明哪里不对，并尽量找出是哪个美化、插件或脚本改的。",
+  "rbt_whats_new_en": "Fixed slow loading when SillyTavern reopens your last chat at startup. If the interface looks misplaced, open Troubleshooting: the new Layout check says what is wrong and tries to find which theme, extension or script changed it."
 }

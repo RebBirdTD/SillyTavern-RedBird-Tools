@@ -13,7 +13,7 @@ export interface ReportError { at: number; text: string; where: string; count: n
 /** 酒馆请求失败：只记路径和错误码。status 0 = 没连上 */
 export interface FailedRequest { at: number; path: string; status: number; count: number }
 /** 「界面检查」的结果；checked = false：酒馆原版界面，没有检查 */
-export type ReportLayout = { checked: false } | { checked: true; wrong: { name: string; what: string; from: { source: string; rules: string[] }[] }[] };
+export type ReportLayout = { checked: false; failed?: boolean } | { checked: true; wrong: { name: string; what: string; from: { source: string; rules: string[] }[]; unfinished?: boolean }[] };
 /** 最近打开的面板在窗口里的位置 */
 export interface PanelSpot { name: string; left: number; top: number; width: number; height: number }
 
@@ -111,16 +111,16 @@ export function textChunks(text: string, size = 3000): string[] {
 }
 
 function layoutLines(x: ReportLayout, hide: (s: string) => string): string[] {
-  if (!x.checked) return [head(t('界面检查'), t('酒馆原版界面，没有检查'))];
+  if (!x.checked) return [head(t('界面检查'), x.failed ? t('没有查成') : t('酒馆原版界面，没有检查'))];
   if (!x.wrong.length) return [head(t('界面检查'), t('位置正常'))];
   const groups = new Map<string, typeof x.wrong>();
-  for (const w of x.wrong) { const k = JSON.stringify(w.from); groups.set(k, [...(groups.get(k) ?? []), w]); }
+  for (const w of x.wrong) { const k = JSON.stringify([w.from, !!w.unfinished]); groups.set(k, [...(groups.get(k) ?? []), w]); }
   return [
     head(t('界面检查'), t('{n} 处不对', { n: x.wrong.length })),
     // 同一个来源弄乱好几处：放在一起，来源只写一次
     ...[...groups.values()].flatMap((g) => [
       ...g.map((w) => t('{name}：{value}', { name: w.name, value: w.what })),
-      ...(g[0].from.length ? g[0].from.flatMap((f) => [t('改动来自：{source}', { source: hide(f.source) }), ...f.rules.map(hide)]) : [t('没有找到是哪条样式改的')]),
+      ...(g[0].from.length ? g[0].from.flatMap((f) => [t('改动来自：{source}', { source: hide(f.source) }), ...f.rules.map(hide), ...(f.rules.length ? [] : [t('样式太多，没有查完是哪条改的')])]) : [g[0].unfinished ? t('样式太多，没有查完是哪条改的') : t('没有找到是哪条样式改的')]),
     ]),
   ];
 }
