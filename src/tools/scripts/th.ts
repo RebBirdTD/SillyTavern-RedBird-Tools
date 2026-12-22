@@ -15,6 +15,7 @@ import { t } from '../../i18n/i18n';
 import { signal } from '@preact/signals';
 import { ctx, toast, type Any } from '../../st/st';
 import { cardFacts } from '../cards/cards';
+import { emptyScope, plainName, type ReportData } from '../../core/report';
 
 export type ThKind = 'global' | 'preset' | 'character';
 
@@ -150,6 +151,20 @@ export function currentGroups(): ThGroup[] {
   const ch = currentChar();
   if (ch) out.push({ kind: 'character', key: String(ch.avatar), label: String(ch.name ?? ''), allowed: store('character_scripts')?.enabled ?? lists.characters.includes(String(ch.avatar)), nodes: read('character'), editable: true });
   return out;
+}
+
+/** 「排查信息」用：真正在跑的脚本名字（组允许、文件夹和脚本都开着）；没允许运行的组单独标出来。 */
+export function activeScripts(): Pick<ReportData, 'scripts' | 'scriptsBlocked' | 'helper'> {
+  const scripts = emptyScope();
+  const scriptsBlocked = { preset: false, character: false };
+  if (!TH()) return { scripts, scriptsBlocked, helper: 'off' };
+  if (!thInstalled()) return { scripts, scriptsBlocked, helper: 'unreadable' };
+  for (const g of currentGroups()) {
+    const names = g.nodes.flatMap((x) => (!x.enabled ? [] : x.type === 'folder' ? x.scripts.filter((s) => s.enabled) : [x])).map((s) => plainName(s.name));
+    if (g.allowed) scripts[g.kind] = names;
+    else if (g.kind !== 'global') scriptsBlocked[g.kind] = names.length > 0;
+  }
+  return { scripts, scriptsBlocked, helper: 'ok' };
 }
 
 // ------------------------------------------------------ 某个预设 / 某张卡 ---

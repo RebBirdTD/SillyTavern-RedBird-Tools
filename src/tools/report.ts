@@ -1,6 +1,6 @@
 /** 「排查信息」的内容从哪来：都是现在真的在起作用的东西。排版和去隐私在 core/report.ts。 */
 import { effect } from '@preact/signals';
-import { browserName, emptyScope, type PanelSpot, type ReportData } from '../core/report';
+import { browserName, emptyScope, modelName, plainName, repoLink, type PanelSpot, type ReportData } from '../core/report';
 import { appliedCardTheme, lookLabel, RBT_LOOK } from '../look/cardLook';
 import { QUOTE_COLORS } from '../core/quote';
 import { t } from '../i18n/i18n';
@@ -14,14 +14,18 @@ import { shellActive } from '../ui/views';
 import { drawerByKey, openDrawers } from '../shell/drawers';
 import { installedExtensions } from './cards/cards';
 import { startupSizes } from './diag';
-import { activeRegexAndScripts } from './env/env';
+import { activeRegex, worldExists } from './env/env';
+import { activeScripts } from './scripts/th';
 import { currentBookScopes } from './flow/capture';
 import { pluginManifest } from './sources';
-import { apiConnected, currentModel, modelLabel, modelsApply } from './model';
+import { activeConnection, apiConnected, currentModel } from './model';
 import { installedVersion } from './update';
 
 function extensionVersion(id: string): string {
-  try { return String(loaded.extensions?.getExtensionManifest?.(`third-party/${id}`)?.version ?? '').trim(); } catch { return ''; }
+  try {
+    const v = String(loaded.extensions?.getExtensionManifest?.(`third-party/${id}`)?.version ?? '').trim();
+    return /^[\w.+-]{1,30}$/.test(v) ? v : '';
+  } catch { return ''; }
 }
 
 /** 现在用的美化：卡的美化盖在上面时，写卡的那套 */
@@ -63,28 +67,33 @@ function toolSettings(red: boolean): [string, string][] {
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
     [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
     ...(red ? [[t('正文宽度'), label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图调暗'), label(BG_SHADES, bgShade.value) ?? '']] as [string, string][] : []),
-    [t('世界书面板'), ver(s.wiEditor)],
-    [t('人设面板'), ver(s.personaEditor)],
+    // 原版界面里这两个面板都是酒馆自己的
+    ...(shellActive.value ? [[t('世界书面板'), ver(s.wiEditor)], [t('人设面板'), ver(s.personaEditor)]] as [string, string][] : []),
   ];
 }
 
+/** 模型名从哪读和酒馆一样（script.js 的 getGeneratingModel）：有的接口「连接状态」里写的不是模型名。 */
 function apiNow(): ReportData['api'] {
   const c = ctx();
-  const m = modelsApply() ? currentModel() : null;
   const status = String(c.onlineStatus ?? '');
-  // 不写自定义接口的地址；文本补全的 online_status 就是模型名
-  return {
-    type: m ? modelLabel({ ...m, model: '' }).replace(/ · $/, '') : String(c.mainApi ?? ''),
-    model: m?.model ?? (c.mainApi !== 'openai' && apiConnected() ? status : ''),
-    connected: apiConnected(),
-  };
+  const says = (...list: string[]) => list.some((x) => status === x || status === c.translate?.(x));
+  const state = !apiConnected() ? 'off'
+    : says('Invalid endpoint URL. Requests may fail.', 'Invalid Azure endpoint URL. Requests may fail.') ? 'badUrl'
+      : says('Status check bypassed', 'Not checked; use Test Message') ? 'unchecked' : 'on';
+  const picked = (id: string) => [...document.querySelectorAll<HTMLOptionElement>(`#${id} option:checked`)].map((o) => o.value).join(t('、'));
+  const model = c.mainApi === 'openai' ? currentModel()?.model ?? ''
+    : c.mainApi === 'novel' ? picked('model_novel_select')
+      : c.mainApi === 'koboldhorde' ? picked('horde_model')
+        : state === 'on' && !says('Connected', 'Valid') ? status : '';
+  // 不写自定义接口的地址
+  return { type: activeConnection().api, model: modelName(model), state };
 }
 
 export function collectReport(): ReportData {
   const exts = installedExtensions();
   const books = currentBookScopes();
   const { theme, css } = themeNow();
-  const { regex, regexBlocked, scripts, scriptsBlocked, preset } = activeRegexAndScripts();
+  const has = (x: Set<string>) => [...x].filter(worldExists);
   const sizes = startupSizes();
   const red = lookShown();
   return {
@@ -98,11 +107,13 @@ export function collectReport(): ReportData {
     height: window.innerHeight,
     shell: shellActive.value,
     movingUI: !!ctx().powerUserSettings?.movingUI,
-    theme, css, redbirdLook: red,
-    extensions: exts.filter((e) => e.enabled).map((e) => ({ name: e.name, version: extensionVersion(e.id), url: pluginManifest(e.id).homePage })),
+    theme: plainName(theme), css, redbirdLook: red,
+    extensions: exts.filter((e) => e.enabled).map((e) => ({ name: plainName(e.name), version: extensionVersion(e.id), url: repoLink(pluginManifest(e.id).homePage) })),
     extensionsOff: exts.filter((e) => !e.enabled).length,
-    regex, regexBlocked, scripts, scriptsBlocked, preset,
-    worlds: { ...emptyScope(), global: [...books.global], character: [...books.character], chat: [...books.chat], persona: [...books.persona] },
+    ...activeRegex(),
+    ...activeScripts(),
+    worlds: { ...emptyScope(), global: has(books.global), character: has(books.character), chat: has(books.chat), persona: has(books.persona) },
+    worldsMissing: [...new Set([...books.global, ...books.character, ...books.chat, ...books.persona])].filter((x) => !worldExists(x)),
     errors: recentErrors(),
     requests: failedRequests(),
     pixelRatio: window.devicePixelRatio || 1,

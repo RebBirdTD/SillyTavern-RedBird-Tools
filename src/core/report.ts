@@ -47,8 +47,13 @@ export interface ReportData {
   regexBlocked: ReportBlocked;
   scripts: ReportScope;
   scriptsBlocked: ReportBlocked;
+  /** 酒馆的「正则」扩展关着：一条都不跑 */
+  regexOff: boolean;
+  helper: 'ok' | 'off' | 'unreadable';
   preset: string;
   worlds: ReportScope;
+  /** 绑着、但酒馆里已经没有的书 */
+  worldsMissing: string[];
   errors: ReportError[];
   requests: FailedRequest[];
   /** 像素比：系统缩放 × 浏览器缩放 */
@@ -57,7 +62,7 @@ export interface ReportData {
   panels: PanelSpot[];
   /** 会影响显示的设置：[名字, 现在的值] */
   toolSettings: [string, string][];
-  api: { type: string; model: string; connected: boolean };
+  api: { type: string; model: string; state: 'on' | 'off' | 'unchecked' | 'badUrl' };
   speed: ReportSpeed;
 }
 
@@ -76,18 +81,41 @@ function scopeLines(s: ReportScope, blocked?: ReportBlocked): string[] {
   });
 }
 
+const API_STATE = { on: t('已连接'), off: t('未连接'), unchecked: t('没有检查连接'), badUrl: t('接口地址无效') };
+
 const head = (title: string, rest = '') => t('【{title}】', { title }) + rest;
 
-export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss: boolean; problem?: string }): string {
+/** 最上面的问题描述。和下面的内容分开：玩家每打一个字，只有这一小块要重画。 */
+export function problemText(problem: string): string {
+  const x = problem.trim();
+  return x ? `${head(t('问题'))}\n${x}` : `${t('问题：')}\n${t('怎么触发的：')}`;
+}
+
+/** 很长的文字按行分成一段一段（每段几千字），窗口里滚到哪段才排版哪段；连起来和原文一字不差。 */
+export function textChunks(text: string, size = 3000): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length;) {
+    const cut = text.length - i <= size ? -1 : text.indexOf('\n', i + size);
+    const end = cut < 0 ? text.length : cut + 1;
+    out.push(text.slice(i, end));
+    i = end;
+  }
+  return out;
+}
+
+/** 问题描述以外的全部内容 */
+export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss: boolean }): string {
   const p2 = (n: number) => String(n).padStart(2, '0');
   const clock = (ms: number) => { const x = new Date(ms); return `${p2(x.getHours())}:${p2(x.getMinutes())}`; };
   const books = new Set(all(d.worlds)).size;
   const mb = (kb: number | null) => (kb === null ? t('没记下') : kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1)} MB`);
   const sec = (ms: number) => t('{n} 秒', { n: (ms / 1000).toFixed(1) });
   const sp = d.speed;
-  const problem = opts.problem?.trim();
+  // 正则、脚本常以预设或世界书的名字开头：隐藏名字时一起去掉
+  const secret = opts.hideNames ? [...new Set([d.preset, ...all(d.worlds), ...d.worldsMissing])].filter(Boolean).sort((a, b) => b.length - a.length) : [];
+  const hide = (x: string) => secret.reduce((y, n) => y.replaceAll(n, t('（已隐藏）')), x);
+  const hidden = (x: ReportScope) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, (v as string[]).map(hide)])) as unknown as ReportScope;
   const blocks: string[][] = [
-    problem ? [head(t('问题')), problem] : [t('问题：'), t('怎么触发的：')],
     [
       head(t('环境')),
       t('酒馆 {st} · 红鸟工具箱 {tool}', { st: d.stVersion || t('版本未知'), tool: d.toolVersion }),
@@ -99,25 +127,28 @@ export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss:
     ],
     [
       head(t('美化')),
-      d.redbirdLook ? d.theme : t('{name}（不是红鸟适配美化）', { name: d.theme || t('未知') }),
+      d.redbirdLook ? d.theme : t('{name}（不是红鸟适配美化）', { name: hide(d.theme) || t('未知') }),
       d.css ? t('自定义 CSS：{n} 字', { n: d.css.length.toLocaleString('en-US') }) : t('自定义 CSS：没有'),
     ],
     [head(t('工具箱设置')), ...d.toolSettings.map(([k, v]) => t('{name}：{value}', { name: k, value: v }))],
     [
       head(t('接口')),
-      `${d.api.type} · ${d.api.connected ? t('已连接') : t('未连接')}`,
+      `${d.api.type} · ${API_STATE[d.api.state]}`,
       ...(d.api.model ? [t('模型：{model}', { model: d.api.model })] : []),
     ],
     [
       head(t('插件'), t('开着 {on} 个，关掉 {off} 个', { on: d.extensions.length, off: d.extensionsOff })),
       ...d.extensions.map((e) => [e.name, e.version, e.url].filter(Boolean).join(' ')),
     ],
-    [head(t('正则'), t('开着 {n} 条@@正则', { n: all(d.regex).length })), ...scopeLines(d.regex, d.regexBlocked)],
-    [head(t('酒馆助手脚本'), t('开着 {n} 个', { n: all(d.scripts).length })), ...scopeLines(d.scripts, d.scriptsBlocked)],
+    d.regexOff ? [head(t('正则'), t('酒馆的「正则」扩展关着，都不会运行'))]
+      : [head(t('正则'), t('开着 {n} 条@@正则', { n: all(d.regex).length })), ...scopeLines(hidden(d.regex), d.regexBlocked)],
+    d.helper !== 'ok' ? [head(t('酒馆助手脚本'), d.helper === 'off' ? t('酒馆助手没有运行') : t('没能读到'))]
+      : [head(t('酒馆助手脚本'), t('开着 {n} 个', { n: all(d.scripts).length })), ...scopeLines(hidden(d.scripts), d.scriptsBlocked)],
     [head(t('预设'), !d.preset ? t('没有') : opts.hideNames ? t('名字已隐藏') : d.preset)],
     [
       head(t('世界书'), t('开着 {n} 本', { n: books }) + (opts.hideNames && books ? t('，名字已隐藏') : '')),
       ...(opts.hideNames ? [] : scopeLines(d.worlds)),
+      ...(d.worldsMissing.length ? [opts.hideNames ? t('绑着但酒馆里没有：{n} 本', { n: d.worldsMissing.length }) : t('绑着但酒馆里没有：{names}', { names: d.worldsMissing.join(t('、')) })] : []),
     ],
     [
       head(t('打开速度')),
@@ -149,52 +180,109 @@ const REQUESTS: Record<string, string> = {
 };
 const requestName = (path: string) => (REQUESTS[path] ? t('{what}（{where}）', { what: REQUESTS[path], where: path }) : path);
 
-/** 这些目录里的文件名就是角色、存档、世界书的名字。酒馆的接口（/api/…）里没有名字，不动。 */
-const DIRS = '(characters|chats|group chats|backgrounds|User(?: |%20)Avatars|user\\/files|user\\/images|worlds|themes)';
-const PRIVATE_PATH = new RegExp(`^(?!\\/api\\/)(.*?\\/)${DIRS}\\/.+$`, 'i');
-/** 报错的句子里：名字可能有空格，一直去到扩展名；没有扩展名就去到空格 */
-const PRIVATE_IN_TEXT = new RegExp(`(?<!\\/api)\\/${DIRS}\\/(?:[^"')]*?\\.[A-Za-z0-9]{2,5}\\b|[^\\s"')]+)`, 'gi');
+/*
+ * 去隐私的做法：只写认得出、确定没有隐私的内容，别的一律不写。
+ * 反过来「认出隐私再删掉」总会漏：没加引号的聊天内容、没有特征的密钥、内网地址都看不出来。
+ */
 
-/** 只留酒馆自己的请求的路径：别的网站返回空（网址可能是玩家的私人接口）；角色、存档的文件名去掉。 */
+/** 酒馆自己的目录，里面的文件名是角色、存档、世界书的名字，或者（proxy）别的网址 */
+const DIRS = ['characters', 'chats', 'group chats', 'backgrounds', 'User Avatars', 'user/files', 'user/images', 'worlds', 'themes', 'thumbnail', 'proxy'];
+
+/** 脚本文件：「插件名/index.js」，酒馆自己的只写文件名。不是脚本返回空。path 要解码过。 */
+function scriptName(path: string): string {
+  const plugin = /\/scripts\/extensions\/third-party\/([^/]{1,80})\/(?:[^/]+\/)*([\w.-]{1,80}\.m?js)$/.exec(path);
+  if (plugin) return `${plugin[1]}/${plugin[2]}`;
+  return /\/(?:(?:scripts|lib)\/(?:[\w.-]+\/)*[\w.-]{1,80}\.m?js|script\.js|lib\.js)$/.test(path) ? path.slice(path.lastIndexOf('/') + 1) : '';
+}
+
+/** 只留酒馆自己的请求的路径：别的网站返回空（网址可能是玩家的私人接口）。认不出的路径写「/…」。 */
 export function ownPath(url: string, origin: string): string {
   try {
-    const u = new URL(url, origin);
-    if (u.origin !== origin) return '';
+    const base = new URL(origin), u = new URL(url, origin);
+    if (u.protocol !== base.protocol || u.host !== base.host) return '';
     let p = u.pathname;
     try { p = decodeURIComponent(p); } catch { /* 保持原样 */ }
-    return p.replace(PRIVATE_PATH, '$1$2/…');
+    if (p.startsWith('/api/')) {
+      // 插件自己加的接口，后面的路径不知道会带什么
+      const seg = p.split('/').slice(1, p.startsWith('/api/plugins/') ? 4 : 7);
+      const safe = seg.map((x) => (/^[a-z][a-z0-9_-]{0,31}$/.test(x) ? x : '…'));
+      return `/${safe.join('/')}${p.split('/').length - 1 > seg.length ? '/…' : ''}`;
+    }
+    const dir = DIRS.find((d) => p === `/${d}` || p.startsWith(`/${d}/`));
+    if (dir) return `/${dir}/…`;
+    if (/^\/(?:csrf-token|version)$/.test(p)) return p;
+    return scriptName(p) && p.length <= 200 ? p : '/…';
   } catch { return ''; }
 }
 
-/**
- * 报错里可能带着隐私：酒馆地址、网址参数、密钥、角色名（文件路径里），
- * 还有解析失败时引用的那一小段原文（可能是聊天内容）。只留下能看出是什么错的部分。
- */
-export function cleanError(raw: string): string {
-  let s = raw.replace(/\s+/g, ' ').trim();
-  // 引号里的原文：JSON 解析失败时浏览器会引用一段；"…" 里超过 20 个字的也去掉
-  if (/JSON/i.test(s)) s = s.replace(/(?:\.\.\.)?"[^]*"(?:\.\.\.)?/g, '"…"').replace(/token '?[^']{1,2}'?(?=,| )/i, 'token');
-  s = s.replace(/"[^"]{21,}"|'[^']{21,}'|`[^`]{21,}`|「[^」]{21,}」/g, '"…"');
-  // 网址只留路径，去掉域名和参数
-  s = s.replace(/\b(?:https?|wss?):\/\/[^/\s"')]+/gi, '').replace(/\?[^\s"')]*=[^\s"')]*/g, '');
-  s = s.replace(PRIVATE_IN_TEXT, '/$1/…');
-  // 密钥、很长的编码
-  s = s.replace(/\b(?:sk|pk|key|AIza)[-_A-Za-z0-9]{12,}/g, '…').replace(/[A-Za-z0-9+/_=-]{40,}/g, '…');
-  return s.length > 200 ? `${s.slice(0, 200)}…` : s;
+const ID = String.raw`[\w$.]{1,60}`;
+/** 浏览器自己的报错句子：里面只有代码里的名字。整句都对上才写，每句的写法是固定的。 */
+const SAFE = [
+  String.raw`Cannot (?:read|set) properties of (?:null|undefined)(?: \((?:reading|setting) '${ID}'\))?`,
+  String.raw`(?:\(intermediate value\)\.?)?${ID}(?:\(\.\.\.\)\.${ID})? is not (?:a function|defined|iterable|an object|a constructor)`,
+  String.raw`Cannot access '${ID}' before initialization`, String.raw`Can't find variable: ${ID}`, String.raw`${ID} is (?:undefined|null)`,
+  String.raw`can't access property "${ID}", ${ID} is (?:undefined|null)`,
+  String.raw`(?:undefined|null) is not (?:an object|a function) \(evaluating '${ID}'\)`,
+  'Assignment to constant variable\\.?', "Identifier '" + ID + "' has already been declared", 'Invalid or unexpected token',
+  'Maximum call stack size exceeded\\.?', 'too much recursion', 'Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource\\.?',
+  'Unexpected end of (?:JSON )?input', 'Script error\\.?', 'Internal Server Error', 'Bad Request', 'Not Found', 'Unauthorized', 'Forbidden', 'Too Many Requests',
+].map((x) => new RegExp(`^${x}$`));
+
+/** 一条报错写成什么：认得的句子原样写，别的只写错误类型和能确定的部分（可能带着聊天内容、密钥、地址）。 */
+export function cleanError(name: string, message: string): string {
+  const kind = /^[A-Z][A-Za-z]{0,39}$/.test(name) ? name : 'Error';
+  // 先截短：报错可能带着整段聊天，在主线程上不能慢慢找
+  const m = message.slice(0, 300).replace(/\s+/g, ' ').trim();
+  if (SAFE.some((re) => re.test(m))) return `${kind}: ${m}`;
+  if (kind === 'SyntaxError' && /JSON/.test(m)) return t('{kind}: 读到的内容不是 JSON', { kind });
+  if (/^Failed to fetch dynamically imported module/.test(m)) return `${kind}: Failed to fetch dynamically imported module`;
+  const call = /^Failed to execute '(\w{1,40})' on '(\w{1,40})'/.exec(m);
+  if (call) return `${kind}: ${call[0]}`;
+  const status = /\b(?:HTTP|status)(?: error!?)?(?: code)?[ :=]{0,3}([45]\d\d)\b/i.exec(m)?.[1];
+  return status ? `${kind}: HTTP ${status}` : t('{kind}（报错内容可能带隐私，没有写出）', { kind });
 }
 
-/** 从调用栈里找第一处脚本位置：「插件名/index.js:212」，别的脚本写文件名。 */
-export function errorPlace(stack: string): string {
-  const m = /(?:https?|blob|file|tauri):[^\s()]*?:(\d+)(?::\d+)?(?=\)|\s|$)/i.exec(stack);
-  if (!m) return '';
-  const path = m[0].replace(/(?::\d+){1,2}$/, '').replace(/[?#].*$/, '');
-  if (/^blob:|^[a-z]+:\/\/[^/]*\/?$/i.test(path)) return '';
-  const parts = path.replace(/^[a-z]+:\/\/[^/]*\//i, '').split('/');
-  const at = parts.indexOf('third-party');
-  const shown = at >= 0 && parts.length > at + 2 ? `${parts[at + 1]}/${parts[parts.length - 1]}` : parts[parts.length - 1];
-  let name = shown;
-  try { name = decodeURIComponent(shown); } catch { /* 保持原样 */ }
-  return `${name}:${m[1]}`;
+/** 从调用栈的第一行里找脚本位置：「插件名/index.js:212」。认不出是酒馆或插件的脚本就返回空。 */
+export function errorPlace(stack: string, message = ''): string {
+  // 调用栈开头是报错内容，里面的网址不是位置
+  const at = message ? stack.indexOf(message) : -1;
+  const frames = (at >= 0 ? stack.slice(at + message.length) : stack).slice(0, 4000).split('\n', 20);
+  for (const line of frames) {
+    if (line.length > 600) continue;
+    const m = /^(?:\s*at (?:[^()]{0,200} \()?|[^@]{0,200}@)?((?:https?|tauri|blob):\S+?):(\d{1,7})(?::\d{1,7})?\)?$/.exec(line);
+    if (!m) continue;
+    try {
+      const u = new URL(m[1]);
+      const name = u.protocol === 'blob:' ? '' : scriptName(decodeURIComponent(u.pathname));
+      return name && `${name}:${m[2]}`;
+    } catch { return ''; }
+  }
+  return '';
+}
+
+/** 名字（插件、正则、脚本、美化）：一行，不带网址，太长截断。 */
+export function plainName(s: string, max = 80): string {
+  const x = s.slice(0, 400).replace(/\b[a-z]{2,10}:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim();
+  return x.length > max ? `${x.slice(0, max)}…` : x;
+}
+
+const REPO_HOSTS = /^(?:www\.)?(?:github\.com|gitlab\.com|gitee\.com|codeberg\.org|bitbucket\.org|gitgud\.io|huggingface\.co)$/;
+/** 插件主页：只写公开代码网站上的仓库，网址重新拼，不带账号和参数。 */
+export function repoLink(url: string): string {
+  try {
+    const u = new URL(url);
+    const [owner, repo] = u.pathname.split('/').filter(Boolean);
+    return REPO_HOSTS.test(u.host) && [owner, repo].every((x) => /^[\w.-]{1,100}$/.test(x ?? '')) ? `https://${u.host}/${owner}/${repo}` : '';
+  } catch { return ''; }
+}
+
+/** 模型名是玩家或接口自己填的：文件路径只留文件名；像网址或密钥的不写。 */
+export function modelName(raw: string): string {
+  const s = raw.slice(0, 400).trim();
+  if (!s) return '';
+  const name = /^(?:[A-Za-z]:)?[\\/]|\\/.test(s) ? s.split(/[\\/]/).pop() ?? '' : s;
+  const bad = /:\/\/|[?=&@\n]|\d+\.\d+\.\d+\.\d+|localhost|^(?:[\w-]+\.)+[a-z]{2,}(?::\d+|\/)|:\d{2,5}\/|\b(?:sk|pk|key|AIza)[-_A-Za-z0-9]{12,}|[A-Za-z0-9]{32,}/i;
+  return !name || name.length > 120 || bad.test(name) ? t('像网址或密钥，没有写出') : name;
 }
 
 /** 「Chrome 143 · Windows」。认不出来的写「未知浏览器」。 */

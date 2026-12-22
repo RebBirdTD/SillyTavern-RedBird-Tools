@@ -8,14 +8,14 @@ import { cleanError, errorPlace, ownPath, type FailedRequest, type ReportError }
 const MAX = 10;
 const list: ReportError[] = [];
 
-function add(err: unknown, message: string, where = ''): void {
+function add(err: unknown, message: string, file = ''): void {
   try {
-    const e = err as { name?: string; message?: string; stack?: string } | null | undefined;
-    const raw = e?.message ? `${e.name || 'Error'}: ${e.message}` : typeof err === 'string' ? err : message;
-    const text = cleanError(raw);
+    const e = err as { name?: unknown; message?: unknown; stack?: unknown } | null | undefined;
+    const raw = String(e?.message || (typeof err === 'string' ? err : message));
     // 浏览器自己的提醒，不影响使用
-    if (!text || /ResizeObserver loop/.test(text)) return;
-    const place = errorPlace(e?.stack ?? '') || where;
+    if (/^ResizeObserver loop/.test(raw)) return;
+    const text = cleanError(String(e?.name ?? 'Error'), raw);
+    const place = errorPlace(String(e?.stack ?? ''), String(e?.message ?? '')) || errorPlace(file);
     const i = list.findIndex((x) => x.text === text && x.where === place);
     const old = i >= 0 ? list.splice(i, 1)[0] : null;
     list.push({ at: Date.now(), text, where: place, count: (old?.count ?? 0) + 1 });
@@ -24,7 +24,8 @@ function add(err: unknown, message: string, where = ''): void {
 }
 
 const failed: FailedRequest[] = [];
-function addFailed(url: string, status: number): void {
+/** upload.ts 自己发的请求不走 fetch，在那边记 */
+export function addFailed(url: string, status: number): void {
   try {
     const path = ownPath(url, location.origin);
     // 工具箱自己的文件第一次用时还没有，404 是正常的
@@ -36,24 +37,24 @@ function addFailed(url: string, status: number): void {
   } catch { /* 同上 */ }
 }
 
-/** 只在旁边看结果，请求和回应原样放行。 */
+/** 只在旁边看结果：请求、回应、报错都原样放行，这里看的时候出错也不影响。 */
 function watchRequests(): void {
   const orig = window.fetch.bind(window);
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const urlOf = (x: RequestInfo | URL) => (typeof x === 'string' ? x : String((x as Request)?.url ?? x));
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => orig(input, init).then((res) => {
+    try { if (res.status >= 400) addFailed(urlOf(input), res.status); } catch { /* 不记 */ }
+    return res;
+  }, (e) => {
     try {
-      const res = await orig(input, init);
-      if (res.status >= 400) addFailed(url, res.status);
-      return res;
-    } catch (e) {
       // 自己取消的（停止生成、关掉页面）不算失败
-      if ((e as Error)?.name !== 'AbortError' && !init?.signal?.aborted) addFailed(url, 0);
-      throw e;
-    }
-  };
-  // 有些插件还在用 jQuery 发请求
+      const signal = init?.signal ?? (input instanceof Request ? input.signal : null);
+      if ((e as Error)?.name !== 'AbortError' && !signal?.aborted) addFailed(urlOf(input), 0);
+    } catch { /* 不记 */ }
+    throw e;
+  });
+  // 有些插件还在用 jQuery 发请求。canceled：发出前就被插件自己取消了
   window.jQuery?.(document).on('ajaxError', (_e: unknown, xhr: { status: number; statusText: string }, opt: { url?: string }) => {
-    if (xhr.statusText !== 'abort') addFailed(opt.url ?? '', xhr.status);
+    if (xhr.statusText !== 'abort' && xhr.statusText !== 'canceled') addFailed(opt.url ?? '', xhr.status);
   });
 }
 
@@ -61,7 +62,7 @@ export const failedRequests = (): FailedRequest[] => [...failed];
 
 export function installErrorLog(): void {
   watchRequests();
-  window.addEventListener('error', (e) => add(e.error, e.message ?? '', e.filename ? errorPlace(`${e.filename}:${e.lineno}`) : ''));
+  window.addEventListener('error', (e) => add(e.error, e.message ?? '', e.filename ? `${e.filename}:${e.lineno}` : ''));
   window.addEventListener('unhandledrejection', (e) => add(e.reason, 'Unhandled rejection'));
 }
 

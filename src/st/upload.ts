@@ -5,6 +5,7 @@
  * 请求头和内容），用一条通知显示传了多少。酒馆的导入按钮和工具箱的「导入文件」都走这个请求。
  */
 import { t } from '../i18n/i18n';
+import { addFailed } from './errorLog';
 const IMPORT = /\/api\/characters\/import(?:[?#]|$)/;
 /** 很快传完的（电脑上、文件小）不弹通知，免得一闪而过 */
 const SHOW_AFTER = 600;
@@ -32,6 +33,7 @@ function uploadWithProgress(url: string, init: RequestInit & { body: FormData })
     xhr.upload.onload = () => note.uploaded();
     xhr.onload = () => {
       note.close();
+      if (xhr.status >= 400) addFailed(url, xhr.status);
       const headers = new Headers();
       for (const line of xhr.getAllResponseHeaders().trim().split(/\r?\n/)) {
         const i = line.indexOf(':');
@@ -39,7 +41,7 @@ function uploadWithProgress(url: string, init: RequestInit & { body: FormData })
       }
       resolve(new Response([204, 205, 304].includes(xhr.status) ? null : xhr.response, { status: xhr.status, statusText: xhr.statusText, headers }));
     };
-    xhr.onerror = xhr.onabort = () => { note.close(); reject(new TypeError('Failed to fetch')); };
+    xhr.onerror = xhr.onabort = (e) => { note.close(); if (e.type === 'error') addFailed(url, 0); reject(new TypeError('Failed to fetch')); };
     xhr.send(init.body);
   });
 }

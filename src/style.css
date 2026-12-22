@@ -1047,6 +1047,8 @@ input.rbt-cb.rbt-cb[type='checkbox']:focus-visible { outline: 2px solid var(--rb
 /* 两个 auto 会把按钮挤到中间：有它在，✕ 就不用自己靠右 */
 .rbt-titlebar-pill ~ .rbt-titlebar-x { margin-left: 0; }
 /* 「排查信息」窗口（ui/Report.tsx） */
+/* 长文字分段，滚到才排版（手机上几十万字的 CSS 一次排完要两秒多） */
+.rbt-report-part { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 .rbt-report {
   margin: 0; padding: 14px 16px; max-height: min(300px, 32vh); overflow: auto; border: 0; border-radius: 10px;
   background: var(--rbd-bg0, #141416); color: var(--rbd-text1, #ececf1); font-family: inherit; font-size: 12.5px; line-height: 1.65;

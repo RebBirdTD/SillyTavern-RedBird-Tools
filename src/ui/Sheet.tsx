@@ -40,7 +40,8 @@ export function Sheet({ title, sub, onClose, wide, children }: { title: string; 
     return () => document.removeEventListener('keydown', esc, true);
   }, []);
   return createPortal(
-    <div class="rbt-scope rbt-sheet2-wrap">
+    // 在这一块里按的键不传给下面的酒馆：它有全局快捷键（Ctrl+Enter 发送、Alt+Enter 继续）
+    <div class="rbt-scope rbt-sheet2-wrap" onKeyDown={(e) => e.stopPropagation()}>
       <div class="rbt-sheet2-scrim" onClick={onClose} />
       <div class={`rbt-sheet2 ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div class="rbt-sheet2-grab" aria-hidden="true" />

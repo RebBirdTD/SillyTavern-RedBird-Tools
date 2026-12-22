@@ -1842,5 +1842,19 @@
   "原版": "original",
   "红鸟版": "RedBird",
   "正文宽度": "Text width",
-  "人设面板": "Persona panel"
+  "人设面板": "Persona panel",
+  "没有检查连接": "connection not checked",
+  "接口地址无效": "invalid endpoint URL",
+  "（已隐藏）": "(hidden)",
+  "酒馆的「正则」扩展关着，都不会运行": "SillyTavern's Regex extension is off, so none run",
+  "酒馆助手没有运行": "TavernHelper is not running",
+  "没能读到": "could not be read",
+  "绑着但酒馆里没有：{n} 本": "Linked but missing: {n}",
+  "绑着但酒馆里没有：{names}": "Linked but missing: {names}",
+  "{kind}: 读到的内容不是 JSON": "{kind}: the content was not JSON",
+  "{kind}（报错内容可能带隐私，没有写出）": "{kind} (message left out: it may contain private information)",
+  "像网址或密钥，没有写出": "left out: looks like a URL or key",
+  "{scope}：{names}": "{scope}: {names}",
+  "【{title}】": "[{title}] ",
+  "（{where}）": " ({where})"
 }
