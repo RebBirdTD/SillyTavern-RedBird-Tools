@@ -9,6 +9,7 @@ import { t } from '../i18n/i18n';
 import type { ModelChoice } from '../core/cards';
 import { ctx, loaded, runSlash, slashQuote, toast, type Any } from '../st/st';
 import { track } from '../st/busy';
+import { regexJob } from '../st/regexStore';
 
 export type { ModelChoice };
 
@@ -103,7 +104,7 @@ export function presetConnection(name: string): ModelChoice | null {
  * 只改这两项，预设里的其他设置不动。用 skipUpdate 存：酒馆默认存完会选中这个预设（等于换预设），这里不能换；
  * 所以内存里的预设列表自己更新。返回存没存成。
  */
-export async function writePresetModel(name: string, m: ModelChoice | null): Promise<boolean> {
+export const writePresetModel = (name: string, m: ModelChoice | null): Promise<boolean> => regexJob(async () => { // 和改预设里的正则排一条队，不然会互相盖掉
   try {
     const pm = ctx().getPresetManager?.('openai');
     const list = pm?.getPresetList?.();
@@ -120,7 +121,7 @@ export async function writePresetModel(name: string, m: ModelChoice | null): Pro
     console.error('[RedBird] could not save the preset model', e);
     return false;
   }
-}
+});
 
 /** ST's 「预设绑定连接」: switching presets also switches API + model when on. */
 export function presetBindsConnection(): boolean {

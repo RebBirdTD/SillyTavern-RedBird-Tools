@@ -166,14 +166,21 @@ async function exportScripts(list: Any[]): Promise<void> {
 function useText(value: string, save: (v: string) => Promise<boolean>, required = false) {
   const [text, setText] = useState(value);
   const now = useRef(value); const saved = useRef(value); const fn = useRef(save);
-  fn.current = save;
-  useEffect(() => { if (now.current === saved.current) { setText(value); now.current = value; } saved.current = value; }, [value]);
+  const cur = useRef(value); const busy = useRef(0);
+  fn.current = save; cur.current = value;
+  // 正在存的时候，外面的值会先变成新的、没存上又变回旧的：等有了结果再看
+  const take = () => { const value = cur.current; if (now.current === saved.current) { setText(value); now.current = value; } saved.current = value; };
+  useEffect(() => { if (!busy.current) take(); }, [value]);
   const commit = () => {
     if (now.current === saved.current) return;
     if (required && !now.current.trim()) { now.current = saved.current; setText(saved.current); return; }
     const was = saved.current; const v = now.current;
     saved.current = v;
-    void fn.current(v).then((ok) => { if (!ok && saved.current === v) saved.current = was; });
+    busy.current++;
+    void fn.current(v).then((ok) => {
+      busy.current--;
+      if (!ok) { if (saved.current === v) saved.current = was; } else if (!busy.current && cur.current !== was) take();
+    });
   };
   useEffect(() => commit, []);
   return { value: text, onInput: (e: Event) => { now.current = (e.currentTarget as HTMLInputElement).value; setText(now.current); }, onBlur: commit };
@@ -212,7 +219,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
   void rxTick.value;
   const at0 = useRef(placeOf(scope)).current; // 打开时它在哪张卡、哪个预设里
   const s = findScript(scope, id);
-  const save = (patch: Any) => patchScript(at0, id, patch);
+  const save = (patch: Any | ((s: Any) => Any)) => patchScript(at0, id, patch);
   const name = useText(s?.scriptName ?? '', (v) => save({ scriptName: v.trim() }), true);
   const find = useText(s?.findRegex ?? '', (v) => save({ findRegex: v }));
   const repl = useText(s?.replaceString ?? '', (v) => save({ replaceString: v }));
@@ -265,7 +272,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       </div>
       <div class="rbt-rx-f"><span>{t('替换成')}</span><Area field={repl} label={t('替换成')} code placeholder={t('留空就是删掉')} /></div>
       <div class="rbt-rx-f"><span>{t('用在哪些文字上')}</span>
-        <Pills label={t('用在哪些文字上')} options={PLACES} on={place} toggle={(v) => { void save({ placement: place.includes(v) ? place.filter((x) => x !== v) : [...place, v] }); }} />
+        <Pills label={t('用在哪些文字上')} options={PLACES} on={place} toggle={(v) => { const on = !place.includes(v); void save((x: Any) => ({ placement: [...(x.placement ?? []).filter((p: number) => p !== v), ...(on ? [v] : [])] })); }} />
         {!place.length && <small class="rbt-rx-bad">{t('至少选一个，不然这条不会运行。')}</small>}
       </div>
       <div class="rbt-rx-f"><span>{t('改哪里')}</span>
@@ -305,7 +312,9 @@ export function RegexSheet() {
   const at = rxSheet.value;
   void rxTick.value;
   // 开着的时候换了卡、换了预设：关掉，不要变成编辑别人的
-  if (!at || at.owner !== ownerOf(at.scope) || !findScript(at.scope, at.id)) return null;
+  const gone = !!at && (at.owner !== ownerOf(at.scope) || !findScript(at.scope, at.id));
+  useEffect(() => { if (gone) rxSheet.value = null; }, [gone]);
+  if (!at || gone) return null;
   const close = () => { rxSheet.value = null; };
   return <Sheet title={t('编辑正则')} wide onClose={close}><RegexDetail key={at.id} inSheet scope={at.scope} id={at.id} onOpen={(id) => { rxSheet.value = { ...at, id }; }} onGone={close} /></Sheet>;
 }

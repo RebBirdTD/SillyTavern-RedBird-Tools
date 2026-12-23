@@ -75,6 +75,9 @@ export function updateSource(kind: SourceKind, key: string, patch: Partial<Omit<
   sourcesTick.value++;
 }
 
+/** 现在记着的（备份用） */
+export const sourceOf = (kind: SourceKind, key: string): SourceRecord | undefined => store(kind)[key];
+
 /** 东西删掉了：把它的备注、作者、文件夹拿出来（撤销时用 restoreSource 放回） */
 export function takeSource(kind: SourceKind, key: string): SourceRecord | undefined {
   const all = store(kind);

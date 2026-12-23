@@ -30,10 +30,14 @@ export function insertUnique<T extends RegexLike>(target: T[], incoming: T[], ne
   return { list: [...target, ...added], ids };
 }
 
-/** 按原来的位置放回去；已经在的不重复放。 */
-export function putBack<T extends RegexLike>(list: T[], gone: { s: T; index: number }[]): T[] {
+/** 按原来的位置放回去。一模一样的已经在了就不重复放；编号被另一条占了的，换个新编号放回去，不能不放。 */
+export function putBack<T extends RegexLike>(list: T[], gone: { s: T; index: number }[], newId: () => string): T[] {
   const next = [...list];
-  for (const g of [...gone].sort((a, b) => a.index - b.index)) if (!next.some((x) => String(x.id) === String(g.s.id))) next.splice(Math.min(g.index, next.length), 0, g.s);
+  for (const g of [...gone].sort((a, b) => a.index - b.index)) {
+    const same = next.find((x) => String(x.id) === String(g.s.id));
+    if (same && JSON.stringify(same) === JSON.stringify(g.s)) continue;
+    next.splice(Math.min(g.index, next.length), 0, same ? { ...g.s, id: newId() } : g.s);
+  }
   return next;
 }
 

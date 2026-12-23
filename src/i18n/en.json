@@ -2001,5 +2001,6 @@
   "全局世界书@@一本": "Global lorebook",
   "它的设置正显示在酒馆的「扩展」面板里。关掉那个面板，这里就会显示。": "These settings are open in SillyTavern's Extensions panel. Close that panel to see them here.",
   "这里只替换 {{user}} 和 {{char}}，其他宏原样显示。": "Only {{user}} and {{char}} are filled in here. Other macros are shown as written.",
-  "没能保存正则。请再试一次。（{error}）": "Couldn't save the regex. Try again. ({error})"
+  "没能保存正则。请再试一次。（{error}）": "Couldn't save the regex. Try again. ({error})",
+  "已把 {n} 条正则移到全局，但没能确认原处的已删掉。如果两边都有，请删掉一份。（{error}）": "Moved {n} regex {n|script|scripts} to Global, but couldn't confirm the {n|original was|originals were} removed. If you see {n|it|them} in both places, delete one copy. ({error})"
 }

@@ -16,8 +16,11 @@ describe('ids', () => {
   });
   it('puts removed ones back where they were, once', () => {
     const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id }));
-    expect(putBack([b], [{ s: c, index: 2 }, { s: a, index: 0 }]).map((x) => x.id)).toEqual(['a', 'b', 'c']);
-    expect(putBack([a, b], [{ s: a, index: 0 }]).map((x) => x.id)).toEqual(['a', 'b']);
+    expect(putBack([b], [{ s: c, index: 2 }, { s: a, index: 0 }], maker()).map((x) => x.id)).toEqual(['a', 'b', 'c']);
+    expect(putBack([a, b], [{ s: a, index: 0 }], maker()).map((x) => x.id)).toEqual(['a', 'b']);
+  });
+  it('puts one back under a new id when another script took its id', () => {
+    expect(putBack([{ id: 'a', v: 'other' }], [{ s: { id: 'a', v: 'mine' }, index: 0 }], maker())).toEqual([{ id: 'new1', v: 'mine' }, { id: 'a', v: 'other' }]);
   });
 });
 

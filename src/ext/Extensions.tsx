@@ -48,9 +48,10 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
     // 有的扩展晚一点才把设置放进来；装了新扩展也要重画
     const c = ctx(); const ev = c.eventTypes?.EXTENSION_SETTINGS_LOADED; const on = () => redraw((n) => n + 1);
     if (ev) c.eventSource.on(ev, on);
-    // 只看设置区里多了、少了哪一整块，块里面怎么变不管
-    const mo = new MutationObserver(on);
-    for (const id of HOMES) { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true }); }
+    // 只看设置区里多了、少了哪一整块，和先放空壳的有没有装上东西；别的块里面怎么变不管
+    const mo = new MutationObserver(() => { watch(); on(); });
+    const watch = () => { for (const id of HOMES) { const el = document.getElementById(id); if (el) for (const x of [el, ...el.children]) if (x === el || !x.childElementCount) mo.observe(x, { childList: true }); } };
+    watch();
     return () => { if (ev) c.eventSource.removeListener(ev, on); mo.disconnect(); managing.value = false; };
   }, []);
   // 有更新的在最前，然后是自己装的、酒馆自带的，停用的在最后。按刷新页面前的状态排：刚拨的开关不会让那一行跳走

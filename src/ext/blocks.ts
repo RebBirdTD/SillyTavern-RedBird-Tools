@@ -49,16 +49,18 @@ export function extensionItems(): ExtItem[] {
   const mine = items.filter((x) => x.own).sort((a, b) => Number(b.enabled) - Number(a.enabled));
   for (const x of mine) { const el = document.getElementById(KNOWN[x.id] ?? ''); if (el && free.delete(el)) x.blocks.push(el); }
   const keysOf = (x: ExtItem) => [loose(x.name), loose(x.id)].filter(Boolean);
-  const claim = (hit: (title: string, key: string) => boolean) => {
+  const claim = (among: ExtItem[], hit: (title: string, key: string) => boolean) => {
     for (const el of [...free]) {
       // 标题可能跟着语言变，块的 id（prompt_template_settings）不变，两样都对一下
       const titles = [loose(header(el)), loose(el.id.replace(/[_-]*(settings|container|extension|drawer)/gi, ''))].filter(Boolean);
-      const who = mine.find((x) => keysOf(x).some((k) => titles.some((a) => hit(a, k))));
+      const who = among.find((x) => keysOf(x).some((k) => titles.some((a) => hit(a, k))));
       if (who) { who.blocks.push(el); free.delete(el); }
     }
   };
-  claim((a, k) => a === k);
-  claim((a, k) => (k.length >= 3 && a.includes(k)) || (a.length >= 4 && k.includes(a)));
+  for (const among of [mine.filter((x) => x.enabled), mine.filter((x) => !x.enabled)]) {
+    claim(among, (a, k) => a === k);
+    claim(among, (a, k) => (k.length >= 3 && a.includes(k)) || (a.length >= 4 && k.includes(a)));
+  }
   let n = 0;
   for (const el of free) {
     const name = header(el);

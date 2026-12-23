@@ -18,8 +18,8 @@ The Chinese README is the full reference. This page covers the main features.
 ## Install
 
 1. In SillyTavern, open **Extensions › Install extension**.
-2. Paste `https://github.com/RebBirdTD/SillyTavern-RedBird-Tools`.
-3. Reload the page.
+2. Paste `https://github.com/RebBirdTD/SillyTavern-RedBird-Tools`, then install.
+3. If SillyTavern asks “Install a third-party extension?”, select **Yes, install it**. Then reload the page.
 4. Open the toolbox from the magic wand menu next to the message box, or type `/rbt`.
 
 The Three-column layout is off when you first install. To turn it on, click the magic wand, then **Open RedBird three-column layout**. You can also turn it on in **Extensions › RedBird Toolbox**, or type `/rbt shell`.

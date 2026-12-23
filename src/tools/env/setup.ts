@@ -132,7 +132,7 @@ export function liveValue(key: string): unknown {
   if (key === 'model') return currentModel();
   if (key.startsWith('w:')) return globalWorlds().includes(key.slice(2));
   if (key.startsWith('r:')) {
-    const r = globalRegex().find((x: Any) => String(x.id) === key.slice(2));
+    const r = (loaded.regexEngine?.getScriptsByType?.(0) ?? []).find((x: Any) => String(x?.id) === key.slice(2)); // 一次问很多条，不走 globalRegex（它每次都整理一遍）
     return r ? !r.disabled : undefined;
   }
   return undefined;

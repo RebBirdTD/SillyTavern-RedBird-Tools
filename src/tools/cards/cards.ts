@@ -36,8 +36,8 @@ import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe,
 import { refreshEnv, thScripts } from '../env/env';
 import { profileEmpty } from '../env/setup';
 import { markDeleted, syncStore } from '../../st/store';
-import { insertUnique, putBack } from '../../core/regexList';
-import { allowPlace, isPlaceAllowed, newRegexId, presetHome, regexJob, updateGlobalRegex, type RegexPlace } from '../../st/regexStore';
+import { putBack } from '../../core/regexList';
+import { allowPlace, isPlaceAllowed, moveScripts, newRegexId, presetHome, regexJob, updateGlobalRegex, type Moved, type RegexPlace } from '../../st/regexStore';
 
 /** Avatar of the card shown in 档案; null = follow the current card. */
 export const archiveTarget = signal<string | null>(null);
@@ -505,6 +505,7 @@ export function globalRegexScripts(): Any[] {
  * 酒馆自带的「移动」只能移到正在聊的卡和正在用的预设，这里哪个都行。移过去的正则打开，
  * 顺手允许那张卡 / 那个预设的正则运行，再从全局删掉。弹一条通知，点一下全部移回全局。
  */
+export const leftText = (n: number, e: Error): string => t('已把 {n} 条正则移到全局，但没能确认原处的已删掉。如果两边都有，请删掉一份。（{error}）', { n, error: e.message });
 type MoveTo = RegexOwner & { kind: 'card' | 'preset' };
 const placeFor = (to: MoveTo): RegexPlace => (to.kind === 'card' ? { kind: 'card', key: to.key } : { kind: 'preset', key: to.key, api: presetHome(to.key) });
 
@@ -536,30 +537,21 @@ export async function moveRegex(moves: { id: string; to: MoveTo }[], message?: (
     if (!groups.has(k)) groups.set(k, { to: m.to, at: placeFor(m.to), ids: [] });
     groups.get(k)!.ids.push(m.id);
   }
-  // 每一组：先放进卡 / 预设，确认存上了，再从全局拿掉。全局每次都重新读：等的时候玩家可能改了别的正则
-  const done: { to: MoveTo; at: RegexPlace; /** 在全局时的编号 → 现在的编号 */ ids: Map<string, string>; wasAllowed: boolean }[] = [];
-  const removed: { s: Any; index: number }[] = [];
-  await regexJob(async ({ read, write }) => {
+  const done: (Moved & { to: MoveTo; at: RegexPlace; wasAllowed: boolean })[] = [];
+  await regexJob(async (io) => {
     for (const g of groups.values()) {
       try {
-        const scripts = (await read(global))!.filter((s) => g.ids.includes(String(s.id)));
-        const cur = await read(g.at);
-        if (!cur || !scripts.length) continue;
-        const { list, ids } = insertUnique(cur, scripts.map((s) => ({ ...structuredClone(s), disabled: false })), newRegexId);
-        await write(g.at, list);
+        const r = await moveScripts(io, global, g.at, g.ids, (s) => ({ ...s, disabled: false }));
+        if (!r) continue;
         const wasAllowed = isPlaceAllowed(g.at);
         if (!wasAllowed) allowPlace(g.at, true);
-        done.push({ to: g.to, at: g.at, ids, wasAllowed });
+        done.push({ ...r, to: g.to, at: g.at, wasAllowed });
       } catch (e) {
         console.error('[RedBird] regex move failed', g.to, e);
       }
     }
-    const gone = new Set(done.flatMap((d) => [...d.ids.keys()]));
-    if (gone.size) updateGlobalRegex((list) => {
-      list.forEach((s, index) => { if (gone.has(String(s.id))) removed.push({ s, index }); });
-      return list.filter((s) => !gone.has(String(s.id)));
-    });
   });
+  const removed = done.flatMap((d) => d.gone);
   const moved = new Set(done.flatMap((d) => [...d.ids.keys()]));
   if (!moved.size) { toast('error', t('没能移过去。请刷新页面再试一次。')); return; }
   const s = settings();
@@ -568,6 +560,7 @@ export async function moveRegex(moves: { id: string; to: MoveTo }[], message?: (
   after();
 
   const undo = async () => {
+    let left: Error | undefined;
     try {
       await regexJob(async ({ read, write }) => {
         for (const d of done) {
@@ -575,16 +568,19 @@ export async function moveRegex(moves: { id: string; to: MoveTo }[], message?: (
           if (!cur) continue;
           const now = new Set(d.ids.values());
           // 移过去以后又改过的，带着改动回来
-          const back = removed.filter((r) => d.ids.has(String(r.s.id))).flatMap((r) => {
+          const back = d.gone.flatMap((r) => {
             const live = cur.find((x) => String(x.id) === d.ids.get(String(r.s.id)));
             return live ? [{ s: { ...live, id: r.s.id, disabled: r.s.disabled }, index: r.index }] : [];
           });
-          await write(global, putBack((await read(global))!, back));
-          await write(d.at, cur.filter((x) => !now.has(String(x.id))));
+          const before = new Set((await read(global))!.map((x) => String(x.id)));
+          const list = putBack((await read(global))!, back, newRegexId);
+          const added = list.filter((x) => !before.has(String(x.id)));
+          try { await write(global, list, added); } catch (e) { updateGlobalRegex((l) => l.filter((x) => before.has(String(x.id)) || !added.some((a) => a.id === x.id))); throw e; }
+          try { await write(d.at, cur.filter((x) => !now.has(String(x.id)))); } catch (e) { left = e as Error; continue; }
           if (!d.wasAllowed) allowPlace(d.at, false);
         }
       });
-      toast('success', t('已移回全局。'));
+      if (left) toast('warning', leftText(removed.length, left)); else toast('success', t('已移回全局。'));
     } catch (e) {
       toast('error', t('没能保存正则。请再试一次。（{error}）', { error: (e as Error).message }));
     } finally { after(); }

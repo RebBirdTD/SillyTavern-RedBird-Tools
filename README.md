@@ -20,8 +20,8 @@
 ### 安装
 
 1. 打开酒馆顶栏的「扩展」，选择「安装扩展程序」。
-2. 粘贴仓库地址：`https://github.com/RebBirdTD/SillyTavern-RedBird-Tools`。
-3. 安装完成后刷新页面。
+2. 粘贴仓库地址：`https://github.com/RebBirdTD/SillyTavern-RedBird-Tools`，再点安装。
+3. 弹出英文提示「Install a third-party extension?」时，点「Yes, install it」。安装完成后刷新页面。
 4. 从输入框左边的魔法棒菜单打开「红鸟工具箱」，或输入 `/rbt`。
 
 新安装时，「三栏界面」默认关闭。想使用左栏、首页角色画廊和聊天状态栏，点输入框旁边的魔法棒，再点「打开红鸟三栏界面」。也可以在「扩展 › 红鸟工具箱」里打开「三栏界面」，或输入 `/rbt shell`。

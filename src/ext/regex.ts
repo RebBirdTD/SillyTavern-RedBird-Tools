@@ -3,11 +3,11 @@
  * 和酒馆「正则」面板改的是同一份。界面在 Regex.tsx。
  */
 import { signal } from '@preact/signals';
-import { insertUnique, putBack } from '../core/regexList';
+import { putBack } from '../core/regexList';
 import { shift } from '../core/regexText';
-import { allowPlace, currentApi, currentPreset, isPlaceAllowed, newRegexId as newId, readRegex, regexJob, updateRegex, type RegexPlace } from '../st/regexStore';
+import { allowPlace, currentApi, currentPreset, isPlaceAllowed, moveScripts, newRegexId as newId, readRegex, regexJob, storedPreset, updateRegex, type Moved, type RegexPlace } from '../st/regexStore';
 import { ctx, currentCharacter, reloadChatSafe, toast, type Any } from '../st/st';
-import { archiveVersion } from '../tools/cards/cards';
+import { archiveVersion, leftText } from '../tools/cards/cards';
 import { refreshEnv } from '../tools/env/env';
 import { globalValue, setGlobalMany } from '../tools/env/setup';
 import { t } from '../i18n/i18n';
@@ -24,7 +24,8 @@ export function placeOf(scope: RxScope): RegexPlace | null {
   if (scope === 'global') return { kind: 'global' };
   if (scope === 'card') { const key = String(currentCharacter()?.avatar ?? ''); return key ? { kind: 'card', key } : null; }
   const key = currentPreset();
-  return key ? { kind: 'preset', key, api: currentApi() } : null;
+  const api = currentApi();
+  return key && storedPreset(api, key) ? { kind: 'preset', key, api } : null;
 }
 export const scriptsOf = (scope: RxScope): Any[] => { const at = placeOf(scope); return (at && readRegex(at)) || []; };
 export const findScript = (scope: RxScope, id: string): Any | undefined => scriptsOf(scope).find((s) => String(s.id) === id);
@@ -74,12 +75,15 @@ function changed(): void {
 
 /** 让酒馆自己的正则列表按现在的数据重画（换回原版界面时用）。它没有公开的方法，用它挂在「换聊天」上的那个。 */
 export function redrawStRegex(): void {
-  // 那个函数顺便会问「要不要启用这张卡的正则」（每张卡只问一次）。换聊天时该问的已经问过；
-  // 之后才加进卡里的，界面上有「允许运行」的开关，不要在重画时突然弹一个窗口
-  const avatar = currentCharacter()?.avatar;
-  if (avatar && scriptsOf('card').length) ctx().accountStorage?.setItem?.(`AlertRegex_${avatar}`, 'true');
+  // 那个函数顺便会问「要不要启用这张卡的正则」（每张卡只问一次）。重画时不要突然弹一个窗口：先当成问过了，画完改回去，
+  // 进卡时该问的由酒馆自己问
+  const key = `AlertRegex_${currentCharacter()?.avatar}`;
+  const mem = ctx().accountStorage;
+  const asked = mem?.getItem?.(key);
+  if (!asked) mem?.setItem?.(key, 'true');
   const list: Any[] = ctx().eventSource?.events?.[ctx().eventTypes?.CHAT_CHANGED] ?? [];
   try { void list.find((f) => f?.name === 'checkCharEmbeddedRegexScripts')?.(); } catch { /* 酒馆换了写法：换聊天时它会自己重画 */ }
+  if (!asked) mem?.removeItem?.(key);
 }
 
 // ------------------------------------------------------------- 写 ---
@@ -91,8 +95,8 @@ async function save(job: Promise<boolean>): Promise<boolean> {
 }
 const update = (at: RegexPlace | null, change: (list: Any[]) => Any[]): Promise<boolean> => (at ? save(updateRegex(at, change)) : Promise.resolve(false));
 
-/** 改一条的内容。at 是打开这一条时它在哪（那张卡、那个预设），中途换了卡也写回原来那张。 */
-export const patchScript = (at: RegexPlace | null, id: string, patch: Any): Promise<boolean> => update(at, (list) => list.map((s) => (String(s.id) === id ? { ...s, ...patch } : s)));
+/** 改一条的内容。patch 要看现在的值才知道改成什么的（加减「用在哪」），写成函数，轮到它写时再算。at 是打开这一条时它在哪（那张卡、那个预设），中途换了卡也写回原来那张。 */
+export const patchScript = (at: RegexPlace | null, id: string, patch: Any | ((s: Any) => Any)): Promise<boolean> => update(at, (list) => list.map((s) => (String(s.id) === id ? { ...s, ...(typeof patch === 'function' ? patch(s) : patch) } : s)));
 
 export const isOn = (scope: RxScope, s: Any): boolean => (scope === 'global' ? !!globalValue(`r:${s.id}`) : !s.disabled);
 
@@ -142,30 +146,20 @@ export async function removeScripts(at: RegexPlace | null, ids: string[]): Promi
   let undone = false;
   toast('success', t('已删除 {n} 条正则。点这里撤销。', { n: gone.length }), undefined, {
     timeOut: 15000,
-    onclick: () => { if (!undone) { undone = true; void update(at, (list) => putBack(list, gone)); } },
+    onclick: () => { if (!undone) { undone = true; void update(at, (list) => putBack(list, gone, newId)); } },
   });
 }
 
-/** 把预设 / 角色卡里的移到全局：先加进全局，确认存上了，再从原来的地方拿掉。原来的没拿掉就把全局的撤回，不留两份。 */
+/** 把预设 / 角色卡里的移到全局 */
 export async function moveToGlobal(at: RegexPlace | null, ids: string[]): Promise<boolean> {
   if (!at || at.kind === 'global') return false;
-  let n = 0;
-  const ok = await save(regexJob(async ({ read, write }) => {
-    const from = await read(at);
-    const moving = from?.filter((s) => ids.includes(String(s.id))) ?? [];
-    if (!from || !moving.length) return false;
-    const { list, ids: now } = insertUnique((await read({ kind: 'global' }))!, moving, newId);
-    const added = new Set(now.values());
-    try {
-      await write({ kind: 'global' }, list);
-      await write(at, from.filter((s) => !ids.includes(String(s.id))));
-    } catch (e) {
-      await updateRegex({ kind: 'global' }, (cur) => cur.filter((s) => !added.has(String(s.id))));
-      throw e;
-    }
-    n = moving.length;
-    return true;
-  }));
-  if (ok) toast('success', t('已把 {n} 条正则移到全局。', { n }));
+  let r: Moved | null = null;
+  const ok = await save(regexJob(async (io) => { r = await moveScripts(io, at, { kind: 'global' }, ids); return !!r; }));
+  if (r) movedToGlobal(r);
   return ok;
+}
+export function movedToGlobal({ gone, left }: Moved): void {
+  const n = gone.length;
+  if (left) toast('warning', leftText(n, left));
+  else toast('success', t('已把 {n} 条正则移到全局。', { n }));
 }
