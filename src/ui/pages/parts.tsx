@@ -4,7 +4,7 @@
 import { copyText } from '../../st/copy';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeUrl, splitLinks } from '../../core/cards';
 import { APP_NAME, canSwitchChat, ctx, currentCharacter, toast } from '../../st/st';
 import { openCard } from '../../tools/env/autoapply';
@@ -100,6 +100,32 @@ export function Section({ title, tag, hint, actions, children, lintSpacing, sub 
   );
 }
 
+/** 备注直接显示在名字下面（像个人简介）：作者、链接、写的内容。超过 3 行先收起，点「展开」看全部。没写过就什么都不显示。改在别处（「编辑」） */
+export function NotesBio({ kind, id }: { kind: SourceKind; id: string }) {
+  void sourcesTick.value;
+  const v = sourceFor(kind, id);
+  const text = [v.author && `${t('作者')} ${v.author}`, ...v.autoLinks.map((l) => `${l.label} ${l.url}`), ...v.links.map((l) => `${l.label} ${l.url}`), v.notes.trim()].filter(Boolean).join('\n');
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  // 收起时才量得出有没有被截断；宽度变了（转屏、拉窗口）再量一次
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const ro = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 2));
+    ro.observe(el);
+    setLong(el.scrollHeight > el.clientHeight + 2);
+    return () => ro.disconnect();
+  }, [text, open]);
+  if (!text) return null;
+  return (
+    <div class="rbt-bio">
+      <div ref={ref} class={`rbt-bio-text ${open ? 'open' : ''}`}><LinkText text={text} /></div>
+      {long && <button type="button" class="rbt-linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('收起') : t('展开')}</button>}
+    </div>
+  );
+}
+
 /**
  * 「我的备注」：作者 + 随便写的一段（链接、这一版改了什么、怎么用）。平时显示成文字，链接能点；点「编辑」就地改。
  * 以前分开记的链接（名称 + 网址）显示时并进备注，下次保存写成文字。
@@ -113,9 +139,15 @@ export function NotesSection({ kind, id, sub, startEditing, onDone }: { kind: So
   const [editing, setEditingRaw] = useState(!!startEditing);
   const [author, setAuthor] = useState(startEditing ? ownAuthor0 : '');
   const [notes, setNotes] = useState(startEditing ? text : '');
-  const setEditing = (v: boolean) => { setEditingRaw(v); if (!v) onDone?.(); };
+  const closed = useRef(false); // 点过「完成」或「取消」
+  const setEditing = (v: boolean) => { closed.current = !v; setEditingRaw(v); if (!v) onDone?.(); };
   const start = () => { setAuthor(ownAuthor); setNotes(text); setEditing(true); };
-  const save = () => { updateSource(kind, id, { author: author.trim(), notes: notes.trim(), links: [] }); setEditing(false); };
+  const write = () => updateSource(kind, id, { author: author.trim(), notes: notes.trim(), links: [] });
+  const save = () => { write(); setEditing(false); };
+  // 一打开就在编辑的：没点「完成」就关掉窗口，写了的也存下来（点「取消」才不要）
+  const leave = useRef<() => void>(() => {});
+  leave.current = () => { if (startEditing && editing && !closed.current && (author.trim() !== ownAuthor || notes.trim() !== text.trim())) write(); };
+  useEffect(() => () => leave.current(), []);
   return (
     <Section sub={sub} title={t('我的备注')} actions={editing ? undefined : <button type="button" class="rbt-btn rbt-btn-small" onClick={start}>{t('编辑')}</button>}>
       {editing ? (

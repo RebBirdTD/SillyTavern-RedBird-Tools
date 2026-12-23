@@ -181,6 +181,9 @@ button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-wi-head .rbt-more-btn { width: 40px; height: 32px; min-height: 32px; border-radius: 8px; background: var(--g3); color: var(--t1); }
 .rbt-wi-head .rbt-more-btn:hover { background: var(--g2h); }
 .rbt-wi-owner { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
+.rbt-wi-bio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rbt-wi-bio .rbt-wi-bioedit { flex: none; height: 26px; margin-left: 3px; padding: 0 10px; font-size: 12px; }
+@media (max-width: 1000px) { .rbt-wi-bio .rbt-wi-bioedit { height: 36px; padding: 0 13px; font-size: 13.5px; } }
 .rbt-wi-owner-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-owner-ic { color: var(--t3); font-size: 12px; }
 .rbt-wi-avs { display: inline-flex; flex: none; }
@@ -218,7 +221,7 @@ button.rbt-wi-globalbtn > i { color: var(--t2); font-size: 12px; }
 button.rbt-wi-globalbtn:hover { background: var(--g2h); }
 button.rbt-wi-globalbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* ===== 浮在最上面的面板（全局设置、关联的角色卡和备注）：电脑上在中间，手机上从底部弹出 ===== */
+/* ===== 浮在最上面的面板（全局设置、备注和关联的角色卡）：电脑上在中间，手机上从底部弹出 ===== */
 .rbt-sheet2-wrap { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 10050; display: flex; align-items: flex-start; justify-content: center; }
 .rbt-sheet2-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
 .rbt-sheet2 { position: relative; margin-top: 7vh; width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text1, #ececf1); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); border: 1px solid var(--rbd-line, rgba(255, 255, 255, 0.08)); }
@@ -354,15 +357,8 @@ button.rbt-wi-trigbtn:focus-visible { outline: 2px solid var(--accent); outline-
 .rbt-wi-rowmore .rbt-more-btn { width: 30px; height: 30px; }
 @media (max-width: 1000px) { .rbt-wi-rowmore .rbt-more-btn { width: 36px; height: 36px; } }
 
-/* 书名下面那一行可以点：打开「关联的角色卡和备注」。和按钮一样有底色变化和小箭头，看得出能点 */
-button.rbt-wi-owner.link { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 30px; padding: 3px 10px 3px 6px; margin-left: -6px; border-radius: 15px; color: var(--t2); font-size: 12.5px; cursor: pointer; background: var(--g2); }
-button.rbt-wi-owner.link:hover { background: var(--g2h); color: var(--t1); }
-button.rbt-wi-owner.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rbt-wi-owner-go { font-size: 10px; color: var(--t3); }
-@media (max-width: 1000px) { button.rbt-wi-owner.link { min-height: 36px; } }
 
 .rbt-wi-trigcell { min-width: 0; }
-button.rbt-wi-owner.link { align-self: flex-start; width: auto; justify-self: start; }
 /* 每行的「⋯」平时不带底色，移上去才有，免得一列灰块 */
 .rbt-wi-rowmore .rbt-more-btn { background: transparent; color: var(--t3); }
 .rbt-wi-rowmore .rbt-more-btn:hover, .rbt-wi-rowmore .rbt-more-btn[aria-expanded="true"] { background: var(--g3); color: var(--t1); }

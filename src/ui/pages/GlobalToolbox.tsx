@@ -768,7 +768,7 @@ function WorldsPage() {
         {!org && (
           <div class="rbt-page-group">
             <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议关联到那张卡。')} actions={<AddGlobalWorld />}>
-              <GlobalWorldList />
+              <GlobalWorldList onOpen={(n) => openItem('world', n, back)} />
               {personaOn.map((i) => <ItemRow key={i.id} item={i} />)}
             </Section>
           </div>
@@ -809,12 +809,12 @@ function WorldsPage() {
 }
 
 /** 一本世界书的「我的备注」和「关联角色卡」：全局工具箱的世界书页和世界书面板的 ⋯ 里是同一块 */
-export function WorldAbout({ name, onProfile }: { name: string; onProfile?: (avatar: string) => void }) {
+export function WorldAbout({ name, onProfile, onDone }: { name: string; onProfile?: (avatar: string) => void; /** 备注改完（完成或取消） */ onDone?: () => void }) {
   void archiveVersion.value;
   const cards = overview().byWorld.get(name) ?? [];
   return (
     <>
-      <NotesSection kind="world" id={name} />
+      <NotesSection kind="world" id={name} startEditing={!!onDone} onDone={onDone} />
       <BoundCards title={t('关联角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('还没有关联的角色卡。')} removeText={t('解除关联')} note={t('手动关联')} onProfile={onProfile}
         fixed={(avatar) => (cards.find((c) => c.avatar === avatar)?.world.name === name ? t('角色卡绑定 · 在角色档案中管理') : null)}
         onAdd={(c) => attachBook(c.avatar, name)} onRemove={(c) => detachBook(c.avatar, name)} />

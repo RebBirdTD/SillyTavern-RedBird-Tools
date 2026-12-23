@@ -1,6 +1,8 @@
 /**
  * 全局工具箱各标签共用的零件：一行开关、全局正则列表、加全局世界书、切预设、插件开关。
  */
+import { SideRow } from '../SidePanel';
+import { isPhone } from '../Menu';
 import { useState } from 'preact/hooks';
 import { APP_NAME, toast } from '../../st/st';
 import { archiveVersion, currentPresetName, presetNames, worldNames } from '../../tools/cards/cards';
@@ -172,7 +174,7 @@ export function EditButton({ title, onClick }: { title: string; onClick: () => v
  * 全局世界书：真正的全局（正在聊的卡单独停用的也算开着）。别的卡的书被开成了全局，
  * 给一个「只给「X」用」：从全局拿掉，书留在那张卡上。
  */
-export function GlobalWorldList() {
+export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */ onOpen: (name: string) => void }) {
   void archiveVersion.value;
   const books = trueGlobalWorlds().sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
   const owners = bookOwners('');
@@ -184,19 +186,16 @@ export function GlobalWorldList() {
   });
   if (!books.length) return <small class="rbt-muted">{t('暂无全局世界书。')}</small>;
   return (
-    <>
+    <div class={`rbt-side-tools rbt-side-rows ${isPhone() ? 'phone' : ''}`}>
       {books.map((w) => {
         const owner = owners.get(w);
         return (
-          <div key={w} class="rbt-env-item">
-            <span class="rbt-env-name">{w}</span>
-            {owner && <small class="rbt-muted">{t('角色卡「{owner}」的书', { owner })}</small>}
-            {owner && <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { void keep(w, owner); }}>{t('只给「{owner}」用', { owner })}</button>}
-            <span class="rbt-env-toggle"><Toggle checked onChange={(on) => { void run(() => setGlobal(`w:${w}`, on)); }} title={t('点击开 / 关')} /></span>
-          </div>
+          <SideRow key={w} id={w} name={w} nav={!owner} sub={owner && t('角色卡「{owner}」的书', { owner })} onClick={() => onOpen(w)}
+            lead={<Toggle checked onChange={(on) => { void run(() => setGlobal(`w:${w}`, on)); }} title={t('点击开 / 关')} />}
+            end={owner ? <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { void keep(w, owner); }}>{t('只给「{owner}」用', { owner })}</button> : undefined} />
         );
       })}
-    </>
+    </div>
   );
 }
 

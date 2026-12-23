@@ -1,6 +1,6 @@
 /**
  * 一块浮在最上面的面板：电脑上在窗口中间，手机上从底部弹出。点外面、按 Esc 或点 ✕ 关掉。
- * 世界书面板的「全局设置」和「关联的角色卡和备注」用它。
+ * 世界书面板的「全局设置」和「备注和关联的角色卡」用它。
  */
 import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';

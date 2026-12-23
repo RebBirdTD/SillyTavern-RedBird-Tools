@@ -12,6 +12,7 @@ import { askText, confirmText, ctx, loaded, toast, type Any } from '../st/st';
 import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
 import { isPhone, MoreMenu } from '../ui/Menu';
 import { SideBar, SideFilter } from '../ui/SidePanel';
+import { NotesBio } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Ruler } from '../ui/Ruler';
 import { Sheet } from '../ui/Sheet';
@@ -43,16 +44,6 @@ function remembered<T extends string>(key: string, def: T, ok: readonly T[]): T 
 }
 function remember(key: string, v: string): void {
   try { localStorage.setItem(key, v); } catch { /* 存不了就只管这一次 */ }
-}
-
-/** 这本书在这次聊天里是怎么加载的（「这张卡」「这个聊天」…），没加载是空字符串。 */
-function scopeOf(name: string): string {
-  const s = currentBookScopes();
-  if (s.character.has(name)) return t('这张卡');
-  if (s.chat.has(name)) return t('这个聊天');
-  if (s.persona.has(name)) return t('用户人设');
-  if (s.global.has(name)) return t('全局');
-  return '';
 }
 
 /**
@@ -449,18 +440,19 @@ export function BookFaces({ cards }: { cards: { avatar: string; name: string }[]
   );
 }
 
-/** 书名下面一行：这本书属于谁、有几条。点了打开「关联的角色卡和备注」（不用到「⋯」里找） */
-function OwnerLine({ book, total, onOpen }: { book: string; total: number; onOpen?: () => void }) {
+/** 书名下面：这本书属于谁、有几条，再下面是备注，都直接显示。「编辑」打开备注和关联的角色卡 */
+function BookBio({ book, total, onEdit }: { book: string; total: number; onEdit?: () => void }) {
   const o = bookOwner(book);
-  const Tag = onOpen ? 'button' : 'div';
   return (
-    <Tag type={onOpen ? 'button' : undefined} class={'rbt-wi-owner' + (onOpen ? ' link' : '')} onClick={onOpen}
-      title={onOpen ? t('看关联的角色卡和备注') : o.cards.length > 1 ? o.cards.map((c) => c.name).join('、') : undefined}>
-      <BookFaces cards={o.cards} />
-      {o.icon && <i class={`fa-solid ${o.icon} rbt-wi-owner-ic`} aria-hidden="true" />}
-      <span class="rbt-wi-owner-t">{o.text} · {t('{n} 条', { n: total })}</span>
-      {onOpen && <i class="fa-solid fa-chevron-right rbt-wi-owner-go" aria-hidden="true" />}
-    </Tag>
+    <div class="rbt-wi-bio">
+      <div class="rbt-wi-owner" title={o.cards.length > 1 ? o.cards.map((c) => c.name).join('、') : undefined}>
+        <BookFaces cards={o.cards} />
+        {o.icon && <i class={`fa-solid ${o.icon} rbt-wi-owner-ic`} aria-hidden="true" />}
+        <span class="rbt-wi-owner-t">{o.text} · {t('{n} 条', { n: total })}</span>
+        {onEdit && <button type="button" class="rbt-btn rbt-side-act rbt-wi-bioedit" title={t('编辑备注和关联的角色卡')} onClick={onEdit}>{t('编辑')}</button>}
+      </div>
+      {onEdit && <NotesBio key={book} kind="world" id={book} />}
+    </div>
   );
 }
 
@@ -530,7 +522,6 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
         {!locked && !embedded && picker}
         {!locked && <MoreMenu title={book} items={[
           { icon: 'fa-globe', text: global ? t('取消全局') : t('设为全局世界书'), onClick: () => { void toggleGlobal(book, !global); } },
-          { icon: 'fa-link', text: t('关联的角色卡和备注'), next: true, onClick: () => setAbout(true) },
           { icon: 'fa-wand-magic-sparkles', text: t('用关键字填空白标题'), onClick: () => onFill?.() },
           { icon: 'fa-arrow-down-9-1', text: t('把当前排序写成顺序'), next: true, onClick: () => onApplyOrder?.() },
           { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportBook(book); } },
@@ -539,8 +530,8 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
           { icon: 'fa-trash-can', text: t('删除世界书'), danger: true, onClick: () => { void deleteBook(book).then((gone) => { if (gone) onGone?.(); }); } },
         ]} />}
       </div>
-      <OwnerLine book={book} total={total} onOpen={locked ? undefined : () => setAbout(true)} />
-      {about && <Sheet title={book} sub={t('关联的角色卡和备注')} onClose={() => setAbout(false)}><WorldAbout name={book} onProfile={(avatar) => { setAbout(false); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
+      <BookBio book={book} total={total} onEdit={locked ? undefined : () => setAbout(true)} />
+      {about && <Sheet title={book} sub={t('备注和关联的角色卡')} onClose={() => setAbout(false)}><WorldAbout name={book} onDone={() => setAbout(false)} onProfile={(avatar) => { setAbout(false); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
     </div>
   );
 }

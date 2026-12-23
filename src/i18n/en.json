@@ -1568,7 +1568,6 @@
   "用关键字填空白标题": "Fill empty titles from keywords",
   "把当前排序写成顺序": "Set order from current sort",
   "删除世界书": "Delete lorebook",
-  "关联的角色卡和备注": "Linked characters and notes",
   "红鸟版界面": "RedBird UI",
   "对所有聊天都起作用": "Applies to all chats",
   "所有聊天都启用的世界书": "Lorebooks on in all chats",
@@ -1634,7 +1633,6 @@
   "在原版界面里改": "Edit in Classic UI",
   "换触发方式": "Change how it triggers",
   "改成{type}": "Change to {type}",
-  "看关联的角色卡和备注": "See linked characters and notes",
   "关联：{names}": "Linked: {names}",
   "关联：{names}等 {n} 张卡": "Linked: {names} and others ({n} characters)",
   "选一本世界书来编辑": "Pick a lorebook to edit",
@@ -1998,5 +1996,7 @@
   "预设@@来源": "Preset",
   "角色卡@@来源": "Card",
   "全选@@短": "All",
-  "{n} 本世界书": "{n} {n|lorebook|lorebooks}"
+  "{n} 本世界书": "{n} {n|lorebook|lorebooks}",
+  "编辑备注和关联的角色卡": "Edit notes and linked characters",
+  "备注和关联的角色卡": "Notes and linked characters"
 }
