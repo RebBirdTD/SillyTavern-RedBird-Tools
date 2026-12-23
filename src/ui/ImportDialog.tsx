@@ -53,13 +53,19 @@ export async function openImport(files: File[] = []): Promise<void> {
  * 确认这一步再加文件：和已有的合成一批重新认一遍（一起发布的关系要整批看），已经选好的不丢。
  * 同一个文件选两次只算一次。关系变了的文件（比如新加了一张卡）用新的建议。
  */
-async function addFiles(files: File[]): Promise<void> {
-  const old = draft.value ?? [];
+let adding: Promise<void> = Promise.resolve();
+const addFiles = (files: File[]): Promise<void> => (adding = adding.then(() => mergeFiles(files)).catch((e) => console.warn('[RedBird] add files', e)));
+async function mergeFiles(files: File[]): Promise<void> {
+  const old = draft.value;
+  if (!old) return;
   const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
   const fresh = files.filter((f) => !old.some((it) => same(it.file, f)));
   if (!fresh.length) return;
-  const prev = new Map(old.map((it) => [it.file, it]));
-  draft.value = (await prepare([...old.map((it) => it.file), ...fresh])).map((it) => {
+  const all = await prepare([...old.map((it) => it.file), ...fresh]);
+  // 认文件的时候可能又改了勾选，或者关了窗口、已经开始导入：按现在的来
+  if (!draft.value || importing.value) return;
+  const prev = new Map(draft.value.map((it) => [it.file, it]));
+  draft.value = all.map((it) => {
     const p = prev.get(it.file);
     if (!p) return it;
     return {
@@ -71,6 +77,9 @@ async function addFiles(files: File[]): Promise<void> {
     };
   });
 }
+
+/** 正在导入：这时不能再改勾选、加文件 */
+const importing = signal(false);
 
 /** True while the import window is open (either step). */
 export const importOpen = (): boolean => picking.value || !!draft.value;
@@ -104,6 +113,7 @@ const dropHandlers = {
     e.stopPropagation();
     over.value = false;
     const files = [...(e.dataTransfer?.files ?? [])];
+    if (importing.value) return;
     void (picking.value ? openImport(files) : addFiles(files));
   },
 };
@@ -239,7 +249,8 @@ function Item({ it, onChange, cardName, nested, children }: {
   children?: preact.ComponentChildren;
 }) {
   const unknown = it.kind === 'unknown';
-  const act = !it.skip && !unknown
+  // 重复的卡照样导入时，这一批至少有两张卡，没有「导入后打开」
+  const act = !it.skip && !unknown && !(it.kind === 'character' && it.dupOf)
     ? (it.forTheme ? { label: t('导入后马上运行'), detail: t('「{name}」要靠它才完整。用别的美化时它不起作用', { name: it.forTheme }) } : ACTIVATE[it.kind])
     : undefined;
   const bindWorld = !it.skip && it.kind === 'world' && it.toCard !== undefined && !!cardName;
@@ -257,7 +268,7 @@ function Item({ it, onChange, cardName, nested, children }: {
           <div>
             <p>{t('不导入 {name}', { name: it.file.name })}</p>
             <small>{it.note}</small>
-            <CheckRow label={t('仍然导入')} checked={false} onChange={(v) => onChange({ skip: !v })} />
+            <CheckRow label={t('仍然导入')} checked={false} onChange={(v) => onChange({ skip: !v, replace: '' })} />
           </div>
         </div>
       </div>
@@ -377,7 +388,7 @@ function SourceFields({ src, set, count }: { src: Source; set: (s: Source) => vo
 
 export function ImportDialog() {
   const items = draft.value;
-  const [busy, setBusy] = useState(false);
+  const busy = importing.value;
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
   const [src, setSrc] = useState<Source>(NO_SOURCE);
   useEffect(() => { if (!items) setSrc(NO_SOURCE); }, [items]);
@@ -398,22 +409,25 @@ export function ImportDialog() {
   const main = theCard.length === 1 && theCard[0].card ? theCard[0] : null;
   const related = (it: ImportItem) => it !== main && (it.toCard !== undefined || (!!it.dupOf && (it.kind === 'character' ? it.card?.name === main?.card?.name : true)));
   const companions = main ? items.filter(related).sort((a, b) => Number(!!a.skip) - Number(!!b.skip)) : [];
-  // 好几张卡：排成一行一张的列表
-  const many = theCard.length > 1 ? theCard : [];
+  // 好几张卡：排成一行一张的列表。重复的卡选了「仍然导入」，还是单独一块，随时能取消
+  const many = theCard.length > 1 ? theCard.filter((i) => !i.dupOf) : [];
   const others = items.filter((it) => it !== main && !companions.includes(it) && !many.includes(it));
   const withSource = usable.filter((i) => i.kind === 'preset' || i.kind === 'world' || i.kind === 'character' || i.kind === 'theme').length;
 
   const go = async () => {
-    setBusy(true);
+    importing.value = true;
     try {
       const script = usable.some((i) => i.replace) ? await stModule('/script.js') : null;
       /** 卡里属于玩家自己的：上次打开的聊天、置顶 */
       const ownOf = (avatar: string) => {
         const c = (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
-        return c && { chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav } } };
+        return c && { added: c.date_added, chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav } } };
       };
       const own = new Map(usable.filter((i) => i.replace).map((i) => [i.replace!, ownOf(i.replace!)]));
-      const done = await runImport(usable.map((it) => ({ ...it, ...src, ...(many.includes(it) ? { activate: false } : {}) })), {
+      /** 没能写回去的 */
+      const lost = new Set<string>();
+      const done = await runImport(usable.map((it) => ({ ...it, ...src, // 好几张卡时没有这些选项，之前勾的也不算
+        ...(theCard.length > 1 ? { ...(it.kind === 'character' ? { activate: false } : {}), ...(it.toCard ? { toCard: false } : {}) } : {}) })), {
         characterAvatars: () => (ctx().characters ?? []).map((c: { avatar: string }) => c.avatar),
         keepPreset,
         setWorldGlobal: (n) => setWorldOn(n, true),
@@ -446,21 +460,27 @@ export function ImportDialog() {
         replaceCharacters: async (list) => {
           if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
           await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
-          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天。TT 刷新列表时可能已经换成新文件里的聊天名，用记下的
+          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天。没能写回去时，TT 列表里是新文件的聊天名，用记下的
           const c = ctx();
           const cur = c.characters?.[c.characterId];
-          const chat = cur && list.some((x) => x.avatar === cur.avatar) ? own.get(cur.avatar)?.chat : '';
+          const chat = cur && list.some((x) => x.avatar === cur.avatar) ? (lost.has(cur.avatar) ? own.get(cur.avatar)?.chat : cur.chat) : '';
           if (chat && typeof script.openCharacterChat === 'function') await script.openCharacterChat(chat);
         },
         // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶换成卡作者的，这两样是玩家自己的
-        keepOwn: async (avatar, send) => {
-          // 用现在的；列表正好在刷新、找不到这张卡时，用导入前记下的
-          const old = ownOf(avatar) ?? own.get(avatar);
+        keepOwn: async (avatar, send, signal) => {
+          // 用现在的；列表已经刷新成新文件（添加日期变了）或找不到这张卡时，用导入前记下的
+          const now = ownOf(avatar);
+          const was = own.get(avatar);
+          const old = now && now.added === was?.added ? now : was;
           if (!old?.chat) return;
           own.set(avatar, old);
-          const body = JSON.stringify({ avatar, ...old });
-          const res = await send('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body });
+          lost.add(avatar);
+          // 酒馆写这类文件名（中间也有 .png）会写到别的卡上
+          if (`${avatar.replace('.png', '')}.png` !== avatar) throw new Error('unsafe file name');
+          const { added: _, ...mine } = old;
+          const res = await send('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, ...mine }), signal });
           if (!res.ok) throw new Error(String(res.status));
+          lost.delete(avatar);
         },
         skipWorldPrompt: settings().autoImportWorld ? skipWorldPrompt : undefined,
         setCardTheme: (avatar, theme) => {
@@ -489,7 +509,7 @@ export function ImportDialog() {
       refreshStatus();
       closeImport();
     } finally {
-      setBusy(false);
+      importing.value = false;
       setProgress(null);
     }
   };
@@ -499,7 +519,7 @@ export function ImportDialog() {
       <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={() => { if (!busy) closeImport(); }} {...dropHandlers} />
       <section class="rbt-sheet rbt-scope rbt-imp" role="dialog" aria-label={t('导入')} {...dropHandlers}>
         <TitleBar class="rbt-sheet-bar" icon="fa-file-import" title={t('导入 {n} 个文件', { n: items.length })} closeLabel={t('取消')} disabled={busy} onClose={closeImport} />
-        <div class="rbt-sheet-body">
+        <fieldset class="rbt-sheet-body" disabled={busy}>
           {main && (
             <Item it={main} onChange={(p) => set(main, p)}>
               {companions.length > 0 && (
@@ -514,7 +534,7 @@ export function ImportDialog() {
           {others.map((it) => <Item key={it.file.name} it={it} cardName={cardName} onChange={(p) => set(it, p)} />)}
           <AddFiles disabled={busy} />
           {withSource > 0 && <SourceFields src={src} set={setSrc} count={withSource} />}
-        </div>
+        </fieldset>
         <footer class="rbt-imp-foot">
           {/* 手机切到后台或锁屏，系统会暂停甚至关掉酒馆，导入就断了 */}
           {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}

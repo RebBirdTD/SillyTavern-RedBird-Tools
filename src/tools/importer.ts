@@ -279,7 +279,7 @@ export async function runImport(items: ImportItem[], hooks: {
   /** 用文件更新酒馆里已有的卡（酒馆的替换角色卡），一次全交过去。等酒馆把角色列表也刷新完才返回。 */
   replaceCharacters: (list: { file: File; avatar: string }[]) => Promise<void>;
   /** 把这张卡上次打开的聊天和置顶写回新的卡文件 */
-  keepOwn: (avatar: string, send: typeof fetch) => Promise<void>;
+  keepOwn: (avatar: string, send: typeof fetch, signal: AbortSignal) => Promise<void>;
   /** 让酒馆重新读一遍角色列表 */
   reloadCharacters: () => Promise<void>;
   /** 角色卡导完了几张 */
@@ -358,7 +358,11 @@ export async function runImport(items: ImportItem[], hooks: {
       if (at < 0) return;
       const [it] = waiting.splice(at, 1);
       // 新卡文件换掉了玩家自己的聊天和置顶：先写回去，再让酒馆导下一张、刷新列表，中途断了也不会丢
-      if (avatar && it.replace) try { await Promise.race([hooks.keepOwn(it.replace, send), wait(10000).then(() => { throw new Error('timeout'); })]); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
+      // 10 秒没写完就取消，免得以后才写进去，盖掉玩家新选的
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 10000);
+      if (avatar && it.replace) try { await hooks.keepOwn(it.replace, send, stop.signal); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
+      clearTimeout(timer);
       replies.set(it, avatar);
       lastReply = Date.now();
       hooks.onProgress?.(replies.size, cards.length);
