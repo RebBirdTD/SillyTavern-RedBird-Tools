@@ -366,9 +366,9 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
 
       {/* 快速筛选：点一下只看这一种（再点「全部」回来）。没有向量条目时不显示「向量」 */}
       {total > 0 && (
-        <div class="rbt-wi-pills" role="group" aria-label={t('筛选')}>
+        <div class="rbt-wi-quick" role="group" aria-label={t('筛选')}>
           {FILTERS.filter((f) => f !== 'vector' || hasVector || filter === 'vector').map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} class={'rbt-wi-pill' + (filter === f ? ' on' : '')}
+            <button key={f} type="button" aria-pressed={filter === f} class={'rbt-wi-qpill' + (filter === f ? ' on' : '')}
               onClick={() => { setFilter(f); remember('rbt-wi-filter', f); }}>
               {(f === 'constant' || f === 'keyword' || f === 'vector') && <span class={`rbt-wi-dot ${f}`} aria-hidden="true" />}{filterLabel(f)}
             </button>
@@ -773,7 +773,7 @@ function MoveTo({ book, open, onClose, onPick, children }: { book: string; open:
     <Popup title={keep ? t('复制到世界书') : t('移动到世界书')} placeholder={t('搜世界书名字')} open={open} onClose={onClose} cls="rbt-wi-bookpop rbt-wi-movepop"
       top={<div class="rbt-vseg rbt-wi-seg sm" role="group">
         <button type="button" class={!keep ? 'on' : ''} aria-pressed={!keep} onClick={() => setKeep(false)}>{t('移动')}</button>
-        <button type="button" class={keep ? 'on' : ''} aria-pressed={keep} onClick={() => setKeep(true)}>{t('复制')}</button>
+        <button type="button" class={keep ? 'on' : ''} aria-pressed={keep} onClick={() => setKeep(true)}>{t('复制@@拷贝')}</button>
       </div>}
       options={names.map((name) => ({ key: name, title: name, onPick: () => { onClose(); onPick(name, keep); } }))}>
       {children}

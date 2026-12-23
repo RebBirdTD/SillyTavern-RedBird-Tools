@@ -39,7 +39,7 @@ function ReportSheet({ onClose }: { onClose: () => void }) {
         {data.css && <CheckRow label={t('附上自定义 CSS 全文')} detail={t('界面错位、颜色不对时勾上')} checked={fullCss} onChange={setFullCss} />}
       </div>
       <div class="rbt-report-acts">
-        <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => { void copy(); }}><i class="fa-solid fa-copy" aria-hidden="true" /> {t('复制')}</button>
+        <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => { void copy(); }}><i class="fa-solid fa-copy" aria-hidden="true" /> {t('复制@@拷贝')}</button>
         <button type="button" class="rbt-btn" onClick={() => { void saveFiles([new File([text()], `redbird-report-${stamp()}.txt`, { type: 'text/plain' })]); }}><i class="fa-solid fa-download" aria-hidden="true" /> {t('存成文件')}</button>
       </div>
       <div class="rbt-report-full">

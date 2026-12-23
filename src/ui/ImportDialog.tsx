@@ -521,7 +521,7 @@ export function ImportDialog() {
       <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={() => { if (!busy) closeImport(); }} {...dropHandlers} />
       <section class="rbt-sheet rbt-scope rbt-imp" role="dialog" aria-label={t('导入')} {...dropHandlers}>
         <TitleBar class="rbt-sheet-bar" icon="fa-file-import" title={t('导入 {n} 个文件', { n: items.length })} closeLabel={t('取消')} disabled={busy} onClose={closeImport} />
-        <fieldset class="rbt-sheet-body" disabled={busy}>
+        <div class="rbt-sheet-body"><fieldset class="rbt-imp-all" disabled={busy}>
           {main && (
             <Item it={main} onChange={(p) => set(main, p)}>
               {companions.length > 0 && (
@@ -536,7 +536,7 @@ export function ImportDialog() {
           {others.map((it) => <Item key={it.file.name} it={it} cardName={cardName} onChange={(p) => set(it, p)} />)}
           <AddFiles disabled={busy} />
           {withSource > 0 && <SourceFields src={src} set={setSrc} count={withSource} />}
-        </fieldset>
+        </fieldset></div>
         <footer class="rbt-imp-foot">
           {/* 手机切到后台或锁屏，系统会暂停甚至关掉酒馆，导入就断了 */}
           {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}
