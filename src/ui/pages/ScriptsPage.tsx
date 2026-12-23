@@ -154,7 +154,7 @@ export function ScriptsPage() {
         <Section title={curPreset ? t('其他含脚本的预设') : t('含脚本的预设')} hint={t('不用换预设，点进去就能开关')}>
           {otherPresets.map((p) => (
             <NavRow key={p.name} title={p.name} sub={t('{n} 个脚本', { n: p.count })} trailing={!p.allowed ? <Tag tone="bad">{t('未允许运行')}</Tag> : undefined}
-              onClick={() => openDetail({ kind: 'preset', name: p.name }, back, t('预设脚本'))} />
+              onClick={() => openDetail({ kind: 'preset', name: p.name }, back, 'tab:scripts')} />
           ))}
           {!otherPresets.length && <small class="rbt-muted">{curPreset ? t('没有其他含脚本的预设。') : t('暂无含脚本的预设。')}</small>}
         </Section>
@@ -173,6 +173,8 @@ export function ScriptsPage() {
   );
 }
 
+/** 这个预设带几个脚本（没装酒馆助手是 0） */
+export const presetScriptCount = (name: string): number => { void thTick.value; return thInstalled() ? countScripts(presetGroup(name).nodes) : 0; };
 /** 预设详情里用：这个预设带的脚本（没有就不显示）。不用先换到这个预设也能开关。 */
 export function PresetScriptsSection({ name }: { name: string }) {
   void thTick.value;

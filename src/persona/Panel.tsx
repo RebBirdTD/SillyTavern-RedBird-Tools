@@ -8,7 +8,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { chatId, ctx, currentCharacter, loaded, toast, confirmText } from '../st/st';
-import {
+import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
@@ -23,6 +23,7 @@ import { compact, isTempChat, shellOn } from '../shell/Shell';
 import { openDrawer } from '../shell/drawers';
 import { allCharacters, thumbnailUrl } from '../tools/cards/cards';
 import { shortSaveName } from '../shell/recent';
+import { personaStatus } from '../shell/StatusBar';
 import { bookNames } from '../wi/bridge';
 import { setPeMode } from './mount';
 
@@ -74,7 +75,9 @@ function gone(id: string, next: string): boolean {
 
 const stayPick = () => { const at = picks; return () => picks === at; };
 
-export function PersonaPanel() {
+/** 人设面板；全局工具箱 › 人设在电脑上也是它（embedded），改哪边都一样 */
+export function PersonaPanel({ embedded, onCard }: { key?: string; embedded?: boolean; onCard?: (avatar: string) => void }) {
+  const mainRef = useRef<HTMLDivElement>(null);
   void personaTick.value;
   void compact.value; // 窗口拉过 1000px、平板转屏：两栏和手机排法跟着换
   useEffect(watchPersonas, []);
@@ -89,16 +92,36 @@ export function PersonaPanel() {
   };
   // 换了人设从头看；手机上回到列表时回到原来的位置
   const showDetail = !phone || phoneDetail.value;
-  useLayoutEffect(() => { const s = scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
+  useLayoutEffect(() => { const s = embedded ? mainRef.current : scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
   if (phone) {
     return phoneDetail.value && id
       ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
       : <div class="rbt-pe phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} stay={stayPick} /></div>;
   }
   return (
-    <div class="rbt-pe">
+    <div class={`rbt-pe ${embedded ? 'embedded' : ''}`}>
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} stay={stayPick} /></div>
-      <div class="rbt-pe-main">{id ? <PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建」建一个。')}</div>}</div>
+      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建」建一个。')}</div>}</div>
+    </div>
+  );
+}
+
+/** 列表最上面：没设专用人设的卡用哪个（酒馆的「默认人设」）。正在聊的卡用自己的人设时，换了也不动现在的 */
+function GlobalPick({ ids }: { ids: string[] }) {
+  const [busy, setBusy] = useState(false);
+  const def = globalId();
+  const now = personaStatus();
+  const held = !!chatTarget() && now.avatar !== def && (now.source === 'chat' || now.source === 'character' || now.source === 'group');
+  const pick = async (id: string) => {
+    if (!id || id === def) return;
+    setBusy(true);
+    try { await setGlobalPersona(id); } finally { setBusy(false); }
+  };
+  return (
+    <div class="rbt-pe-gpick">
+      <div class="rbt-pe-gline"><b>{t('全局人设')}</b>
+        <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id) }))} /></div>
+      <small>{held ? t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: chatTarget()!.name, persona: now.name }) : t('没设专用人设的卡都用它')}</small>
     </div>
   );
 }
@@ -147,6 +170,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   };
   return (
     <div class="rbt-pe-list" ref={(el) => { listRef.current = el && (nav ? el.closest<HTMLElement>('.rbt-sheet-body, .rbt-body') ?? scroller() : el); }}>
+      {!managing && ids.length > 0 && <GlobalPick ids={ids} />}
       <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
         <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} label={t('搜索人设')} />
         <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}

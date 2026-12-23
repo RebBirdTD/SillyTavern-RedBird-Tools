@@ -221,6 +221,8 @@ export const newGroupId = (): string => `group-${Date.now().toString(36)}${Math.
 
 /** 红鸟版界面开着才管（在原版界面里看不到分组，不能悄悄少发） */
 let gateOn: () => boolean = () => false;
+/** 组的开关现在起不起作用：红鸟版在管，或者柏宝箱在管 */
+export const groupsLive = (): boolean => gateOn() || toolkitOn();
 export function setGate(on: () => boolean): void { gateOn = on; gate(); }
 
 /** 没装柏宝箱时：关掉的组整组不发送，每一条自己的开关不动。
@@ -251,7 +253,7 @@ export function gate(): void {
  */
 let base: { name: string; now: Record<string, unknown> } | null = null;
 const live = (): Record<string, unknown> => Object.fromEntries(Object.entries<Any>(loaded.openai?.settingsToUpdate ?? {}).map(([key, [, setting]]) => [key, oai()[setting]]));
-const savedPreset = (name: string): Any => loaded.openai?.openai_settings?.[loaded.openai?.openai_setting_names?.[name]];
+export const savedPreset = (name: string): Any => loaded.openai?.openai_settings?.[loaded.openai?.openai_setting_names?.[name]];
 function remember(): void {
   if (!ready()) return;
   const now = live();

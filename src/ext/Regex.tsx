@@ -8,16 +8,17 @@ import type { RegexOwner } from '../core/cards';
 import { quoteNames, t } from '../i18n/i18n';
 import { saveFiles } from '../st/saveFile';
 import { confirmText, ctx, type Any } from '../st/st';
-import { allCharacters, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
+import { currentApi, readRegex } from '../st/regexStore';
+import { allCharacters, archiveVersion, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { heldByCard } from '../tools/env/setup';
 import { trash } from '../tools/trash';
-import { CheckRow, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
+import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle } from '../ui/common';
 import { openImport } from '../ui/ImportDialog';
 import { MoreMenu, type MoreItem } from '../ui/Menu';
 import { matchText } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
-import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
+import { ListBar, SideBar, SideFilter, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
 import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { rxDetail, rxSel, rxSheet } from './state';
 
@@ -131,7 +132,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       <SideBar count={t('{n} 条正则', { n: shown.length })} managing={on} onManage={() => { managing.value = !on; }}>
         <MoreMenu title={t('新建正则')} items={news}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
       </SideBar>
-      {(ctx().extensionSettings?.disabledExtensions ?? []).includes('regex') && <div class="rbt-warn">{t('酒馆自带的「正则」扩展停用了，下面的正则都不会运行。在「扩展」里启用它。')}</div>}
+      <RxOff />
       {!on && gates.map((x) => (
         <div key={x} class={`rbt-side-gate ${isAllowed(x) ? '' : 'off'}`}>
           <span><b>{x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')}</b><small>{isAllowed(x) ? ownerName(x) : t('现在不运行 · {name}', { name: ownerName(x) })}</small></span>
@@ -161,6 +162,94 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
           ] : [{ icon: 'fa-circle-info', text: t('先选几条正则'), onClick: () => {} }]}><span class="rbt-side-bulk">{t('操作')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
           <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
         </ManageBar>
+      )}
+    </>
+  );
+}
+
+const RxOff = () => ((ctx().extensionSettings?.disabledExtensions ?? []).includes('regex') ? <div class="rbt-warn">{t('酒馆自带的「正则」扩展停用了，下面的正则都不会运行。在「扩展」里启用它。')}</div> : null);
+
+/** 一个预设自带的正则，不管是不是正在用 */
+export const presetRegexList = (name: string): Any[] => readRegex({ kind: 'preset', key: name, api: currentApi() }) ?? [];
+
+/**
+ * 预设页面的「正则」标签：这个预设自带的正则。和左栏「扩展·正则」里的是同一份、同样的行，点一条盖上来编辑。
+ * 没在用的预设：只能看。
+ */
+export function PresetRegex({ name, phone, using, managing: on, setManaging }: { name: string; phone: boolean; using: boolean; managing: boolean; setManaging: (v: boolean) => void }) {
+  void rxTick.value;
+  void archiveVersion.value;
+  const [q, setQ] = useState('');
+  const [f, setF] = useState<'all' | 'on' | 'off'>('all');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<Any>(null);
+  useEffect(() => { setPicked([]); }, [on]);
+  const all = presetRegexList(name);
+  const hits = all.filter((s) => matchText(q, nameOf(s)));
+  const nOn = hits.filter((s) => !s.disabled).length;
+  const shown = hits.filter((s) => f === 'all' || (f === 'on') === !s.disabled);
+  const seen = shown.map((s) => String(s.id));
+  const chosen = picked.filter((k) => seen.includes(k));
+  const ok = using && isAllowed('preset');
+  const at = using ? placeOf('preset') : null;
+  const run = async (job: () => Promise<unknown>) => { setBusy(true); try { await job(); } finally { setBusy(false); } };
+  const open = (id: string) => { rxSheet.value = { scope: 'preset', id, owner: ownerOf('preset') }; };
+  const add = async () => {
+    setQ(''); setF('all');
+    const id = await createScript('preset');
+    if (!id) return;
+    fresh.value = id;
+    open(id);
+  };
+  const del = async () => {
+    const names = chosen.map((id) => nameOf(all.find((s) => String(s.id) === id)));
+    const text = names.length <= 6 ? quoteNames(names) : t('{names} 等 {n} 条@@列表', { names: quoteNames(names.slice(0, 6)), n: names.length, more: names.length - 6 });
+    if (!(await confirmText(t('删除 {n} 条正则？', { n: names.length }), t('{list}　删除后 15 秒内可撤销。', { list: text }), t('删除')))) return;
+    await run(() => removeScripts(at, chosen));
+    setPicked([]);
+  };
+  const chosenOn = (v: boolean) => !!chosen.length && chosen.every((id) => !all.find((s) => String(s.id) === id)?.disabled === v);
+  return (
+    <>
+      <RxOff />
+      {using && all.length > 0 && !on && (
+        <div class="rbt-side-gate rbt-ps-gate">
+          <span><b>{t('允许运行')}</b><small>{ok ? t('关闭后，下面的正则都不运行。') : t('现在关着，下面的正则都不运行。')}</small></span>
+          <Toggle checked={ok} onChange={(v) => setAllowed('preset', v)} title={t('允许这个预设的正则运行')} />
+        </div>
+      )}
+      <ListBar cls="rbt-ps-tools" phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
+        add={using && <button type="button" class="rbt-btn rbt-side-act" onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建正则')}</button>}
+        filter={f} onFilter={setF} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
+      <div class="rbt-ps-rx">
+        <SideRows list={shown} render={(s) => {
+          const id = String(s.id);
+          return <SideRow key={id} id={id} name={nameOf(s)} sub={<RxCode s={s} lead={!using && s.disabled ? t('已关闭') : undefined} />} off={!!s.disabled || (using && !ok)} nav
+            lead={using ? <Toggle checked={ok && !s.disabled} disabled={!ok} onChange={(v) => { void setOn('preset', [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} /> : undefined}
+            pick={on ? { on: picked.includes(id), toggle: () => setPicked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])) } : undefined}
+            onClick={() => (using ? open(id) : setView(s))} />;
+        }} />
+        {!shown.length && <Empty>{all.length ? t('没有符合的正则') : t('这个预设没有自带正则。')}</Empty>}
+      </div>
+      {on && (
+        <ManageBar label={t('对选中的正则')} count={chosen.length ? t('已选 {n} 条', { n: chosen.length }) : undefined} onExit={() => setManaging(false)}
+          all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
+          <ManageSeg label={t('开启或关闭')} disabled={!chosen.length || busy} options={[
+            { key: 'on', text: t('开启'), on: chosenOn(true), onClick: () => { void run(() => setOn('preset', chosen, true, at)); } },
+            { key: 'off', text: t('关闭@@开关'), on: chosenOn(false), onClick: () => { void run(() => setOn('preset', chosen, false, at)); } }]} />
+          <ManageBtn icon="fa-globe" disabled={!chosen.length || busy} onClick={() => { void run(async () => { await moveToGlobal(at, chosen); setPicked([]); }); }}>{t('移到全局')}</ManageBtn>
+          <ManageBtn icon="fa-file-export" disabled={!chosen.length || busy} onClick={() => { void exportScripts(all.filter((s) => chosen.includes(String(s.id)))); }}>{t('导出')}</ManageBtn>
+          <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
+        </ManageBar>
+      )}
+      {view && (
+        <Sheet title={nameOf(view)} sub={t('没在用这个预设，只能看')} wide onClose={() => setView(null)}>
+          <div class="rbt-rx insheet">
+            <div class="rbt-rx-f"><span>{t('查找（正则）')}</span><pre class="rbt-ps-sent">{view.findRegex || t('（空）')}</pre></div>
+            <div class="rbt-rx-f"><span>{t('替换成')}</span><pre class="rbt-ps-sent">{view.replaceString || t('（空）')}</pre></div>
+          </div>
+        </Sheet>
       )}
     </>
   );

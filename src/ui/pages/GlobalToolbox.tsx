@@ -10,9 +10,9 @@
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { APP_NAME, askText, chatId, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
-import { type ListAt, PersonaEditor, PersonaList } from '../../persona/Panel';
-import { chatHasPersona, createPersona, lockChatPersona, personaIds, personaLabel, personaName, pickAvatar, type PickedAvatar } from '../../st/personas';
-import { allCharacters, archiveVersion, buildOverview, cardInfo, cardsMissingWorld, currentPresetName, dropRecord, exportArchive, findChar, importAllMissingWorlds, importArchive, presetNames, presetRegexCount, relink, setCardTheme, switchPreset, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
+import { type ListAt, PersonaEditor, PersonaList, PersonaPanel } from '../../persona/Panel';
+import { chatHasPersona, createPersona, lockChatPersona, personaIds, personaName, pickAvatar, type PickedAvatar } from '../../st/personas';
+import { allCharacters, archiveVersion, buildOverview, cardInfo, cardsMissingWorld, currentPresetName, dropRecord, exportArchive, findChar, importAllMissingWorlds, importArchive, presetNames, presetRegexCount, relink, setCardTheme, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { backupCardName, backupInfoTick, backupMissing, cardBoundWorld, loadBackupInfos, restoreBackup, worldBackups, type WorldBackup } from '../../tools/cards/worldBackups';
 import { backupTime } from '../../core/cards';
 import { envReport, refreshEnv } from '../../tools/env/env';
@@ -21,18 +21,22 @@ import { compareVersions, renameSeries, setSeries, sourceFor, sourcesTick, sugge
 import { openDrawer } from '../../shell/drawers';
 import { shortSaveName } from '../../shell/recent';
 import { openBookInEditor } from '../../shell/worldNote';
-import { Empty, NavRow, CheckRow, ManageBar, ManageBtn, Tag, Tip, Toggle, pickState } from '../common';
+import { Empty, NavRow, CheckRow, ManageBar, ManageBtn, Tag, Tip, pickState } from '../common';
 import { BookFaces, bookOwner, WiEditor, WorldSettingsButton } from '../../wi/Editor';
 import { bookActions, wiTick } from '../../wi/bridge';
-import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobal, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
+import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
-import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive } from '../views';
+import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail } from '../views';
+import { isChatApi, psTick } from '../../preset/bridge';
+import { PresetPage, presetPromptCount } from '../../preset/Panel';
+import { presetRegexList } from '../../ext/Regex';
+import { rxTick } from '../../ext/regex';
 import { ExtensionsPanel } from '../../ext/Extensions';
 import { RegexPanel } from '../../ext/Regex';
 import { SideBar, SideFilter, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
-import { AddGlobalWorld, GlobalWorldList, ItemRow, openRegexManager, PresetPicker, SubItemList } from './GlobalPage';
+import { AddGlobalWorld, GlobalWorldList, ItemRow, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
 import { charsTick } from '../../shell/characters';
 import { bindPersona, ListSearch, matchText, NotesSection, organizing, personaTick, Section, useOrganize, watchPersonas } from './parts';
@@ -42,7 +46,7 @@ import { CardsTablePage } from './CardsTable';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, isTempChat, shellOn } from '../../shell/Shell';
-import { PresetScriptsSection, ScriptsPage } from './ScriptsPage';
+import { presetScriptCount, ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, Select, type Opt } from './setupParts';
 import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
@@ -402,68 +406,39 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
   );
 }
 
-/**
- * 点了没在用的预设的「编辑预设」「编辑正则」：酒馆只能编辑正在用的预设，问一句要不要先换到它；换好就直接打开编辑面板。
- */
-async function editOtherPreset(name: string, what: 'preset' | 'regex'): Promise<void> {
-  const [title, text, ok] = what === 'preset' ? POP_PRESET : POP_REGEX;
-  if (!(await confirmText(title, text, ok))) return;
-  if (!(await switchPreset(name))) return;
-  if (what === 'preset') openDrawer('preset');
-  else openRegexManager('preset');
-}
-const POP_PRESET = [t('换到这个预设再编辑？'), t('酒馆只能编辑正在用的预设。'), t('换好就编辑')];
-const POP_REGEX = [t('换到这个预设再编辑正则？'), t('酒馆只能编辑正在用的预设里的正则。'), t('换好就编辑')];
-
-/**
- * 预设自带的正则。正在用的预设：「允许运行」和每一条都能开关（和全局工具箱 › 预设里的一样）。
- * 别的预设：只列出来（开着绿点、关着灰点），写清为什么不能开关——酒馆只能改正在用的预设里的正则。
- */
-function PresetRegexSection({ name, isCurrent }: { name: string; isCurrent: boolean }) {
-  const report = envReport.value;
-  let list: { scriptName?: string; disabled?: boolean }[] = [];
-  try { list = ctx().getPresetManager()?.getCompletionPresetByName?.(name)?.extensions?.regex_scripts ?? []; } catch { /* 读不到就当没有 */ }
-  if (!list.length) return null;
-  const on = list.filter((r) => !r.disabled).length;
-  const live = isCurrent ? report?.items.find((i) => i.id === 'rx:p') : undefined;
-  // 不是正在用的预设：按钮是灰的，但点得动，点了说明为什么不能编辑
-  const edit = <button type="button" class="rbt-btn rbt-btn-small" aria-disabled={!isCurrent} onClick={() => isCurrent ? openRegexManager('preset')
-    : void editOtherPreset(name, 'regex')}>{t('编辑正则')} <i class="fa-solid fa-arrow-up-right-from-square" /></button>;
-  return (
-    <Section title={t('预设自带正则')} hint={isCurrent ? t('使用此预设时应用 · 已启用 {on} / {n} 条', { on, n: list.length }) : t('这个预设没在用。酒馆只能开关、编辑正在用的预设里的正则。')} actions={edit}>
-      {live?.toggle && (
-        <div class="rbt-switch-row rbt-script-allow">
-          <div class="rbt-switch-text"><span>{t('允许运行')}</span><small>{live.enabled ? t('关闭后，下面的正则都不运行。') : t('现在关着，下面的正则都不运行。')}</small></div>
-          <Toggle checked={live.enabled} onChange={(v) => { void Promise.resolve(live.toggle?.(v)).then(() => refreshEnv()); }} title={t('允许 / 不允许这个预设的正则运行')} />
-        </div>
-      )}
-      {live?.subItems ? <SubItemList items={live.subItems} groupOff={!live.enabled} scope="preset" /> : (
-        <div class="rbt-rx-list">
-          {list.map((r, i) => (
-            <div key={i} class={`rbt-rx-line ${r.disabled ? 'off' : ''}`}>
-              <i class="fa-solid fa-circle rbt-rx-dot" aria-hidden="true" />
-              <span>{r.scriptName || t('(未命名正则)')}</span>
-              {r.disabled && <small>{t('已停用')}</small>}
-            </div>
-          ))}
-        </div>
-      )}
-    </Section>
-  );
-}
-
 /** Up to three overlapping card avatars, then +N. */
 // ----------------------------------------------------------- presets ---
+
+/** 全局预设里有什么：每样一行，点进去就是预设页面的那个标签 */
+function PresetParts({ name, back }: { name: string; back: string }) {
+  if (!presetNames().includes(name)) return null;
+  const rx = presetRegexList(name);
+  const scripts = presetScriptCount(name);
+  const cards = presetCards(name).length;
+  const model = modelsApply() ? presetModel(name)?.model : undefined;
+  const p = isChatApi() ? presetPromptCount(name) : null;
+  const go = (tab: string) => openDetail({ kind: 'preset', name }, back, `tab:${tab}`);
+  const row = (tab: string, title: string, sub: string) => <NavRow key={tab} title={title} sub={sub} onClick={() => go(tab)} />;
+  const some = (on: number, n: number) => (n ? t('已开启 {on} / {n} 条', { on, n }) : t('没有'));
+  return (
+    <div class="rbt-ps-parts">
+      {p && row('prompts', t('提示词'), some(p.on, p.n))}
+      {row('regex', t('正则'), some(rx.filter((s) => !s.disabled).length, rx.length))}
+      {scripts > 0 && row('scripts', t('脚本'), t('{n} 个脚本', { n: scripts }))}
+      {row('more', modelsApply() ? t('模型和角色卡') : t('角色卡'), [model, cards ? t('{n} 张卡专用', { n: cards }) : t('没有卡专用')].filter(Boolean).join(' · '))}
+    </div>
+  );
+}
 
 function PresetsPage() {
   void archiveVersion.value;
   void sourcesTick.value;
-  const report = envReport.value;
+  void psTick.value;
+  void rxTick.value;
   useEffect(() => { refreshEnv(); }, []);
   const names = presetNames();
   const cur = currentPresetName();
   const ov = overview();
-  const presetRx = (report?.items ?? []).filter((i) => i.scope === 'preset' && i.kind !== 'preset');
   const global = String(globalValue('preset') ?? cur);
   const back = GLOBAL_TAB_LABELS.presets;
   // 「管理」时只留下面的列表（useOrganize）
@@ -475,9 +450,7 @@ function PresetsPage() {
           <div class="rbt-page-group">
             <Section title={t('全局预设')} hint={t('没设专用预设的卡都用它')}>
               <PresetPicker />
-              {/* 自带的正则、脚本说的是正在用的预设；正在聊的卡用自己的预设时，那不是全局预设，不列 */}
-              {cur === global && presetRx.map((i) => <ItemRow key={i.id} item={i} />)}
-              {cur === global && !presetRx.length && <small class="rbt-muted">{t('这个预设没有自带正则或脚本。')}</small>}
+              <PresetParts name={global} back={back} />
             </Section>
           </div>
         )}
@@ -561,48 +534,26 @@ function ModelsPage() {
 
 // ----------------------------------------------------------- personas ---
 
-/**
- * 全局人设 = 酒馆的默认人设：没设专用人设（没绑定、存档没锁定）的卡都用它。
- * 正在聊的卡用自己的人设时，换全局不动现在的人设，离开这张卡后生效。
- * 下面是全部人设：头像、名字、描述，点进去改（PersonaDetail），不用先换成正在用的。
- */
+/** 人设：和左栏「人设」是同一个面板。全局人设 = 酒馆的默认人设，在列表最上面换 */
 function PersonasPage() {
+  void personaTick.value;
+  void compact.value;
+  useEffect(watchPersonas, []);
+  return narrow() ? <PersonaLibrary /> : <PersonaPanel embedded onCard={(avatar) => openDetail({ kind: 'card', avatar }, GLOBAL_TAB_LABELS.personas)} />;
+}
+
+/** 窄的时候：先列表，点进去是编辑（PersonaDetail） */
+function PersonaLibrary() {
   const pageRef = useRef<HTMLDivElement>(null);
   const box = () => pageRef.current?.closest<HTMLElement>('.rbt-sheet-body, .rbt-body');
   // 从人设页点「‹」返回时接着原来的位置和搜索，别的时候从头开始
   const [at] = useState<ListAt>(() => takeReturned<ListAt>() ?? { n: 60, top: 0, q: '' });
   useLayoutEffect(() => { const b = box(); if (b) b.scrollTop = at.top; }, []);
-  void personaTick.value;
-  useEffect(watchPersonas, []);
-  const pu = ctx().powerUserSettings ?? {};
   const all = personaIds();
-  const def = String(pu.default_persona ?? '');
-  const now = personaStatus();
-  const held = !!currentCharacter() && (now.source === 'chat' || now.source === 'character' || now.source === 'group');
-  const [busy, setBusy] = useState(false);
-  const back = GLOBAL_TAB_LABELS.personas;
-  const pick = async (id: string) => {
-    if (!id || id === def) return;
-    setBusy(true);
-    try { await setGlobalPersona(id); } finally { setBusy(false); }
-  };
   return (
     <div class="rbt-page" ref={pageRef}>
-      <div class="rbt-page-cols stack">
-        <div class="rbt-page-group">
-          <Section title={t('全局人设')} hint={t('也就是酒馆的「默认人设」。没设专用人设的卡都用它。')} actions={
-            <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} end cls="rbt-pe-gsel"
-              options={all.map((id) => ({ value: id, label: personaLabel(id) }))} />}>
-            {held && now.avatar !== def && <small class="rbt-muted">{t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: currentCharacter()?.name ?? '', persona: now.name })}</small>}
-          </Section>
-        </div>
-        <div class="rbt-page-group">
-          <Section title={t('人设库')}>
-            <PersonaList ids={all} nav keep={at} stay={stayMark} onPick={(id) => openDetail({ kind: 'persona', id }, back, undefined, { ...at, top: box()?.scrollTop ?? 0 })} />
-            {!all.length && <small class="rbt-muted">{t('还没有人设。')}</small>}
-          </Section>
-        </div>
-      </div>
+      <PersonaList ids={all} nav keep={at} stay={stayMark} onPick={(id) => openDetail({ kind: 'persona', id }, GLOBAL_TAB_LABELS.personas, undefined, { ...at, top: box()?.scrollTop ?? 0 })} />
+      {!all.length && <small class="rbt-muted">{t('还没有人设。')}</small>}
     </div>
   );
 }
@@ -701,34 +652,12 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
   );
 }
 
+/** 一个预设：和左栏「预设」面板是同一页 */
 function PresetDetail({ name }: { name: string }) {
-  void archiveVersion.value;
-  useEffect(() => { refreshEnv(); }, [name]);
-  const cur = currentPresetName();
-  const global = String(globalValue('preset') ?? cur);
-  const ov = overview();
-  const exists = presetNames().includes(name);
-  const cards = ov.byPreset.get(name) ?? [];
-  const [busy, setBusy] = useState(false);
-  const toGlobal = name !== global && exists;
+  const back = currentDetail()?.back ?? GLOBAL_TAB_LABELS.presets;
   return (
-    <div class="rbt-page rbt-card-page">
-      <DetailHead title={name}
-        tags={<>{name === cur && <Tag tone="accent">{t('正在用')}</Tag>}{name === global && <Tag>{t('全局')}</Tag>}</>}
-        note={exists && name !== cur ? t('这个预设没在用。酒馆只能编辑正在用的预设。') : undefined}
-        actions={exists ? <>
-          {toGlobal && <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await setGlobal('preset', name); } finally { setBusy(false); } }}>{t('设为全局预设')}</button>}
-          <button type="button" class="rbt-btn rbt-btn-small" aria-disabled={name !== cur} onClick={() => name === cur ? openDrawer('preset')
-            : void editOtherPreset(name, 'preset')}>{t('编辑预设')} <i class="fa-solid fa-arrow-up-right-from-square" /></button>
-        </> : undefined} />
-      {!exists && <div class="rbt-warn">{t('找不到这个预设，可能被删除或改名了。')}</div>}
-      <NotesSection kind="preset" id={name} />
-      <PresetModelSection name={name} />
-      <PresetRegexSection name={name} isCurrent={name === cur} />
-      <PresetScriptsSection name={name} />
-      <BoundCards title={t('专用角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={cards} back={name} empty={t('暂无专用角色卡。')}
-        onAdd={async (c) => { await setCardItem(c.avatar, c.name, 'preset', name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardItem(c.avatar, c.name, 'preset', null); archiveVersion.value++; refreshEnv(); }} />
-      {exists && <DeleteOne kind="preset" name={name} locked={name === cur ? t('正在用这个预设') : null} note={cards.length ? t('有 {n} 张卡专用这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : undefined} />}
+    <div class="rbt-page rbt-card-page rbt-wi-embed">
+      <PresetPage name={name} phone={narrow()} embedded onGone={goBack} onMoved={(to) => replaceDetail({ kind: 'preset', name: to }, back)} />
     </div>
   );
 }
@@ -798,12 +727,11 @@ function WorldsPage() {
   );
 }
 
-/** 预设面板 ⋯ 里的「备注和关联的角色卡」「预设专用模型」：和全局工具箱的预设详情是同一块 */
-export function PresetAbout({ name, model, onProfile }: { name: string; model?: boolean; onProfile?: (avatar: string) => void }) {
+/** 预设页面的「模型和角色卡」标签 */
+export function PresetSettings({ name, onProfile }: { name: string; onProfile?: (avatar: string) => void }) {
   void archiveVersion.value;
-  if (model) return <PresetModelSection name={name} />;
   return <>
-    <NotesSection kind="preset" id={name} />
+    <PresetModelSection name={name} />
     <BoundCards title={t('专用角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('暂无专用角色卡。')} onProfile={onProfile}
       onAdd={async (c) => { await setCardItem(c.avatar, c.name, 'preset', name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardItem(c.avatar, c.name, 'preset', null); archiveVersion.value++; refreshEnv(); }} />
   </>;
@@ -862,7 +790,7 @@ function OtherRegex({ scope }: { scope: 'preset' | 'card' }) {
   if (scope === 'preset') {
     return !presets.length ? null : (
       <SideGroup title={t('其他预设')}>
-        {presets.map(({ p, n }) => <SideRow key={p} id={`p:${p}`} name={p} sub={t('{n} 条正则', { n })} nav onClick={() => openDetail({ kind: 'preset', name: p }, back, t('预设自带正则'))} />)}
+        {presets.map(({ p, n }) => <SideRow key={p} id={`p:${p}`} name={p} sub={t('{n} 条正则', { n })} nav onClick={() => openDetail({ kind: 'preset', name: p }, back, 'tab:regex')} />)}
       </SideGroup>
     );
   }

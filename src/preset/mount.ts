@@ -12,7 +12,8 @@ import { openDrawers, setPresetFieldOpener } from '../shell/drawers';
 import { compact, shellOn } from '../shell/Shell';
 import { bump, gate, installPresetBridge, isChatApi, pm, psTick, ready, setGate, tokens } from './bridge';
 import { psMode } from './mode';
-import { PresetPanel } from './Panel';
+import { PresetPage } from './Panel';
+import { currentPresetName } from '../tools/cards/cards';
 import { paramsOpen } from './Params';
 
 const panel = () => document.getElementById('left-nav-panel');
@@ -44,7 +45,7 @@ function Root() {
   void psTick.value;
   if (!openDrawers.value.includes('preset') || !shellOn.value || !isChatApi()) return null;
   const left = slot();
-  return h(Fragment, {}, left && createPortal(h(ModeSwitch, {}), left), psMode.value === 'red' && ready() ? h(PresetPanel, { phone: compact.value }) : null);
+  return h(Fragment, {}, left && createPortal(h(ModeSwitch, {}), left), psMode.value === 'red' && ready() ? h(PresetPage, { name: currentPresetName(), phone: compact.value }) : null);
 }
 
 export function installPresetPanel(): void {

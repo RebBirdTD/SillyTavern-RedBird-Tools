@@ -15,8 +15,30 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
 
 .rbt-ps { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
 .rbt-ps .rbt-wi-headwrap { gap: 6px; }
-.rbt-ps-dirty { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 14px; border-radius: var(--rbd-r-m); background: var(--g2); }
+.rbt-ps-dirty { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-ps-dirty > span { flex: 1; min-width: 0; font-size: 13px; color: var(--t1); }
+
+/* 标签：和上面的名字离得开一点，下面的内容跟着它 */
+.rbt-ps-tabs { align-self: flex-start; margin-top: 4px; }
+.rbt-ps-tabs > button { min-width: 112px; white-space: nowrap; }
+.rbt-ps-tabn { margin-left: 5px; color: var(--t3); font-weight: 400; font-variant-numeric: tabular-nums; }
+.rbt-ps-tabs > button.active > .rbt-ps-tabn { color: inherit; }
+.rbt-wi-headwrap > .rbt-ps-dirty { margin-top: 6px; }
+.rbt-ps-rx .rbt-side-check { border-radius: 50% !important; }
+.rbt-ps > .rbt-card-section { margin: 0; }
+:is(.rbt-scope, .rbt-panel) .rbt-ps h3.rbt-card-section-title { margin: 0; }
+.rbt-ps-gate { margin: 0; background: var(--g2); }
+.rbt-ps-rx { display: flex; flex-direction: column; gap: 6px; }
+.rbt-ps-rx > .rbt-side-row:not(.on) { background: var(--g2); }
+.rbt-ps.embedded .rbt-ps-wrap > .rbt-ps-group.open { top: 0; }
+.rbt-ps.embedded .rbt-ps-wrap { scroll-margin-top: 0; }
+.rbt-ps-parts { display: flex; flex-direction: column; margin-top: 4px; }
+/* 没在用的预设：没有开关，也没有 ⋯ */
+.rbt-ps-list.view :is(.rbt-ps-cols, .rbt-ps-row) { grid-template-columns: 14px minmax(0, 1fr) 70px 170px; }
+.rbt-ps-list.view .rbt-ps-group { grid-template-columns: 14px minmax(0, 1fr); }
+.rbt-ps-viewitem { position: relative; }
+.rbt-ps-viewitem + .rbt-ps-viewitem::before { content: ''; position: absolute; top: 0; right: 0; left: calc(30px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
+.rbt-ps-inner .rbt-ps-viewitem > .rbt-ps-row { padding-left: calc(8px + var(--rbt-ps-in)); }
 
 button.rbt-ps-params { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px 16px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: var(--rbd-r-m); background: var(--g2); cursor: pointer; font-size: 13px; }
 button.rbt-ps-params:hover { background: var(--g2h); }
@@ -118,18 +140,22 @@ button.rbt-ps-textbtn small { color: var(--t3); font-size: 12px; overflow: hidde
 button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
 .rbt-ps-util { padding-left: 12px; }
 
+/* 手机，和酒馆原版界面里窄窄的工具箱 */
+.rbt-ps.phone button.rbt-ps-params { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.rbt-ps.phone button.rbt-ps-params > .rbt-ps-facts { grid-row: 2; grid-column: 1 / -1; }
+.rbt-ps.phone .rbt-ps-tabs { align-self: stretch; }
+.rbt-ps.phone .rbt-ps-tabs > button { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 6px; }
+.rbt-ps.phone .rbt-ps-row { grid-template-columns: 14px 40px minmax(0, 1fr) auto 36px; min-height: 44px; }
+.rbt-ps.phone :is(.rbt-ps-cardhead, .rbt-ps-group) { grid-template-columns: 14px 40px minmax(0, 1fr) 36px; }
+.rbt-ps.phone .rbt-ps-list.view :is(.rbt-ps-row, .rbt-ps-group) { grid-template-columns: 14px minmax(0, 1fr); }
+.rbt-ps.phone :is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-cardhead) .rbt-more-btn { width: 36px; }
+.rbt-ps.phone:not(.embedded) .rbt-ps-wrap > .rbt-ps-group.open { top: 56px; }
+.rbt-ps.phone button.rbt-ps-fold > .rbt-ps-sub { display: none; }
+.rbt-ps.phone .rbt-ps-inner { --rbt-ps-in: 22px; }
+.rbt-ps.phone .rbt-ps-cardbody, .rbt-ps.phone .rbt-ps-inner .rbt-ps-cardbody { padding-left: 12px; }
+.rbt-ps.phone .rbt-ps-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.rbt-ps.phone .rbt-ps-fields > .rbt-wi-f:first-child { flex: none; }
+.rbt-ps.phone .rbt-ps-fields input.rbt-wi-num { width: 100% !important; min-height: 38px; }
 @media (max-width: 1000px) {
   body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { --rbt-sheet-w: 100dvw; }
-  button.rbt-ps-params { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  button.rbt-ps-params > .rbt-ps-facts { grid-row: 2; grid-column: 1 / -1; }
-  .rbt-ps-row { grid-template-columns: 14px 40px minmax(0, 1fr) auto 36px; min-height: 44px; }
-  .rbt-ps-cardhead, .rbt-ps-group { grid-template-columns: 14px 40px minmax(0, 1fr) 36px; }
-  .rbt-ps :is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-cardhead) .rbt-more-btn { width: 36px; }
-  .rbt-ps-wrap > .rbt-ps-group.open { top: 56px; }
-  button.rbt-ps-fold > .rbt-ps-sub { display: none; }
-  .rbt-ps-inner { --rbt-ps-in: 22px; }
-  .rbt-ps-cardbody, .rbt-ps-inner .rbt-ps-cardbody { padding-left: 12px; }
-  .rbt-ps-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-  .rbt-ps-fields > .rbt-wi-f:first-child { flex: none; }
-  .rbt-ps-fields input.rbt-wi-num { width: 100% !important; min-height: 38px; }
 }

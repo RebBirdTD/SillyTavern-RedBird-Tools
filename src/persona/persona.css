@@ -15,10 +15,22 @@ body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:emp
 .rbt-pe-global { display: inline-flex; align-items: center; gap: 4px; flex: none; color: #f5c542; font-size: 11px; }
 
 /* 两栏：左列表，右详情 */
-.rbt-pe { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 0; min-height: 100%; }
+.rbt-pe { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; min-height: 100%; }
 .rbt-pe-side { border-right: 1px solid var(--hair); padding-right: 12px; }
 .rbt-pe-side > .rbt-pe-list { position: sticky; top: 77px; }
 .rbt-pe-main { min-width: 0; padding-left: 20px; }
+/* 全局工具箱里：占满右边，两栏各滚各的 */
+.rbt-sheet-body:has(> .rbt-pe.embedded) { padding: 0; overflow: hidden; }
+.rbt-pe.embedded { height: 100%; min-height: 0; grid-template-columns: 320px minmax(0, 1fr); }
+.rbt-pe.embedded > .rbt-pe-side { min-height: 0; padding: 14px 12px 0; }
+.rbt-pe.embedded > .rbt-pe-side > .rbt-pe-list { position: static; height: 100%; max-height: none; }
+.rbt-pe.embedded > .rbt-pe-main { min-height: 0; overflow-y: auto; padding: 0 20px; }
+/* 列表最上面的全局人设 */
+.rbt-pe-gpick { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; padding: 10px 12px; border-radius: var(--rbd-r-m); background: var(--g2); }
+.rbt-pe-gline { display: flex; align-items: center; gap: 12px; }
+.rbt-pe-gline > b { flex: none; font-size: 13px; font-weight: 600; color: var(--t1); }
+.rbt-pe-gline > .rbt-pick { flex: 1; min-width: 0; }
+.rbt-pe-gpick > small { color: var(--t3); font-size: 12px; opacity: 1; }
 .rbt-pe-none { color: var(--t3); font-size: 13px; padding: 16px 4px; }
 
 .rbt-pe-list { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
@@ -204,11 +216,3 @@ button.rbt-pe-back > i { font-size: 14px; }
   :is(button, label).rbt-pe-row { min-height: 60px; }
   .rbt-pe-rn > b { font-size: 15px; }
 }
-/* 全局工具箱「全局人设」：选择框放在标题右边 */
-.rbt-card-section-top:has(.rbt-pe-gsel) > .rbt-card-section-title { flex: 1 0 auto; white-space: nowrap; }
-.rbt-card-section-actions:has(> .rbt-pe-gsel) { flex: 0 1 320px; min-width: 0; }
-.rbt-pe-gsel { flex: 1; width: 100%; min-width: 0; }
-/* 弹出的列表按整行标题算宽度，停靠栏窄时不会伸到外面 */
-.rbt-card-section-top:has(.rbt-pe-gsel) { position: relative; }
-.rbt-pick.rbt-select.rbt-pe-gsel { position: static; }
-.rbt-pick.rbt-select.end.rbt-pe-gsel .rbt-menu { min-width: min(320px, 100%); max-width: 100%; }

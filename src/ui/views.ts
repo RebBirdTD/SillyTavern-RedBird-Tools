@@ -133,6 +133,11 @@ export function openDetail(d: Detail, back: string, focus?: string, list?: unkno
   detailStack.value = [...detailStack.value, { d, back, list }];
 }
 
+/** 现在的详情换成另一个（换了预设、改了名），返回还是回原处 */
+export function replaceDetail(d: Detail, back: string): void {
+  detailStack.value = [...detailStack.value.slice(0, -1), { ...detailStack.value[detailStack.value.length - 1], d, back }];
+}
+
 /**
  * 一块的标题是要滚到的那一块，而且它在刚打开的详情页里（data-rbt-detail）：滚过去、闪一下；收起的那块先展开（onHit）。
  * 聊天工具箱里同名的「正则」「脚本」不算，免得旁边那栏也跟着跳。

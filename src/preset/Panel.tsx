@@ -1,33 +1,38 @@
 /**
- * 红鸟版预设面板（放在酒馆的预设面板里，三栏界面才有，只管 Chat Completion）。
- * 从上到下：这个预设（名字、切换、⋯、没保存时的「还原 / 保存」）→ 参数设置 → 搜索、筛选、管理、新建 → 提示词列表。
+ * 一个预设的页面。左栏「预设」面板和全局工具箱的预设详情是同一页（PresetPage）：
+ * 名字、切换、⋯、没保存时的「还原 / 保存」→ 标签（提示词 / 正则 / 脚本 / 模型和角色卡）→ 选中的标签。
+ * 酒馆只能改正在用的预设：没在用的，提示词和正则只能看（View.tsx），模型和角色卡照样能改。
+ * 「提示词」：参数设置 → 搜索、筛选、管理、新建 → 列表。
  * 列表按预设里存的分组收起来；点一行就地展开编辑。拖动排序只在「管理」里。
  * 改动马上对聊天生效，点「保存」才写进预设文件（和酒馆一样）。
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
-import { askText, confirmText, toast } from '../st/st';
-import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
+import { askText, confirmText, ctx, toast } from '../st/st';
+import { CheckRow, Empty, Tag, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
 import { isPhone, MoreMenu, type MoreItem } from '../ui/Menu';
-import { ListBar, SideBar, SideFilter } from '../ui/SidePanel';
+import { ListBar, scrollBox, SideBar, SideFilter } from '../ui/SidePanel';
 import { MenuAct, MenuLine, Popup, Select, type Opt } from '../ui/pages/setupParts';
-import { NotesBio } from '../ui/pages/parts';
-import { PresetAbout, presetCards } from '../ui/pages/GlobalToolbox';
+import { NotesBio, NotesSection } from '../ui/pages/parts';
+import { PresetSettings, presetCards } from '../ui/pages/GlobalToolbox';
+import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage';
 import { Sheet } from '../ui/Sheet';
-import { openDetail, openGlobal } from '../ui/views';
+import { focusSection, openDetail, openGlobal } from '../ui/views';
+import { PresetRegex, presetRegexList } from '../ext/Regex';
 import { BookFaces, Chev, NumBox, Pills } from '../wi/Editor';
-import { currentPresetName, presetNames, switchPreset, thumbnailUrl } from '../tools/cards/cards';
-import { globalValue } from '../tools/env/setup';
-import { presetBindsConnection } from '../tools/model';
+import { archiveVersion, currentPresetName, presetNames, switchPreset, thumbnailUrl } from '../tools/cards/cards';
+import { globalValue, setGlobal } from '../tools/env/setup';
+import { modelsApply, presetBindsConnection } from '../tools/model';
 import { trash } from '../tools/trash';
 import {
-  addPrompt, bump, canDelete, canEditGroups, canPlace, canToggle, changed, defaultText, editPrompt, field, groups, newGroupId, order, overridden, presetActs, promptOf, prompts, psTick, ready,
+  addPrompt, bump, canDelete, canEditGroups, canPlace, canToggle, changed, defaultText, editPrompt, field, groups, groupsLive, isChatApi, newGroupId, order, overridden, presetActs, promptOf, prompts, psTick, ready,
   removePrompts, reorder, revert, save, sentText, setField, setOn, squeezed, toggleGroup, tokens, toolkitGroupAct, totalTokens, unsaved, writeGroups,
 } from './bridge';
 import { buildUnits, dropRow, filterUnits, flatten, sends, type Filter, type Group, type GroupUnit, type Item, type Prompt, type Row, type Unit } from './model';
-import { ParamsRow } from './Params';
+import { ParamsRow, paramsOpen } from './Params';
+import { savedUnits, ViewPrompts } from './View';
 
 const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
@@ -37,37 +42,125 @@ let openFor = '';
 const flip = (s: typeof openGroups, id: string) => { const x = new Set(s.value); if (!x.delete(id)) x.add(id); s.value = x; };
 
 const ROLES = [{ value: 'system', label: t('系统') }, { value: 'user', label: t('用户') }, { value: 'assistant', label: t('AI 助手') }];
-const roleName = (r?: string) => ROLES.find((x) => x.value === (r || 'system'))?.label ?? String(r);
+export const roleName = (r?: string) => ROLES.find((x) => x.value === (r || 'system'))?.label ?? String(r);
 /** 酒馆自带的几条，酒馆里显示的是英文名：没改过名字的写中文 */
 const BUILTIN: Record<string, [string, string]> = {
   main: ['Main Prompt', t('主提示词')], nsfw: ['Auxiliary Prompt', t('辅助提示词')], jailbreak: ['Post-History Instructions', t('历史后指令')], enhanceDefinitions: ['Enhance Definitions', t('增强定义')],
   worldInfoBefore: ['World Info (before)', t('世界书（角色之前）')], worldInfoAfter: ['World Info (after)', t('世界书（角色之后）')], personaDescription: ['Persona Description', t('用户人设')],
   charDescription: ['Char Description', t('角色描述')], charPersonality: ['Char Personality', t('角色性格')], scenario: ['Scenario', t('场景')], dialogueExamples: ['Chat Examples', t('对话示例')], chatHistory: ['Chat History', t('聊天记录')],
 };
-const nameOf = (p: Prompt): string => { const b = BUILTIN[p.identifier]; return b && (!p.name || p.name === b[0]) ? b[1] : p.name?.trim() || t('（没有名字）'); };
+export const nameOf = (p: Prompt): string => { const b = BUILTIN[p.identifier]; return b && (!p.name || p.name === b[0]) ? b[1] : p.name?.trim() || t('（没有名字）'); };
 /** 自动填内容的条目，内容从哪来 */
-const SOURCE: Record<string, string> = {
+export const SOURCE: Record<string, string> = {
   charDescription: t('内容来自角色卡，要改请到角色卡里改。'), charPersonality: t('内容来自角色卡，要改请到角色卡里改。'), scenario: t('内容来自角色卡，要改请到角色卡里改。'), dialogueExamples: t('内容来自角色卡，要改请到角色卡里改。'),
   personaDescription: t('内容来自现在用的人设，要改请到「人设」里改。'), worldInfoBefore: t('内容来自世界书，要改请到「世界书」里改。'), worldInfoAfter: t('内容来自世界书，要改请到「世界书」里改。'), chatHistory: t('内容是这个聊天的消息。'),
 };
 const inChat = (p: Prompt) => Number(p.injection_position) === 1;
-const placeOf = (p: Prompt) => (inChat(p) ? t('聊天记录里 · 深度 {n}', { n: p.injection_depth ?? 4 }) : t('按顺序'));
+export const placeOf = (p: Prompt) => (inChat(p) ? t('聊天记录里 · 深度 {n}', { n: p.injection_depth ?? 4 }) : t('按顺序'));
 const num = (n: number) => n.toLocaleString('en-US');
 
-export function PresetPanel({ phone }: { phone: boolean }) {
+// —— 整页 ——
+
+export type PresetTab = 'prompts' | 'regex' | 'scripts' | 'more';
+/** 上次看到哪个标签：从角色档案返回、关掉面板再打开时还在那里。换一个预设从头看 */
+let last: { name: string; tab: PresetTab } = { name: '', tab: 'prompts' };
+/** 从别处点进来指定了标签（openDetail 的 focus 写成 tab:…） */
+function firstTab(name: string): PresetTab {
+  const f = focusSection.peek();
+  if (f?.startsWith('tab:')) { focusSection.value = null; return f.slice(4) as PresetTab; }
+  return last.name === name ? last.tab : 'prompts';
+}
+
+/** 原版界面下整组的开关不起作用（见 bridge 的 gate）：当成都开着，也不画开关 */
+const liveGroups = () => { const g = groups(); return groupsLive() ? g : { ...g, groups: g.groups.map((x) => ({ ...x, enabled: true })) }; };
+
+export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
+  name: string; phone: boolean; /** 放在全局工具箱里 */ embedded?: boolean; /** 换了预设、改了名：工具箱的详情跟过去 */ onMoved?: (name: string) => void; onGone?: () => void;
+}) {
   void psTick.value;
+  void archiveVersion.value;
+  const [tab, setTabRaw] = useState<PresetTab>(() => firstTab(name));
+  const setTab = (x: PresetTab) => { last = { name, tab: x }; setTabRaw(x); };
+  const [managing, setManaging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { last = { name, tab }; }, [name, tab]);
+  useEffect(() => { setManaging(false); }, [name, tab]);
+  const using = name === currentPresetName();
+  const live = using && ready();
+  // 花费明细里点「修改」：参数在「提示词」标签里
+  useEffect(() => { if (paramsOpen.value && live && tab !== 'prompts') setTab('prompts'); }, [paramsOpen.value]);
+  // 在这里改了名：跟到新名字
+  useEffect(() => {
+    if (!onMoved) return;
+    const c = ctx(); const e = (c.eventTypes ?? c.event_types)?.PRESET_RENAMED;
+    const on = (x: { oldName?: string; newName?: string }) => { if (x?.oldName === name && x.newName) onMoved(x.newName); };
+    if (e) c.eventSource.on(e, on);
+    return () => { if (e) c.eventSource.removeListener(e, on); };
+  }, [name]);
+  if (!presetNames().includes(name)) return <div class="rbt-warn">{t('找不到这个预设，可能被删除或改名了。')}</div>;
+
+  const saved = live || !isChatApi() ? null : savedUnits(name);
+  const nPrompts = live ? prompts().length : saved ? flatten(saved).length : 0;
+  const scripts = presetScriptCount(name);
+  const tabs: [PresetTab, string, number?][] = [
+    ...(isChatApi() ? [['prompts', t('提示词'), nPrompts] as [PresetTab, string, number]] : []),
+    ['regex', t('正则'), presetRegexList(name).length],
+    ...(scripts ? [['scripts', t('脚本'), scripts] as [PresetTab, string, number]] : []),
+    ['more', modelsApply() ? t('模型和角色卡') : t('角色卡')],
+  ];
+  const at = tabs.some(([x]) => x === tab) ? tab : tabs[0][0];
+  return (
+    <div class={`rbt-ps ${phone ? 'phone' : ''} ${embedded ? 'embedded' : ''}`} data-lint-spacing="ok">
+      <Head name={name} live={live} using={using} locked={managing} embedded={embedded} onCards={() => setTab('more')} onMoved={onMoved} onGone={onGone} />
+      {!using && (
+        <div class="rbt-ps-dirty">
+          <span>{isChatApi() ? t('没在用，提示词和正则只能看。') : t('没在用，正则只能看。')}</span>
+          <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await switchTo(name); } finally { setBusy(false); } }}>{t('换成这个预设')}</button>
+        </div>
+      )}
+      {!managing && (
+        <div class="rbt-vseg rbt-ps-tabs" role="tablist" aria-label={t('预设')}>
+          {tabs.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={at === id} class={at === id ? 'active' : ''} onClick={() => setTab(id)}>{label}{n !== undefined && <span class="rbt-ps-tabn">{n}</span>}</button>)}
+        </div>
+      )}
+      {at === 'prompts' && (live ? <PromptsTab name={name} phone={phone} managing={managing} setManaging={setManaging} /> : saved && <ViewPrompts key={name} units={saved} phone={phone} />)}
+      {at === 'regex' && <PresetRegex key={name} name={name} phone={phone} using={using} managing={managing} setManaging={setManaging} />}
+      {at === 'scripts' && <PresetScriptsSection name={name} />}
+      {at === 'more' && <PresetSettings name={name} onProfile={embedded ? undefined : (avatar) => { openGlobal('presets'); openDetail({ kind: 'card', avatar }, name); }} />}
+    </div>
+  );
+}
+
+/** 一个预设开着几条提示词、共几条：正在用的按现在的设置，别的按预设文件 */
+export function presetPromptCount(name: string): { on: number; n: number } | null {
+  const units = name === currentPresetName() && ready() ? buildUnits(prompts(), order(), liveGroups()) : savedUnits(name);
+  if (!units) return null;
+  return { on: flatten(filterUnits(units, '', 'on')).length, n: flatten(units).length };
+}
+
+/** 换成另一个预设。现在的有没保存的改动时先问 */
+async function switchTo(to: string): Promise<boolean> {
   const name = currentPresetName();
+  if (to === name) return true;
+  if (ready() && unsaved() && !(await confirmText(t('换到「{name}」？', { name: to }), t('「{name}」的改动还没保存，换了就没了。', { name }), t('不保存，直接换')))) return false;
+  const ok = await switchPreset(to);
+  bump();
+  return ok;
+}
+
+function PromptsTab({ name, phone, managing, setManaging }: { name: string; phone: boolean; managing: boolean; setManaging: (v: boolean) => void }) {
+  void psTick.value;
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const list = useRef<HTMLDivElement>(null);
-  const scroller = useRef<HTMLElement | null>(document.getElementById('left-nav-panel'));
+  const scroller = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => { scroller.current = scrollBox(list.current); }, []);
   if (openFor !== name) { openFor = name; openGroups.value = new Set(); openItems.value = new Set(); }
   const adding = useRef(''); // 刚新建、还没滚到的那一条。新建时会清掉搜索和筛选，这时不能退回第一批，不然它画不出来
-  useEffect(() => { setQ(''); setFilter('all'); setManaging(false); setPicked(new Set()); adding.current = ''; }, [name]);
+  useEffect(() => { setQ(''); setFilter('all'); setPicked(new Set()); adding.current = ''; }, [name]);
 
-  const units = ready() ? buildUnits(prompts(), order(), groups()) : [];
+  const units = ready() ? buildUnits(prompts(), order(), liveGroups()) : [];
   const all = flatten(units);
   const groupOf = new Map(units.flatMap((u) => (u.kind === 'group' ? u.items.map((i) => [i.p.identifier, u.g] as const) : [])));
   /** 第几条发出去的：和酒馆里的先后一样，搜索、筛选后不变 */
@@ -201,8 +294,7 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   }
 
   return (
-    <div class={`rbt-ps ${phone ? 'phone' : ''}`} data-lint-spacing="ok">
-      <Head name={name} locked={managing} />
+    <>
       {!managing && <ParamsRow name={name} />}
       <Squeeze />
       <ListBar cls="rbt-ps-tools" phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')} managing={managing} onManage={() => (managing ? stop() : setManaging(true))}
@@ -222,69 +314,75 @@ export function PresetPanel({ phone }: { phone: boolean }) {
           <ManageBtn icon="fa-trash-can" danger disabled={!act.length} onClick={() => { void del(act); }}>{t('删除')}</ManageBtn>
         </ManageBar>
       )}
-    </div>
+    </>
   );
 }
 
 /** 表头：写在它管的那几行上面，和行同样的列 */
-const Cols = () => <div class="rbt-ps-cols" aria-hidden="true"><span /><span>{t('开关')}</span><span class="rbt-ps-colname"><i class="rbt-ps-seq">{t('序号')}</i>{t('名称')}</span><span>{t('身份')}</span><span>{t('插入位置')}</span><span class="end">Token</span><span /></div>;
+export const Cols = ({ view }: { /** 只能看：没有开关 */ view?: boolean }) => <div class="rbt-ps-cols" aria-hidden="true"><span />{!view && <span>{t('开关')}</span>}<span class="rbt-ps-colname"><i class="rbt-ps-seq">{t('序号')}</i>{t('名称')}</span><span>{t('身份')}</span><span>{t('插入位置')}</span>{!view && <><span class="end">Token</span><span /></>}</div>;
 
 /** 手机上名字下面、「管理」里的小字：只写和一般不一样的（不是系统身份、插在聊天记录里） */
-const special = (p: Prompt): string => [(p.role || 'system') !== 'system' ? roleName(p.role) : '', inChat(p) ? placeOf(p) : ''].filter(Boolean).join(' · ');
+export const special = (p: Prompt): string => [(p.role || 'system') !== 'system' ? roleName(p.role) : '', inChat(p) ? placeOf(p) : ''].filter(Boolean).join(' · ');
 
 // —— 这个预设 ——
 
-function Head({ name, locked }: { name: string; locked: boolean }) {
-  const [sheet, setSheet] = useState<{ name: string; model: boolean } | null>(null);
+function Head({ name, live, using, locked, embedded, onCards, onMoved, onGone }: { name: string; /** 正在用、能改 */ live: boolean; using: boolean; locked: boolean; embedded?: boolean; onCards: () => void; onMoved?: (name: string) => void; onGone?: () => void }) {
+  const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const cards = presetCards(name);
   // 比对整份预设：几毫秒，数据没变时不重算
-  const dirty = useMemo(unsaved, [psTick.value, name]);
-  const total = totalTokens();
+  const dirty = useMemo(() => live && unsaved(), [psTick.value, name, live]);
+  const total = live ? totalTokens() : 0;
+  const global = String(globalValue('preset') ?? currentPresetName());
   const store = async () => { setBusy(true); try { await save(); } finally { setBusy(false); } };
   const remove = async () => {
     if (busy) return;
     const others = presetNames().filter((x) => x !== name);
     if (!others.length) { toast('info', t('只剩这一个预设，不能删除。')); return; }
-    const global = String(globalValue('preset') ?? '');
     const next = others.includes(global) ? global : others[0];
-    const note = [t('删除后换成「{name}」。', { name: next }), cards.length ? t('有 {n} 张卡专用这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : '', dirty ? t('没保存的改动不会备份，删除后找不回来。') : '', t('删除前自动备份。删除后 15 秒内可撤销。')].filter(Boolean).join('\n\n');
+    const note = [using ? t('删除后换成「{name}」。', { name: next }) : '', cards.length ? t('有 {n} 张卡专用这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : '', dirty ? t('没保存的改动不会备份，删除后找不回来。') : '', t('删除前自动备份。删除后 15 秒内可撤销。')].filter(Boolean).join('\n\n');
     if (!(await confirmText(t('删除{label}「{name}」？', { label: t('预设'), name }), note, t('删除')))) return;
     // 先换走再删：酒馆删正在用的预设时只换下拉框，参数和提示词还是删掉的那份
-    if (!(await switchPreset(next))) return;
-    if (!(await trash('preset', [name]))) await switchPreset(name);
+    if (using && !(await switchPreset(next))) return;
+    if (await trash('preset', [name])) onGone?.();
+    else if (using) await switchPreset(name);
     bump();
   };
+  const items: MoreItem[] = [
+    ...(name !== global ? [{ icon: 'fa-globe', text: t('设为全局预设'), onClick: () => { void setGlobal('preset', name).then(bump); } }] : []),
+    { icon: 'fa-note-sticky', text: t('备注'), next: true, onClick: () => setNotes(name) },
+    ...(live ? [
+      { icon: 'fa-floppy-disk', text: t('保存'), onClick: () => { void store(); } },
+      { icon: 'fa-clone', text: t('另存为新预设'), next: true, onClick: presetActs.saveAs },
+      { icon: 'fa-pen', text: t('重命名'), next: true, onClick: presetActs.rename },
+      { icon: 'fa-file-export', text: t('导出预设'), next: true, onClick: () => {
+        // 酒馆导出的是文件里存的那份
+        if (dirty) toast('info', t('导出的是上次保存的内容，不含没保存的改动。'));
+        presetActs.export();
+      } },
+      { icon: 'fa-file-import', text: t('从文件加提示词'), next: true, onClick: presetActs.importPrompts },
+      { icon: 'fa-list', text: t('只导出提示词'), onClick: presetActs.exportPrompts },
+      { icon: 'fa-arrow-rotate-left', text: t('恢复默认顺序'), next: true, onClick: presetActs.resetOrder },
+    ] : []),
+    { icon: 'fa-trash-can', text: t('删除预设'), danger: true, onClick: () => { void remove(); } },
+  ];
   return (
     <div class="rbt-wi-headwrap">
       <div class="rbt-wi-head">
         <h2 class="rbt-wi-title-h" title={name}><i class="fa-solid fa-sliders" aria-hidden="true" />{name}</h2>
-        {!locked && <Switcher name={name} dirty={dirty} />}
-        {!locked && <MoreMenu title={name} items={[
-          { icon: 'fa-note-sticky', text: t('备注和关联的角色卡'), next: true, onClick: () => setSheet({ name, model: false }) },
-          { icon: 'fa-plug', text: t('预设专用模型'), next: true, onClick: () => setSheet({ name, model: true }) },
-          { icon: 'fa-floppy-disk', text: t('保存'), onClick: () => { void store(); } },
-          { icon: 'fa-clone', text: t('另存为新预设'), next: true, onClick: presetActs.saveAs },
-          { icon: 'fa-pen', text: t('重命名'), next: true, onClick: presetActs.rename },
-          { icon: 'fa-file-export', text: t('导出预设'), next: true, onClick: () => {
-            // 酒馆导出的是文件里存的那份
-            if (dirty) toast('info', t('导出的是上次保存的内容，不含没保存的改动。'));
-            presetActs.export();
-          } },
-          { icon: 'fa-file-import', text: t('从文件加提示词'), next: true, onClick: presetActs.importPrompts },
-          { icon: 'fa-list', text: t('只导出提示词'), onClick: presetActs.exportPrompts },
-          { icon: 'fa-arrow-rotate-left', text: t('恢复默认顺序'), next: true, onClick: presetActs.resetOrder },
-          { icon: 'fa-trash-can', text: t('删除预设'), danger: true, onClick: () => { void remove(); } },
-        ]} />}
+        {!locked && live && <Switcher name={name} dirty={dirty} onMoved={onMoved} />}
+        {!locked && <MoreMenu title={name} items={items} />}
       </div>
       <div class="rbt-wi-bio">
         <div class="rbt-wi-owner">
-          <button type="button" class="rbt-wi-ownerbtn" aria-haspopup="dialog" onClick={() => setSheet({ name, model: false })}>
+          {name === global && <Tag>{t('全局')}</Tag>}
+          {embedded && using && <Tag tone="accent">{t('正在用')}</Tag>}
+          <button type="button" class="rbt-wi-ownerbtn" onClick={onCards}>
             <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('{n} 张卡专用', { n: cards.length }) : t('没有卡专用')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
           </button>
           {total > 0 && <span class="rbt-wi-owner-n">{t('本轮约 {n} Token', { n: num(total) })}</span>}
         </div>
-        <NotesBio key={name} kind="preset" id={name} onEdit={() => setSheet({ name, model: false })} />
+        <NotesBio key={name} kind="preset" id={name} onEdit={() => setNotes(name)} />
       </div>
       {dirty && (
         <div class="rbt-ps-dirty" role="status">
@@ -296,25 +394,17 @@ function Head({ name, locked }: { name: string; locked: boolean }) {
           <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={() => { void store(); }}>{t('保存')}</button>
         </div>
       )}
-      {sheet?.name === name && <Sheet title={name} sub={sheet.model ? t('预设专用模型') : t('备注和关联的角色卡')} onClose={() => setSheet(null)}>
-        <PresetAbout name={name} model={sheet.model} onProfile={(avatar) => { setSheet(null); openGlobal('presets'); openDetail({ kind: 'card', avatar }, name); }} />
-      </Sheet>}
+      {notes === name && <Sheet title={name} sub={t('备注')} onClose={() => setNotes('')}><NotesSection kind="preset" id={name} startEditing onDone={() => setNotes('')} /></Sheet>}
     </div>
   );
 }
 
 type PresetFilter = 'all' | 'linked' | 'free';
-function Switcher({ name, dirty }: { name: string; dirty: boolean }) {
+function Switcher({ name, dirty, onMoved }: { name: string; dirty: boolean; onMoved?: (name: string) => void }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<PresetFilter>('all');
   const close = () => { setOpen(false); setFilter('all'); };
-  const go = async (to: string) => {
-    close();
-    if (to === name) return;
-    if (dirty && !(await confirmText(t('换到「{name}」？', { name: to }), t('「{name}」的改动还没保存，换了就没了。', { name }), t('不保存，直接换')))) return;
-    await switchPreset(to);
-    bump();
-  };
+  const go = async (to: string) => { close(); if (await switchTo(to)) onMoved?.(to); };
   const global = String(globalValue('preset') ?? '');
   const options = (): Opt[] => presetNames().flatMap((x) => {
     const cards = presetCards(x);
@@ -383,7 +473,7 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
   return (
     <div ref={head} class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
       <Chev open={open} disabled={!onFold} onClick={fold} />
-      <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />
+      {!groupsLive() ? <span /> : <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />}
       <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} onClick={fold}>
         <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
         <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
@@ -533,7 +623,7 @@ function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: number,
   e.preventDefault();
   const grip = e.currentTarget as HTMLElement;
   const el = grip.closest<HTMLElement>('[data-row]')!;
-  const scroller = document.getElementById('left-nav-panel')!;
+  const scroller = scrollBox(box)!;
   const whole = el.classList.contains('group');
   const line = document.createElement('div');
   line.className = 'rbt-ps-dropline';
@@ -562,7 +652,7 @@ function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: number,
   };
   const tick = () => {
     const b = scroller.getBoundingClientRect();
-    const top = document.querySelector('.rbt-ps-tools')?.getBoundingClientRect().bottom ?? b.top; // 搜索和筛选停在上面，盖住的地方不算
+    const top = box.parentElement?.querySelector('.rbt-ps-tools')?.getBoundingClientRect().bottom ?? b.top; // 搜索和筛选停在上面，盖住的地方不算
     const d = y < top + 50 ? -10 : y > b.bottom - 110 ? 10 : 0;
     if (d) { scroller.scrollTop += d; place(); }
     raf = requestAnimationFrame(tick);

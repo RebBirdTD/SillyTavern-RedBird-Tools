@@ -239,7 +239,6 @@ export function PresetPicker() {
           setBusy(true);
           try { await setGlobal('preset', name); } finally { setBusy(false); refreshEnv(); }
         }} />
-      <button class="rbt-btn" onClick={() => openDrawer('preset')}>{t('编辑预设@@按钮')}</button>
     </div>
     {held && cur !== global && <small class="rbt-muted">{t('「{held}」用自己的「{cur}」。在这里换的全局预设，离开这张卡后生效。', { held, cur })}</small>}
     </>
