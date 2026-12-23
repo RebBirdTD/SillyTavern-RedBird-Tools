@@ -160,7 +160,7 @@ export function PresetPanel({ phone }: { phone: boolean }) {
         : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={() => { if (!searching) flip(openGroups, g!.id); }} />;
     }
     const p = item!.p;
-    if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={meta(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
+    if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
     return openItems.value.has(p.identifier)
       ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
       : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} phone={phone} />;
@@ -193,7 +193,7 @@ export function PresetPanel({ phone }: { phone: boolean }) {
           </SideBar>
         </div>
       </div>
-      {!phone && found.length > 0 && !managing && <div class="rbt-ps-cols" aria-hidden="true"><span>{t('开关')}</span><span>{t('名字')}</span><span>{t('身份')}</span><span>{t('插入位置')}</span><span class="end">Token</span><span /><span /></div>}
+      {!phone && found.length > 0 && !managing && <div class="rbt-ps-cols" aria-hidden="true"><span /><span /><span>{t('身份')}</span><span>{t('插入位置')}</span><span class="end">Token</span><span /><span /></div>}
       <div class="rbt-ps-list" role="list" ref={list}>
         {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
         {drawn}
@@ -212,7 +212,8 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   );
 }
 
-const meta = (p: Prompt): string => [roleName(p.role), placeOf(p), tokens(p.identifier) ? `${num(tokens(p.identifier))} Token` : ''].filter(Boolean).join(' · ');
+/** 手机上名字下面、「管理」里的小字：只写和一般不一样的（不是系统身份、插在聊天记录里） */
+const special = (p: Prompt): string => [(p.role || 'system') !== 'system' ? roleName(p.role) : '', inChat(p) ? placeOf(p) : ''].filter(Boolean).join(' · ');
 
 // —— 这个预设 ——
 
@@ -359,14 +360,14 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
   ];
   return (
     <div class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
-      <Toggle checked={!off} title={off ? t('整组已关闭') : t('整组已开启')} onChange={(v) => toggleGroup(g, v)} />
-      <button type="button" class="rbt-wi-main" aria-expanded={open} onClick={onFold}>
-        <span class="rbt-wi-title"><span class="rbt-wi-name">{g.name || t('（没有名字）')}</span></span>
-        {!open && <span class="rbt-ps-sub">{off ? t('整组已关闭') : on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : on.length ? t('已开：{names}', { names }) : t('都没开')}</span>}
+      <button type="button" class="rbt-ps-fold" aria-expanded={open} title={open ? t('收起') : t('展开')} onClick={onFold}>
+        <i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />
+        <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
+        <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
+        {!open && !off && on.length > 0 && <span class="rbt-ps-sub">{on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names })}</span>}
       </button>
-      <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
+      <Toggle checked={!off} title={off ? t('整组已关闭') : t('整组已开启')} onChange={(v) => toggleGroup(g, v)} />
       <MoreMenu title={g.name} items={items} />
-      {chev(open, onFold)}
     </div>
   );
 }
@@ -413,8 +414,9 @@ function ItemRow({ it, g, acts, phone }: { it: Item; g?: Group; acts: ItemActs; 
       <ItemToggle it={it} />
       <button type="button" class="rbt-wi-main" aria-expanded={false} onClick={open}>
         <span class="rbt-wi-title"><span class="rbt-wi-name">{nameOf(p)}</span></span>
-        {phone && <span class="rbt-ps-sub">{meta(p)}</span>}
+        {phone && special(p) && <span class="rbt-ps-sub">{special(p)}</span>}
       </button>
+      {phone && <span class="rbt-ps-c end">{n ? `${num(n)} Token` : ''}</span>}
       {!phone && <><span class="rbt-ps-c">{roleName(p.role)}</span><span class="rbt-ps-c">{placeOf(p)}</span><span class="rbt-ps-c end">{n ? num(n) : ''}</span></>}
       <ItemMenu it={it} g={g} acts={acts} />
       {chev(false, open)}
@@ -491,11 +493,11 @@ function PickLine({ i, name, sub, group, inner, off, open, state, onPick, onFold
   const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
   return (
     <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i}>
+      {group && <button type="button" class="rbt-ps-foldbtn" disabled={!onFold} aria-expanded={!!open} aria-label={open ? t('收起') : t('展开')} onClick={onFold}><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" /></button>}
       <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
         <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
-        <span class="rbt-wi-main"><span class="rbt-wi-title"><span class="rbt-wi-name">{name}</span></span><span class="rbt-ps-sub">{sub}</span></span>
+        <span class="rbt-wi-main"><span class="rbt-wi-title"><span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
       </button>
-      {onFold && chev(!!open, onFold)}
       {onDrop && <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={start}
         onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); onNudge(i, e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>}
     </div>

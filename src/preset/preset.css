@@ -37,20 +37,31 @@ button.rbt-ps-params > i { margin-left: auto; color: var(--t3); font-size: 11px;
 .rbt-ps-cols .end, .rbt-ps-c.end { text-align: right; }
 .rbt-ps-row, .rbt-ps-group, .rbt-ps-card, .rbt-ps-pick { border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-ps-row { min-height: 44px; }
-.rbt-ps-group { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 32px 28px; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px 4px 10px; }
-.rbt-ps-group .rbt-wi-title { font-size: 14px; font-weight: 600; }
-/* 展开的组：一整块底板包着标题和条目。条目退一级（开关对齐组名），用细线隔开，不再各套一个框 */
-.rbt-ps-wrap { --rbt-ps-in: 50px; border-radius: var(--rbd-r-m); background: var(--g2); padding-bottom: 6px; }
-.rbt-ps-wrap > :is(.rbt-ps-group, .rbt-ps-pick) { background: transparent; }
-.rbt-ps-inner { margin-left: calc(var(--rbt-ps-in) - 10px); }
-.rbt-ps-inner > * { position: relative; background: transparent; }
-.rbt-ps-inner > *::before { content: ''; position: absolute; top: 0; left: 10px; right: 0; border-top: 1px solid var(--hair); pointer-events: none; }
-.rbt-ps-inner .rbt-ps-cardbody, .rbt-ps-inner button.rbt-ps-pickmain { padding-left: 10px; }
-:is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-pick):hover { background: var(--g2h); }
+/* 组：一条标题（箭头、名字、开着几条；右边整组开关、⋯），比条目亮一档。
+   展开后底板包住整组，条目是里面的小卡片，四边都缩进去；标题往下滚时停在上面 */
+.rbt-ps-list { --rbt-ps-bar-bg: linear-gradient(var(--g3), var(--g3)), var(--rbd-panel, var(--SmartThemeBlurTintColor, #17171a)); }
+.rbt-ps-group { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 0; background: var(--rbt-ps-bar-bg); }
+button.rbt-ps-fold { all: unset; box-sizing: border-box; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding-left: 14px; cursor: pointer; }
+button.rbt-ps-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--rbd-r-m); }
+button.rbt-ps-fold > i { flex: none; width: 14px; text-align: center; color: var(--t2); font-size: 12px; }
+.rbt-ps-gname { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.rbt-ps-fold > .rbt-ps-n { flex: none; }
+button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
+.rbt-ps-wrap { border-radius: var(--rbd-r-m); background: var(--g2); }
+.rbt-ps-wrap > :is(.rbt-ps-group, .rbt-ps-pick) { border-radius: var(--rbd-r-m) var(--rbd-r-m) 0 0; }
+.rbt-ps-wrap > .rbt-ps-group { position: sticky; top: 60px; z-index: 3; }
+.rbt-ps-inner { display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 8px 36px; }
+.rbt-ps-inner > * { border-radius: var(--rbd-r-s); background: var(--rbd-panel, var(--SmartThemeBlurTintColor, #17171a)); }
+.rbt-ps-inner > .rbt-ps-row { min-height: 38px; padding-block: 1px; }
+.rbt-ps-inner > .rbt-ps-pick { min-height: 40px; }
+/* 组里的卡片右边缩了 8：外面的行也让出 8，几列才对得齐 */
+.rbt-ps-cols, .rbt-ps-list > :is(.rbt-ps-row, .rbt-ps-pick) { padding-right: 14px; }
+:is(.rbt-ps-row, .rbt-ps-pick):hover { background: var(--g2h); }
+.rbt-ps-group:hover > .rbt-ps-fold > i { color: var(--t1); }
 .rbt-ps-c { color: var(--t2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rbt-ps-n { color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .rbt-ps-sub { min-width: 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-ps-row.off :is(.rbt-wi-title, .rbt-ps-sub, .rbt-ps-c), .rbt-ps-group.off :is(.rbt-wi-title, .rbt-ps-n), .rbt-ps-pick.off .rbt-wi-main { opacity: 0.5; }
+.rbt-ps-row.off :is(.rbt-wi-title, .rbt-ps-sub, .rbt-ps-c), .rbt-ps-group.off :is(.rbt-ps-gname, .rbt-ps-n), .rbt-ps-pick.off .rbt-wi-main { opacity: 0.5; }
 .rbt-ps-row .rbt-pick, .rbt-ps-card .rbt-ps-cardhead > .rbt-pick { width: auto; min-width: 0; }
 .rbt-ps :is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-cardhead) .rbt-more-btn { background: transparent; }
 .rbt-ps-nomore { width: 32px; }
@@ -74,7 +85,11 @@ pre.rbt-ps-sent { margin: 0; max-height: 320px; overflow: auto; padding: 10px 12
 
 /* 管理 */
 .rbt-ps-pick { display: flex; align-items: center; gap: 4px; min-height: 48px; padding-right: 4px; }
-.rbt-ps-pick.group .rbt-wi-title { font-weight: 600; }
+.rbt-ps-pick.group { min-height: 44px; background: var(--rbt-ps-bar-bg); }
+.rbt-ps-pick.group .rbt-wi-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+button.rbt-ps-foldbtn { all: unset; box-sizing: border-box; width: 32px; align-self: stretch; display: grid; place-items: center; padding-left: 6px; color: var(--t2); font-size: 12px; cursor: pointer; }
+button.rbt-ps-foldbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+.rbt-ps-pick.group button.rbt-ps-pickmain { padding-left: 4px; }
 :is(.rbt-ps-list, .rbt-ps-inner) > .rbt-ps-pick.picked { background: var(--accent-soft); }
 .rbt-ps-pick.dragging { opacity: 0.4; }
 button.rbt-ps-pickmain { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 4px 6px 12px; cursor: pointer; }
@@ -105,9 +120,14 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
   button.rbt-ps-params > .rbt-ps-facts { grid-row: 2; grid-column: 1 / -1; }
   .rbt-ps-bar { flex-direction: column; align-items: stretch; gap: 8px; }
   .rbt-ps-bar > .rbt-side-bar > span { margin-left: 0; margin-right: auto; }
-  .rbt-ps-row, .rbt-ps-cardhead { grid-template-columns: 40px minmax(0, 1fr) 36px 28px; gap: 8px; min-height: 56px; }
-  .rbt-ps-group { grid-template-columns: 40px minmax(0, 1fr) auto 36px 28px; gap: 8px; min-height: 60px; }
-  .rbt-ps-wrap { --rbt-ps-in: 28px; }
+  .rbt-ps-row { grid-template-columns: 40px minmax(0, 1fr) auto 36px 28px; }
+  .rbt-ps-cardhead { grid-template-columns: 40px minmax(0, 1fr) 36px 28px; }
+  .rbt-ps-row, .rbt-ps-cardhead { gap: 8px; min-height: 44px; }
+  .rbt-ps-inner > .rbt-ps-row { min-height: 40px; }
+  .rbt-ps-group { min-height: 44px; padding-right: 8px; }
+  .rbt-ps-wrap > .rbt-ps-group { top: 56px; }
+  button.rbt-ps-fold > .rbt-ps-sub { display: none; }
+  .rbt-ps-inner { padding: 6px 6px 6px 16px; }
   .rbt-ps-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .rbt-ps-fields > .rbt-wi-f:first-child { flex: none; }
   .rbt-ps-fields input.rbt-wi-num { width: 100% !important; min-height: 38px; }
