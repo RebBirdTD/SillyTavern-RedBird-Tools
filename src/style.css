@@ -1067,8 +1067,8 @@ label.rbt-imp-top { cursor: pointer; }
   color: var(--SmartThemeBodyColor, var(--rbd-text1)); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
 }
 .rbt-titlebar-pill > i { color: var(--rbd-text2, #9ca1aa); font-size: 12px; }
-/* 最窄的手机：按钮去掉图标、留下字，✕ 才不会掉到第二行 */
-@media (max-width: 374px) { .rbt-sheet-bar .rbt-titlebar-pill { padding-inline: 9px; } .rbt-sheet-bar .rbt-titlebar-pill > i { display: none; } }
+/* 窄手机：按钮去掉图标、留下字，✕ 才不会掉到第二行；330px 以下改成只留图标（见下面的 @container） */
+@media (min-width: 331px) and (max-width: 374px) { .rbt-sheet-bar .rbt-titlebar-pill { padding-inline: 9px; } .rbt-sheet-bar .rbt-titlebar-pill > i { display: none; } }
 .rbt-titlebar-pill:hover { background: var(--rbd-bg2-hover, color-mix(in srgb, var(--rbd-text1, #ececf1) 12%, transparent)); }
 /* 两个 auto 会把按钮挤到中间：有它在，✕ 就不用自己靠右 */
 .rbt-titlebar-pill ~ .rbt-titlebar-x { margin-left: 0; }

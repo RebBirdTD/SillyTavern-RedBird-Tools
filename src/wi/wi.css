@@ -328,6 +328,7 @@ button.rbt-wi-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   button.rbt-wi-pill { min-height: 36px; padding: 0 13px; }
   .rbt-wi-grow-row:has(> .rbt-wi-ctl > .rbt-wi-tri) { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 }
+@media (max-width: 374px) { .rbt-wi-grow-row:has(> .rbt-wi-ctl) { flex-wrap: wrap; gap: 6px; padding: 8px 0; } }
 .rbt-wi-grow-row.filter > .rbt-wi-gl { flex: none; }
 
 /* 一行里的「触发方式」可以直接点开换（不用展开这一条）；小箭头平时淡，移上去才清楚 */
@@ -401,5 +402,7 @@ button.rbt-wi-qpill > .rbt-wi-dot { margin: 0; }
 .rbt-wi.narrow .rbt-wi-colhead > :not(.rbt-wi-count) { display: none; }
 .rbt-wi.narrow .rbt-wi-row > :is(.rbt-wi-trigcell, .rbt-wi-trig, .rbt-wi-pos, .rbt-wi-order) { display: none; }
 .rbt-wi.narrow .rbt-wi-sub { display: flex; }
+.rbt-wi.narrow .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); }
+.rbt-wi.narrow .rbt-wi-grow-row:has(> .rbt-wi-ctl) { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 .rbt-wi.narrow .rbt-wi-search { flex: 1 1 100%; }
 .rbt-sheet2:focus { outline: none; }

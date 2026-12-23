@@ -26,9 +26,9 @@ const T_CALL = /\b[tL]\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
 const used = new Set();
 const loose = [];
 for (const f of files) {
-  // 去掉注释（行号不变）
+  // 去掉注释（行号不变）。'image/*' 这种字符串里的 /* 不是注释
   const text = readFileSync(f, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, ' '))
+    .replace(/(?<![\w'\"`])\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, ' '))
     .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
   for (const m of text.matchAll(T_CALL)) used.add(unescape(m[2]));
   if (only.length && !only.includes(f)) continue;
