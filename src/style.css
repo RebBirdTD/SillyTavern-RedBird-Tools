@@ -890,6 +890,19 @@ input.rbt-cb.rbt-cb[type='checkbox']:focus-visible { outline: 2px solid var(--rb
 .rbt-imp-item.off > .rbt-imp-top .rbt-imp-thumb, .rbt-imp-item.off > .rbt-imp-top .rbt-imp-ico { opacity: 0.5; }
 
 /* 勾选项、提醒：和名字左对齐（缩进 = 图标宽 + 间距） */
+/* 单独一块的：勾选项一行一个，用细线隔开，占满宽度 */
+.rbt-imp-item:not(.nested) > :is(.rbt-imp-actions, .rbt-imp-group) { margin-left: 0; }
+.rbt-imp-item:not(.nested) > .rbt-imp-actions > .rbt-check-row { border-top: 1px solid var(--hair, color-mix(in srgb, var(--rbd-text1) 7%, transparent)); border-radius: 0; margin: 0; padding: 12px 0; font-size: 14px; }
+.rbt-imp-item:not(.nested):has(> .rbt-imp-actions) { padding-bottom: 4px; }
+/* 好几张卡：一张一行 */
+.rbt-imp-cards { flex: none; padding: 4px 14px; border-radius: var(--rbd-r-m); background: var(--g2, color-mix(in srgb, var(--rbd-text1) 4.5%, transparent)); }
+.rbt-imp-cards > header { padding: 10px 0; font-size: 13px; color: var(--t3); }
+.rbt-imp-cards > header b { font-size: 15px; font-weight: 600; color: var(--t1); }
+.rbt-imp-cards > header p { margin: 4px 0 0; line-height: 1.5; color: var(--t2); }
+.rbt-imp-card { --imp-ico: 33px; border-top: 1px solid var(--hair, color-mix(in srgb, var(--rbd-text1) 7%, transparent)); padding: 7px 0; }
+label.rbt-imp-top { cursor: pointer; }
+.rbt-imp-card .rbt-imp-facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-imp-update { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--t1); }
 .rbt-imp-actions, .rbt-imp-alert, .rbt-imp-group { margin-left: calc(var(--imp-ico) + 12px); }
 .rbt-imp-actions { display: flex; flex-direction: column; }
 .rbt-imp-actions .rbt-check-row { font-size: 13px; padding: 6px 8px; }
