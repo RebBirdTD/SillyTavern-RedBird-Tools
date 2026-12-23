@@ -619,7 +619,7 @@
   "{names}等 {n} 个": "{names} and others ({n} in total)",
   "没能更新「{name}」等 {n} 张卡。请刷新页面再试一次。（{msg}）": "Couldn't update “{name}” and other cards ({n} in total). Refresh the page and try again. ({msg})",
   "没能更新「{name}」。请刷新页面再试一次。（{msg}）": "Couldn't update “{name}”. Refresh the page and try again. ({msg})",
-  "没能更新「{name}」。请在「管理扩展程序」里手动更新。（{why}）": "Couldn't update “{name}”. Update it in “Manage extensions”. ({why})",
+  "没能更新「{name}」。再试还是不行的话，请删除它，再从原链接重新安装。改过它的文件要先备份。（{why}）": "Couldn't update “{name}”. If it fails again, delete it and reinstall it from its original link. Back up any of its files you have changed. ({why})",
   "没能更新「{name}」卡里的世界书。请再试一次。（{msg}）": "Couldn't update the lorebook inside “{name}”. Try again. ({msg})",
   "没能更新工具箱。点这里打开「管理扩展程序」手动更新。（{why}）": "Couldn't update the toolbox. Click to open “Manage extensions” and update it there. ({why})",
   "没能换成 {model}。点这里打开「API 设置」。": "Couldn't switch to {model}. Click to open “API Connections”.",

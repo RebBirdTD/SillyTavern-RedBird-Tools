@@ -193,7 +193,7 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
         updating = own = true;
       }
       const r = await updateExtension(id);
-      if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', t('没能更新「{name}」。请在「管理扩展程序」里手动更新。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
+      if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', t('没能更新「{name}」。再试还是不行的话，请删除它，再从原链接重新安装。改过它的文件要先备份。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
     }
     // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
     const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled);

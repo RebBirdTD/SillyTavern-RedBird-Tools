@@ -8,7 +8,7 @@ import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { checkPluginUpdates, deletePlugin, openManager, pluginRemotes, pluginStates, updatePlugins } from '../tools/update';
+import { checkPluginUpdates, deletePlugin, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
 import { ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
@@ -55,7 +55,7 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
     return () => { if (ev) c.eventSource.removeListener(ev, on); mo.disconnect(); managing.value = false; };
   }, []);
   // 有更新的在最前，然后是自己装的、酒馆自带的，停用的在最后。按刷新页面前的状态排：刚拨的开关不会让那一行跳走
-  const rank = (x: ExtItem): number => (x.own && pluginStates.value[x.id] === 'new' ? 0 : !x.enabled ? 4 : x.own ? 1 : isBlock(x) ? 3 : 2);
+  const rank = (x: ExtItem): number => (x.enabled && x.own && pluginStates.value[x.id] === 'new' ? 0 : !x.enabled ? 4 : x.own ? 1 : isBlock(x) ? 3 : 2);
   const items = extensionItems().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'zh'));
   const cur = items.find((x) => x.key === extSel.value) ?? items.find((x) => x.own) ?? items[0];
   const open = (key: string) => { extSel.value = key; extDetail.value = true; };
@@ -66,13 +66,18 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
   );
 }
 
+/** 一个扩展的更新状态。停用的不提有更新，打开开关后再提 */
+const upState = (x: ExtItem): PluginState | undefined => {
+  const st = x.own ? pluginStates.value[x.id] : undefined;
+  return st === 'new' && !isOn(x) ? undefined : st;
+};
+
 function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: ExtItem[]; cur: string; onPick: (key: string) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const on = managing.value;
   useEffect(() => { if (!on) setPicked([]); }, [on]);
-  const states = pluginStates.value;
-  const fresh = items.filter((x) => x.own && states[x.id] === 'new');
+  const fresh = items.filter((x) => upState(x) === 'new');
   const has: Record<Filter, (x: ExtItem) => boolean> = {
     all: () => true, own: (x) => x.own, st: (x) => !x.own, off: (x) => !isOn(x) || !x.enabled,
   };
@@ -80,8 +85,8 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const real = shown.filter((x) => !isBlock(x));
   const chosen = real.filter((x) => picked.includes(x.key));
   const mark = (x: ExtItem) => {
-    const st = x.own ? states[x.id] : undefined;
-    if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={fresh.length < items.filter((y) => y.own && (states[y.id] === 'new' || states[y.id] === 'updating')).length} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
+    const st = upState(x);
+    if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
     return st === 'updating' ? <span class="rbt-side-st">{t('正在更新')}</span> : st === 'updated' ? <span class="rbt-side-st">{t('刷新后生效')}</span> : undefined;
   };
   return (
@@ -168,7 +173,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
   useEffect(() => { if (x.key === 'regex') redrawStRegex(); }, []);
   const s = x.own ? sourceFor('plugin', x.id) : null;
   const [editing, setEditing] = useState(false);
-  const st = x.own ? pluginStates.value[x.id] : undefined;
+  const st = upState(x);
   const remote = x.own ? pluginRemotes.value[x.id] : '';
   const home = x.own ? s?.autoLinks[0]?.url ?? '' : '';
   const same = !!remote && bare(remote).toLowerCase() === bare(home).toLowerCase();
