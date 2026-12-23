@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.91",
+  "version": "0.6.92",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "左栏「预设」有了新界面：提示词按组收起，点一条就能改，参数收在一行里。想用酒馆自己的界面，点标题旁边的「⇄ 原版界面」。人设列表可以批量删除了。",
-  "rbt_whats_new_en": "Presets have a new panel: prompts are grouped, open in place for editing, and parameters fit on one row. To use SillyTavern's own panel, select “Classic UI” next to the title. You can now delete several personas at once."
+  "rbt_whats_new": "修好了手机上「预设」划不动的问题。提示词的分组也更好认了：里面的提示词缩进排在组名下面，往下滚时组名停在上面。整组开关移到了组名右边。",
+  "rbt_whats_new_en": "Fixed: the Presets panel could not be scrolled on phones. Prompt groups are also easier to tell apart: prompts are indented under their group name, which stays in view as you scroll. The switch for the whole group is now on the right."
 }
