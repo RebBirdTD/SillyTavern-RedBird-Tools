@@ -590,16 +590,10 @@ body.rbt-resizing #sheld { transition: none !important; }
 /* 手机上点得到：高度够 36px，不改字的位置和左右间距（上下负外边距抵掉内边距） */
 @media (max-width: 1000px) { .rbt-source-link { min-height: 36px; margin-block: -9px; } }
 .rbt-source-k { flex: none; width: 32px; }
-.rbt-plugin-more { padding: 0 0 var(--rbd-s-3) calc(36px + var(--rbd-s-3)); }
 /* 插件一行：开关在名字左边（离名字近，一眼看出关的是哪个），右边更新、设置、⋯ */
-.rbt-plugin-row .rbt-plugin-toggle { margin-left: 0; order: -1; }
 .rbt-toggle-first > .rbt-env-toggle { margin-left: 0; margin-right: 6px; order: -1; }
 .rbt-toggle-first > .rbt-env-main { flex: 1; min-width: 0; }
-.rbt-plugin-row > .rbt-env-main { flex: 1; }
 /* 名字整块能点：点了在下面展开「我的备注」 */
-.rbt-plugin-name { min-height: 36px; justify-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.rbt-plugin-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-plugin-more .rbt-source-line { margin-top: 0; }
 
 /* ===== 变量：重点是"在跟踪什么、现在是多少"；变化只是一个小点 + 灰字原值 ===== */
 .rbt-vhead { display: flex; flex-direction: column; gap: var(--rbd-s-2); margin-bottom: var(--rbd-s-4); }
@@ -1014,13 +1008,9 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-env-item .rbt-row-edit, .rbt-sub-item .rbt-row-edit { margin-left: auto; }
 .rbt-env-item .rbt-row-edit + .rbt-env-toggle, .rbt-sub-item .rbt-row-edit + .rbt-env-toggle { margin-left: 4px; }
 /* 右边的更新、设置、⋯ 之间只用这一行自己的间距（6px） */
-.rbt-env-item :is(.rbt-plugin-up, .rbt-plugin-set) { flex: none; }
 /* 插件一行不折行：名字和作者让出位置，「更新」和开关总在同一行最右边 */
-.rbt-plugin .rbt-env-item { flex-wrap: nowrap; }
-.rbt-plugin .rbt-env-item > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 有新版本的「更新」：灰底蓝字，像应用商店；正在更新时回到普通灰字。
    蓝色往正文色里调一点：深色底上更亮、浅色底上更深，在灰底上都看得清 */
-:is(.rbt-panel, .rbt-scope, .rbt-page) .rbt-plugin-up:not([disabled]) { color: color-mix(in srgb, var(--accent) 60%, var(--rbd-text1, #fff)); font-weight: 600; }
 
 /* ---- 信息流的层级 ----
    卡片：标题（13.5px 粗、正文色）+ 同一行的灰色说明。
@@ -1190,7 +1180,7 @@ label.rbt-imp-top { cursor: pointer; }
   .rbt-panel .rbt-btn, .rbt-scope .rbt-btn { min-height: 36px; }
   .rbt-panel .rbt-btn-small, .rbt-scope .rbt-btn-small { min-height: 32px; }
   .rbt-panel .rbt-linkbtn, .rbt-scope .rbt-linkbtn, .rbt-imp .rbt-linkbtn { min-height: 32px; display: inline-flex; align-items: center; }
-  .rbt-panel input:not([type=checkbox]):not([type=radio]), .rbt-scope input:not([type=checkbox]):not([type=radio]) { min-height: 36px; }
+  .rbt-panel input:not([type=checkbox], [type=radio], [type=range]), .rbt-scope input:not([type=checkbox], [type=radio], [type=range]) { min-height: 36px; }
 }
 
 

@@ -156,7 +156,7 @@ function changedText(at: { label: Label; category: Category }): { reason: string
   const what = c.startsWith('wi_') ? t('世界书「{name}」', { name: label.replace(/^.+? · /, '') })
     : c === 'preset' ? t('预设条目「{name}」', { name: label })
     : c === 'character' ? t('角色卡') : c === 'persona' ? t('用户人设')
-    : c === 'extension' ? t('插件「{name}」插入的内容', { name: label })
+    : c === 'extension' ? t('扩展「{name}」插入的内容', { name: label })
     : floor ? t('第 {n} 楼', { n: floor }) : t('「{name}」', { name: label });
   const action = c.startsWith('wi_') ? t('把这条世界书的位置改成「按深度」可以减少全价部分，但剧情可能会变。')
     : c === 'preset' ? t('把这个预设条目移到聊天记录后面可以减少全价部分。')
@@ -285,7 +285,7 @@ const CACHE_IS = t('缓存：与上一轮开头相同的内容，多数接口按
 /** 插件那一行的灰字：插件后台调用、几次、用的模型。用时在「回复用时」里。每段整段换行，不从中间断开。 */
 function pluginSub(r: CostRow): preact.ComponentChildren {
   const s = r.plugin!;
-  const parts = [t('插件后台调用'), t('{n} 次', { n: s.count }), s.model ? t('模型 {m}', { m: s.model }) : ''].filter(Boolean);
+  const parts = [t('扩展后台调用'), t('{n} 次', { n: s.count }), s.model ? t('模型 {m}', { m: s.model }) : ''].filter(Boolean);
   return parts.map((p, i) => <><span key={i} class="rbt-nb">{p}{i < parts.length - 1 ? ' ·' : ''}</span>{' '}</>);
 }
 
@@ -345,7 +345,7 @@ function RoundCost({ cap }: { cap: Capture }) {
     <>
       {total != null
         ? <Big value={money(total, totalDec)} sub={vsAvg(total, avg.cost, fmtMoney, t('比平均贵 {v}'), t('比平均便宜 {v}'), 0.005)} />
-        : <Big label={plugins ? t('本轮 Token 总用量（含插件后台调用）') : t('本轮 Token 总用量')} value={fmtInt(tokens)} unit="Token" />}
+        : <Big label={plugins ? t('本轮 Token 总用量（含扩展后台调用）') : t('本轮 Token 总用量')} value={fmtInt(tokens)} unit="Token" />}
       {!hasMoney && u.cost == null && <p class="rbt-sec-note">{U.noMoney}</p>}
       <div class={`rbt-ctable ${hasMoney ? '' : 'no-money'}`}>
         <div class="rbt-ctr th"><span>{t('项目')}</span><span>Token</span>{hasMoney && <span>{t('花费')}</span>}</div>
@@ -371,7 +371,7 @@ function RoundCost({ cap }: { cap: Capture }) {
         )}
         {pluginRows.map((r, i) => (
           <div key={`p${i}`} class="rbt-ctr">
-            <span><span><b>{pluginName(r.key) || t('未识别的插件')}</b><small>{pluginSub(r)}</small></span></span>
+            <span><span><b>{pluginName(r.key) || t('未识别的扩展')}</b><small>{pluginSub(r)}</small></span></span>
             <span>{tk(r.tokens)}</span>
             {hasMoney && <span>{mv(r.money, r.money == null ? '—' : money(r.money))}</span>}
           </div>
@@ -384,7 +384,7 @@ function RoundCost({ cap }: { cap: Capture }) {
           <p>{price.cacheRead != null
             ? t('{model}：输入 {a}，缓存的输入 {b}，回复 {c}。', { model: u.model, a: perM(price.prompt), b: perM(price.cacheRead), c: perM(price.completion) })
             : t('{model}：输入 {a}，回复 {c}。', { model: u.model, a: perM(price.prompt), c: perM(price.completion) })}</p>
-          <p>{u.cost != null ? t('接口只返回总花费 {m}，输入、回复各项按单价拆分。', { m: fmtMoney(u.cost) }) : t('接口未返回花费，表中金额按单价计算。')}{plugins ? t('插件后台调用的花费由接口返回。') : ''}</p>
+          <p>{u.cost != null ? t('接口只返回总花费 {m}，输入、回复各项按单价拆分。', { m: fmtMoney(u.cost) }) : t('接口未返回花费，表中金额按单价计算。')}{plugins ? t('扩展后台调用的花费由接口返回。') : ''}</p>
         </details>
       )}
       {!price && u.cost != null && <p class="rbt-sec-note">{t('查不到这个模型的单价，输入、回复的花费无法拆分。')}</p>}
@@ -600,7 +600,7 @@ export function ContextSection({ cap, v, onOpenSent }: { cap: Capture; v: SentVi
           <FloorStrip total={cap.targetFloor ?? b?.chatLength ?? 0} sent={sentFloors} hidden={unsent.hidden} cut={unsent.other} missing={unsent.missing} />
           <p class="rbt-sec-note">{memory
             ? t('本轮还发了「{name}」插进来的内容。', { name: memory })
-            : t('想让 AI 记得前面的剧情，可以用总结或记忆插件，或者把上下文长度调大（每一轮会更贵）。')}</p>
+            : t('想让 AI 记得前面的剧情，可以用总结或记忆扩展，或者把上下文长度调大（每一轮会更贵）。')}</p>
         </>
       )}
       {unsent.missing.length > 0 && <p class="rbt-sec-note">{t('本轮输入里没有找到{floors}的原文，可以在「查看输入明细」里核对。', { floors: floorsText(unsent.missing) })}</p>}
@@ -742,9 +742,9 @@ export function TimeSection({ cap }: { cap: Capture }) {
       {/* 一道分隔线和上面的回复用时分开；表头、行和「花费」那张表同一个样子。插件用时不算进回复用时，所以一直写秒 */}
       {side.length > 0 && (
         <div class="rbt-ctable no-money rbt-subtable">
-          <div class="rbt-ctr th"><span>{t('插件后台调用（不计入回复用时）')}</span><span>{t('用时')}</span></div>
+          <div class="rbt-ctr th"><span>{t('扩展后台调用（不计入回复用时）')}</span><span>{t('用时')}</span></div>
           {side.map(([key, x]) => (
-            <div key={key} class="rbt-ctr"><span><span><b>{pluginName(key) || t('未识别的插件')}</b><small>{t('{n} 次', { n: x.count })}</small></span></span><span>{sec(x.ms ?? 0)}</span></div>
+            <div key={key} class="rbt-ctr"><span><span><b>{pluginName(key) || t('未识别的扩展')}</b><small>{t('{n} 次', { n: x.count })}</small></span></span><span>{sec(x.ms ?? 0)}</span></div>
           ))}
         </div>
       )}

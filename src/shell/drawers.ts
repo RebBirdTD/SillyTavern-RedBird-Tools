@@ -274,7 +274,7 @@ function describe(holder: HTMLElement, toggle: HTMLElement): { label: string; ic
   const iconEl = toggle.querySelector<HTMLElement>('[class*="fa-"]') ?? (toggle.className.includes('fa-') ? toggle : null);
   const icon = iconEl ? [...iconEl.classList].find((c) => c.startsWith('fa-') && !FA_SKIP.test(c)) ?? 'fa-puzzle-piece' : 'fa-puzzle-piece';
   const img = toggle.querySelector('img')?.getAttribute('src') ?? undefined;
-  const raw = iconEl?.getAttribute('title') || toggle.getAttribute('title') || iconEl?.getAttribute('aria-label') || toggle.textContent?.trim() || holder.id || t('插件@@类型');
+  const raw = iconEl?.getAttribute('title') || toggle.getAttribute('title') || iconEl?.getAttribute('aria-label') || toggle.textContent?.trim() || holder.id || t('扩展@@类型');
   return { label: raw.trim().slice(0, 12), icon, img };
 }
 

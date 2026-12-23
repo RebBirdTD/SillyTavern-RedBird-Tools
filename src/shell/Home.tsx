@@ -445,7 +445,7 @@ export function HomeGallery() {
       {/* 管理时这一行钉在顶上：列表再长，「退出管理」也一直看得到 */}
       {(!phone || managing) && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
       {filter === 'problem' && (
-        <div class="rbt-home-note">{t('这些卡缺插件或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
+        <div class="rbt-home-note">{t('这些卡缺扩展或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
       )}
       <div class={'rbt-home-grid' + (view === 'list' ? ' list' : '')}>
         {shown.slice(0, n).map((it) => <Card key={it.key} it={it} list={view === 'list'} managing={managing} selected={picked.has(it.key)} onSelect={toggle} />)}

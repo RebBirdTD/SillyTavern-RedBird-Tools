@@ -60,7 +60,7 @@ async function fetchLatest(): Promise<Latest | null> {
   }
 }
 
-function openManager(): void {
+export function openManager(): void {
   document.getElementById('extensions_details')?.click();
 }
 
@@ -78,7 +78,7 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
       headers: ctx().getRequestHeaders(),
       body: JSON.stringify({ extensionName: id, global: isGlobal(id) }),
     });
-    if (!res.ok) return { ok: false, why: res.status === 403 ? t('仅管理员可更新为所有用户安装的插件。') : (await res.text()).slice(0, 160) || t('错误 {status}', { status: res.status }) };
+    if (!res.ok) return { ok: false, why: res.status === 403 ? t('仅管理员可更新为所有用户安装的扩展。') : (await res.text()).slice(0, 160) || t('错误 {status}', { status: res.status }) };
     const data = await res.json().catch(() => ({}));
     return { ok: true, upToDate: !!data?.isUpToDate };
   } catch (e) {
@@ -139,6 +139,8 @@ export async function updateNow(): Promise<void> {
 /** 每个插件的更新状态。插件页打开时查一遍（每次打开页面最多查一次，酒馆每查一个都要去 Git 仓库拉一次）。 */
 export type PluginState = 'new' | 'updating' | 'updated';
 export const pluginStates = signal<Record<string, PluginState>>({});
+/** 每个插件是从哪个 Git 仓库装的（和版本一起查到的；不是 Git 装的没有） */
+export const pluginRemotes = signal<Record<string, string>>({});
 let pluginsChecked = false;
 
 export function checkPluginUpdates(ids: string[]): void {
@@ -149,6 +151,9 @@ export function checkPluginUpdates(ids: string[]): void {
       try {
         const res = await fetch('/api/extensions/version', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: id, global: isGlobal(id) }) });
         const data = res.ok ? await res.json() : null;
+        const url = String(data?.remoteUrl ?? '');
+        // 有人用带密码的地址装私人仓库：显示时去掉
+        if (/^https?:\/\//.test(url)) pluginRemotes.value = { ...pluginRemotes.value, [id]: url.replace(/\/\/[^/@]*@/, '//') };
         // 不是 Git 装的插件，酒馆会说「已是最新」，这里就什么都不显示
         if (data && data.isUpToDate === false) pluginStates.value = { ...pluginStates.value, [id]: 'new' };
       } catch { /* 查不到就当没有新版本 */ }
@@ -194,10 +199,10 @@ export async function deletePlugin(id: string, name: string): Promise<void> {
   const ext = loaded.extensions;
   if (!ext?.deleteExtension) { openManager(); return; }
   if (isGlobal(id) && (await stModule('/scripts/user.js'))?.isAdmin?.() === false) {
-    toast('error', t('没能删除「{name}」。仅管理员可删除为所有用户安装的插件。', { name }), APP_NAME, { timeOut: 10000 });
+    toast('error', t('没能删除「{name}」。仅管理员可删除为所有用户安装的扩展。', { name }), APP_NAME, { timeOut: 10000 });
     return;
   }
-  if (!(await confirmText(t('删除插件「{name}」？', { name }), t('将删除插件文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
+  if (!(await confirmText(t('删除扩展「{name}」？', { name }), t('将删除扩展文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
   await ext.deleteExtension(`/${id}`);
 }
 

@@ -131,13 +131,13 @@ function buildSectionsNow(char: Any): { sections: Section[]; issues: number } {
   const pl: Line[] = [];
   const disabled = plan.plugins.filter((p) => p.status === 'disabled');
   for (const p of plan.plugins) {
-    pl.push({ level: 'warn', text: p.status === 'missing' ? t('插件「{name}」未安装', { name: p.name }) : t('插件「{name}」未启用', { name: p.name }) });
+    pl.push({ level: 'warn', text: p.status === 'missing' ? t('扩展「{name}」未安装', { name: p.name }) : t('扩展「{name}」未启用', { name: p.name }) });
   }
   if (disabled.length) {
-    pl.push({ level: 'info', text: t('启用 {n} 个插件后要刷新页面', { n: disabled.length }), action: { label: t('启用并刷新'), run: () => enablePluginsAndReload(disabled.map((p) => p.id)) } });
+    pl.push({ level: 'info', text: t('启用 {n} 个扩展后要刷新页面', { n: disabled.length }), action: { label: t('启用并刷新'), run: () => enablePluginsAndReload(disabled.map((p) => p.id)) } });
   }
-  if (!plan.plugins.length) pl.push({ level: 'ok', text: t('需要的插件都已启用') });
-  sections.push({ title: t('插件'), lines: pl });
+  if (!plan.plugins.length) pl.push({ level: 'ok', text: t('需要的扩展都已启用') });
+  sections.push({ title: t('扩展'), lines: pl });
 
   const issues = sections.reduce((n, s) => n + s.lines.filter((l) => l.level === 'warn').length, 0);
   return { sections, issues };

@@ -16,6 +16,7 @@ import './look/look.css';
 import { installErrorLog } from './st/errorLog';
 import './wi/wi.css';
 import './persona/persona.css';
+import './ui/side.css';
 import { LOOK_COPY } from './ui/copy';
 import { installLongTaskLog, installStartupLog, mark, slow, withTimeout, READY } from './st/perf';
 import { watchPanelSpot } from './tools/report';
@@ -35,6 +36,7 @@ import { installWorldNote } from './shell/worldNote';
 import { installTTBackdrop } from './shell/ttBackdrop';
 import { installWorldEditor } from './wi/mount';
 import { installPersonaPanel } from './persona/mount';
+import { installExtPanel } from './ext/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
 import { installToLatest } from './shell/toLatest';
 import { installOlder } from './shell/older';
@@ -358,6 +360,7 @@ async function init(): Promise<void> {
   installWorldEditor();
   // 红鸟版人设面板（三栏界面里，可以一键切回酒馆原版）
   installPersonaPanel();
+  installExtPanel();
   // 手机上每条消息的「‹ 2/5 › ✎ ⋯」挪到消息最下面一行
   installMesActions();
   // 聊天往上翻了以后，输入区上方的「↓」：回到最新消息

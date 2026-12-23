@@ -309,7 +309,7 @@ function fileScript(x: Any, run: boolean): Any {
 export async function importThScripts(raw: unknown, run: boolean): Promise<string | null> {
   const th = TH();
   if (!th?.updateScriptTreesWith) {
-    toast('error', t('脚本没有导入。请先安装酒馆助手插件。'), t('导入'));
+    toast('error', t('脚本没有导入。请先安装酒馆助手扩展。'), t('导入'));
     return null;
   }
   const list: Any[] = Array.isArray(raw) ? raw : [raw];

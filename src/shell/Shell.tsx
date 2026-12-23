@@ -242,7 +242,7 @@ function GlobalsGrid() {
 /** Left-column button for the toolbox's own 「全局」 overlay. */
 function GlobalButton() {
   return (
-    <button type="button" class={`rbt-gtool ${sheetOpen.value ? 'active' : ''}`} title={t('全局工具箱：预设、世界书、正则、插件和备份')} onClick={() => openGlobal()}>
+    <button type="button" class={`rbt-gtool ${sheetOpen.value ? 'active' : ''}`} title={t('全局工具箱：预设、世界书、正则、扩展和备份')} onClick={() => openGlobal()}>
       <i class="fa-solid fa-globe fa-fw" />
       <span>{t('全局工具箱')}</span>
     </button>
@@ -575,7 +575,7 @@ function OpeningWho({ w }: { w: Waiting }) {
   const step = api ? t('正在连接 {api}', { api })
     : preset ? t('正在换成预设「{name}」', { name: preset })
     : working.value.has('preset') ? t('正在换回全局预设')
-    : w.loaded ? t('酒馆和插件正在准备聊天')
+    : w.loaded ? t('酒馆和扩展正在准备聊天')
     : t('正在读取聊天');
   return (
     <span class="rbt-nav-who rbt-nav-opening" role="status">

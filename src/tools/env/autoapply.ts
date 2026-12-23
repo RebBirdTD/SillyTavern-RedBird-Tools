@@ -287,6 +287,6 @@ async function applyForCard(char: Any, openStatus: () => void): Promise<void> {
       disabled.length && t('未启用：{list}', { list: disabled.map((p) => p.name).join(t('、')) }),
       missing.length && t('未安装：{list}', { list: missing.map((p) => p.name).join(t('、')) }),
     ].filter(Boolean);
-    toast('warning', t('「{name}」需要的插件{parts}。点这里处理。', { name: char.name, parts: parts.join(t('；')) }), t('换卡'), { onclick: openStatus, timeOut: 9000 });
+    toast('warning', t('「{name}」需要的扩展{parts}。点这里处理。', { name: char.name, parts: parts.join(t('；')) }), t('换卡'), { onclick: openStatus, timeOut: 9000 });
   }
 }

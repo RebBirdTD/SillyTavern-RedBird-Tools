@@ -563,7 +563,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
 export function ModeSwitch({ mode }: { mode: 'red' | 'st' }) {
   const toSt = mode === 'red';
   return (
-    <button type="button" class={`rbt-wi-modebtn${toSt ? '' : ' cta'}`} title={toSt ? t('酒馆原来的世界书编辑器。别的插件对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
+    <button type="button" class={`rbt-wi-modebtn${toSt ? '' : ' cta'}`} title={toSt ? t('酒馆原来的世界书编辑器。别的扩展对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
       onClick={() => setWiMode(toSt ? 'st' : 'red')}>
       <i class="fa-solid fa-right-left" aria-hidden="true" />{toSt ? t('原版界面@@按钮') : t('红鸟版界面')}
     </button>

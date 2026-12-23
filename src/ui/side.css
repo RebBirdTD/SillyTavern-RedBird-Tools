@@ -1,0 +1,152 @@
+/* =====================================================================
+   「列表 + 详情」的共用骨架（src/ui/SidePanel.tsx）和扩展·正则面板（src/ext/）。
+   ===================================================================== */
+#rbt-ext-root { display: none; }
+body.rbt-shell #rbt-ext-root { display: block; }
+body.rbt-shell #rm_extensions_block.rbt-ext-own > :not(.rbt-sheet-head):not(#rbt-ext-root) { display: none !important; }
+.rbt-ext-headslot { display: flex; align-items: center; flex: none; margin-left: 4px; margin-right: auto !important; }
+body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) > .rbt-titlebar-title { flex: none; }
+
+/* ---- 电脑：左右两栏各滚各的 ---- */
+.rbt-side:not(.phone) { display: grid; grid-template-columns: 284px minmax(0, 1fr); height: 100%; min-height: 0; }
+.rbt-side-l { box-sizing: border-box; min-height: 0; overflow-y: auto; padding: 14px 12px; background: var(--g2); display: flex; flex-direction: column; }
+.rbt-side-r { box-sizing: border-box; min-width: 0; min-height: 0; overflow-y: auto; padding: 22px 28px 32px; }
+@media (min-width: 1001px) {
+  body.rbt-shell #rm_extensions_block.rbt-ext-own { overflow: hidden !important; padding-bottom: 0 !important; }
+  body.rbt-shell #rm_extensions_block.rbt-ext-own > #rbt-ext-root { position: absolute; left: 0; right: 0; bottom: 0; top: var(--rbt-ext-head, 58px); }
+}
+/* 全局工具箱里：占满右边 */
+.rbt-sheet-body:has(> .rbt-side:not(.phone)) { padding: 0; overflow: hidden; }
+
+/* ---- 左边栏 ---- */
+.rbt-side-tabs { display: flex; flex: none; margin-bottom: 12px; padding: 2px; border-radius: 9px; background: var(--rbd-fill, color-mix(in srgb, var(--rbd-text1) 12%, transparent)); }
+.rbt-side-tabs > button { all: unset; box-sizing: border-box; flex: 1; min-height: 32px; border-radius: 7px; text-align: center; font-size: 13.5px; color: var(--t2); cursor: pointer; }
+.rbt-side-tabs > button.on { background: var(--rbd-fill-hover, color-mix(in srgb, var(--rbd-text1) 18%, transparent)); color: var(--t1); font-weight: 600; }
+.rbt-side-tabs > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rbt-side-top { display: flex; align-items: center; gap: 8px; flex: none; margin-bottom: 9px; }
+.rbt-side-search { position: relative; flex: 1; min-width: 0; }
+.rbt-side-search > i { position: absolute; z-index: 1; left: 11px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--t3); pointer-events: none; }
+.rbt-side-search > input.text_pole { width: 100%; height: 36px; margin: 0 !important; padding: 0 8px 0 31px !important; }
+.rbt-btn.rbt-side-new { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; white-space: nowrap; }
+.rbt-side-top .rbt-more-trigger { width: auto; margin: 0; padding: 0; }
+.rbt-side-filter { display: flex; align-items: center; gap: 6px; flex: none; margin-bottom: 4px; }
+.rbt-side-filter > button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: 28px; font-size: 12px; white-space: nowrap; color: var(--t2); cursor: pointer; }
+.rbt-side-filter > .rbt-side-pill { padding: 0 10px; border-radius: 14px; background: var(--g2); }
+.rbt-side-filter > .rbt-side-pill.on { background: var(--rbd-fill-hover, color-mix(in srgb, var(--rbd-text1) 18%, transparent)); color: var(--t1); }
+.rbt-side-filter > .rbt-side-manage { margin-left: auto; padding: 0 4px; }
+.rbt-side-filter > button:hover { color: var(--t1); }
+.rbt-side-filter > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.rbt-side-group { flex: none; }
+.rbt-side-gh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 10px 10px 2px; font-size: 12px; font-weight: 600; color: var(--t3); }
+.rbt-side-gt { flex: 1; min-width: 0; }
+.rbt-side-fold { all: unset; flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 28px; cursor: pointer; }
+.rbt-side-fold > i { font-size: 9px; }
+.rbt-side-fold:hover { color: var(--t1); }
+.rbt-side-fold:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+.rbt-side-gh .rbt-linkbtn { font-size: 12px; }
+.rbt-side-note { padding: 2px 10px 6px; font-size: 12px; line-height: 1.5; color: #e0a040; }
+.rbt-side-r .rbt-side-note, .insheet .rbt-side-note { padding: 0 0 10px; color: var(--t2); }
+
+.rbt-side-row { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 0 10px; box-sizing: border-box; border-radius: 9px; cursor: pointer; }
+.rbt-side-row:hover { background: var(--g2h); }
+.rbt-side-row.on { background: var(--rbd-fill, color-mix(in srgb, var(--rbd-text1) 12%, transparent)); }
+.rbt-side-main { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rbt-side-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.rbt-side-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rbt-side-rt > b { font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-side-rt > small { font-size: 12px; color: var(--t3); opacity: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-side-row.off .rbt-side-rt > b { color: var(--t3); }
+.rbt-side-new-tag { flex: none; font-size: 12px; font-weight: 600; color: var(--accent-ink); }
+.rbt-side-go { flex: none; font-size: 11px; color: var(--t3); }
+.rbt-side-row > input.rbt-side-check { flex: none; width: 20px; height: 20px; margin: 0 7px; border-radius: 50%; }
+.rbt-side-none { padding: 16px 10px; font-size: 13px; color: var(--t3); }
+.rbt-side-r .rbt-side-none { padding: 8px 0; }
+.rbt-side-l > .rbt-mbar, .rbt-side-l > .rbt-side-reload { margin-top: auto; }
+.rbt-side-l > .rbt-mbar { bottom: 0; }
+.rbt-mbar .rbt-more-trigger { width: auto; margin: 0; padding: 0; }
+.rbt-side-bulk { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--rbd-fill, color-mix(in srgb, var(--rbd-text1) 12%, transparent)); color: var(--t1); font-size: 13px; }
+.rbt-side-bulk > i { font-size: 9px; }
+.rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--rbd-menu, #2c2c30); font-size: 12.5px; color: var(--t1); }
+.rbt-side-reload > div { display: flex; justify-content: flex-end; gap: 8px; }
+
+img.rbt-side-av { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
+
+/* ---- 右边：详情 ---- */
+.rbt-side-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.rbt-side-ht { flex: 1; min-width: 0; }
+.rbt-side-ht > h2 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--t1); overflow-wrap: anywhere; }
+.rbt-side-hs { margin-top: 3px; font-size: 13px; color: var(--t2); overflow-wrap: anywhere; }
+.rbt-side-acts { flex: none; display: flex; align-items: center; gap: 12px; min-height: 34px; }
+.rbt-side-card { border-radius: 12px; background: var(--g2); padding: 2px 14px; }
+.rbt-side-card.fold { padding: 0; margin-top: 10px; }
+button.rbt-side-foldbtn { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 12px; cursor: pointer; }
+button.rbt-side-foldbtn.rbt-side-card { background: var(--g2); }
+button.rbt-side-foldbtn:hover { background: var(--g2h); }
+button.rbt-side-foldbtn:focus-visible { outline: 2px solid var(--accent); }
+.rbt-side-foldbtn > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rbt-side-foldbtn b { font-size: 14px; font-weight: 600; color: var(--t1); }
+.rbt-side-foldbtn small { font-size: 12px; color: var(--t3); opacity: 1; }
+.rbt-side-foldbtn > i { font-size: 11px; color: var(--t3); }
+.rbt-side-foldbody { padding: 8px 14px 14px; }
+.rbt-side-foldbody > .rbt-check-row { margin-bottom: 14px; }
+
+/* 正则 */
+.rbt-rx-f { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
+.rbt-rx-f > span { font-size: 12.5px; color: var(--t2); }
+.rbt-rx-f > small { font-size: 12px; color: var(--t3); opacity: 1; }
+.rbt-rx-f > small.rbt-rx-bad { color: var(--bad); }
+.rbt-rx-f > input.text_pole { height: 36px; margin: 0; }
+textarea.text_pole.rbt-rx-area { width: 100%; margin: 0; padding: 9px 11px; box-sizing: border-box; resize: vertical; font-size: 13.5px; line-height: 1.5; min-height: 40px; }
+textarea.text_pole.rbt-rx-area.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.rbt-rx-range { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rbt-rx-range > input.text_pole { width: 88px; height: 34px; margin: 0; }
+.rbt-rx-allow { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.rbt-rx-allow > span { flex: 1; min-width: 0; }
+.rbt-rx-allow > .rbt-btn { flex: none; }
+.rbt-rx-out { margin-top: 10px; }
+.rbt-rx-out > small { font-size: 12px; color: var(--t3); }
+.rbt-rx-out > pre { margin: 4px 0 0; padding: 9px 11px; border-radius: 8px; background: var(--g2); color: var(--t1); font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; }
+.rbt-side-foldbody > .rbt-rx-f:last-child { margin-bottom: 0; }
+
+/* 扩展 */
+.rbt-ext-kv { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 13px; }
+.rbt-ext-kv + .rbt-ext-kv { border-top: 1px solid var(--hair); }
+.rbt-ext-kv > span { flex: none; width: 76px; color: var(--t2); }
+.rbt-ext-kv > a, .rbt-ext-note { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rbt-ext-note { padding: 10px 0; white-space: pre-wrap; }
+.rbt-ext-note small { font-size: 13px; color: var(--t3); }
+h3.rbt-ext-h { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--t2); }
+.rbt-ext-own { margin-top: 12px; }
+.rbt-ext-go { align-self: flex-start; margin-bottom: 18px; }
+/* 借来的设置：只显示这一个扩展的；里面长什么样是扩展作者的事，不改 */
+.rbt-ext-host { border-radius: 12px; background: var(--g2); padding: 10px 14px; font-size: var(--mainFontSize, 15px); line-height: normal; }
+.rbt-ext-host > :is(#extensions_settings, #extensions_settings2) { width: 100% !important; max-width: none !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
+.rbt-ext-host > :is(#extensions_settings, #extensions_settings2) > :not(.rbt-ext-show) { display: none !important; }
+.rbt-ext-host .rbt-ext-hd { display: none !important; }
+.rbt-ext-host .rbt-ext-ct { display: block !important; }
+
+/* ---- 手机：先列表，点进去是详情 ---- */
+button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
+.rbt-side.phone > button.rbt-side-back { position: sticky; z-index: 4; top: var(--rbt-ext-head, 56px); display: flex; align-items: center; gap: 7px; width: calc(100% + 2 * var(--rbd-inset)); min-height: 44px; margin: calc(-1 * var(--rbd-s-3)) calc(-1 * var(--rbd-inset)) 8px; padding: 0 var(--rbd-inset); background: var(--rbd-bg1, #1c1c1f); color: var(--t1); font-size: 15px; cursor: pointer; }
+.rbt-sheet-body > .rbt-side.phone > button.rbt-side-back { top: calc(-1 * var(--rbd-s-3)); }
+.rbt-side-back > i { font-size: 13px; }
+.rbt-side.phone .rbt-side-tabs > button { min-height: 38px; }
+.rbt-side.phone .rbt-side-search > input.text_pole { height: 40px; font-size: 15px; }
+.rbt-side.phone .rbt-side-new { height: 40px; }
+.rbt-side.phone .rbt-side-filter > button { height: 36px; font-size: 13px; }
+.rbt-side.phone .rbt-side-filter > .rbt-side-pill { padding: 0 13px; border-radius: 18px; }
+.rbt-side.phone .rbt-side-row { min-height: 58px; padding: 0 4px; }
+.rbt-side.phone .rbt-side-main { min-height: 58px; }
+.rbt-side.phone .rbt-side-gh { padding-left: 4px; padding-right: 4px; }
+.rbt-side.phone .rbt-side-fold { min-height: 36px; }
+.rbt-side.phone .rbt-side-head { flex-wrap: wrap; gap: 8px 12px; }
+.rbt-side.phone .rbt-side-ht { flex: 1 1 170px; }
+.rbt-side.phone .rbt-side-acts { min-height: 40px; }
+.rbt-side.phone .rbt-wi-pill { min-height: 36px; }
+.rbt-side.phone .rbt-iconbtn { min-width: 40px; min-height: 40px; }
+.rbt-side.phone .rbt-rx-f > input.text_pole { height: 40px; }
+/* 管理条在手机上也只要一行：全选 · 操作 · 删除 */
+.rbt-side.phone .rbt-mbar { flex-wrap: nowrap; }
+.rbt-side.phone .rbt-mbar > .rbt-mbar-acts { flex: none; flex-wrap: nowrap; margin-left: auto !important; }
+.rbt-side.phone .rbt-side-bulk { min-height: 40px; }

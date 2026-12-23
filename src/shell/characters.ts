@@ -90,7 +90,7 @@ export function listCharacters(): CharItem[] {
     // 这些都不算问题。世界书缺文件、卡里也没带一份（还没打开过的卡不知道带没带，先不标）才算
     const problems: string[] = [];
     if (info.world.state === 'missing' && cardFacts(ch) && info.world.embedded === null) problems.push(t('世界书缺文件'));
-    if (requiredExtensions(info).some((e) => extStatus(e.req, installed).status !== 'enabled')) problems.push(t('缺插件'));
+    if (requiredExtensions(info).some((e) => extStatus(e.req, installed).status !== 'enabled')) problems.push(t('缺扩展'));
     const notes = cleanPreview(ch.data?.creator_notes ?? ch.creatorcomment ?? '');
     return {
       kind: 'character' as const,

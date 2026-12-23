@@ -1,26 +1,22 @@
 /**
  * 全局工具箱各标签共用的零件：一行开关、全局正则列表、加全局世界书、切预设、插件开关。
  */
-import { trash } from '../../tools/trash';
-import { useEffect, useState } from 'preact/hooks';
-import type { RegexOwner } from '../../core/cards';
-import { APP_NAME, confirmText, loaded, settings, toast } from '../../st/st';
-import { allCharacters, archiveVersion, currentPresetName, globalRegexScripts, installedExtensions, loose, moveRegex, presetNames, thumbnailUrl, worldNames } from '../../tools/cards/cards';
+import { useState } from 'preact/hooks';
+import { APP_NAME, toast } from '../../st/st';
+import { archiveVersion, currentPresetName, presetNames, worldNames } from '../../tools/cards/cards';
 import { bookOwners, globalValue, heldByCard, keepForOwner, setGlobal, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentBookScopes } from '../../tools/flow/capture';
-import { extButtonHandlers, extDrawers, openDrawer } from '../../shell/drawers';
-import { envReport, refreshEnv, type EnvItem, type EnvSubItem } from '../../tools/env/env';
-import { CheckMark, ManageBar, ManageBtn, Tag, Toggle, pickState } from '../common';
-import { sourceFor } from '../../tools/sources';
-import { ListSearch, matchText, NotesSection, OK, Section, useOrganize } from './parts';
-import { checkPluginUpdates, deletePlugin, pluginStates, updatePlugins } from '../../tools/update';
+import { openDrawer } from '../../shell/drawers';
+import { refreshEnv, type EnvItem, type EnvSubItem } from '../../tools/env/env';
+import { CheckMark, Tag, Toggle } from '../common';
 import { Popup, Select, type Opt } from './setupParts';
-import { MoreMenu } from '../Menu';
+import { extensionItems } from '../../ext/blocks';
+import { extMode, locate, ownPanel, rxSheet, showExtension, showRegexPanel } from '../../ext/state';
 import type { ComponentChildren } from 'preact';
-import { quoteNames, t } from '../../i18n/i18n';
+import { t } from '../../i18n/i18n';
 
 const KIND_LABEL: Record<EnvItem['kind'], string> = {
-  worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('插件@@类型'), preset: t('预设'),
+  worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('扩展@@类型'), preset: t('预设'),
 };
 
 /** Where to edit what a row shows: one regex → its editor; a group of regex → that list; scripts → 酒馆助手. */
@@ -121,87 +117,6 @@ export function SubItemList({ items, groupOff }: { items: EnvSubItem[]; groupOff
   );
 }
 
-/**
- * 一条全局正则行尾的 ⋯：编辑、移到角色卡或预设。
- * 「移到」点了才列出角色卡和预设（卡多时整页上万个选项，手机上滑动很卡）。
- */
-function RegexMore({ id, name, busy, onMove }: { id: string; name: string; busy: boolean; onMove: (id: string, to: RegexOwner & { kind: 'card' | 'preset' }) => void }) {
-  const [open, setOpen] = useState(false);
-  const pick = (to: RegexOwner & { kind: 'card' | 'preset' }) => { setOpen(false); onMove(id, to); };
-  const options: Opt[] = open ? [
-    ...allCharacters().map((c) => ({ key: `card:${c.avatar}`, title: c.name, group: t('角色卡@@分组'), lead: thumbnailUrl(c.avatar), onPick: () => pick({ kind: 'card', key: c.avatar, label: c.name }) })),
-    ...presetNames().map((p) => ({ key: `preset:${p}`, title: p, group: t('预设@@分组'), onPick: () => pick({ kind: 'preset', key: p, label: p }) })),
-  ] : [];
-  return (
-    <Popup title={t('把「{name}」移到', { name })} placeholder={t('搜角色卡或预设')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-move">
-      <MoreMenu title={name} items={[
-        { icon: 'fa-pen', text: t('编辑'), onClick: () => editRegex(id) },
-        ...(busy ? [] : [{ icon: 'fa-arrow-right-to-bracket', text: t('移到角色卡或预设'), next: true, onClick: () => setOpen(true) }]),
-      ]} />
-    </Popup>
-  );
-}
-
-/**
- * 「全局正则」卡片：一行一条，开关和 ⋯（编辑、移到角色卡或预设）。
- * 标题右边「管理」：每行变成勾选框，底部一条「删除」（和预设、世界书、美化的库一样）；页面上只留这一块（RegexPage）。
- */
-export function GlobalRegexList({ items, footer }: { items: EnvItem[]; footer?: ComponentChildren }) {
-  void archiveVersion.value;
-  const scripts = globalRegexScripts();
-  const byId = new Map(items.map((i) => [i.id, i]));
-  const [moving, setMoving] = useState(false);
-  const move = async (list: Parameters<typeof moveRegex>[0]) => { setMoving(true); try { await moveRegex(list); } finally { setMoving(false); } };
-  const org = useOrganize('regex');
-  const [picked, setPicked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const allOn = scripts.length > 0 && scripts.every((r) => picked.includes(r.id));
-  const done = () => { org.stop(); setPicked([]); };
-  const del = async () => {
-    const list = scripts.filter((r) => picked.includes(r.id));
-    if (!list.length) return;
-    const names = list.map((r) => r.scriptName);
-    const shown = names.length <= 6 ? quoteNames(names) : t('{names} 等 {n} 条@@列表', { names: quoteNames(names.slice(0, 6)), n: names.length, more: names.length - 6 });
-    if (!(await confirmText(t('删除 {n} 条全局正则？', { n: list.length }), t('{list}　删除前自动备份。删除后 15 秒内可撤销。', { list: shown }), t('删除')))) return;
-    setBusy(true);
-    try { if (await trash('regex', list.map((r) => r.id))) setPicked([]); } finally { setBusy(false); }
-  };
-  const actions = scripts.length || org.on
-    ? <button type="button" class={`rbt-btn rbt-btn-small ${org.on ? 'active' : ''}`} onClick={org.on ? done : org.start}><i class={`fa-solid ${org.on ? 'fa-xmark' : 'fa-list-check'}`} /> {org.on ? t('退出管理') : t('管理')}</button>
-    : undefined;
-  return (
-    <Section title={t('全局正则')} hint={org.on ? undefined : t('对所有卡生效')} actions={actions}>
-      <div ref={org.ref} class="rbt-folder-list">
-        {org.on ? scripts.map((r) => (
-          <label key={r.id} class={`rbt-pickrow ${picked.includes(r.id) ? 'on' : ''}`}>
-            <input type="checkbox" checked={picked.includes(r.id)} onChange={() => setPicked((cur) => (cur.includes(r.id) ? cur.filter((x) => x !== r.id) : [...cur, r.id]))} />
-            <span class="rbt-navrow-main"><span class="rbt-navrow-title">{r.scriptName || t('(未命名正则)')}</span><span class="rbt-navrow-sub">{r.disabled ? t('关着') : t('开着')}</span></span>
-          </label>
-        )) : scripts.map((r) => {
-          const live = byId.get(`rx:g:${r.id ?? r.scriptName}`);
-          // 显示、修改真正的全局：正在聊的卡单独停用 / 启用的，按进卡前的算，改了等离开这张卡再换上
-          const item = live && { ...live, enabled: !!globalValue(`r:${r.id}`), toggle: (on: boolean) => setGlobal(`r:${r.id}`, on) };
-          const name = r.scriptName || t('(未命名正则)');
-          const more = <RegexMore id={String(r.id)} name={name} busy={moving} onMove={(id, to) => { void move([{ id, to }]); }} />;
-          return (
-            <div key={r.id} class="rbt-owner-row">
-              {item ? <ItemRow item={item} more={more} /> : <div class="rbt-env-item"><span class="rbt-env-name">{name}</span>{more}</div>}
-            </div>
-          );
-        })}
-        {!scripts.length && <small class="rbt-muted">{t('没有全局正则。')}</small>}
-      </div>
-      {org.on ? (
-        <ManageBar label={t('对选中的正则')}
-          all={{ state: pickState(picked.length, scripts.length), disabled: !scripts.length, onClick: () => setPicked(allOn ? [] : scripts.map((r) => r.id)) }}
-          onExit={done}>
-          <ManageBtn icon="fa-trash-can" danger disabled={!picked.length || busy} onClick={() => { void del(); }}>{busy ? t('正在删除…') : picked.length ? t('删除 ({n})', { n: picked.length }) : t('删除')}</ManageBtn>
-        </ManageBar>
-      ) : footer}
-    </Section>
-  );
-}
-
 /** Open ST's own regex manager (create / edit / import) inside the 扩展·正则 panel. */
 /** Open an extension's section in 扩展 (expand it and scroll to it). */
 function openExtensionSection(selector: string | HTMLElement, then?: (box: HTMLElement) => void): void {
@@ -219,14 +134,16 @@ function openExtensionSection(selector: string | HTMLElement, then?: (box: HTMLE
   }, 350);
 }
 
-/** 酒馆的「正则」面板；`list` 指定滚到全局 / 这张卡 / 预设哪一组。 */
+/** 正则面板；`list` 指定看全局 / 这张卡 / 预设哪一组。换成原版界面的，打开酒馆自己的。 */
 export function openRegexManager(list?: 'global' | 'scoped' | 'preset'): void {
+  if (ownPanel()) { showRegexPanel(list === 'scoped' ? 'card' : list); return; }
   const id = list === 'scoped' ? '#saved_scoped_scripts' : list === 'preset' ? '#saved_preset_scripts' : list === 'global' ? '#saved_regex_scripts' : '';
   openExtensionSection('.regex_settings', () => { if (id) document.querySelector<HTMLElement>(id)?.scrollIntoView({ block: 'start' }); });
 }
 
-/** Open ST's own editor for one regex script (the same as its ✎ in 扩展 › 正则); falls back to the regex panel. */
+/** 编辑一条正则：盖在现在的页面上，关掉回到原处。换成原版界面的，用酒馆自己的编辑窗口。 */
 export function editRegex(id: string): void {
+  if (extMode.value === 'red') { const at = locate(id); if (at) { rxSheet.value = at; return; } }
   for (const list of ['#saved_regex_scripts', '#saved_scoped_scripts', '#saved_preset_scripts']) {
     const btn = document.querySelector<HTMLElement>(`${list} [id="${CSS.escape(id)}"] .edit_existing_regex`);
     if (btn) { btn.click(); return; }
@@ -236,7 +153,10 @@ export function editRegex(id: string): void {
 
 /** 酒馆助手的面板（脚本库在里面）。 */
 export function openScriptManager(): void {
-  openExtensionSection('#tavern_helper');
+  const el = document.querySelector<HTMLElement>('#tavern_helper');
+  const own = el && ownPanel() && extensionItems().find((x) => x.blocks.includes(el));
+  if (own) showExtension(own.key);
+  else openExtensionSection('#tavern_helper');
 }
 
 /** A small ✎ button for a row: opens the right editor. */
@@ -323,121 +243,6 @@ export function PresetPicker() {
       <button class="rbt-btn" onClick={() => openDrawer('preset')}>{t('编辑预设')}</button>
     </div>
     {held && cur !== global && <small class="rbt-muted">{t('「{held}」用自己的「{cur}」。在这里换的全局预设，离开这张卡后生效。', { held, cur })}</small>}
-    </>
-  );
-}
-
-/** Plugins: switch each one; ST needs a page reload to apply, so changes are staged. */
-/**
- * 打开一个插件自己的设置：酒馆「扩展」面板里标题对得上名字的那块，或者插件自己的面板按钮。
- * 酒馆没规定插件的设置叫什么，只能按名字找；找不到（停用了、没有设置）就是 null，不显示「设置」。
- */
-function pluginSettings(name: string, id: string): (() => void) | null {
-  const keys = [loose(name), loose(id)].filter(Boolean);
-  // 标题和名字一样，或标题里含着名字（「酒馆助手 v3」）；名字里含着标题只认够长的标题，免得「正则」对上「正则助手」
-  const hit = (text: string | null | undefined): boolean => {
-    const t = loose(text ?? '');
-    return !!t && keys.some((k) => t === k || t.includes(k) || (t.length >= 4 && k.includes(t)));
-  };
-  const head = [...document.querySelectorAll<HTMLElement>('#extensions_settings .inline-drawer-header, #extensions_settings2 .inline-drawer-header')].find((h) => hit(h.textContent));
-  const box = head?.closest<HTMLElement>('.inline-drawer');
-  if (box) return () => openExtensionSection(box);
-  const own = extDrawers.value.find((x) => hit(x.label));
-  if (own) return () => extButtonHandlers(own).onClick();
-  return null;
-}
-
-/**
- * 「已安装」标题右边的「全部更新（n）」：两个及以上插件有新版本时出现，n 是还没更新完的个数。
- * 只有一个时用那一行自己的「更新」就够了。有插件正在更新时点不了，免得同一个插件更新两遍。
- */
-export function PluginUpdateAll() {
-  const states = pluginStates.value;
-  const list = installedExtensions();
-  const fresh = list.filter((e) => states[e.id] === 'new');
-  const updating = list.filter((e) => states[e.id] === 'updating').length;
-  const left = fresh.length + updating;
-  if (left < 2) return null;
-  return (
-    <button type="button" class="rbt-btn rbt-btn-small rbt-plugin-up" disabled={updating > 0} onClick={() => { void updatePlugins(fresh); }}>
-      {updating ? t('正在更新…') : t('全部更新（{n}）', { n: left })}
-    </button>
-  );
-}
-
-export function PluginList() {
-  const list = installedExtensions().sort((x, y) => Number(y.enabled) - Number(x.enabled) || x.name.localeCompare(y.name));
-  const [want, setWant] = useState<Record<string, boolean>>({});
-  const [notesFor, setNotesFor] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [q, setQ] = useState('');
-  const shown = list.filter((e) => matchText(q, e.name, sourceFor('plugin', e.id).author));
-  const changed = list.filter((e) => e.id in want && want[e.id] !== e.enabled);
-  // 打开插件页时查一遍哪些插件有新版本
-  useEffect(() => { checkPluginUpdates(list.map((e) => e.id)); }, []);
-  const states = pluginStates.value;
-  const updated = list.filter((e) => states[e.id] === 'updated');
-  const apply = async () => {
-    const ext = loaded.extensions;
-    if (!ext) return;
-    setBusy(true);
-    for (const e of changed) {
-      const name = `third-party/${e.id}`;
-      if (want[e.id]) await ext.enableExtension(name, false);
-      else await ext.disableExtension(name, false);
-    }
-    location.reload();
-  };
-  return (
-    <>
-      <ListSearch q={q} setQ={setQ} count={list.length} placeholder={t('搜索插件')} />
-      {list.length > 0 && !shown.length && <small class="rbt-muted">{t('没有符合的{label}。', { label: t('插件') })}</small>}
-      {shown.map((e) => {
-        const on = e.id in want ? want[e.id] : e.enabled;
-        const st = states[e.id];
-        const openSettings = e.enabled ? pluginSettings(e.name, e.id) : null;
-        const src = sourceFor('plugin', e.id);
-        // 备注的第一行直接写在名字下面，不点开也看得到；以前分开记的链接也算备注
-        const note = [...src.links.map((l) => `${l.label} ${l.url}`), ...src.notes.trim().split(/\r?\n/)].find((x) => x.trim()) ?? '';
-        return (
-          <div key={e.id} class="rbt-plugin">
-          <div class={`rbt-env-item rbt-plugin-row ${on ? '' : 'off'}`}>
-            <span class="rbt-env-toggle rbt-plugin-toggle">
-              <Toggle checked={on} onChange={(v) => setWant({ ...want, [e.id]: v })} title={t('启用或停用「{name}」', { name: e.name })} />
-            </span>
-            <button type="button" class="rbt-env-main rbt-plugin-name" aria-expanded={notesFor === e.id} title={t('查看我的备注')} onClick={() => setNotesFor(notesFor === e.id ? null : e.id)}>
-              <span class="rbt-env-name">{e.name}</span>
-              {/* 名字下面一行小字：作者，后面跟备注的第一行 */}
-              {(src.author || note) && <small class="rbt-muted rbt-plugin-note">{[src.author && `by ${src.author}`, note].filter(Boolean).join(' · ')}</small>}
-            </button>
-            {((e.id in want && want[e.id] !== e.enabled) || st === 'updated') && <Tag color="#f0a43a">{t('刷新后生效')}</Tag>}
-            {(st === 'new' || st === 'updating') && (
-              <button type="button" class="rbt-btn rbt-btn-small rbt-plugin-up" disabled={st === 'updating'} onClick={() => { void updatePlugins([e]); }}>
-                {st === 'updating' ? t('正在更新…') : t('更新')}
-              </button>
-            )}
-            {openSettings && (
-              <button type="button" class="rbt-btn rbt-btn-small rbt-plugin-set" title={t('打开「{name}」的设置', { name: e.name })} onClick={openSettings}>{t('设置')} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /></button>
-            )}
-            <MoreMenu title={e.name} items={[
-              { icon: 'fa-pen', text: t('我的备注'), onClick: () => setNotesFor(notesFor === e.id ? null : e.id) },
-              { icon: 'fa-trash-can', text: t('删除插件'), danger: true, onClick: () => { void deletePlugin(e.id, e.name); } },
-            ]} />
-          </div>
-          {notesFor === e.id && <div class="rbt-plugin-more"><NotesSection sub kind="plugin" id={e.id} /></div>}
-          </div>
-        );
-      })}
-      {/* 钉在底部：列表长时翻到哪都看得到；加到桌面的网页没有浏览器的刷新按钮，只能点这里 */}
-      {(changed.length > 0 || updated.length > 0) && (
-        <div class="rbt-selbar" role="toolbar" aria-label={t('刷新页面')}>
-          <span class="rbt-selbar-text">{changed.length ? t('改了 {n} 个插件的开关，刷新页面后生效。', { n: changed.length }) : t('{n} 个插件已更新，刷新页面后生效。', { n: updated.length })}</span>
-          <span class="rbt-selbar-btns">
-            {changed.length > 0 && <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => setWant({})}>{t('撤销')}</button>}
-            <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={busy} onClick={changed.length ? apply : () => location.reload()}>{changed.length ? t('保存并刷新') : t('刷新页面')}</button>
-          </span>
-        </div>
-      )}
     </>
   );
 }

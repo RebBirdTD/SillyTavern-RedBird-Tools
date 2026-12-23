@@ -45,8 +45,8 @@ function costLines(cap: Capture): string[] {
   if (c.outRows.length) out.push(`  ${kv(t('回复'), tm(c.outTokens, sumMoney(c.outRows)))}`);
   for (const r of c.pluginRows) {
     const s = r.plugin!;
-    const sub = [t('插件后台调用'), t('{n} 次', { n: s.count }), s.model ? t('模型 {m}', { m: s.model }) : ''].filter(Boolean).join(' · ');
-    out.push(kv(`${pluginName(r.key) || t('未识别的插件')}（${sub}）`, tm(r.tokens, r.money == null ? '—' : money(r.money))));
+    const sub = [t('扩展后台调用'), t('{n} 次', { n: s.count }), s.model ? t('模型 {m}', { m: s.model }) : ''].filter(Boolean).join(' · ');
+    out.push(kv(`${pluginName(r.key) || t('未识别的扩展')}（${sub}）`, tm(r.tokens, r.money == null ? '—' : money(r.money))));
   }
   out.push(kv(t('合计'), tm(c.allTokens, c.total != null ? money(c.total, c.totalDec) : '')));
   if (c.estimated && c.price) {
@@ -119,8 +119,8 @@ function timeLines(cap: Capture): string[] {
   if (text && !mixed(u) && tm.write > 1000) out.push(u.output ? t('正文回复速度：{n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }) : t('正文回复速度：约 {n} Token/秒', { n: Math.round(text / (tm.write / 1000)) }));
   const side = Object.entries(u.side ?? {}).filter(([, x]) => x.ms);
   if (side.length) {
-    out.push('', t('插件后台调用（不计入回复用时）'));
-    for (const [key, x] of side) out.push(`  ${kv(`${pluginName(key) || t('未识别的插件')}（${t('{n} 次', { n: x.count })}）`, sec(x.ms ?? 0))}`);
+    out.push('', t('扩展后台调用（不计入回复用时）'));
+    for (const [key, x] of side) out.push(`  ${kv(`${pluginName(key) || t('未识别的扩展')}（${t('{n} 次', { n: x.count })}）`, sec(x.ms ?? 0))}`);
   }
   return out;
 }
@@ -212,7 +212,7 @@ function floorLines(): string[] {
   const chat = ctx().chat ?? [];
   const floors = floorStats(chat);
   if (!floors.length) return [t('这个存档还没有花费记录。')];
-  const out = [t('花费和 Token 合计包含这一楼所有回复版本（含重新生成）和插件后台调用；输入、已缓存、回复、回复用时是现在显示的这一版。'), ''];
+  const out = [t('花费和 Token 合计包含这一楼所有回复版本（含重新生成）和扩展后台调用；输入、已缓存、回复、回复用时是现在显示的这一版。'), ''];
   for (const s of floors) {
     const u = readUsage(chat[s.floor]?.extra) ?? undefined;
     const r = replyTokens(u);
@@ -226,7 +226,7 @@ function floorLines(): string[] {
       s.cached != null ? kv(t('已缓存'), fmtInt(s.cached)) : '',
       r ? kv(t('回复'), r.think > 0 ? `${n(r.out)}（${kv(t('思考'), n(r.think))}）` : n(r.out)) : '',
       s.tokens ? kv(t('Token 合计'), fmtInt(s.tokens)) : '',
-      s.cost != null ? kv(t('花费'), s.side ? `${money(s.cost)}（${kv(t('其中插件'), money(s.side))}）` : money(s.cost)) : '',
+      s.cost != null ? kv(t('花费'), s.side ? `${money(s.cost)}（${kv(t('其中扩展'), money(s.side))}）` : money(s.cost)) : '',
       s.used > 1 ? kv(t('回复版本'), String(s.used)) : '',
       tm ? kv(t('回复用时'), `${sec(tm.total)}（${[kv(t('等待'), sec(tm.wait)), tm.think > 0 ? kv(t('思考'), sec(tm.think)) : '', kv(t('正文回复'), sec(tm.write))].filter(Boolean).join(' · ')}）`) : '',
     ].filter(Boolean).join(' | '));

@@ -200,7 +200,7 @@ export function buildEnvReport(): EnvReport {
   const exts = enabledThirdPartyExtensions();
   if (exts.length) {
     items.push({
-      id: 'ext', scope: 'global', kind: 'extension', name: t('已启用的插件 {n} 个', { n: exts.length }), enabled: true, leaks: false,
+      id: 'ext', scope: 'global', kind: 'extension', name: t('已启用的扩展 {n} 个', { n: exts.length }), enabled: true, leaks: false,
       detail: t('对所有卡生效'), children: exts,
     });
   }

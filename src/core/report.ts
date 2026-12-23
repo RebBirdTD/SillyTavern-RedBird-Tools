@@ -160,7 +160,7 @@ export function formatReport(d: ReportData, opts: { hideNames: boolean; fullCss:
       ...(d.api.model ? [t('模型：{model}', { model: d.api.model })] : []),
     ],
     [
-      head(t('插件'), t('开着 {on} 个，关掉 {off} 个', { on: d.extensions.length, off: d.extensionsOff })),
+      head(t('扩展'), t('开着 {on} 个，关掉 {off} 个', { on: d.extensions.length, off: d.extensionsOff })),
       ...d.extensions.map((e) => [e.name, e.version, e.url].filter(Boolean).join(' ')),
     ],
     d.regexOff ? [head(t('正则'), t('酒馆的「正则」扩展关着，都不会运行'))]

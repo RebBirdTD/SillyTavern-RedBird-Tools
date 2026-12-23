@@ -166,10 +166,10 @@ export function CostChart() {
       <Bars bars={bars} lines={costLines} agg="sum" selected={sel} onSelect={setSel}
         detail={(n) => { const f = byFloor.get(n)!; return (<>
           <b>{t('第 {n} 楼 · {v}', { n, v: fmtMoney(f.cost!) })}</b>
-          <small>{[t('发送 {v}', { v: fmtTokens(f.input) }), f.cached ? t('缓存 {v}', { v: fmtTokens(f.cached) }) : '', f.side ? t('插件在后台 {v}', { v: fmtMoney(f.side) }) : ''].filter(Boolean).join(' · ')}</small>
+          <small>{[t('发送 {v}', { v: fmtTokens(f.input) }), f.cached ? t('缓存 {v}', { v: fmtTokens(f.cached) }) : '', f.side ? t('扩展在后台 {v}', { v: fmtMoney(f.side) }) : ''].filter(Boolean).join(' · ')}</small>
           {f.model && <small>{f.model}</small>}
         </>); }} />
-      <Legend items={[[C_REPLY, t('回复')], ...(hasSide ? [[C_PLUGIN, t('插件在后台')] as [string, string]] : []), [C_HOT, t('比平均贵一半以上')]]} />
+      <Legend items={[[C_REPLY, t('回复')], ...(hasSide ? [[C_PLUGIN, t('扩展在后台')] as [string, string]] : []), [C_HOT, t('比平均贵一半以上')]]} />
       <Top title={t('最贵的 5 次')} onSelect={setSel}
         rows={[...floors].sort((a, b) => b.cost! - a.cost!).slice(0, 5).map((f) => ({ floor: f.floor, value: fmtMoney(f.cost!) }))} />
     </>

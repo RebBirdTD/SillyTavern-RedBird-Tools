@@ -18,7 +18,7 @@ import { openWorldInST } from './pages/parts';
 import { t } from '../i18n/i18n';
 
 export const PART_NAME: Record<Part, string> = {
-  chat: t('聊天记录'), preset: t('预设'), character: t('角色卡'), persona: t('用户人设'), wi: t('世界书'), extension: t('插件插入'), other: t('其他'),
+  chat: t('聊天记录'), preset: t('预设'), character: t('角色卡'), persona: t('用户人设'), wi: t('世界书'), extension: t('扩展插入'), other: t('其他'),
 };
 export const PART_COLOR: Record<Part, string> = {
   // 聊天记录用黄色：原来的浅灰和上下文长度条的灰色太像。混一点文字色，深色主题偏浅黄，浅色主题偏橄榄黄，两种底色上都看得清

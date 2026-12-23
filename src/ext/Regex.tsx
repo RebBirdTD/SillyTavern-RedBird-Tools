@@ -1,0 +1,297 @@
+/** 正则：左边栏的列表和右边的编辑。左栏「扩展·正则」面板、全局工具箱「正则」用的是同一套。 */
+import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { checkRegex } from '../core/regexText';
+import type { RegexOwner } from '../core/cards';
+import { quoteNames, t } from '../i18n/i18n';
+import { saveFiles } from '../st/saveFile';
+import { confirmText, ctx, loaded, type Any } from '../st/st';
+import { allCharacters, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
+import { heldByCard } from '../tools/env/setup';
+import { trash } from '../tools/trash';
+import { CheckRow, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
+import { openImport } from '../ui/ImportDialog';
+import { MoreMenu, type MoreItem } from '../ui/Menu';
+import { matchText } from '../ui/pages/parts';
+import { Popup, Select, type Opt } from '../ui/pages/setupParts';
+import { Sheet } from '../ui/Sheet';
+import { SideFilter, SideGroup, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
+import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
+import { rxDetail, rxSel, rxSheet } from './state';
+
+type Filter = 'all' | 'on' | 'off';
+const q = signal('');
+const filter = signal<Filter>('all');
+const managing = signal(false);
+const folded = signal<Partial<Record<RxScope, boolean>>>({});
+/** 刚新建的那条：打开后光标直接放在名字上 */
+const fresh = signal('');
+
+const keyOf = (scope: RxScope, id: string): string => `${scope}:${id}`;
+const nameOf = (s: Any): string => s.scriptName || t('(未命名正则)');
+const PLACES: { value: number; label: string }[] = [
+  { value: PLACE.ai, label: t('AI 回复') }, { value: PLACE.user, label: t('我的输入') }, { value: PLACE.slash, label: t('斜杠命令') },
+  { value: PLACE.world, label: t('世界书') }, { value: PLACE.thinking, label: t('思考过程') },
+];
+const effect = (s: Any): string => [s.markdownOnly && t('只改显示'), s.promptOnly && t('只改发给 AI 的')].filter(Boolean).join(t('、')) || t('改存档原文');
+const summary = (s: Any): string => [PLACES.filter((p) => s.placement?.includes(p.value)).map((p) => p.label).join(t('、')) || t('没选用在哪'), effect(s)].join(' · ');
+
+function groupTitle(scope: RxScope, n: number): string {
+  return scope === 'global' ? t('全局 · {n}', { n }) : scope === 'preset' ? t('预设自带 · {n}', { n }) : t('角色卡自带 · {n}', { n });
+}
+function scopeLine(scope: RxScope): string {
+  return scope === 'global' ? t('全局 · 对所有聊天生效') : scope === 'preset' ? t('预设「{name}」自带 · 用这个预设时生效', { name: ownerName(scope) }) : t('角色卡「{name}」自带 · 和这张卡聊天时生效', { name: ownerName(scope) });
+}
+
+export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板里：最上面的「正则｜扩展」 */ tabs?: ComponentChildren; /** 全局工具箱里：别的预设、角色卡带的正则 */ extra?: ComponentChildren }) {
+  void rxTick.value;
+  useEffect(() => {
+    // 换聊天、换预设后，预设和角色卡那两组就不一样了
+    const c = ctx();
+    const on = () => { rxTick.value++; };
+    const evs = [c.eventTypes?.CHAT_CHANGED, c.eventTypes?.PRESET_CHANGED].filter(Boolean);
+    for (const e of evs) c.eventSource.on(e, on);
+    return () => { for (const e of evs) c.eventSource.removeListener(e, on); managing.value = false; };
+  }, []);
+  let sel = rxSel.value;
+  if (!sel || !findScript(sel.scope, sel.id)) {
+    const scope = RX_SCOPES.find((x) => scriptsOf(x).length);
+    sel = scope ? { scope, id: String(scriptsOf(scope)[0].id) } : null;
+  }
+  const detail = rxDetail.value && !!rxSel.value && !!sel;
+  const open = (scope: RxScope, id: string) => { rxSel.value = { scope, id }; rxDetail.value = true; };
+  return (
+    <SidePanel phone={phone} detail={detail} back={t('所有正则')} onBack={() => { rxDetail.value = false; }} mainKey={sel ? keyOf(sel.scope, sel.id) : ''}
+      side={<>{tabs}<RegexList phone={phone} cur={sel} onPick={open} />{extra}</>}
+      main={sel
+        ? <RegexDetail key={keyOf(sel.scope, sel.id)} scope={sel.scope} id={sel.id} onOpen={(id) => open(sel!.scope, id)} onGone={() => { rxDetail.value = false; rxSel.value = null; }} />
+        : <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>} />
+  );
+}
+
+function RegexList({ phone, cur, onPick }: { phone: boolean; cur: { scope: RxScope; id: string } | null; onPick: (scope: RxScope, id: string) => void }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const on = managing.value;
+  useEffect(() => { if (!on) setPicked([]); }, [on]);
+  const all = RX_SCOPES.map((scope) => ({ scope, list: scriptsOf(scope) }));
+  const total = all.reduce((n, g) => n + g.list.length, 0);
+  const show = (scope: RxScope, s: Any) => matchText(q.value, nameOf(s)) && (filter.value === 'all' || isOn(scope, s) === (filter.value === 'on'));
+  const groups = all.map((g) => ({ ...g, shown: g.list.filter((s) => show(g.scope, s)) }));
+  const seen = groups.flatMap((g) => (folded.value[g.scope] ? [] : g.shown.map((s) => keyOf(g.scope, String(s.id)))));
+  const chosen = picked.filter((k) => seen.includes(k));
+  const byScope = (scope: RxScope) => chosen.filter((k) => k.startsWith(`${scope}:`)).map((k) => k.slice(scope.length + 1));
+  const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
+  const flip = (v: boolean) => run(async () => { for (const s of RX_SCOPES) { const ids = byScope(s); if (ids.length) await setOn(s, ids, v); } });
+  const del = async () => {
+    const names = RX_SCOPES.flatMap((s) => byScope(s).map((id) => nameOf(findScript(s, id) ?? {})));
+    const text = names.length <= 6 ? quoteNames(names) : t('{names} 等 {n} 条@@列表', { names: quoteNames(names.slice(0, 6)), n: names.length, more: names.length - 6 });
+    if (!(await confirmText(t('删除 {n} 条正则？', { n: names.length }), t('{list}　删除后 15 秒内可撤销。', { list: text }), t('删除')))) return;
+    await run(async () => {
+      for (const s of RX_SCOPES) { const ids = byScope(s); if (ids.length) await (s === 'global' ? trash('regex', ids) : removeScripts(s, ids)); }
+      setPicked([]);
+    });
+  };
+  const add = async (scope: RxScope) => {
+    q.value = ''; filter.value = 'all';
+    folded.value = { ...folded.value, [scope]: false };
+    const id = await createScript(scope);
+    fresh.value = id;
+    onPick(scope, id);
+  };
+  const news: MoreItem[] = [
+    { icon: 'fa-globe', text: t('新建全局正则'), onClick: () => { void add('global'); } },
+    ...(hasOwner('preset') ? [{ icon: 'fa-sliders', text: t('新建到当前预设'), onClick: () => { void add('preset'); } }] : []),
+    ...(hasOwner('card') ? [{ icon: 'fa-address-card', text: t('新建到当前角色卡'), onClick: () => { void add('card'); } }] : []),
+    { icon: 'fa-file-import', text: t('导入文件'), next: true, onClick: () => { void openImport(); } },
+  ];
+  return (
+    <>
+      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索 {n} 条正则', { n: total })} label={t('搜索正则')}>
+        <MoreMenu title={t('新建正则')} items={news}><span class="rbt-btn rbt-side-new"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+      </SideTop>
+      <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }} managing={on} onManage={() => { managing.value = !on; }}
+        options={[{ value: 'all', label: t('全部') }, { value: 'on', label: t('已开启') }, { value: 'off', label: t('已停用') }]} />
+      {(ctx().extensionSettings?.disabledExtensions ?? []).includes('regex') && <div class="rbt-warn">{t('酒馆自带的「正则」扩展停用了，下面的正则都不会运行。在「扩展」里启用它。')}</div>}
+      {groups.map(({ scope, list, shown }) => (scope === 'global' ? !!shown.length : !!list.length && (!!shown.length || (!q.value && filter.value === 'all'))) && (
+        <SideGroup key={scope} title={groupTitle(scope, shown.length)} open={!folded.value[scope]} onFold={() => { folded.value = { ...folded.value, [scope]: !folded.value[scope] }; }}
+          end={scope !== 'global' && !on && <Toggle checked={isAllowed(scope)} onChange={(v) => setAllowed(scope, v)} title={scope === 'preset' ? t('允许这个预设自带的正则运行') : t('允许这张角色卡自带的正则运行')} />}
+          note={!isAllowed(scope) && <div class="rbt-side-note">{t('还没允许运行，下面这些都不生效。打开右上角的开关就能用。')}</div>}>
+          <SideRows list={shown} render={(s) => {
+            const id = String(s.id); const k = keyOf(scope, id); const live = isOn(scope, s);
+            return (
+              <SideRow key={k} id={k} name={nameOf(s)} sub={summary(s)} off={!live || !isAllowed(scope)} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
+                lead={<Toggle checked={live} onChange={(v) => { void setOn(scope, [id], v); }} title={t('启用或停用「{name}」', { name: nameOf(s) })} />}
+                pick={on ? { on: picked.includes(k), toggle: () => setPicked((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) } : undefined}
+                onClick={() => onPick(scope, id)} />
+            );
+          }} />
+        </SideGroup>
+      ))}
+      {total > 0 && !groups.some((g) => g.shown.length) && <div class="rbt-side-none">{t('没有符合的正则')}</div>}
+      {!total && phone && <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>}
+      {on && (
+        <ManageBar label={t('对选中的正则')}
+          all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
+          <MoreMenu title={t('选中的 {n} 条正则', { n: chosen.length })} items={chosen.length && !busy ? [
+            { icon: 'fa-toggle-on', text: t('启用'), onClick: () => { void flip(true); } },
+            { icon: 'fa-toggle-off', text: t('停用'), onClick: () => { void flip(false); } },
+            { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts(RX_SCOPES.flatMap((s) => byScope(s).map((id) => findScript(s, id)))); } },
+            ...(byScope('preset').length + byScope('card').length ? [{ icon: 'fa-globe', text: t('移到全局'), onClick: () => { void run(async () => { await moveToGlobal('preset', byScope('preset')); await moveToGlobal('card', byScope('card')); setPicked([]); }); } }] : []),
+          ] : [{ icon: 'fa-circle-info', text: t('先选几条正则'), onClick: () => {} }]}><span class="rbt-side-bulk">{t('操作')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
+          <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{chosen.length ? t('删除 ({n})', { n: chosen.length }) : t('删除')}</ManageBtn>
+        </ManageBar>
+      )}
+    </>
+  );
+}
+
+async function exportScripts(list: Any[]): Promise<void> {
+  const safe = (s: string) => s.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80);
+  const one = list.length === 1;
+  const name = one ? `regex-${safe(nameOf(list[0]))}.json` : `regex-${new Date().toISOString().slice(0, 10)}.json`;
+  await saveFiles([new File([JSON.stringify(one ? list[0] : list, null, 4)], name, { type: 'application/json' })]);
+}
+
+/** 输入框：离开输入框（或按回车）时保存；还没保存就关掉面板的，关的时候存。 */
+function useText(value: string, save: (v: string) => void) {
+  const [text, setText] = useState(value);
+  const now = useRef(value); const saved = useRef(value); const fn = useRef(save);
+  fn.current = save;
+  useEffect(() => { if (now.current === saved.current) { setText(value); now.current = value; } saved.current = value; }, [value]);
+  const commit = () => { if (now.current === saved.current) return; saved.current = now.current; fn.current(now.current); };
+  useEffect(() => commit, []);
+  return { value: text, onInput: (e: Event) => { now.current = (e.currentTarget as HTMLInputElement).value; setText(now.current); }, onBlur: commit };
+}
+
+/** 跟着内容长高的多行输入框 */
+function Area({ field, placeholder, label, code, rows = 1 }: { field: ReturnType<typeof useText>; placeholder?: string; label: string; code?: boolean; rows?: number }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + 2, 360)}px`; } }, [field.value]);
+  return <textarea ref={ref} class={`text_pole rbt-rx-area ${code ? 'code' : ''}`} rows={rows} spellcheck={!code} aria-label={label} placeholder={placeholder} {...field} />;
+}
+
+function Pills({ label, options, on, toggle }: { label: string; options: { value: number; label: string }[]; on: number[]; toggle: (v: number) => void }) {
+  return (
+    <div class="rbt-wi-pills" role="group" aria-label={label}>
+      {options.map((o) => { const yes = on.includes(o.value); return <button key={o.value} type="button" class={`rbt-wi-pill ${yes ? 'on' : ''}`} aria-pressed={yes} onClick={() => toggle(o.value)}>{yes && <i class="fa-solid fa-check" aria-hidden="true" />}{o.label}</button>; })}
+    </div>
+  );
+}
+
+function Fold({ title, sub, children }: { title: string; sub: string; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div class="rbt-side-card fold">
+      <button type="button" class="rbt-side-foldbtn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span><b>{title}</b><small>{sub}</small></span><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />
+      </button>
+      {open && <div class="rbt-side-foldbody">{children}</div>}
+    </div>
+  );
+}
+
+const depth = (v: string): number | null => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
+
+export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxScope; id: string; onOpen: (id: string) => void; onGone: () => void; inSheet?: boolean }) {
+  void rxTick.value;
+  const owner = useRef(ownerOf(scope)).current;
+  const s = findScript(scope, id);
+  const save = (patch: Any) => { void patchScript(scope, owner, id, patch); };
+  const name = useText(s?.scriptName ?? '', (v) => { if (v.trim()) save({ scriptName: v.trim() }); });
+  const find = useText(s?.findRegex ?? '', (v) => save({ findRegex: v }));
+  const repl = useText(s?.replaceString ?? '', (v) => save({ replaceString: v }));
+  const trim = useText((s?.trimStrings ?? []).join('\n'), (v) => save({ trimStrings: v.split('\n').filter(Boolean) }));
+  const min = useText(String(s?.minDepth ?? ''), (v) => save({ minDepth: depth(v) }));
+  const max = useText(String(s?.maxDepth ?? ''), (v) => save({ maxDepth: depth(v) }));
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (fresh.value === id) { fresh.value = ''; nameRef.current?.focus(); nameRef.current?.select(); } }, []);
+  const [moving, setMoving] = useState(false);
+  if (!s) return null;
+  const list = scriptsOf(scope);
+  const at = list.findIndex((x) => String(x.id) === id);
+  const check = checkRegex(find.value);
+  const place: number[] = s.placement ?? [];
+  const held = scope === 'global' ? heldByCard(`r:${id}`) : null;
+  const remove = async () => {
+    if (!(await confirmText(t('删除正则「{name}」？', { name: nameOf(s) }), t('删除后 15 秒内可撤销。'), t('删除')))) return;
+    if (scope === 'global') await trash('regex', [id]); else await removeScripts(scope, [id]);
+    onGone();
+  };
+  const pick = (to: RegexOwner & { kind: 'card' | 'preset' }) => { setMoving(false); void moveRegex([{ id, to }]).then(() => { rxTick.value++; if (!findScript(scope, id)) onGone(); }); };
+  // 点了「移到」才列出角色卡和预设：卡多时上万个选项，手机上会卡
+  const targets: Opt[] = moving ? [
+    ...allCharacters().map((c) => ({ key: `card:${c.avatar}`, title: c.name, group: t('角色卡@@分组'), lead: thumbnailUrl(c.avatar), onPick: () => pick({ kind: 'card', key: c.avatar, label: c.name }) })),
+    ...presetNames().map((p) => ({ key: `preset:${p}`, title: p, group: t('预设@@分组'), onPick: () => pick({ kind: 'preset', key: p, label: p }) })),
+  ] : [];
+  const items: MoreItem[] = [
+    { icon: 'fa-copy', text: t('复制一份'), onClick: () => { void copyScript(scope, id).then((n) => { if (n) onOpen(n); }); } },
+    ...(at > 0 ? [{ icon: 'fa-arrow-up', text: t('往前一位，先运行'), onClick: () => { void reorder(scope, id, -1); } }] : []),
+    ...(at < list.length - 1 ? [{ icon: 'fa-arrow-down', text: t('往后一位，后运行'), onClick: () => { void reorder(scope, id, 1); } }] : []),
+    scope === 'global'
+      ? { icon: 'fa-arrow-right-to-bracket', text: t('移到角色卡或预设'), next: true, onClick: () => setMoving(true) }
+      : { icon: 'fa-globe', text: t('移到全局'), onClick: () => { void moveToGlobal(scope, [id]).then(onGone); } },
+    { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts([s]); } },
+    { icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: () => { void remove(); } },
+  ];
+  return (
+    <div class={`rbt-rx ${inSheet ? 'insheet' : ''}`}>
+      <SideHead title={nameOf(s)} sub={scopeLine(scope)}>
+        <Toggle checked={isOn(scope, s)} onChange={(v) => { void setOn(scope, [id], v); }} title={t('启用或停用「{name}」', { name: nameOf(s) })} />
+        <Popup title={t('把「{name}」移到', { name: nameOf(s) })} placeholder={t('搜角色卡或预设')} open={moving} onClose={() => setMoving(false)} options={targets} cls="rbt-move">
+          <MoreMenu title={nameOf(s)} items={items} />
+        </Popup>
+      </SideHead>
+      {held && <div class="rbt-side-note">{t('「{name}」单独设了要不要用这一条，这里的开关改的是其他聊天。', { name: held })}</div>}
+      {!isAllowed(scope) && <div class="rbt-warn rbt-rx-allow"><span>{scope === 'preset' ? t('还没允许这个预设自带的正则运行，这条不生效。') : t('还没允许这张角色卡自带的正则运行，这条不生效。')}</span><button type="button" class="rbt-btn rbt-btn-small" onClick={() => setAllowed(scope, true)}>{t('允许运行')}</button></div>}
+      <label class="rbt-rx-f"><span>{t('名字')}</span><input ref={nameRef} class="text_pole rbt-input" {...name} onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) (e.currentTarget as HTMLInputElement).blur(); }} /></label>
+      <div class="rbt-rx-f"><span>{t('查找（正则）')}</span><Area field={find} label={t('查找（正则）')} code rows={2} placeholder="/<thinking>[\s\S]*?<\/thinking>/gi" />
+        {check.error ? <small class="rbt-rx-bad">{t('写法有错，这条不会运行：{error}', { error: check.error })}</small> : !check.global && <small>{t('结尾没写 g，每段文字只替换第一处。')}</small>}
+      </div>
+      <div class="rbt-rx-f"><span>{t('替换成')}</span><Area field={repl} label={t('替换成')} code placeholder={t('留空就是删掉')} /></div>
+      <div class="rbt-rx-f"><span>{t('用在哪些文字上')}</span>
+        <Pills label={t('用在哪些文字上')} options={PLACES} on={place} toggle={(v) => save({ placement: place.includes(v) ? place.filter((x) => x !== v) : [...place, v] })} />
+        {!place.length && <small class="rbt-rx-bad">{t('至少选一个，不然这条不会运行。')}</small>}
+      </div>
+      <div class="rbt-rx-f"><span>{t('改哪里')}</span>
+        <Pills label={t('改哪里')} options={[{ value: 1, label: t('只改显示') }, { value: 2, label: t('只改发给 AI 的') }]} on={[...(s.markdownOnly ? [1] : []), ...(s.promptOnly ? [2] : [])]}
+          toggle={(v) => save(v === 1 ? { markdownOnly: !s.markdownOnly } : { promptOnly: !s.promptOnly })} />
+        {!s.markdownOnly && !s.promptOnly && <small>{t('两个都没选：直接改存档里的原文，停用后也不会变回来。')}</small>}
+      </div>
+      <Fold title={t('更多设置')} sub={t('楼层范围、编辑时也运行、宏、去掉的文字')}>
+        <div class="rbt-rx-f"><span>{t('只用在这些楼层')}</span>
+          <div class="rbt-rx-range">{t('离最新一楼')} <input class="text_pole rbt-input" type="number" min={-1} aria-label={t('最少离最新一楼多远')} placeholder={t('不限')} {...min} /> {t('到')} <input class="text_pole rbt-input" type="number" min={0} aria-label={t('最多离最新一楼多远')} placeholder={t('不限')} {...max} /> {t('楼@@单位')}</div>
+          <small>{t('0 是最新一楼，1 是上一楼。')}</small>
+        </div>
+        <CheckRow label={t('编辑消息时也运行')} checked={!!s.runOnEdit} onChange={(v) => save({ runOnEdit: v })} />
+        <div class="rbt-rx-f"><span>{t('查找里的宏，比如 {{char}}')}</span>
+          <Select title={t('查找里的宏')} value={Number(s.substituteRegex ?? 0)} onChange={(v) => save({ substituteRegex: v })} options={[{ value: 0, label: t('不替换') }, { value: 1, label: t('替换成名字，按正则写法读') }, { value: 2, label: t('替换成名字，按普通文字读') }]} />
+        </div>
+        <div class="rbt-rx-f"><span>{t('替换前先去掉的文字')}</span><Area field={trim} label={t('替换前先去掉的文字')} placeholder={t('一行一个')} rows={2} /></div>
+      </Fold>
+      <Fold title={t('试一试')} sub={t('粘一段文字，看替换后的样子')}><TryIt script={{ ...s, findRegex: find.value, replaceString: repl.value, trimStrings: trim.value.split('\n').filter(Boolean), disabled: false }} /></Fold>
+    </div>
+  );
+}
+
+function TryIt({ script }: { script: Any }) {
+  const [text, setText] = useState('');
+  let out = '';
+  try { out = text ? loaded.regexEngine?.runRegexScript?.(script, text) ?? '' : ''; } catch (e) { out = (e as Error).message; }
+  return (
+    <div class="rbt-rx-try">
+      <textarea class="text_pole rbt-rx-area" rows={4} aria-label={t('要试的文字')} placeholder={t('粘一段文字')} value={text} onInput={(e) => setText((e.currentTarget as HTMLTextAreaElement).value)} />
+      {text && <div class="rbt-rx-out"><small>{out === text ? t('没有找到要替换的内容') : t('替换后')}</small><pre>{out || t('（空）')}</pre></div>}
+    </div>
+  );
+}
+
+/** 角色档案、预设详情里点「编辑」：盖在上面编辑，关掉回到原处 */
+export function RegexSheet() {
+  const at = rxSheet.value;
+  void rxTick.value;
+  if (!at || !findScript(at.scope, at.id)) return null;
+  const close = () => { rxSheet.value = null; };
+  return <Sheet title={t('编辑正则')} wide onClose={close}><RegexDetail key={at.id} inSheet scope={at.scope} id={at.id} onOpen={(id) => { rxSheet.value = { scope: at.scope, id }; }} onGone={close} /></Sheet>;
+}

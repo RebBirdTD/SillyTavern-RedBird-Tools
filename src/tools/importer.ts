@@ -42,10 +42,10 @@ function feed(inputId: string, files: File[], event: 'change' | 'input'): boolea
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Install a plugin from its Git link through ST's own installer. */
-export async function installPlugin(url: string): Promise<boolean> {
+export async function installPlugin(url: string, branch = ''): Promise<boolean> {
   const fn = loaded.extensions?.installExtension;
-  if (!fn) { toast('error', t('插件没有安装。这个版本的酒馆不支持从这里装，请在「扩展 › 安装扩展程序」里装。'), t('安装插件')); return false; }
-  const ok = await fn(url.trim(), false);
+  if (!fn) { toast('error', t('扩展没有安装。这个版本的酒馆不支持从这里装，请在「扩展 › 安装扩展程序」里装。'), t('安装扩展')); return false; }
+  const ok = await fn(url.trim(), false, branch);
   return ok !== false;
 }
 

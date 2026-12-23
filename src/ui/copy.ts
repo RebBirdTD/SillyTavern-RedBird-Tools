@@ -54,7 +54,7 @@ export const USAGE_COPY = {
   /** 生成时写了多少字（字数是准的；tokens 要写完接口才给，生成时不估） */
   liveChars: (n: number) => t('{n} 字', { n: n.toLocaleString('zh-CN') }),
   /** 聊天里那一行：总花费后面括号里，其他插件在后台找 AI 花的那部分 */
-  sideCost: (m: string) => t('（含插件费用 {m}）', { m }),
+  sideCost: (m: string) => t('（含扩展费用 {m}）', { m }),
   showTitle: t('聊天显示设置'),
   showFloor: t('楼层号'),
   showTimer: t('回复用时'),
@@ -69,7 +69,7 @@ export const USAGE_COPY = {
   showOthersLook: t('用其他美化时，每楼不显示「回复费用」。'),
   /** 收起时右边：开着的那几项；都没开 */
   showNone: t('都关了'),
-  chatTotalSub: (n: number) => t('共 {n} 次回复（含重新生成）· 含插件费用', { n }),
+  chatTotalSub: (n: number) => t('共 {n} 次回复（含重新生成）· 含扩展费用', { n }),
   chatTokensSub: (n: number) => t('输入 + 回复 · 共 {n} 次回复（含重新生成）· 接口未返回花费', { n }),
   noMoney: t('接口未返回本轮的花费。'),
   balanceFail: t('没能获取 OpenRouter 余额。'),

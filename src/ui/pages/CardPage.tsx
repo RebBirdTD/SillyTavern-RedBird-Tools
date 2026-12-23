@@ -181,7 +181,7 @@ function PluginsSetupSection({ info }: { info: CardInfo }) {
   if (!list.length) return null;
   const summary = !list.length ? t('没有') : missing ? t('{n} 个没装', { n: missing }) : bad.length ? t('{n} 个没启用', { n: bad.length }) : list.length === 1 ? t('{name}已启用', { name: list[0].match?.name ?? '' }) : t('都启用了');
   return (
-    <FoldSection title={t('插件')} summary={summary} tone={!list.length ? 'dim' : bad.length ? 'warn' : 'ok'} action={<PanelBtn label={t('插件面板')} onClick={() => openGlobal('plugins')} />}>
+    <FoldSection title={t('扩展')} summary={summary} tone={!list.length ? 'dim' : bad.length ? 'warn' : 'ok'} action={<PanelBtn label={t('扩展面板')} onClick={() => openGlobal('plugins')} />}>
       <ExtSection info={info} bare />
     </FoldSection>
   );

@@ -5,6 +5,8 @@
  * - 发给 AI 前：generate_interceptor 拿到的是聊天记录的副本（酒馆已经跑完只发送正则），去掉旧回复开头的思考块。
  * 钩子是 2026-05 加进酒馆的（1.19 起）；更老的酒馆没有，整个功能不启用。
  */
+import { extensionItems } from '../ext/blocks';
+import { ownPanel, showExtension } from '../ext/state';
 import { t } from '../i18n/i18n';
 import { DEFAULT_THINK_TAGS, partialThinkOpen, prefixTag, splitThink } from '../core/think';
 import { ctx, escHtml, settings, type Any } from '../st/st';
@@ -57,11 +59,12 @@ function foldHtml(think: string, closed: boolean, id: number): string {
 
 /** 打开扩展设置里工具箱的「聊天」分组（思考框底部那行字点进来）。 */
 function openThinkSettings(): void {
-  openDrawer('extensions');
+  const mine = ownPanel() && extensionItems().find((x) => x.blocks.some((b) => b.id === 'rbt_settings'));
+  if (mine) showExtension(mine.key); else openDrawer('extensions');
   setTimeout(() => {
     const box = document.getElementById('rbt_settings');
     const content = box?.querySelector<HTMLElement>('.inline-drawer-content');
-    if (content && getComputedStyle(content).display === 'none') box?.querySelector<HTMLElement>('.inline-drawer-toggle')?.click();
+    if (!mine && content && getComputedStyle(content).display === 'none') box?.querySelector<HTMLElement>('.inline-drawer-toggle')?.click();
     setTimeout(() => document.getElementById('rbt_chat_group')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200);
   }, 300);
 }

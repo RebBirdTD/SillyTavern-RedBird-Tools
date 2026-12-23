@@ -685,7 +685,7 @@ export async function importArchive(text: string, mode: 'merge' | 'overwrite'): 
   const inc = parseArchive(text);
   const s = settings();
   if (mode === 'overwrite') {
-    const ok = await confirmText(t('用文件里的档案替换现在的？'), t('现在所有的角色档案、记住的配套、正则归属，以及预设、世界书、插件和美化的来源，都会换成文件里的。现在的会被替换，不能撤销。想留一份的话，先点「导出」。'), t('覆盖'));
+    const ok = await confirmText(t('用文件里的档案替换现在的？'), t('现在所有的角色档案、记住的配套、正则归属，以及预设、世界书、扩展和美化的来源，都会换成文件里的。现在的会被替换，不能撤销。想留一份的话，先点「导出」。'), t('覆盖'));
     if (!ok) return;
   }
   s.cards = mergeRecords(s.cards, inc.cards, mode, (v) => v.updatedAt ?? '');

@@ -138,7 +138,7 @@ const GEN_LABELS: Record<string, string> = {
   regenerate: t('重新生成'),
   continue: t('继续'),
   impersonate: t('扮演用户'),
-  quiet: t('插件后台调用'),
+  quiet: t('扩展后台调用'),
   preview: t('预览'),
   ask_command: '/ask',
 };

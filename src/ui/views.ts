@@ -28,7 +28,7 @@ export const GLOBAL_TAB_LABELS: Record<GlobalTab, string> = {
   worlds: t('世界书@@标签'),
   regex: t('正则@@标签'),
   scripts: t('脚本@@标签'),
-  plugins: t('插件@@标签'),
+  plugins: t('扩展@@标签'),
   looks: t('美化@@标签'),
   backup: t('备份@@标签'),
 };

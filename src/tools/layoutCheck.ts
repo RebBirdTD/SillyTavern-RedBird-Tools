@@ -57,11 +57,11 @@ function styleSource(sheet: CSSStyleSheet, themeName: string): string {
     const ext = /\/scripts\/extensions\/third-party\/([^/]+)\//.exec(path)?.[1];
     // 工具箱和酒馆自己的样式就是「正常的样子」
     if (ext && ext === ownFolder) return '';
-    return ext ? t('插件「{name}」', { name: plainName(ext) }) : path ? '' : t('外部样式文件');
+    return ext ? t('扩展「{name}」', { name: plainName(ext) }) : path ? '' : t('外部样式文件');
   }
   if (el?.id === 'custom-style' || el?.id === 'rbt-card-look' || el?.dataset?.rbtTheme) return themeName ? t('美化「{name}」的自定义 CSS', { name: themeName }) : t('酒馆「用户设置」里的自定义 CSS');
   if (el?.id && (/^rbt|^redbird/.test(el.id) || ST_STYLES.includes(el.id))) return '';
-  return el?.id && /^[\w-]{1,60}$/.test(el.id) ? t('插件或脚本加的样式（{id}）', { id: el.id }) : t('插件或脚本加的样式');
+  return el?.id && /^[\w-]{1,60}$/.test(el.id) ? t('扩展或脚本加的样式（{id}）', { id: el.id }) : t('扩展或脚本加的样式');
 }
 
 /** 样式表里现在起作用的规则（@media 不符合的不算；看不到内容的外部文件返回空） */
@@ -214,7 +214,7 @@ function blame(el: Element, stillWrong: () => boolean, themeName: string, until:
     const text = showProps(props.map((name) => ({ style: (x as HTMLElement).style, name })));
     let ok = false;
     try { props.forEach((p) => (x as HTMLElement).style.removeProperty(p)); ok = !stillWrong(); } finally { x.setAttribute('style', old); }
-    if (ok) return { from: [{ source: t('插件或脚本直接写在页面上的样式'), rules: [`${x.id ? `#${x.id}` : x.classList.length ? `.${x.classList[0]}` : x.tagName.toLowerCase()} { ${text} }`] }] };
+    if (ok) return { from: [{ source: t('扩展或脚本直接写在页面上的样式'), rules: [`${x.id ? `#${x.id}` : x.classList.length ? `.${x.classList[0]}` : x.tagName.toLowerCase()} { ${text} }`] }] };
   }
   return { from: [] };
 }

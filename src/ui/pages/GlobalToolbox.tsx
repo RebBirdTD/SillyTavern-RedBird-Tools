@@ -12,30 +12,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { APP_NAME, askText, chatId, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
 import { type ListAt, PersonaEditor, PersonaList } from '../../persona/Panel';
 import { chatHasPersona, createPersona, lockChatPersona, personaIds, personaLabel, personaName, pickAvatar, type PickedAvatar } from '../../st/personas';
-import {
-  allCharacters,
-  archiveVersion,
-  buildOverview,
-  cardInfo,
-  cardsMissingWorld,
-  currentPresetName,
-  dropRecord,
-  exportArchive,
-  findChar,
-  importAllMissingWorlds,
-  importArchive,
-  presetNames,
-  presetRegexCount,
-  relink,
-  setCardTheme,
-  switchPreset,
-  thumbnailUrl,
-  worldNames,
-  type CardInfo,
-} from '../../tools/cards/cards';
+import { allCharacters, archiveVersion, buildOverview, cardInfo, cardsMissingWorld, currentPresetName, dropRecord, exportArchive, findChar, importAllMissingWorlds, importArchive, presetNames, presetRegexCount, relink, setCardTheme, switchPreset, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { backupCardName, backupInfoTick, backupMissing, cardBoundWorld, loadBackupInfos, restoreBackup, worldBackups, type WorldBackup } from '../../tools/cards/worldBackups';
 import { backupTime } from '../../core/cards';
-import { envReport, refreshEnv, type EnvItem } from '../../tools/env/env';
+import { envReport, refreshEnv } from '../../tools/env/env';
 import { currentBookScopes } from '../../tools/flow/capture';
 import { compareVersions, renameSeries, setSeries, sourceFor, sourcesTick, suggestSeries, updateSource, type SourceKind } from '../../tools/sources';
 import { openDrawer } from '../../shell/drawers';
@@ -45,18 +25,19 @@ import { Empty, NavRow, CheckRow, ManageBar, ManageBtn, Tag, Tip, Toggle, pickSt
 import { WiEditor } from '../../wi/Editor';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobal, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
-import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab } from '../views';
-import { installPlugin } from '../../tools/importer';
+import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive } from '../views';
+import { ExtensionsPanel } from '../../ext/Extensions';
+import { RegexPanel } from '../../ext/Regex';
+import { SideGroup, SideRow, SideRows } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
-import { AddGlobalWorld, GlobalRegexList, GlobalWorldList, ItemRow, openRegexManager, PluginList, PluginUpdateAll, PresetPicker, SubItemList } from './GlobalPage';
+import { AddGlobalWorld, GlobalWorldList, ItemRow, openRegexManager, PresetPicker, SubItemList } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
 import { charsTick } from '../../shell/characters';
 import { bindPersona, ListSearch, matchText, NotesSection, organizing, personaTick, Section, useOrganize, watchPersonas } from './parts';
 import { QUOTE_COLORS, type LookKind } from '../../core/quote';
 import { personaStatus } from '../../shell/StatusBar';
 import { CardsTablePage } from './CardsTable';
-import { ScopePage } from './scope';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, isTempChat, shellOn } from '../../shell/Shell';
@@ -64,10 +45,7 @@ import { PresetScriptsSection, ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, Select, type Opt } from './setupParts';
 import { isPhone, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
-import {
-  ACCENTS, accentId, BG_SHADES, bgShade, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_WIDTHS, readWidth, setAccent, setBgShade, setQuoteColor, setReadWidth, setStChatWidth, stChatWidth, stThemes, themeHasCss, themesLoading,
-  useBuiltInLook, useStTheme, type StTheme,
-} from '../../look/look';
+import { ACCENTS, accentId, BG_SHADES, bgShade, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_WIDTHS, readWidth, setAccent, setBgShade, setQuoteColor, setReadWidth, setStChatWidth, stChatWidth, stThemes, themeHasCss, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 
 // ------------------------------------------------------------ shared ---
 
@@ -844,60 +822,42 @@ function WorldDetail({ name }: { name: string }) {
 
 // ------------------------------------------------------------- regex ---
 
+/** 窄屏、或者工具箱开在酒馆原版界面的侧边栏里：先列表，点进去是详情 */
+const narrow = (): boolean => isPhone() || !shellActive.value;
+
+/** 正则：和左栏「扩展·正则」里的一样，多两组：别的预设、角色卡自带的正则 */
 function RegexPage() {
+  return <RegexPanel phone={narrow()} extra={<OtherRegex />} />;
+}
+
+function OtherRegex() {
   void archiveVersion.value;
-  const report = envReport.value;
-  useEffect(() => { refreshEnv(); }, []);
-  const items = report?.items ?? [];
-  const regex = items.filter((i: EnvItem) => i.scope === 'global' && i.kind === 'regex');
-  const curAvatar = currentCharacter()?.avatar as string | undefined;
-  // 正在聊的卡、正在用的预设排第一，标「正在聊」「正在用」
-  const cardRx = useMemo(() => allCharacters().map(cardInfo).filter((c) => c.regex.total > 0)
-    .sort((a, b) => Number(b.avatar === curAvatar) - Number(a.avatar === curAvatar) || b.regex.total - a.regex.total), [archiveVersion.value, curAvatar]);
-  const cur = currentPresetName();
-  const presetRx = presetNames().map((p) => ({ p, n: presetRegexCount(p) })).filter((x) => x.n > 0)
-    .sort((a, b) => Number(b.p === cur) - Number(a.p === cur));
+  const [open, setOpen] = useState<'' | 'preset' | 'card'>('');
   const back = GLOBAL_TAB_LABELS.regex;
-  // 「管理」时只留全局正则的列表（useOrganize）
-  const org = organizing.value === 'regex';
+  const avatar = currentCharacter()?.avatar as string | undefined;
+  const cur = currentPresetName();
+  // 点开才去数：卡和预设多时要翻一遍
+  const presets = useMemo(() => (open !== 'preset' ? [] : presetNames().filter((p) => p !== cur).map((p) => ({ p, n: presetRegexCount(p) })).filter((x) => x.n > 0)), [open, archiveVersion.value, cur]);
+  const cards = useMemo(() => (open !== 'card' ? [] : allCharacters().map(cardInfo).filter((c) => c.regex.total > 0 && c.avatar !== avatar)), [open, archiveVersion.value, avatar]);
   return (
-    <ScopePage id="regex" nowCount={regex.length} presetCount={presetRx.length} cardCount={cardRx.length} focus={org}
-      now={
-        <GlobalRegexList items={regex} footer={<div class="rbt-row"><button type="button" class="rbt-btn" onClick={() => openRegexManager()}>{t('新建、编辑或导入正则')} <i class="fa-solid fa-arrow-up-right-from-square" /></button></div>} />
-      }
-      presets={
-        <Section title={t('含正则的预设')} hint={t('使用这个预设时生效')}>
-          {presetRx.map(({ p, n }) => <NavRow key={p} title={p} sub={t('{n} 条正则', { n })} trailing={p === cur ? <Tag tone="accent">{t('正在用')}</Tag> : undefined} onClick={() => openDetail({ kind: 'preset', name: p }, back, t('预设自带正则'))} />)}
-          {!presetRx.length && <small class="rbt-muted">{t('暂无含正则的预设。')}</small>}
-        </Section>
-      }
-      cards={
-        <Section title={t('含正则的角色卡')} hint={t('和对应的角色聊天时生效')}>
-          {cardRx.map((c) => (
-            <NavRow key={c.avatar} img={thumbnailUrl(c.avatar)} title={c.name} sub={t('{n} 条正则', { n: c.regex.total })}
-              trailing={!c.regex.allowed ? <Tag tone="bad">{t('未允许运行')}</Tag> : c.avatar === curAvatar ? <Tag tone="accent">{t('正在聊')}</Tag> : undefined}
-              onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('正则'))} />
-          ))}
-          {!cardRx.length && <small class="rbt-muted">{t('暂无含正则的角色卡。')}</small>}
-        </Section>
-      }
-    />
+    <>
+      <SideGroup title={t('其他预设自带')} open={open === 'preset'} onFold={() => setOpen(open === 'preset' ? '' : 'preset')}>
+        {presets.map(({ p, n }) => <SideRow key={p} id={`p:${p}`} name={p} sub={t('{n} 条正则', { n })} nav onClick={() => openDetail({ kind: 'preset', name: p }, back, t('预设自带正则'))} />)}
+        {!presets.length && <div class="rbt-side-none">{t('其他预设都没有带正则。')}</div>}
+      </SideGroup>
+      <SideGroup title={t('其他角色卡自带')} open={open === 'card'} onFold={() => setOpen(open === 'card' ? '' : 'card')}>
+        <SideRows list={cards} render={(c) => <SideRow key={c.avatar} id={`c:${c.avatar}`} name={c.name} sub={c.regex.allowed ? t('{n} 条正则', { n: c.regex.total }) : t('{n} 条正则 · 未允许运行', { n: c.regex.total })} nav
+          lead={<img class="rbt-side-av" src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('正则'))} />} />
+        {!cards.length && <div class="rbt-side-none">{t('其他角色卡都没有带正则。')}</div>}
+      </SideGroup>
+    </>
   );
 }
 
 // ----------------------------------------------------------- plugins ---
 
 function PluginsPage() {
-  return (
-    <div class="rbt-page">
-      <Section title={t('安装插件')} hint={t('粘贴插件仓库链接，由酒馆安装。')}>
-        <InstallPlugin />
-      </Section>
-      <Section title={t('已安装')} actions={<PluginUpdateAll />}>
-        <PluginList />
-      </Section>
-    </div>
-  );
+  return <ExtensionsPanel phone={narrow()} />;
 }
 
 // ------------------------------------------------------------ backup ---
@@ -924,7 +884,7 @@ function BackupPage() {
       <div class="rbt-page-cols">
         <div class="rbt-page-group">
           <Section title={t('导出和导入')}>
-            <small class="rbt-muted">{t('导出工具箱设置，用于备份或换电脑。文件包含角色卡来源、说明、专用设置，以及预设、世界书和插件的备注。')}</small>
+            <small class="rbt-muted">{t('导出工具箱设置，用于备份或换电脑。文件包含角色卡来源、说明、专用设置，以及预设、世界书和扩展的备注。')}</small>
             <div class="rbt-row">
               <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => exportArchive()}>{t('导出')}</button>
               <button type="button" class="rbt-btn" onClick={() => pickFile('merge')}>{t('导入并合并')}</button>
@@ -1391,24 +1351,6 @@ export function DropHint({ count = 0, full }: { count?: number; full?: boolean }
       <i class="fa-solid fa-arrow-up-from-bracket" />
       <b>{count > 0 ? t('松开鼠标，导入 {n} 个文件', { n: count }) : t('松开鼠标，开始导入')}</b>
       <span>{t('工具箱会识别每个文件是角色卡、预设、世界书、正则、美化还是酒馆助手脚本。')}</span>
-    </div>
-  );
-}
-
-/** 插件 tab: install from a Git link. */
-function InstallPlugin() {
-  const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const ok = /^https?:\/\/\S+$/i.test(url.trim());
-  const go = async () => {
-    if (!ok) return;
-    setBusy(true);
-    try { if (await installPlugin(url)) setUrl(''); } finally { setBusy(false); }
-  };
-  return (
-    <div class="rbt-form-row">
-      <input class="text_pole rbt-input" placeholder={t('插件的 Git 链接，比如 https://github.com/作者/插件名')} value={url} onInput={(e) => setUrl((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} />
-      <button type="button" class="rbt-btn rbt-btn-primary" disabled={!ok || busy} onClick={go}>{busy ? t('正在安装…') : t('安装')}</button>
     </div>
   );
 }
