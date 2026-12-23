@@ -12,7 +12,7 @@ body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:emp
 /* 正在用：绿色，列表和详情一样 */
 .rbt-pe-live { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; height: 28px; padding: 0 12px; border-radius: 14px; background: color-mix(in srgb, #30d158 16%, transparent); color: #5be37f; font-size: 13px; font-weight: 600; }
 .rbt-pe-live.sm { height: 18px; padding: 0 8px; border-radius: 9px; font-size: 11px; flex: none; }
-.rbt-pe-global { display: inline-flex; align-items: center; gap: 4px; flex: none; color: #f5c542; font-size: 11px; }
+.rbt-pe-global { display: inline-flex; align-items: center; gap: 4px; flex: none; color: color-mix(in srgb, #dc9a00 45%, var(--rbd-text1, var(--SmartThemeBodyColor))); font-size: 11px; }
 
 /* 两栏：左列表，右详情 */
 .rbt-pe { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; min-height: 100%; }
