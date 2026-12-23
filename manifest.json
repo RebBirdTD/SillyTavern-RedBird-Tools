@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.90",
+  "version": "0.6.91",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "世界书编辑器里，点书名下面的「关联：卡名 ›」，可以看和改备注、关联的角色卡。自动导入卡里的世界书这个选项，搬到了「全局世界书设置」里。",
-  "rbt_whats_new_en": "The English interface is shorter and easier to scan. In the lorebook editor, click “Linked” under the book name to edit notes and linked characters. The option to import lorebooks from cards is now in Global lorebook settings."
+  "rbt_whats_new": "左栏「预设」有了新界面：提示词按组收起，点一条就能改，参数收在一行里。想用酒馆自己的界面，点标题旁边的「⇄ 原版界面」。人设列表可以批量删除了。",
+  "rbt_whats_new_en": "Presets have a new panel: prompts are grouped, open in place for editing, and parameters fit on one row. To use SillyTavern's own panel, select “Classic UI” next to the title. You can now delete several personas at once."
 }
