@@ -306,7 +306,7 @@ html.rbt-look span.select2.select2-container :is(.select2-selection__choice__dis
 /* 酒馆面板里的表单：原来每个标题离上一个控件和离自己的控件一样近（5–8px），看不出哪个标题管哪个框，
    就显得挤。改成「标题贴着自己的控件（8），和上一组拉开（24）」，一眼按组看。
    只管不在横排里的标题，横排（标题 + 按钮）里加上边距会错位。 */
-html.rbt-look .drawer-content :not(.flex-container, .inline-drawer-header) > :is(h3, h4) { margin: var(--rbd-s-5) 0 var(--rbd-s-2); }
+html.rbt-look .drawer-content :not(.flex-container, .inline-drawer-header) > :is(h3, h4):not(.rbt-scope *) { margin: var(--rbd-s-5) 0 var(--rbd-s-2); }
 html.rbt-look .drawer-content h4 { font-size: 14px; }
 /* 并排几栏（用户设置、格式化）：每栏最顶上的标题不留上边距，几栏才能顶端对齐。
    「最顶上」= 从并排的那一行往下，一路都是第一个子元素；栏中间的分组标题不受影响 */
