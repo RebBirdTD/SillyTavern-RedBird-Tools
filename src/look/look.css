@@ -196,12 +196,12 @@ html.rbt-look body {
 html.rbt-look.rbt-has-bg body.rbt-shell { background-color: #0b0b0d; }
 /* 聊天区和输入区留一点透明，让背景图透出来（不加模糊，见上面）。没设背景图时透出来的是 body 的同一个底色，看起来不变 */
 html.rbt-look :is(#chat, #form_sheld, #sheld > .rbt-gen) { background-color: color-mix(in srgb, var(--rbd-canvas) 82%, transparent); }
-/* 有背景图（<html> 上有 rbt-has-bg，见 bgShade.ts）：三套美化都一样，聊天区盖一层黑，
-   深浅按图的亮度算（--rbd-shade，30%–70%，暗图盖 30%，亮图盖得多），
-   正文换成深色那套的浅色字，加一圈暗光晕托住图里局部很亮的地方。没有背景图时上面那条不变。 */
-/* 黑色盖在背景图那一层上，图画到哪就盖到哪：只盖聊天区和输入区的话，iOS 上图比这两块大，左右和底下会露出没盖的图 */
+/* 有背景图（<html> 上有 rbt-has-bg，见 bgShade.ts）：三套美化都一样，图上盖一层「背景图遮罩」（--rbd-mask），
+   正文换成深色那套的浅色字，加一圈暗光晕托住图里局部很亮的地方。没有背景图时上面那条不变。
+   遮罩选了原图或自己调、盖完以后是浅的（rbt-bg-light）：换成深色字、亮光晕，见下面「浅的背景」。 */
+/* 遮罩盖在背景图那一层上，图画到哪就盖到哪：只盖聊天区和输入区的话，iOS 上图比这两块大，左右和底下会露出没盖的图 */
 html.rbt-look.rbt-has-bg :is(#chat, #form_sheld, #sheld > .rbt-gen) { background-color: transparent; }
-html.rbt-look.rbt-has-bg #bg1::after { content: ''; position: absolute; inset: 0; background-color: rgba(0, 0, 0, var(--rbd-shade, 0.4)); }
+html.rbt-look.rbt-has-bg #bg1::after { content: ''; position: absolute; inset: 0; background-color: var(--rbd-mask, rgba(0, 0, 0, 0.4)); }
 /* 上面把聊天区换成 color-scheme: dark，里面的 iframe（正则美化、状态栏）会继承。iframe 和它里面的页面深浅不一致时，
    浏览器不让 iframe 透明，垫一层白底；大多数美化的页面没写 color-scheme，按浅色算，于是整块变白。
    iframe 换回酒馆原来的值（酒馆在 body 上写的 only light），和不开红鸟美化时一样 */
@@ -462,7 +462,45 @@ html.rbt-look.rbt-has-bg #send_form {
 /* 「↓ 回到最新」放在输入栏里，跟着用输入栏的深色 */
 /* 有背景图时聊天区用深色那套的字，翻楼按钮也跟着用浅色 */
 html.rbt-look.rbt-has-bg body.rbt-shell .rbt-to-latest { --rbt-ink: #ececf1; --rbt-paper: #1c1c1f; }
-html.rbt-look #send_form.no-connection { border-color: color-mix(in srgb, #ff453a 50%, transparent); }
+/* 浅的背景：聊天区、顶栏、输入栏都换成深色字，光晕换成亮的。每条比上面「有背景图」的多一个 class，所以盖得过 */
+html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell { background-color: #f2f1ee; }
+html.rbt-look.rbt-has-bg.rbt-bg-light :is(#chat, #sheld > .rbt-gen, #send_form),
+html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav {
+  color-scheme: light;
+  --rbd-text1: #1d1d1f;
+  --rbd-text2: rgba(40, 40, 46, 0.88);
+  --rbd-text3: rgba(40, 40, 46, 0.76);
+  --rbd-hairline: rgba(0, 0, 0, 0.09);
+  --rbd-line: rgba(0, 0, 0, 0.13);
+  --SmartThemeBodyColor: #1d1d1f !important;
+}
+html.rbt-look.rbt-has-bg.rbt-bg-light :is(#chat, #sheld > .rbt-gen) {
+  --rbd-user-tint: rgba(0, 0, 0, 0.03);
+  --rbd-em: #4a4a52;
+  --rbd-quote: var(--rbd-quote-onlight, #1d1d1f);
+  --white20a: rgba(0, 0, 0, 0.2);
+  --white30a: rgba(0, 0, 0, 0.3);
+  --white50a: rgba(0, 0, 0, 0.5);
+  --white60a: rgba(0, 0, 0, 0.6);
+  --white70a: rgba(0, 0, 0, 0.7);
+  --SmartThemeEmColor: #4a4a52 !important;
+  --SmartThemeUnderlineColor: #1d1d1f !important;
+  --SmartThemeQuoteColor: var(--rbd-quote-onlight, #1d1d1f) !important;
+}
+html.rbt-look.rbt-has-bg.rbt-bg-light :is(#chat .mes :is(.mes_text, .TH-streaming, .name_text, .mes_reasoning), #sheld > .rbt-gen),
+html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav { text-shadow: 0 0 2px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.55); }
+html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav { background: rgba(242, 241, 238, 0.02); --rbd-bg2: rgba(0, 0, 0, 0.06); }
+html.rbt-look.rbt-has-bg.rbt-bg-light #send_form {
+  --rbd-bg2: rgba(0, 0, 0, 0.06);
+  --rbd-bg2-hover: rgba(0, 0, 0, 0.1);
+  --rbd-bg3: rgba(118, 118, 128, 0.14);
+  --rbd-fill: rgba(118, 118, 128, 0.14);
+  --rbd-fill-hover: rgba(118, 118, 128, 0.22);
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell .rbt-to-latest { --rbt-ink: #1d1d1f; --rbt-paper: #ffffff; }
+html.rbt-look #send_form.no-connection, html.rbt-look.rbt-has-bg.rbt-bg-light #send_form.no-connection { border-color: color-mix(in srgb, #ff453a 50%, transparent); }
 html.rbt-look #send_textarea { background-color: transparent; border-color: transparent; }
 /* 输入栏两边的图标保持一行，不要因为栏变窄就挤成两行把输入栏撑高 */
 html.rbt-look #leftSendForm, html.rbt-look #rightSendForm { flex-wrap: nowrap; flex-shrink: 0; width: auto; }

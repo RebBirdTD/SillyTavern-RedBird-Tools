@@ -65,15 +65,39 @@ export function currentModel(): ModelChoice | null {
   const s = oai();
   if (!s) return null;
   const model = modelName(s);
-  return model ? { source: String(s.chat_completion_source), model } : null;
+  return model ? { source: String(s.chat_completion_source), model, ...providerNow(String(s.chat_completion_source)) } : null;
+}
+
+/** 「自定义」现在用的是哪个服务商（酒馆 1.20 起）；旧版酒馆、别的来源不写这一项 */
+function providerNow(source: string): { provider?: string | null } {
+  const api = ctx().customProviders;
+  if (source !== 'custom' || typeof api?.active !== 'function') return {};
+  return { provider: api.active() ?? null };
+}
+
+/** 玩家在列表里选、自己填的模型。「自定义」的列表来自现在这个服务商，一起记下来 */
+export function pickedModel(source: string, model: string): ModelChoice {
+  return { source, model, ...(oai()?.chat_completion_source === source ? providerNow(source) : {}) };
+}
+
+/** 换「自定义」的服务商。选好以后再触发一次来源下拉框，酒馆会按它的设置重新连接 */
+async function useProvider(id: string | null): Promise<boolean> {
+  const api = ctx().customProviders;
+  if (typeof api?.select !== 'function') return id === null;
+  if ((api.active() ?? null) === id) return true;
+  try { await api.select(id); } catch (e) { console.warn('[RedBird] could not select the provider', id, e); return false; }
+  window.jQuery?.('#chat_completion_source').trigger('change');
+  return (api.active() ?? null) === id;
 }
 
 export function sameModel(a: ModelChoice | null | undefined, b: ModelChoice | null | undefined): boolean {
-  return !!a && !!b && a.source === b.source && a.model === b.model;
+  return !!a && !!b && a.source === b.source && a.model === b.model
+    && (a.provider === undefined || b.provider === undefined || a.provider === b.provider);
 }
 
 export function modelLabel(m: ModelChoice): string {
-  return `${SOURCE_LABEL[m.source] ?? m.source} · ${m.model}`;
+  const named = m.provider ? ctx().customProviders?.get?.(m.provider)?.label : '';
+  return `${named || (SOURCE_LABEL[m.source] ?? m.source)} · ${m.model}`;
 }
 
 /**
@@ -168,9 +192,11 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
     $('#chat_completion_source').val(m.source).trigger('change');
     await wait(600);
   }
+  // 服务商换不过去（那个扩展删了）就不换模型：同名的模型发到别的服务商不是玩家要的
+  const providerOk = m.source !== 'custom' || m.provider === undefined || await useProvider(m.provider);
   // /model picks the closest-named model when there is no exact one, so only run it once the
   // exact model is in the list. Model lists load asynchronously after an API change: try a few times.
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; providerOk && i < 8; i++) {
     if (hasModelOption(m)) {
       await runSlash(`/model quiet=true ${slashQuote(m.model)}`);
       if (sameModel(currentModel(), m)) return true;
@@ -181,6 +207,7 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
   // Not available (or a different one got picked): put back what was there.
   if (before && !sameModel(currentModel(), before) && $) {
     if (currentModel()?.source !== before.source) { $('#chat_completion_source').val(before.source).trigger('change'); await wait(600); }
+    if (before.source === 'custom' && before.provider !== undefined) await useProvider(before.provider);
     if (hasModelOption(before)) await runSlash(`/model quiet=true ${slashQuote(before.model)}`);
   }
   return false;

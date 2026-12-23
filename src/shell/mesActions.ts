@@ -19,7 +19,7 @@ import { ctx, saveSettings, settings, toast } from '../st/st';
 import { compact, shellOn } from './Shell';
 import { openDrawer } from './drawers';
 import { openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
-import { lookShown, useBuiltInLook } from '../look/look';
+import { lookShown, themeCss, useBuiltInLook } from '../look/look';
 import { LOOK_COPY } from '../ui/copy';
 import { slow } from '../st/perf';
 import { prepended } from '../core/older';
@@ -303,7 +303,7 @@ function themeTip(): void {
   // 已经在用红鸟适配美化（比如刚点了这条提示换过去）就不用提醒
   if (!shellOn.value || lookShown()) return;
   const pu = ctx().powerUserSettings ?? {};
-  const css = String(pu.custom_css ?? '');
+  const css = themeCss();
   const theme = String(pu.theme ?? '');
   if (!theme || !css.trim()) return;
   // 手机、电脑各记各的

@@ -1,17 +1,22 @@
 /**
- * 红鸟自带美化遇到背景图：聊天区盖一层黑，深浅按图的亮度算（core/quote.ts shadeFor），
- * 正文换成深色那套的浅色字（样式见 look.css「有背景图」）。三套美化都一样；没有背景图时不变。
+ * 红鸟适配美化遇到背景图：图上盖一层颜色（「背景图遮罩」），聊天区的字换成看得清的那种深浅。
+ * 怎么算见 core/bgMask.ts，样式见 look.css「有背景图」。没有背景图时不变。
  * 酒馆的背景图写在 #bg1 的 background-image 上（视频会先转成动图 webp，也能当图片读）。
  */
-import { t } from '../i18n/i18n';
-import { ON_IMAGE_TEXT, quoteChoice, quoteColor, relLum, SHADE_UNKNOWN, shadeFor } from '../core/quote';
+import { signal } from '@preact/signals';
+import { type BgMask, cssMask, type ImageTone, maskFor } from '../core/bgMask';
+import { ON_IMAGE_TEXT, quoteChoice, quoteColor, relLum } from '../core/quote';
 import { settings } from '../st/st';
 
 /** 酒馆自带的透明、纯黑、纯白「背景」：当成没有背景图。 */
 const PLAIN = /(?:^|\/)(?:__transparent\.png|_black\.jpg|_white\.jpg)$/i;
 
 let lastUrl: string | null = null;
-let lastAvg: number[] | null = null; // 图里偏亮那部分的颜色
+let lastTone: ImageTone | null = null;
+/** 现在显示的背景图（这段聊天、这张卡单独设的也算）；没有时是 '' */
+export const bgImage = signal('');
+/** 盖在图上的颜色和字的深浅，「美化」页的预览用 */
+export const bgMaskNow = signal<ReturnType<typeof maskFor> | null>(null);
 
 function bgUrl(): string {
   const m = document.getElementById('bg1')?.style.backgroundImage.match(/url\(\s*["']?(.+?)["']?\s*\)/);
@@ -21,8 +26,8 @@ function bgUrl(): string {
   return PLAIN.test(name.split('?')[0]) ? '' : m[1];
 }
 
-/** 图里偏亮那部分的颜色（缩到 32×32，按亮度排第 90% 的那一格）；图读不到时 null。 */
-function averageColor(url: string): Promise<number[] | null> {
+/** 图里偏亮、偏暗的颜色（缩到 32×32，按亮度排第 90%、第 10% 的那一格）；图读不到时 null。 */
+function imageTone(url: string): Promise<ImageTone | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
@@ -39,7 +44,7 @@ function averageColor(url: string): Promise<number[] | null> {
         // 取偏亮那部分的颜色（按亮度排第 90%）：有一块亮区的图会多盖一些。
         // 实测酒馆自带的背景：夜景、室内暗图 30%（最少盖这么多），白天的风景、教室 40%–55%，纯白图 58%
         px.sort((x, y) => relLum(x) - relLum(y));
-        resolve(px[Math.floor(px.length * 0.9)]);
+        resolve({ hi: px[Math.floor(px.length * 0.9)], lo: px[Math.floor(px.length * 0.1)] });
       } catch { resolve(null); } // 别的网站的图：浏览器不让读像素
     };
     img.onerror = () => resolve(null);
@@ -47,39 +52,33 @@ function averageColor(url: string): Promise<number[] | null> {
   });
 }
 
-/**
- * 「背景图调暗」的四档，从浅到深。自动只看亮度，看不出图里线条、明暗对比很强的地方（字落在上面会花），
- * 所以可以在自动的基础上再盖深一点；想多看图的，也可以盖浅一点（亮图上字的对比度会低于 4.5:1，靠暗光晕托着）。
- */
-export const BG_SHADES = [
-  { id: 'lighter', label: t('浅一点 · 图更清楚'), extra: -0.15 },
-  { id: 'auto', label: t('自动（推荐）· 按图的亮度调'), extra: 0 },
-  { id: 'darker', label: t('暗一点 · 字更清楚'), extra: 0.2 },
-  { id: 'darkest', label: t('最暗'), extra: 0.4 },
-] as const;
-export type BgShade = (typeof BG_SHADES)[number]['id'];
+/** 换一种遮罩会是什么样（不改设置） */
+export function maskPreview(mask: BgMask | undefined = settings().bgMask): ReturnType<typeof maskFor> {
+  const q = quoteColor(quoteChoice(settings().quoteColor), 'dark');
+  return maskFor(mask, settings().bgShade, lastTone, q ? [ON_IMAGE_TEXT, q] : [ON_IMAGE_TEXT]);
+}
 
-/** 按现在的图、对白颜色和「背景图调暗」写 --rbd-shade（换了对白颜色也要重算：彩色字在亮图上要盖得更深）。 */
+/** 按现在的图、对白颜色和「背景图遮罩」写 --rbd-mask 和字的深浅（换了对白颜色也要重算：彩色字在亮图上要盖得更深）。 */
 export function refreshShade(): void {
   const root = document.documentElement;
-  if (!lastUrl) { root.style.removeProperty('--rbd-shade'); return; }
-  const q = quoteColor(quoteChoice(settings().quoteColor), 'dark');
-  const base = lastAvg ? shadeFor(lastAvg, q ? [ON_IMAGE_TEXT, q] : [ON_IMAGE_TEXT]) : SHADE_UNKNOWN;
-  const extra = BG_SHADES.find((x) => x.id === settings().bgShade)?.extra ?? 0;
-  root.style.setProperty('--rbd-shade', String(Math.min(0.9, Math.max(0.15, base + extra))));
+  const m = lastUrl ? maskPreview() : null;
+  bgMaskNow.value = m;
+  root.classList.toggle('rbt-bg-light', !!m && !m.light);
+  if (m) root.style.setProperty('--rbd-mask', cssMask(m)); else root.style.removeProperty('--rbd-mask');
 }
 
 async function check(): Promise<void> {
   const url = bgUrl();
   if (url === lastUrl) return;
   lastUrl = url;
+  bgImage.value = url;
   document.documentElement.classList.toggle('rbt-has-bg', !!url);
-  lastAvg = null;
+  lastTone = null;
   refreshShade();
   if (!url) return;
-  const avg = await averageColor(url);
+  const tone = await imageTone(url);
   if (url !== lastUrl) return; // 算的时候又换了图
-  lastAvg = avg;
+  lastTone = tone;
   refreshShade();
 }
 

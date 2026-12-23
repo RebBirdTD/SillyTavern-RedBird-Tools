@@ -8,8 +8,8 @@ import { signal } from '@preact/signals';
 import { ctx, saveSettings, settings, toast, escHtml } from '../st/st';
 import { LOOK_COPY, LOOK_NAME } from '../ui/copy';
 import { quoteChoice, quoteColor, QUOTE_NONE, type LookKind } from '../core/quote';
-import { refreshShade, type BgShade } from './bgShade';
-export { BG_SHADES } from './bgShade';
+import type { BgMask } from '../core/bgMask';
+import { maskPreview, refreshShade } from './bgShade';
 
 export const ACCENTS: { id: string; label: string; color: string }[] = [
   { id: 'blue', label: t('蓝'), color: '#0a84ff' },
@@ -69,7 +69,10 @@ export function applyLook(): void {
   // 有背景图时聊天区用深色那套的字，对白也用深色那套调好的值（look.css「有背景图」）
   const qd = quoteColor(quoteId.value, 'dark');
   if (qd) root.style.setProperty('--rbd-quote-onbg', qd); else root.style.removeProperty('--rbd-quote-onbg');
-  bgShade.value = s.bgShade ?? 'auto';
+  // 遮罩盖完是浅的：用浅色那套的值
+  const ql = quoteColor(quoteId.value, 'light');
+  if (ql) root.style.setProperty('--rbd-quote-onlight', ql); else root.style.removeProperty('--rbd-quote-onlight');
+  bgMask.value = s.bgMask;
   refreshShade();
   readWidth.value = s.readWidth ?? 'normal';
   root.classList.toggle('rbt-read-wide', readWidth.value === 'wide');
@@ -91,12 +94,19 @@ export function setReadWidth(id: 'normal' | 'wide' | 'full'): void {
   applyLook();
 }
 
-export const bgShade = signal<BgShade>('auto');
-export function setBgShade(id: BgShade): void {
-  settings().bgShade = id;
-  bgShade.value = id;
+export const bgMask = signal<BgMask | undefined>(undefined);
+export function setBgMask(m: BgMask): void {
+  settings().bgMask = m;
+  bgMask.value = m;
   saveSettings();
   refreshShade();
+}
+/** 现在是哪种遮罩。以前在「背景图调暗」里选过深一点、浅一点的，显示成「自己调」，数值是现在盖的深浅；没动过就不改设置。 */
+export function currentMask(): BgMask {
+  const m = bgMask.value;
+  if (m) return m;
+  const old = settings().bgShade ?? 'auto';
+  return { mode: old === 'auto' ? 'auto' : 'custom', color: '#000000', alpha: Math.round(maskPreview().alpha * 100) };
 }
 
 /** 酒馆「用户设置 › 聊天宽度」：屏幕宽度的百分之几（25–100）。别的美化在三栏界面里用它（见 shell.css「正文宽度」）。 */
@@ -306,9 +316,15 @@ export async function useStTheme(name: string): Promise<void> {
   themeTick.value++;
 }
 
+/** 正在起作用的酒馆自定义 CSS。1.20 起有开关，只有明确关掉（false）才算没有 */
+export function themeCss(): string {
+  const pu = ctx().powerUserSettings;
+  return pu?.custom_css_enabled === false ? '' : String(pu?.custom_css ?? '');
+}
+
 /** Whether the ST theme in use carries its own custom CSS (someone else's 美化). */
 export function stThemeHasCss(): boolean {
-  const css = String(ctx().powerUserSettings?.custom_css ?? '');
+  const css = themeCss();
   return !!css.trim() && !css.includes('RedBird Dark');
 }
 

@@ -4,7 +4,7 @@ import { browserName, emptyScope, modelName, plainName, repoLink, type PanelSpot
 import { appliedCardTheme, lookLabel, RBT_LOOK } from '../look/cardLook';
 import { QUOTE_COLORS } from '../core/quote';
 import { t } from '../i18n/i18n';
-import { BG_SHADES, bgShade, currentStTheme, lookId, lookOverride, lookShown, quoteId, READ_WIDTHS, readWidth, stThemes } from '../look/look';
+import { currentMask, currentStTheme, lookId, lookOverride, lookShown, quoteId, READ_WIDTHS, readWidth, stThemes, themeCss } from '../look/look';
 import { failedRequests, recentErrors } from '../st/errorLog';
 import { ctx, loaded, settings } from '../st/st';
 import { startupNumbers } from '../st/perf';
@@ -32,7 +32,7 @@ function extensionVersion(id: string): string {
 /** 现在用的美化：卡的美化盖在上面时，写卡的那套 */
 function themeNow(): { theme: string; css: string } {
   const card = appliedCardTheme.value;
-  const own = String(ctx().powerUserSettings?.custom_css ?? '').trim();
+  const own = themeCss().trim();
   if (card) return { theme: card, css: String(stThemes.value.find((x) => x.name === card)?.custom_css ?? document.getElementById('rbt-card-look')?.textContent ?? '').trim() };
   if (lookShown()) return { theme: lookLabel(RBT_LOOK + (lookOverride.value ?? lookId.value)), css: own };
   return { theme: currentStTheme(), css: own };
@@ -60,6 +60,11 @@ export function watchPanelSpot(): void {
 }
 
 /** 会影响显示的设置 */
+function maskText(): string {
+  const m = currentMask();
+  return m.mode === 'auto' ? t('自动') : m.mode === 'none' ? t('原图') : `${m.color} ${m.alpha}%`;
+}
+
 function toolSettings(red: boolean): [string, string][] {
   const label = (list: readonly { id: string; label: string }[], id: string | null) => list.find((x) => x.id === id)?.label;
   const css = getComputedStyle(document.documentElement);
@@ -69,7 +74,7 @@ function toolSettings(red: boolean): [string, string][] {
   return [
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
     [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
-    ...(red ? [[t('正文宽度'), label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图调暗'), label(BG_SHADES, bgShade.value) ?? '']] as [string, string][] : []),
+    ...(red ? [[t('正文宽度'), label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图遮罩'), maskText()]] as [string, string][] : []),
     // 原版界面里这两个面板都是酒馆自己的
     ...(shellActive.value ? [[t('世界书面板'), ver(s.wiEditor)], [t('人设面板'), ver(s.personaEditor)], [t('预设面板'), ver(s.presetEditor)]] as [string, string][] : []),
   ];

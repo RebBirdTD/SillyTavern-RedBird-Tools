@@ -100,6 +100,33 @@ const UTIL: [string, string, string?][] = [
   ['continue_nudge_prompt_textarea', t('继续推进'), 'continue_nudge_prompt_restore'], ['send_if_empty_textarea', t('替换空消息')],
 ];
 
+/**
+ * 附加参数（酒馆 1.20 起）：每个 API 各存一份，不在预设里，所以换预设不会变。点开是酒馆自己的窗口。
+ * 旧版酒馆没有这个按钮，就不列。
+ */
+function ExtraParams() {
+  const btn = document.getElementById('customize_additional_parameters');
+  const badge = btn?.querySelector('.additional_parameters_count');
+  const [n, setN] = useState(badge?.textContent?.trim() ?? '');
+  useEffect(() => {
+    if (!badge) return;
+    const read = () => setN(badge.textContent?.trim() ?? '');
+    const mo = new MutationObserver(read);
+    mo.observe(badge, { childList: true, characterData: true, subtree: true });
+    read();
+    return () => mo.disconnect();
+  }, [badge]);
+  if (!btn) return null;
+  return (
+    <div class="rbt-ps-text">
+      <button type="button" class="rbt-ps-textbtn" onClick={() => btn.click()}>
+        <span><b>{t('附加参数')}{n && n !== '0' && <em class="rbt-ps-count">{n}</em>}</b><small>{t('跟着 API 走，不存在预设里')}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 function Params() {
   void psTick.value;
   const box = useRef<HTMLDivElement>(null);
@@ -167,6 +194,7 @@ function Params() {
               <button type="button" class="rbt-ps-textbtn" aria-expanded={util} onClick={() => setUtil(!util)}><span><b>{t('实用提示词')}</b><small>{t('AI 帮答、新聊天、续写、群聊等 {n} 项', { n: UTIL.length })}</small></span><i class={`fa-solid ${util ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>
               {util && <div class="rbt-ps-util">{UTIL.map(([id, label, restore]) => <Text key={id} id={id} label={label} restore={restore} />)}</div>}
             </div>
+            <ExtraParams />
             <Pick id="openai_logit_bias_preset" label={t('Logit 偏置')} />
             <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { paramsOpen.value = ''; psMode.value = 'st'; }}><span><b>{t('Logit 偏置的词、别的扩展加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
           </div></section>

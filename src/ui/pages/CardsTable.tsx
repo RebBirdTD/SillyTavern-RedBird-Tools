@@ -18,7 +18,7 @@ import { globalValue, presetModel, profileOf, regexName, revertCard, setCardItem
 import { loadThemes, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { cardLookTick, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
 import { envReport } from '../../tools/env/env';
-import { currentModel, modelLabel, modelsApply, stModelList, type ModelChoice } from '../../tools/model';
+import { currentModel, modelLabel, modelsApply, pickedModel, stModelList, type ModelChoice } from '../../tools/model';
 import { APP_NAME, ctx, currentCharacter, loaded, settings, toast, type Any, type EnvProfile } from '../../st/st';
 import { undoable } from '../undo';
 import { personaIds, personaLabel, personaName, personaThumb, personaTitle } from '../../st/personas';
@@ -166,7 +166,7 @@ async function bindItem(r: Row, k: PickKey, value: string | ModelChoice, label: 
 
 function pickOptions(k: PickKey, source: string, pick: (v: string | ModelChoice, label: string) => void): Opt[] {
   if (k === 'preset') return presetNames().map((n) => ({ key: n, title: n, onPick: () => pick(n, n) }));
-  if (k === 'model') return stModelList(source).map((o) => ({ key: o.id, title: o.label, onPick: () => pick({ source, model: o.id }, o.id) }));
+  if (k === 'model') return stModelList(source).map((o) => ({ key: o.id, title: o.label, onPick: () => pick(pickedModel(source, o.id), o.id) }));
   if (k === 'persona') return personaIds().map((id) => ({ key: id, title: personaName(id), sub: personaTitle(id) || undefined, lead: personaThumb(id), onPick: () => pick(id, personaName(id)) }));
   return [
     ...LOOKS.map((l) => ({ key: `${RBT_LOOK}${l.id}`, title: `${LOOK_NAME} · ${l.label}`, sub: l.desc, onPick: () => pick(`${RBT_LOOK}${l.id}`, `${LOOK_NAME} · ${l.label}`) })),

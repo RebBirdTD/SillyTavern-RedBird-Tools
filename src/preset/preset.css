@@ -159,3 +159,4 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
 @media (max-width: 1000px) {
   body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { --rbt-sheet-w: 100dvw; }
 }
+button.rbt-ps-textbtn .rbt-ps-count { margin-left: 6px; color: var(--t3); font-style: normal; }

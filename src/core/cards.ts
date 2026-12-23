@@ -19,7 +19,11 @@ export interface CardRecord {
 }
 
 /** A Chat Completion API (ST's chat_completion_source) and a model id on it. */
-export interface ModelChoice { source: string; model: string }
+export interface ModelChoice {
+  source: string; model: string;
+  /** 只有「自定义」有：别的扩展注册的服务商（酒馆 1.20 起），null = 手动填的那套。没写 = 不知道（旧记录、旧版酒馆），用时不动它 */
+  provider?: string | null;
+}
 
 /** Author and links for a preset or a plugin (tutorials, release posts…). */
 export interface SourceRecord {

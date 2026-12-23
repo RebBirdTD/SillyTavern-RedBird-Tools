@@ -10,7 +10,7 @@ import { createPortal } from 'preact/compat';
 import { isPhone } from '../Menu';
 import { APP_NAME, chatId, ctx, loaded, settings, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
-import { currentModel, modelLabel, modelsApply, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
+import { currentModel, modelLabel, modelsApply, pickedModel, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
 import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardUse, worldFacts } from '../../tools/env/setup';
 import { buildEnvReport } from '../../tools/env/env';
 import { entriesText, rereadEntries } from '../../tools/worldCounts';
@@ -339,7 +339,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
           </>}
           head={t('{name}专用', { name: info.name })}
           options={stModelList(model?.source ?? '').map((o) => ({ key: o.id, title: o.label, selected: !!p?.model && p.model.source === model?.source && p.model.model === o.id,
-            onPick: () => pickModel({ source: model!.source, model: o.id }) }))}
+            onPick: () => pickModel(pickedModel(model!.source, o.id)) }))}
           bottom={<>
             <MenuHead>{t('列表里没有，手动填写')}</MenuHead>
             <ModelForm initial={p?.model ?? model ?? undefined} onUse={pickModel} />
@@ -362,8 +362,8 @@ export function ModelForm({ initial, onUse }: { initial?: ModelChoice; onUse: (m
       <Select title={t('API')} value={source} onChange={setSource}
         options={[...(sources.includes(source) ? [] : [{ value: source, label: source }]), ...sources.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))]} />
       <input class="text_pole rbt-input" placeholder={t('模型名，和「API 设置」里的一样')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse({ source, model: name.trim() }); }} />
-      <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={!ok} onClick={() => onUse({ source, model: name.trim() })}>{t('用这个')}</button>
+        onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse(pickedModel(source, name.trim())); }} />
+      <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={!ok} onClick={() => onUse(pickedModel(source, name.trim()))}>{t('用这个')}</button>
     </div>
   );
 }

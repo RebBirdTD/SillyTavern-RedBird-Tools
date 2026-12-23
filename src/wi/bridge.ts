@@ -8,7 +8,8 @@
  * - 整本书的操作（新建、导入、导出、重命名、复制、删除）：点酒馆原来的按钮，用酒馆自己的确认框和流程。
  */
 import { signal } from '@preact/signals';
-import { ctx, loaded } from '../st/st';
+import { t } from '../i18n/i18n';
+import { ctx, loaded, toast } from '../st/st';
 import { openBookInEditor } from '../shell/worldNote';
 import { renameSource } from '../tools/sources';
 import type { WiData } from './model';
@@ -176,12 +177,47 @@ function whenMade(how: 'create' | 'import', then: (name: string) => void): void 
   })();
 }
 
+/** 文件名去掉不能用的字符、不分大小写以后是不是同一个（Windows、Mac 上大小写不同也是同一个文件） */
+const sameFile = (a: string, b: string): boolean => {
+  const k = (n: string) => n.replace(/[/?<>\\:*|"\x00-\x1f]/g, '').trim().normalize().toLowerCase();
+  return k(a) === k(b);
+};
+/**
+ * 酒馆给书改名、复制时，填一个已经有的名字会直接盖掉那本书，不问。所以在酒馆的名字框里拦下：
+ * 名字已经有了，按确定不关窗口，说一声。窗口关掉就不再拦。
+ */
+function refuseTaken(taken: string[]): void {
+  const input = () => [...document.querySelectorAll<HTMLInputElement>('dialog[open] .popup-input')].find((x) => x.offsetParent);
+  const check = (e: Event) => {
+    const box = input();
+    const dlg = box?.closest('dialog');
+    if (!box || !dlg || !(e.target instanceof Element) || !dlg.contains(e.target)) return;
+    if (e instanceof KeyboardEvent ? e.key !== 'Enter' || !!e.target.closest('.popup-button-cancel') : !e.target.closest('.popup-button-ok')) return;
+    const hit = taken.find((n) => sameFile(n, box.value));
+    if (!hit) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toast('warning', t('已经有一本叫「{name}」的世界书。请换一个名字。', { name: hit }), t('世界书'));
+    box.focus();
+  };
+  document.addEventListener('click', check, true);
+  document.addEventListener('keydown', check, true);
+  void (async () => {
+    // 酒馆最多几秒就会弹出窗口；弹出以后等它关掉
+    for (let i = 0; i < 80 && !input(); i++) await sleep(100);
+    while (input()) await sleep(200);
+    document.removeEventListener('click', check, true);
+    document.removeEventListener('keydown', check, true);
+  })();
+}
+
 /** 新建、导入：和哪本书无关，直接点酒馆的按钮。重命名、复制：先确认编辑器里是这本书。 */
 export const bookActions = {
   create: (then?: (name: string) => void) => { if (then) whenMade('create', then); clickSt('world_create_button'); },
   import: (then?: (name: string) => void) => { if (then) whenMade('import', then); clickSt('world_import_button'); },
   rename: async (name: string) => {
     const before = bookNames();
+    refuseTaken(before.filter((n) => n !== name));
     if (!(await withStBook(name, 'world_popup_name_button'))) return false;
     // 工具箱的备注、文件夹是按书名记的：等酒馆改完名（旧名字没了、多出一个新的），跟着搬过去
     // 只认名字框里最后写的那个名字：取消以后又去新建、删除别的书，不能算到这次改名上
@@ -200,7 +236,7 @@ export const bookActions = {
     }
     return true;
   },
-  duplicate: (name: string) => withStBook(name, 'world_duplicate'),
+  duplicate: (name: string) => { refuseTaken(bookNames()); return withStBook(name, 'world_duplicate'); },
 };
 
 export function newEntry(name: string, data: WiData): number | null {

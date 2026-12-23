@@ -89,7 +89,12 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
       headers: ctx().getRequestHeaders(),
       body: JSON.stringify({ extensionName: id, global: isGlobal(id) }),
     });
-    if (!res.ok) return { ok: false, why: res.status === 403 ? t('仅管理员可更新为所有用户安装的扩展。') : (await res.text()).slice(0, 160) || t('错误 {status}', { status: res.status }) };
+    if (!res.ok) {
+      const body = (await res.text().catch(() => '')).trim();
+      // 1.20 起，仓库地址不允许访问时也回 403，正文写着原因：只有真的是没权限才说管理员的事
+      if (res.status === 403 && (!body || /^Forbidden: No permission/i.test(body))) return { ok: false, why: t('仅管理员可更新为所有用户安装的扩展。') };
+      return { ok: false, why: body.slice(0, 160) || t('错误 {status}', { status: res.status }) };
+    }
     const data = await res.json().catch(() => ({}));
     if (!data?.isUpToDate) await runUpdateHook(id);
     return { ok: true, upToDate: !!data?.isUpToDate };

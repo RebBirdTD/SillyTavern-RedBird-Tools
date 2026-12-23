@@ -134,7 +134,7 @@ Tabs for **Characters**, **Presets**, **Models**, **Personas**, **Lorebooks**, *
 
 ## Themes
 
-The **RedBird theme** is made for the Three-column layout and phones: nothing out of place, no background blur, smoother typing and scrolling. In **Global Toolbox › Themes** you can choose dark, light or eye-care and change the accent color. Themes made by others still work. They are designed for the Classic UI, so some parts may look off in the Three-column layout.
+The **RedBird theme** is made for the Three-column layout and phones: nothing out of place, no background blur, smoother typing and scrolling. In **Global Toolbox › Themes** you can choose dark, light or eye-care and change the accent color and dialogue color. If you use a background image, **Background overlay** sets what goes on top of it: **Auto** darkens it so the text stays readable, **Original** shows it as is, and **Custom** lets you pick a color and opacity. The text turns light or dark to match. Themes made by others still work. They are designed for the Classic UI, so some parts may look off in the Three-column layout.
 
 ## Three-column layout
 

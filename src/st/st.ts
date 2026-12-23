@@ -287,7 +287,10 @@ export interface RbtSettings {
   /** 电脑上正文多宽（红鸟适配美化）：适中（默认，一行约 44 字）/ 宽（约 60 字）/ 铺满 */
   readWidth?: 'normal' | 'wide' | 'full';
   /** 有背景图时聊天区盖多暗（红鸟适配美化）：浅一点 / 自动（默认，按图的亮度算）/ 暗一点 / 最暗 */
+  /** 0.6.92 以前的「背景图调暗」：没选过 bgMask 的人照它的效果来 */
   bgShade?: 'lighter' | 'auto' | 'darker' | 'darkest';
+  /** 背景图遮罩 */
+  bgMask?: import('../core/bgMask').BgMask;
   /** Don't warn again before switching to someone else's look. */
   themeWarnOff?: boolean;
   /** 手机上「先显示 20 楼」提醒过了（只提醒一次） */
@@ -377,7 +380,9 @@ export function settings(): RbtSettings {
   s.deleted ??= {};
   // 美化默认开着；已经在用别人的美化（酒馆主题带自定义 CSS）的，默认不开，免得两套打架
   if (s.look === undefined) {
-    const css = String(ctx().powerUserSettings?.custom_css ?? '');
+    const pu = ctx().powerUserSettings;
+    // 酒馆 1.20 起可以关掉自定义 CSS：关着就不算在用
+    const css = pu?.custom_css_enabled === false ? '' : String(pu?.custom_css ?? '');
     s.look = !css.trim() || css.includes('RedBird Dark');
   }
   return s as RbtSettings;
