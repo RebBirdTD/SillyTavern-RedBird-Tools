@@ -67,6 +67,17 @@ export function openManager(): void {
 /** 插件是给所有用户装的（global）还是只给自己装的；更新、查版本时酒馆要知道。 */
 const isGlobal = (id: string): boolean => loaded.extensions?.extensionTypes?.[`third-party/${id}`] === 'global';
 
+/** 扩展可以在清单里写一个「更新后要运行的函数」：酒馆自己更新时会调用，这里也一样（最多等 5 秒，出错不影响更新） */
+async function runUpdateHook(id: string): Promise<void> {
+  try {
+    const m = loaded.extensions?.getExtensionManifest?.(`third-party/${id}`);
+    const name = m?.hooks?.update;
+    if (typeof name !== 'string' || !name || !m.js) return;
+    const mod = await import(/* @vite-ignore */ `/scripts/extensions/third-party/${id}/${m.js}`);
+    await Promise.race([Promise.resolve(mod[name]?.()), new Promise((r) => setTimeout(r, 5000))]);
+  } catch (e) { console.error('[RedBird] update hook failed', id, e); }
+}
+
 /**
  * 更新一个插件：调用酒馆自己的更新接口（git pull），和在「管理扩展程序」里点更新一样。
  * `id` 是插件的文件夹名（不带 third-party/）。
@@ -80,6 +91,7 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
     });
     if (!res.ok) return { ok: false, why: res.status === 403 ? t('仅管理员可更新为所有用户安装的扩展。') : (await res.text()).slice(0, 160) || t('错误 {status}', { status: res.status }) };
     const data = await res.json().catch(() => ({}));
+    if (!data?.isUpToDate) await runUpdateHook(id);
     return { ok: true, upToDate: !!data?.isUpToDate };
   } catch (e) {
     return { ok: false, why: (e as Error).message };

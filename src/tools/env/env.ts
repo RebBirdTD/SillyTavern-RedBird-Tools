@@ -18,6 +18,7 @@ import {
   type Any,
 } from '../../st/st';
 import { currentBookScopes } from '../flow/capture';
+import { currentApi, currentPreset, updateRegex, type RegexPlace } from '../../st/regexStore';
 
 export type Scope = 'global' | 'preset' | 'character' | 'chat' | 'persona';
 
@@ -68,16 +69,16 @@ function regexEffectLabel(r: Any): string {
  * "allow" the whole preset/card, and duplicate names across scopes are handled by id.
  */
 async function setRegexEnabled(type: RxType, id: string, on: boolean): Promise<void> {
-  const re = loaded.regexEngine;
-  if (!re) throw new Error('regex engine not loaded');
-  const list: Any[] = re.getScriptsByType(type) ?? [];
-  if (!list.some((s) => s.id === id)) {
-    toast('error', t('没改成。找不到这条正则，可能已经改名或删除了。请刷新页面再看。'));
+  const char = currentCharacter();
+  const at: RegexPlace = type === RX.SCOPED ? { kind: 'card', key: String(char?.avatar ?? '') } : type === RX.PRESET ? { kind: 'preset', key: currentPreset(), api: currentApi() } : { kind: 'global' };
+  let found = false;
+  try {
+    await updateRegex(at, (list) => list.map((s) => { if (String(s.id) !== id) return s; found = true; return { ...s, disabled: !on }; }));
+  } catch (e) {
+    toast('error', t('没能保存正则。请再试一次。（{error}）', { error: (e as Error).message }));
     return;
   }
-  const next = list.map((s) => (s.id === id ? { ...s, disabled: !on } : s));
-  await re.saveScriptsByType(next, type);
-  saveSettings();
+  if (!found) { toast('error', t('没改成。找不到这条正则，可能已经改名或删除了。请刷新页面再看。')); return; }
   // Re-render messages so display-only regex changes show up immediately.
   await reloadChatSafe();
 }
@@ -103,7 +104,7 @@ function regexSubItems(type: RxType, scripts: Any[]): EnvSubItem[] {
     name: r.scriptName || t('(未命名正则)'),
     detail: regexEffectLabel(r),
     enabled: !r.disabled,
-    toggle: (on: boolean) => setRegexEnabled(type, r.id, on),
+    toggle: (on: boolean) => setRegexEnabled(type, String(r.id), on),
   }));
 }
 

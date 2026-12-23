@@ -123,14 +123,21 @@ textarea.text_pole.rbt-rx-area.code { font-family: ui-monospace, SFMono-Regular,
 .rbt-ext-note { padding: 10px 0; white-space: pre-wrap; }
 .rbt-ext-note small { font-size: 13px; color: var(--t3); }
 h3.rbt-ext-h { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--t2); }
-.rbt-ext-own { margin-top: 12px; }
+.rbt-ext-openown { margin-top: 12px; }
 .rbt-ext-go { align-self: flex-start; margin-bottom: 18px; }
-/* 借来的设置：只显示这一个扩展的；里面长什么样是扩展作者的事，不改 */
+/* 借来的设置：只显示这一个扩展的；排版是扩展作者的事，不改；输入框和下拉框的底色跟工具箱一样 */
 .rbt-ext-host { border-radius: 12px; background: var(--g2); padding: 10px 14px; font-size: var(--mainFontSize, 15px); line-height: normal; }
 .rbt-ext-host > :is(#extensions_settings, #extensions_settings2) { width: 100% !important; max-width: none !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
 .rbt-ext-host > :is(#extensions_settings, #extensions_settings2) > :not(.rbt-ext-show) { display: none !important; }
-.rbt-ext-host .rbt-ext-hd { display: none !important; }
+.rbt-ext-host .rbt-ext-hd:not(.rbt-ext-hdbtn) { display: none !important; }
+.rbt-ext-host .rbt-ext-hdbtn { justify-content: flex-end; pointer-events: none; }
+.rbt-ext-host .rbt-ext-hdbtn :is(b, .inline-drawer-icon) { display: none !important; }
+.rbt-ext-host .rbt-ext-hdbtn .menu_button { pointer-events: auto; }
 .rbt-ext-host .rbt-ext-ct { display: block !important; }
+
+/* 看详情时列表还留着，返回时原样还在（滚到哪、画了多少行） */
+.rbt-side-keep { display: contents; }
+.rbt-side-keep[hidden] { display: none; }
 
 /* ---- 手机：先列表，点进去是详情 ---- */
 button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }

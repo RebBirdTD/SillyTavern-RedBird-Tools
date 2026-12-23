@@ -1973,7 +1973,6 @@
   "换回红鸟版扩展面板": "Back to the RedBird Extensions panel",
   "新正则": "New regex",
   "已删除 {n} 条正则。点这里撤销。": "Deleted {n} regex {n|script|scripts}. Click here to undo.",
-  "没能撤销。请先回到原来的角色卡或预设，再点这条通知。": "Couldn't undo. Go back to the original character or preset, then click this again.",
   "已把 {n} 条正则移到全局。": "Moved {n} regex {n|script|scripts} to global.",
   "{n} 条正则 · 未允许运行": "{n} regex {n|script|scripts} · not allowed to run",
   "没认出是哪个扩展的": "Extension not recognized",
@@ -1998,5 +1997,9 @@
   "全选@@短": "All",
   "{n} 本世界书": "{n} {n|lorebook|lorebooks}",
   "编辑备注和关联的角色卡": "Edit notes and linked characters",
-  "备注和关联的角色卡": "Notes and linked characters"
+  "备注和关联的角色卡": "Notes and linked characters",
+  "全局世界书@@一本": "Global lorebook",
+  "它的设置正显示在酒馆的「扩展」面板里。关掉那个面板，这里就会显示。": "These settings are open in SillyTavern's Extensions panel. Close that panel to see them here.",
+  "这里只替换 {{user}} 和 {{char}}，其他宏原样显示。": "Only {{user}} and {{char}} are filled in here. Other macros are shown as written.",
+  "没能保存正则。请再试一次。（{error}）": "Couldn't save the regex. Try again. ({error})"
 }

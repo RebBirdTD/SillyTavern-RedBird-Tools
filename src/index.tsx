@@ -286,10 +286,13 @@ async function init(): Promise<void> {
   migrateAll();
   // 世界书的迁移要知道哪本书是哪张卡的：角色列表读完（酒馆准备好）再转一遍。已经准备好时酒馆会马上调用
   ctx().eventSource.on(ctx().eventTypes.APP_READY, migrateAll);
-  // 以前给全局正则选的「属于」：移进选好的卡和预设（要等角色列表和预设读完）
-  ctx().eventSource.on(ctx().eventTypes.APP_READY, () => { void migrateRegexOwners().catch((e) => console.error('[RedBird] regex owner migration failed', e)); });
+  // 以前给全局正则选的「属于」：移进选好的卡和预设（要等角色列表和预设读完）。
+  // 做完再搬模型：两样都会存整个预设文件，同时存会互相盖掉。
   // 以前给预设记的「推荐模型」写进预设文件，变成预设专用模型（要等预设读完）；再把 0.6.52 另记的全局模型换上 API 面板
-  ctx().eventSource.on(ctx().eventTypes.APP_READY, () => { void migratePresetModels().then(migrateGlobalModel).catch((e) => console.error('[RedBird] model migration failed', e)); });
+  ctx().eventSource.on(ctx().eventTypes.APP_READY, () => {
+    void migrateRegexOwners().catch((e) => console.error('[RedBird] regex owner migration failed', e))
+      .then(migratePresetModels).then(migrateGlobalModel).catch((e) => console.error('[RedBird] model migration failed', e));
+  });
 
   configureViews({
     openInDock: (v) => openPanel(v),

@@ -1,12 +1,13 @@
 /** 正则：左边栏的列表和右边的编辑。左栏「扩展·正则」面板、全局工具箱「正则」用的是同一套。 */
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { previewRegex } from '../core/regexList';
 import { checkRegex } from '../core/regexText';
 import type { RegexOwner } from '../core/cards';
 import { quoteNames, t } from '../i18n/i18n';
 import { saveFiles } from '../st/saveFile';
-import { confirmText, ctx, loaded, type Any } from '../st/st';
+import { confirmText, ctx, type Any } from '../st/st';
 import { allCharacters, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { heldByCard } from '../tools/env/setup';
 import { trash } from '../tools/trash';
@@ -17,7 +18,7 @@ import { matchText } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
 import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
-import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
+import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { rxDetail, rxSel, rxSheet } from './state';
 
 type Filter = 'all' | RxScope | 'off';
@@ -47,7 +48,8 @@ export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板�
     // 换聊天、换预设后，预设和角色卡那两组就不一样了
     const c = ctx();
     const on = () => { rxTick.value++; };
-    const evs = [c.eventTypes?.CHAT_CHANGED, c.eventTypes?.PRESET_CHANGED].filter(Boolean);
+    // 酒馆自己导入、改正则后会存一次设置
+    const evs = [c.eventTypes?.CHAT_CHANGED, c.eventTypes?.PRESET_CHANGED, c.eventTypes?.SETTINGS_UPDATED].filter(Boolean);
     for (const e of evs) c.eventSource.on(e, on);
     return () => { for (const e of evs) c.eventSource.removeListener(e, on); managing.value = false; };
   }, []);
@@ -59,10 +61,10 @@ export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板�
   const detail = rxDetail.value && !!rxSel.value && !!sel;
   const open = (scope: RxScope, id: string) => { rxSel.value = { scope, id }; rxDetail.value = true; };
   return (
-    <SidePanel phone={phone} detail={detail} back={t('所有正则')} onBack={() => { rxDetail.value = false; }} mainKey={sel ? keyOf(sel.scope, sel.id) : ''}
+    <SidePanel phone={phone} detail={detail} back={t('所有正则')} onBack={() => { rxDetail.value = false; }} mainKey={sel ? keyOf(sel.scope, sel.id) + ownerOf(sel.scope) : ''}
       side={<>{tabs}<RegexList phone={phone} cur={sel} onPick={open} extra={extra} /></>}
       main={sel
-        ? <RegexDetail key={keyOf(sel.scope, sel.id)} scope={sel.scope} id={sel.id} onOpen={(id) => open(sel!.scope, id)} onGone={() => { rxDetail.value = false; rxSel.value = null; }} />
+        ? <RegexDetail key={keyOf(sel.scope, sel.id) + ownerOf(sel.scope)} scope={sel.scope} id={sel.id} onOpen={(id) => open(sel!.scope, id)} onGone={() => { rxDetail.value = false; rxSel.value = null; }} />
         : <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>} />
   );
 }
@@ -71,7 +73,9 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const on = managing.value;
-  useEffect(() => { if (!on) setPicked([]); }, [on]);
+  // 复制出来的卡，正则编号都一样：换了卡、换了预设，原来选的不能算到新的上
+  const owners = ownerOf('preset') + ownerOf('card');
+  useLayoutEffect(() => { setPicked([]); }, [on, owners]);
   const all = RX_SCOPES.flatMap((scope) => scriptsOf(scope).map((s) => ({ scope, s, k: keyOf(scope, String(s.id)) })));
   const total = all.length;
   const f = filter.value;
@@ -83,19 +87,22 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const chosen = picked.filter((k) => seen.includes(k));
   const byScope = (scope: RxScope) => chosen.filter((k) => k.startsWith(`${scope}:`)).map((k) => k.slice(scope.length + 1));
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
-  const flip = (v: boolean) => run(async () => { for (const s of RX_SCOPES) { const ids = byScope(s); if (ids.length) await setOn(s, ids, v); } });
+  // 点下去时是谁的就改谁的：确认窗口开着时换了卡也不会改到别人
+  const places = { global: placeOf('global'), preset: placeOf('preset'), card: placeOf('card') };
+  const flip = (v: boolean) => run(async () => { for (const s of RX_SCOPES) { const ids = byScope(s); if (ids.length) await setOn(s, ids, v, places[s]); } });
   const del = async () => {
     const names = RX_SCOPES.flatMap((s) => byScope(s).map((id) => nameOf(findScript(s, id) ?? {})));
     const text = names.length <= 6 ? quoteNames(names) : t('{names} 等 {n} 条@@列表', { names: quoteNames(names.slice(0, 6)), n: names.length, more: names.length - 6 });
     if (!(await confirmText(t('删除 {n} 条正则？', { n: names.length }), t('{list}　删除后 15 秒内可撤销。', { list: text }), t('删除')))) return;
     await run(async () => {
-      for (const s of RX_SCOPES) { const ids = byScope(s); if (ids.length) await (s === 'global' ? trash('regex', ids) : removeScripts(s, ids)); }
+      for (const s of RX_SCOPES) { const ids = byScope(s); if (ids.length) await (s === 'global' ? trash('regex', ids) : removeScripts(places[s], ids)); }
       setPicked([]);
     });
   };
   const add = async (scope: RxScope) => {
     q.value = ''; filter.value = 'all';
     const id = await createScript(scope);
+    if (!id) return;
     fresh.value = id;
     onPick(scope, id);
   };
@@ -139,7 +146,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
             { icon: 'fa-toggle-on', text: t('启用'), onClick: () => { void flip(true); } },
             { icon: 'fa-toggle-off', text: t('停用'), onClick: () => { void flip(false); } },
             { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts(RX_SCOPES.flatMap((s) => byScope(s).map((id) => findScript(s, id)))); } },
-            ...(byScope('preset').length + byScope('card').length ? [{ icon: 'fa-globe', text: t('移到全局'), onClick: () => { void run(async () => { await moveToGlobal('preset', byScope('preset')); await moveToGlobal('card', byScope('card')); setPicked([]); }); } }] : []),
+            ...(byScope('preset').length + byScope('card').length ? [{ icon: 'fa-globe', text: t('移到全局'), onClick: () => { void run(async () => { if (byScope('preset').length) await moveToGlobal(places.preset, byScope('preset')); if (byScope('card').length) await moveToGlobal(places.card, byScope('card')); setPicked([]); }); } }] : []),
           ] : [{ icon: 'fa-circle-info', text: t('先选几条正则'), onClick: () => {} }]}><span class="rbt-side-bulk">{t('操作')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
           <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
         </ManageBar>
@@ -155,13 +162,19 @@ async function exportScripts(list: Any[]): Promise<void> {
   await saveFiles([new File([JSON.stringify(one ? list[0] : list, null, 4)], name, { type: 'application/json' })]);
 }
 
-/** 输入框：离开输入框（或按回车）时保存；还没保存就关掉面板的，关的时候存。 */
-function useText(value: string, save: (v: string) => void) {
+/** 输入框：离开输入框（或按回车）时保存；还没保存就关掉面板的，关的时候存。没存上的（返回 false）下次离开时再存。required：不能空着，清空了就变回原来的。 */
+function useText(value: string, save: (v: string) => Promise<boolean>, required = false) {
   const [text, setText] = useState(value);
   const now = useRef(value); const saved = useRef(value); const fn = useRef(save);
   fn.current = save;
   useEffect(() => { if (now.current === saved.current) { setText(value); now.current = value; } saved.current = value; }, [value]);
-  const commit = () => { if (now.current === saved.current) return; saved.current = now.current; fn.current(now.current); };
+  const commit = () => {
+    if (now.current === saved.current) return;
+    if (required && !now.current.trim()) { now.current = saved.current; setText(saved.current); return; }
+    const was = saved.current; const v = now.current;
+    saved.current = v;
+    void fn.current(v).then((ok) => { if (!ok && saved.current === v) saved.current = was; });
+  };
   useEffect(() => commit, []);
   return { value: text, onInput: (e: Event) => { now.current = (e.currentTarget as HTMLInputElement).value; setText(now.current); }, onBlur: commit };
 }
@@ -197,10 +210,10 @@ const depth = (v: string): number | null => { const n = parseInt(v, 10); return 
 
 export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxScope; id: string; onOpen: (id: string) => void; onGone: () => void; inSheet?: boolean }) {
   void rxTick.value;
-  const owner = useRef(ownerOf(scope)).current;
+  const at0 = useRef(placeOf(scope)).current; // 打开时它在哪张卡、哪个预设里
   const s = findScript(scope, id);
-  const save = (patch: Any) => { void patchScript(scope, owner, id, patch); };
-  const name = useText(s?.scriptName ?? '', (v) => { if (v.trim()) save({ scriptName: v.trim() }); });
+  const save = (patch: Any) => patchScript(at0, id, patch);
+  const name = useText(s?.scriptName ?? '', (v) => save({ scriptName: v.trim() }), true);
   const find = useText(s?.findRegex ?? '', (v) => save({ findRegex: v }));
   const repl = useText(s?.replaceString ?? '', (v) => save({ replaceString: v }));
   const trim = useText((s?.trimStrings ?? []).join('\n'), (v) => save({ trimStrings: v.split('\n').filter(Boolean) }));
@@ -217,7 +230,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
   const held = scope === 'global' ? heldByCard(`r:${id}`) : null;
   const remove = async () => {
     if (!(await confirmText(t('删除正则「{name}」？', { name: nameOf(s) }), t('删除后 15 秒内可撤销。'), t('删除')))) return;
-    if (scope === 'global') await trash('regex', [id]); else await removeScripts(scope, [id]);
+    if (scope === 'global') await trash('regex', [id]); else await removeScripts(at0, [id]);
     onGone();
   };
   const pick = (to: RegexOwner & { kind: 'card' | 'preset' }) => { setMoving(false); void moveRegex([{ id, to }]).then(() => { rxTick.value++; if (!findScript(scope, id)) onGone(); }); };
@@ -232,7 +245,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
     ...(at < list.length - 1 ? [{ icon: 'fa-arrow-down', text: t('往后一位，后运行'), onClick: () => { void reorder(scope, id, 1); } }] : []),
     scope === 'global'
       ? { icon: 'fa-arrow-right-to-bracket', text: t('移到角色卡或预设'), next: true, onClick: () => setMoving(true) }
-      : { icon: 'fa-globe', text: t('移到全局'), onClick: () => { void moveToGlobal(scope, [id]).then(onGone); } },
+      : { icon: 'fa-globe', text: t('移到全局'), onClick: () => { void moveToGlobal(at0, [id]).then((ok) => { if (ok) onGone(); }); } },
     { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts([s]); } },
     { icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: () => { void remove(); } },
   ];
@@ -252,12 +265,12 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       </div>
       <div class="rbt-rx-f"><span>{t('替换成')}</span><Area field={repl} label={t('替换成')} code placeholder={t('留空就是删掉')} /></div>
       <div class="rbt-rx-f"><span>{t('用在哪些文字上')}</span>
-        <Pills label={t('用在哪些文字上')} options={PLACES} on={place} toggle={(v) => save({ placement: place.includes(v) ? place.filter((x) => x !== v) : [...place, v] })} />
+        <Pills label={t('用在哪些文字上')} options={PLACES} on={place} toggle={(v) => { void save({ placement: place.includes(v) ? place.filter((x) => x !== v) : [...place, v] }); }} />
         {!place.length && <small class="rbt-rx-bad">{t('至少选一个，不然这条不会运行。')}</small>}
       </div>
       <div class="rbt-rx-f"><span>{t('改哪里')}</span>
         <Pills label={t('改哪里')} options={[{ value: 1, label: t('只改显示') }, { value: 2, label: t('只改发给 AI 的') }]} on={[...(s.markdownOnly ? [1] : []), ...(s.promptOnly ? [2] : [])]}
-          toggle={(v) => save(v === 1 ? { markdownOnly: !s.markdownOnly } : { promptOnly: !s.promptOnly })} />
+          toggle={(v) => { void save(v === 1 ? { markdownOnly: !s.markdownOnly } : { promptOnly: !s.promptOnly }); }} />
         {!s.markdownOnly && !s.promptOnly && <small>{t('两个都没选：直接改存档里的原文，停用后也不会变回来。')}</small>}
       </div>
       <Fold title={t('更多设置')} sub={t('楼层范围、编辑时也运行、宏、去掉的文字')}>
@@ -265,9 +278,9 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
           <div class="rbt-rx-range">{t('离最新一楼')} <input class="text_pole rbt-input" type="number" min={-1} aria-label={t('最少离最新一楼多远')} placeholder={t('不限')} {...min} /> {t('到')} <input class="text_pole rbt-input" type="number" min={0} aria-label={t('最多离最新一楼多远')} placeholder={t('不限')} {...max} /> {t('楼@@单位')}</div>
           <small>{t('0 是最新一楼，1 是上一楼。')}</small>
         </div>
-        <CheckRow label={t('编辑消息时也运行')} checked={!!s.runOnEdit} onChange={(v) => save({ runOnEdit: v })} />
+        <CheckRow label={t('编辑消息时也运行')} checked={!!s.runOnEdit} onChange={(v) => { void save({ runOnEdit: v }); }} />
         <div class="rbt-rx-f"><span>{t('查找里的宏，比如 {{char}}')}</span>
-          <Select title={t('查找里的宏')} value={Number(s.substituteRegex ?? 0)} onChange={(v) => save({ substituteRegex: v })} options={[{ value: 0, label: t('不替换') }, { value: 1, label: t('替换成名字，按正则写法读') }, { value: 2, label: t('替换成名字，按普通文字读') }]} />
+          <Select title={t('查找里的宏')} value={Number(s.substituteRegex ?? 0)} onChange={(v) => { void save({ substituteRegex: v }); }} options={[{ value: 0, label: t('不替换') }, { value: 1, label: t('替换成名字，按正则写法读') }, { value: 2, label: t('替换成名字，按普通文字读') }]} />
         </div>
         <div class="rbt-rx-f"><span>{t('替换前先去掉的文字')}</span><Area field={trim} label={t('替换前先去掉的文字')} placeholder={t('一行一个')} rows={2} /></div>
       </Fold>
@@ -278,12 +291,11 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
 
 function TryIt({ script }: { script: Any }) {
   const [text, setText] = useState('');
-  let out = '';
-  try { out = text ? loaded.regexEngine?.runRegexScript?.(script, text) ?? '' : ''; } catch (e) { out = (e as Error).message; }
+  const out = previewRegex(script, text, { user: String(ctx().name1 ?? ''), char: String(ctx().name2 ?? '') });
   return (
     <div class="rbt-rx-try">
       <textarea class="text_pole rbt-rx-area" rows={4} aria-label={t('要试的文字')} placeholder={t('粘一段文字')} value={text} onInput={(e) => setText((e.currentTarget as HTMLTextAreaElement).value)} />
-      {text && <div class="rbt-rx-out"><small>{out === text ? t('没有找到要替换的内容') : t('替换后')}</small><pre>{out || t('（空）')}</pre></div>}
+      {text && <div class="rbt-rx-out"><small>{out === text ? t('没有找到要替换的内容') : t('替换后')}</small><pre>{out || t('（空）')}</pre>{/{{(?!(?:user|char|match)}})/i.test(`${script.findRegex}${script.replaceString}`) && <small>{t('这里只替换 {{user}} 和 {{char}}，其他宏原样显示。')}</small>}</div>}
     </div>
   );
 }
@@ -292,7 +304,8 @@ function TryIt({ script }: { script: Any }) {
 export function RegexSheet() {
   const at = rxSheet.value;
   void rxTick.value;
-  if (!at || !findScript(at.scope, at.id)) return null;
+  // 开着的时候换了卡、换了预设：关掉，不要变成编辑别人的
+  if (!at || at.owner !== ownerOf(at.scope) || !findScript(at.scope, at.id)) return null;
   const close = () => { rxSheet.value = null; };
-  return <Sheet title={t('编辑正则')} wide onClose={close}><RegexDetail key={at.id} inSheet scope={at.scope} id={at.id} onOpen={(id) => { rxSheet.value = { scope: at.scope, id }; }} onGone={close} /></Sheet>;
+  return <Sheet title={t('编辑正则')} wide onClose={close}><RegexDetail key={at.id} inSheet scope={at.scope} id={at.id} onOpen={(id) => { rxSheet.value = { ...at, id }; }} onGone={close} /></Sheet>;
 }

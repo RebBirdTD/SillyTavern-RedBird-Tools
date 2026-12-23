@@ -13,9 +13,10 @@ import { compact, shellOn } from '../shell/Shell';
 import { saveSettings, settings } from '../st/st';
 import { sheetOpen } from '../ui/views';
 import { ExtensionsPanel } from './Extensions';
-import { flushChat, redrawStRegex, setCovered } from './regex';
+import { flushChat, redrawStRegex, rxTick, setCovered } from './regex';
+import { onRegexWritten } from '../st/regexStore';
 import { RegexPanel, RegexSheet } from './Regex';
-import { extDetail, extMode, extTab, rxDetail, rxSheet, setShellCheck, type ExtMode } from './state';
+import { extDetail, extMode, extTab, ownPanel, rxDetail, rxSheet, setShellCheck, type ExtMode } from './state';
 
 const panel = () => document.getElementById('rm_extensions_block');
 function applyClass(): void { panel()?.classList.toggle('rbt-ext-own', extMode.value === 'red'); }
@@ -77,6 +78,10 @@ export function installExtPanel(): void {
   if (!p || document.getElementById('rbt-ext-root')) return;
   setShellCheck(() => shellOn.value);
   extMode.value = (settings() as { extEditor?: ExtMode }).extEditor === 'st' ? 'st' : 'red';
+  // 工具箱改过正则：看得到酒馆自己那份列表的（没开三栏、换成了原版界面），马上重画，几次并成一次。
+  // 它的每一行记着旧的内容和位置，不重画的话在那里点一下会盖掉别的正则
+  let redraw: ReturnType<typeof setTimeout> | undefined;
+  onRegexWritten(() => { rxTick.value++; if (!ownPanel()) { clearTimeout(redraw); redraw = setTimeout(redrawStRegex); } });
   const root = document.createElement('div');
   root.id = 'rbt-ext-root';
   root.className = 'rbt-scope';

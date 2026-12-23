@@ -9,11 +9,15 @@
  * 正在用的预设和美化不能删（界面上也不让选）。
  */
 import { t } from '../i18n/i18n';
-import { ctx, loaded, reloadChatSafe, saveSettings, setWorldOn, toast, type Any } from '../st/st';
+import { ctx, loaded, reloadChatSafe, setWorldOn, toast, type Any } from '../st/st';
 import { loadThemes, stThemes, type StTheme } from '../look/look';
 import { archiveVersion } from './cards/cards';
 import { refreshEnv } from './env/env';
 import { flushBook } from '../wi/bridge';
+import { putBack } from '../core/regexList';
+import { readRegex, updateGlobalRegex } from '../st/regexStore';
+import { restoreSource, takeSource } from './sources';
+import type { SourceRecord } from '../core/cards';
 
 export type TrashKind = 'preset' | 'world' | 'theme' | 'regex';
 
@@ -30,6 +34,8 @@ interface Removed {
   index?: number;
   /** 世界书：哪些卡附加了它（charLore 里的名字） */
   aux?: string[];
+  /** 工具箱里记的作者、备注、文件夹：跟着一起删、一起恢复 */
+  source?: SourceRecord;
 }
 
 function toBase64(text: string): string {
@@ -67,7 +73,6 @@ function setAuxOwners(book: string, owners: string[]): void {
 
 const presetManager = (): Any => ctx().getPresetManager?.();
 const globalWorlds = (): string[] => (loaded.worldInfo?.selected_world_info ?? []) as string[];
-const REGEX_GLOBAL = 0;
 
 /** 先读出要删的东西（备份和撤销都用它）。读不到的跳过。 */
 async function collect(kind: TrashKind, ids: string[]): Promise<Removed[]> {
@@ -88,8 +93,7 @@ async function collect(kind: TrashKind, ids: string[]): Promise<Removed[]> {
       if (t) out.push({ kind, id: name, name, data: structuredClone(t) });
     }
   } else {
-    const list: Any[] = loaded.regexEngine?.getScriptsByType?.(REGEX_GLOBAL) ?? [];
-    list.forEach((s, index) => { if (ids.includes(s.id)) out.push({ kind, id: s.id, name: s.scriptName || t('(未命名正则)'), data: structuredClone(s), index }); });
+    readRegex({ kind: 'global' })!.forEach((s, index) => { if (ids.includes(String(s.id))) out.push({ kind, id: String(s.id), name: s.scriptName || t('(未命名正则)'), data: structuredClone(s), index }); });
   }
   return out;
 }
@@ -98,11 +102,8 @@ async function remove(items: Removed[]): Promise<Removed[]> {
   const done: Removed[] = [];
   const kind = items[0]?.kind;
   if (kind === 'regex') {
-    const re = loaded.regexEngine;
     const ids = new Set(items.map((i) => i.id));
-    const list: Any[] = re?.getScriptsByType?.(REGEX_GLOBAL) ?? [];
-    await re?.saveScriptsByType?.(list.filter((s) => !ids.has(s.id)), REGEX_GLOBAL);
-    saveSettings();
+    updateGlobalRegex((list) => list.filter((s) => !ids.has(String(s.id))));
     return items;
   }
   // 刚打的字还没写进文件：先写完，不然删掉以后它又把书存回来
@@ -135,11 +136,7 @@ async function remove(items: Removed[]): Promise<Removed[]> {
 async function restore(items: Removed[]): Promise<void> {
   const kind = items[0]?.kind;
   if (kind === 'regex') {
-    const re = loaded.regexEngine;
-    const list: Any[] = [...(re?.getScriptsByType?.(REGEX_GLOBAL) ?? [])];
-    for (const it of [...items].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) list.splice(Math.min(it.index ?? list.length, list.length), 0, it.data);
-    await re?.saveScriptsByType?.(list, REGEX_GLOBAL);
-    saveSettings();
+    updateGlobalRegex((list) => putBack(list, items.map((i) => ({ s: i.data, index: i.index ?? list.length }))));
     return;
   }
   for (const it of items) {
@@ -178,6 +175,7 @@ export async function trash(kind: TrashKind, ids: string[]): Promise<number> {
     return 0;
   }
   const done = await remove(items);
+  if (kind !== 'regex') for (const it of done) it.source = takeSource(kind, it.id);
   after(kind);
   if (!done.length) { toast('error', t('没能删除{label}。请刷新页面再试一次。', { label }), t('删除')); return 0; }
   const failed = items.length - done.length;
@@ -190,6 +188,7 @@ export async function trash(kind: TrashKind, ids: string[]): Promise<number> {
       if (undone) return;
       undone = true;
       await restore(done);
+      if (kind !== 'regex') for (const it of done) if (it.source) restoreSource(kind, it.id, it.source);
       after(kind);
       toast('success', t('已恢复{what}。', { what }), t('删除'));
     },

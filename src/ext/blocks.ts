@@ -15,7 +15,7 @@ const BUILTIN: Record<string, string> = {
 };
 /** 自己装的里，设置块的标题会跟着语言变、和扩展名对不上的 */
 const KNOWN: Record<string, string> = { 'JS-Slash-Runner': 'tavern_helper' };
-const HOMES = ['extensions_settings', 'extensions_settings2'];
+export const HOMES = ['extensions_settings', 'extensions_settings2'];
 
 const header = (el: Element): string => {
   const h = el.matches('.inline-drawer-header') ? el : el.querySelector('.inline-drawer-header');
@@ -45,7 +45,8 @@ export function extensionItems(): ExtItem[] {
   });
   // 自己装的：酒馆没规定设置块叫什么，按标题对名字。先认一模一样的，再认互相包含的，免得「正则」对上「正则助手」
   // 刚停用、还没刷新的，设置还在页面上，也要认出来
-  const mine = items.filter((x) => x.own);
+  // 开着的先认：停用的「Foo」不能抢走「Foo Plus」的设置
+  const mine = items.filter((x) => x.own).sort((a, b) => Number(b.enabled) - Number(a.enabled));
   for (const x of mine) { const el = document.getElementById(KNOWN[x.id] ?? ''); if (el && free.delete(el)) x.blocks.push(el); }
   const keysOf = (x: ExtItem) => [loose(x.name), loose(x.id)].filter(Boolean);
   const claim = (hit: (title: string, key: string) => boolean) => {
@@ -93,10 +94,10 @@ export function giveBack(host: HTMLElement): void {
   markShown([]);
 }
 
-const SHOW = 'rbt-ext-show', HEAD = 'rbt-ext-hd', BODY = 'rbt-ext-ct';
+const SHOW = 'rbt-ext-show', HEAD = 'rbt-ext-hd', BODY = 'rbt-ext-ct', KEEP = 'rbt-ext-hdbtn';
 /** 只显示这几块；一块里只有一个折叠抽屉的，抽屉直接打开（用样式，不去点它） */
 export function markShown(blocks: HTMLElement[]): void {
-  document.querySelectorAll(`.${SHOW}, .${HEAD}, .${BODY}`).forEach((el) => el.classList.remove(SHOW, HEAD, BODY));
+  document.querySelectorAll(`.${SHOW}, .${HEAD}, .${BODY}`).forEach((el) => el.classList.remove(SHOW, HEAD, BODY, KEEP));
   for (const el of blocks) {
     el.classList.add(SHOW);
     const tops = el.matches('.inline-drawer') ? [el] : [...el.querySelectorAll('.inline-drawer')].filter((d) => !el.contains(d.parentElement?.closest('.inline-drawer') ?? null));
@@ -104,7 +105,10 @@ export function markShown(blocks: HTMLElement[]): void {
     const mine = (sel: string) => [...tops[0].querySelectorAll(sel)].find((x) => x.closest('.inline-drawer') === tops[0]);
     const body = mine('.inline-drawer-content');
     if (!body) continue;
-    mine('.inline-drawer-header')?.classList.add(HEAD);
+    // 标题行里还有按钮的（酒馆自带「总结」的弹出按钮）：只藏标题，按钮留着
+    const head = mine('.inline-drawer-header');
+    head?.classList.add(HEAD);
+    head?.classList.toggle(KEEP, !!head.querySelector('.menu_button'));
     body.classList.add(BODY);
   }
 }

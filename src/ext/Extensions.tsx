@@ -15,7 +15,7 @@ import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
 import { Sheet } from '../ui/Sheet';
 import { closeSheet } from '../ui/views';
 import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideTop } from '../ui/SidePanel';
-import { borrow, extensionItems, giveBack, markShown, type ExtItem } from './blocks';
+import { HOMES, borrow, extensionItems, giveBack, markShown, type ExtItem } from './blocks';
 import { redrawStRegex } from './regex';
 import { extDetail, extSel } from './state';
 
@@ -48,7 +48,10 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
     // 有的扩展晚一点才把设置放进来；装了新扩展也要重画
     const c = ctx(); const ev = c.eventTypes?.EXTENSION_SETTINGS_LOADED; const on = () => redraw((n) => n + 1);
     if (ev) c.eventSource.on(ev, on);
-    return () => { if (ev) c.eventSource.removeListener(ev, on); managing.value = false; };
+    // 只看设置区里多了、少了哪一整块，块里面怎么变不管
+    const mo = new MutationObserver(on);
+    for (const id of HOMES) { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true }); }
+    return () => { if (ev) c.eventSource.removeListener(ev, on); mo.disconnect(); managing.value = false; };
   }, []);
   // 有更新的在最前，然后是自己装的、酒馆自带的，停用的在最后。按刷新页面前的状态排：刚拨的开关不会让那一行跳走
   const rank = (x: ExtItem): number => (x.own && pluginStates.value[x.id] === 'new' ? 0 : !x.enabled ? 4 : x.own ? 1 : isBlock(x) ? 3 : 2);
@@ -200,7 +203,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
         : <>
           {(x.blocks.length > 0 || !own) && !isBlock(x) && <h3 class="rbt-ext-h">{t('这个扩展自己的设置')}</h3>}
           {x.blocks.length > 0 ? <Settings blocks={x.blocks} /> : !own && <div class="rbt-side-none">{t('这里没有它的设置。有些扩展没有设置，有些放在自己的窗口或聊天框的魔法棒里。')}</div>}
-          {own && <button type="button" class="rbt-btn rbt-ext-own" onPointerDown={() => extButtonHandlers(own).onPointerDown()} onClick={() => { closeSheet(); extButtonHandlers(own).onClick(); }}>{t('打开「{name}」的面板', { name: own.label })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+          {own && <button type="button" class="rbt-btn rbt-ext-openown" onPointerDown={() => extButtonHandlers(own).onPointerDown()} onClick={() => { closeSheet(); extButtonHandlers(own).onClick(); }}>{t('打开「{name}」的面板', { name: own.label })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
         </>}
     </div>
   );
@@ -209,7 +212,17 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
 /** 把酒馆的扩展设置借到这里，只显示这一个扩展的 */
 function Settings({ blocks }: { blocks: HTMLElement[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { const host = ref.current!; borrow(host); return () => giveBack(host); }, []);
-  useLayoutEffect(() => { markShown(blocks); });
-  return <div class="rbt-ext-host" ref={ref} />;
+  // 工具箱停在旁边时，酒馆的「扩展」面板也可以打开：设置只有一份，那边开着就还给那边，关了再借回来
+  const [away, setAway] = useState(false);
+  useLayoutEffect(() => {
+    const host = ref.current!;
+    const st = document.getElementById('rm_extensions_block');
+    const look = () => setAway(!!st && !st.contains(host) && st.classList.contains('openDrawer'));
+    look();
+    const mo = new MutationObserver(look);
+    if (st) mo.observe(st, { attributes: true, attributeFilter: ['class'] });
+    return () => { mo.disconnect(); giveBack(host); };
+  }, []);
+  useLayoutEffect(() => { if (away) giveBack(ref.current!); else { borrow(ref.current!); markShown(blocks); } });
+  return <><div class="rbt-ext-host" ref={ref} hidden={away} />{away && <div class="rbt-side-none">{t('它的设置正显示在酒馆的「扩展」面板里。关掉那个面板，这里就会显示。')}</div>}</>;
 }

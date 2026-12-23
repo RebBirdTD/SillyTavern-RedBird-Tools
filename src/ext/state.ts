@@ -2,7 +2,7 @@
 import { closeSheet } from '../ui/views';
 import { signal } from '@preact/signals';
 import { openDrawer } from '../shell/drawers';
-import { RX_SCOPES, findScript, scriptsOf, type RxScope } from './regex';
+import { scriptsOf, type RxScope } from './regex';
 
 export type ExtMode = 'red' | 'st';
 export const extMode = signal<ExtMode>('red');
@@ -16,7 +16,7 @@ export const rxDetail = signal(false);
 export const extSel = signal('');
 export const extDetail = signal(false);
 /** 在别的页面上打开一条正则的编辑（盖在上面，关掉回到原处） */
-export const rxSheet = signal<{ scope: RxScope; id: string } | null>(null);
+export const rxSheet = signal<{ scope: RxScope; id: string; owner: string } | null>(null);
 
 let shellOn: () => boolean = () => false;
 export function setShellCheck(f: () => boolean): void { shellOn = f; }
@@ -30,12 +30,6 @@ export function showRegexPanel(scope?: RxScope): void {
   rxDetail.value = false;
   closeSheet();
   openDrawer('extensions');
-}
-
-/** 在哪一组里找得到这条正则 */
-export function locate(id: string): { scope: RxScope; id: string } | null {
-  for (const scope of RX_SCOPES) if (findScript(scope, id)) return { scope, id };
-  return null;
 }
 
 export function showExtension(key: string): void {

@@ -130,7 +130,11 @@ export function NotesBio({ kind, id }: { kind: SourceKind; id: string }) {
  * 「我的备注」：作者 + 随便写的一段（链接、这一版改了什么、怎么用）。平时显示成文字，链接能点；点「编辑」就地改。
  * 以前分开记的链接（名称 + 网址）显示时并进备注，下次保存写成文字。
  */
-export function NotesSection({ kind, id, sub, startEditing, onDone }: { kind: SourceKind; id: string; /** 放在列表里（插件那一行下面）：没有自己的底色 */ sub?: boolean; /** 一打开就是编辑 */ startEditing?: boolean; /** 编辑完（完成或取消）时 */ onDone?: () => void }) {
+interface NotesProps { kind: SourceKind; id: string; /** 放在列表里（插件那一行下面）：没有自己的底色 */ sub?: boolean; /** 一打开就是编辑 */ startEditing?: boolean; /** 编辑完（完成或取消）时 */ onDone?: () => void }
+/** 换成另一个（另一本书、另一个扩展）时重新开始：写到一半的存给原来那个，不能带到新的上 */
+export function NotesSection(p: NotesProps) { return <NotesForm key={`${p.kind}:${p.id}`} {...p} />; }
+
+function NotesForm({ kind, id, sub, startEditing, onDone }: NotesProps) {
   void sourcesTick.value;
   const v = sourceFor(kind, id);
   const text = [...v.links.map((l) => `${l.label} ${l.url}`), v.notes.trim()].filter(Boolean).join('\n');

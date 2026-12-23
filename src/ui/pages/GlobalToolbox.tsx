@@ -90,7 +90,8 @@ function groupBySeries(kind: SourceKind, names: string[]): { series: string; nam
   const by = new Map<string, string[]>();
   for (const n of names) {
     const s = sourceFor(kind, n).series;
-    by.set(s, [...(by.get(s) ?? []), n]);
+    const g = by.get(s);
+    if (g) g.push(n); else by.set(s, [n]);
   }
   const groups = [...by.entries()].filter(([s]) => s).sort(([a], [b]) => a.localeCompare(b, 'zh')).map(([series, ns]) => ({
     series,
@@ -110,7 +111,9 @@ function SeriesSuggestions({ kind, names }: { kind: SourceKind; names: string[] 
   const [open, setOpen] = useState(false);
   const [, bump] = useState(0);
   const no = settings().seriesNoSuggest?.[kind] ?? [];
-  const list = suggestSeries(kind, names).filter((g) => !no.includes(g.series));
+  // 两两比名字，书多时慢：名字和文件夹没变就不重算（搜索时每按一个键都会走到这里）
+  const all = useMemo(() => suggestSeries(kind, names), [kind, names.join('\n'), sourcesTick.value]);
+  const list = all.filter((g) => !no.includes(g.series));
   if (!list.length) return null;
   const setNo = (next: string[]) => {
     const s = settings();
@@ -228,7 +231,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   const searching = !!q.trim();
   // 搜索时在整个库里按名字找：不分文件夹，也不受上面的筛选限制
   const names = searching ? allNames.filter((n) => matchText(q, n)) : filters ? allNames.filter(filters[fi]?.test ?? (() => true)) : allNames;
-  const groups = groupBySeries(kind, names);
+  const groups = useMemo(() => (searching ? [] : groupBySeries(kind, names)), [kind, searching, searching ? '' : names.join('\n'), sourcesTick.value]);
   const loose = groups.find((g) => !g.series)?.names ?? [];
   const deletable = picked.filter((n) => !locked?.(n));
   const toggle = (n: string) => setPicked((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
@@ -256,7 +259,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     const ok = await confirmText(t('删除 {n} 个{label}？', { n: deletable.length, label }), `${shown}\n\n${keptLine}${note ? `${note}\n\n` : ''}${t('删除前自动备份。删除后 15 秒内可撤销。')}`, t('删除'));
     if (!ok) return;
     setBusy(true);
-    try { if (await trash(kind, deletable)) { for (const n of deletable) updateSource(kind, n, { author: '', links: [], series: '', version: '', notes: '' }); setPicked([]); } } finally { setBusy(false); }
+    try { if (await trash(kind, deletable)) setPicked([]); } finally { setBusy(false); }
   };
   const row = (n: string) => {
     // 记了链接的，名字后面有个链接图标：一眼看出点进去有发布帖、教程
@@ -271,7 +274,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   };
   const folderOptions: Opt[] = [
     { key: ' none', title: t('移出文件夹'), onPick: () => moveTo('') },
-    ...groupBySeries(kind, allNames).filter((g) => g.series).map((g) => ({ key: g.series, title: g.series, onPick: () => moveTo(g.series) })),
+    ...(!moving ? [] : groupBySeries(kind, allNames)).filter((g) => g.series).map((g) => ({ key: g.series, title: g.series, onPick: () => moveTo(g.series) })),
     { key: ' new', title: t('新建文件夹'), trail: <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />, onPick: () => { void moveToNew(); } },
   ];
   return (
@@ -341,7 +344,7 @@ function DeleteOne({ kind, name, locked, note }: { kind: TrashKind; name: string
       const ok = await confirmText(t('删除{label}「{name}」？', { label, name }), `${note ? `${note}\n\n` : ''}${t('删除前自动备份。删除后 15 秒内可撤销。')}`, t('删除'));
       if (!ok) return;
       setBusy(true);
-      try { if (await trash(kind, [name])) { if (kind !== 'regex') updateSource(kind as SourceKind, name, { author: '', links: [], series: '', version: '', notes: '' }); goBack(); } } finally { setBusy(false); }
+      try { if (await trash(kind, [name])) goBack(); } finally { setBusy(false); }
     }}>{busy ? t('正在删除…') : t('删除{label}', { label })}</button>
   );
 }
@@ -434,7 +437,7 @@ function PresetRegexSection({ name, isCurrent }: { name: string; isCurrent: bool
           <Toggle checked={live.enabled} onChange={(v) => { void Promise.resolve(live.toggle?.(v)).then(() => refreshEnv()); }} title={t('允许 / 不允许这个预设的正则运行')} />
         </div>
       )}
-      {live?.subItems ? <SubItemList items={live.subItems} groupOff={!live.enabled} /> : (
+      {live?.subItems ? <SubItemList items={live.subItems} groupOff={!live.enabled} scope="preset" /> : (
         <div class="rbt-rx-list">
           {list.map((r, i) => (
             <div key={i} class={`rbt-rx-line ${r.disabled ? 'off' : ''}`}>
@@ -747,13 +750,8 @@ function WorldsPage() {
   const back = GLOBAL_TAB_LABELS.worlds;
   const scopes = currentBookScopes();
   const globals = trueGlobalWorlds();
-  // 新建、导入好一本后直接打开它（名字是在酒馆的窗口里起的，等书名列表里多出一本）
-  const before = useRef<Set<string> | null>(null);
-  const adding = (f: () => void) => () => { before.current = new Set(worldNames()); f(); };
-  useEffect(() => {
-    const made = before.current && names.find((n) => !before.current!.has(n));
-    if (made) { before.current = null; openItem('world', made, back); }
-  });
+  // 新建、导入好一本后直接打开它
+  const show = (n: string) => openItem('world', n, back);
   // 「管理」时只留下面的列表（useOrganize）
   const org = organizing.value === 'world';
   return (
@@ -780,7 +778,7 @@ function WorldsPage() {
             title={t('世界书库')}
             search={t('搜索世界书')}
             back={back}
-            news={[{ icon: 'fa-plus', text: t('新建世界书'), onClick: adding(bookActions.create) }, { icon: 'fa-file-import', text: t('导入世界书'), onClick: adding(bookActions.import) }]}
+            news={[{ icon: 'fa-plus', text: t('新建世界书'), onClick: () => bookActions.create(show) }, { icon: 'fa-file-import', text: t('导入世界书'), onClick: () => bookActions.import(show) }]}
             counted={(n) => t('{n} 本世界书', { n })}
             sub={(n) => {
               const v = sourceFor('world', n);

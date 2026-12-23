@@ -75,6 +75,23 @@ export function updateSource(kind: SourceKind, key: string, patch: Partial<Omit<
   sourcesTick.value++;
 }
 
+/** 东西删掉了：把它的备注、作者、文件夹拿出来（撤销时用 restoreSource 放回） */
+export function takeSource(kind: SourceKind, key: string): SourceRecord | undefined {
+  const all = store(kind);
+  const rec = all[key];
+  if (!rec) return undefined;
+  delete all[key];
+  markDeleted(SECTION[kind], key);
+  saveSettings();
+  sourcesTick.value++;
+  return rec;
+}
+export function restoreSource(kind: SourceKind, key: string, rec: SourceRecord): void {
+  store(kind)[key] = { ...rec, updatedAt: new Date().toISOString() };
+  saveSettings();
+  sourcesTick.value++;
+}
+
 /** 改名了：备注、作者、文件夹这些跟着搬到新名字。新名字已经有记录就不动。 */
 export function renameSource(kind: SourceKind, from: string, to: string): void {
   const all = store(kind);

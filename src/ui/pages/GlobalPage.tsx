@@ -13,7 +13,8 @@ import { refreshEnv, type EnvItem, type EnvSubItem } from '../../tools/env/env';
 import { CheckMark, Tag, Toggle } from '../common';
 import { Popup, Select, type Opt } from './setupParts';
 import { extensionItems } from '../../ext/blocks';
-import { extMode, locate, ownPanel, rxSheet, showExtension, showRegexPanel } from '../../ext/state';
+import { findScript, ownerOf, type RxScope } from '../../ext/regex';
+import { extMode, ownPanel, rxSheet, showExtension, showRegexPanel } from '../../ext/state';
 import type { ComponentChildren } from 'preact';
 import { t } from '../../i18n/i18n';
 
@@ -23,7 +24,7 @@ const KIND_LABEL: Record<EnvItem['kind'], string> = {
 
 /** Where to edit what a row shows: one regex → its editor; a group of regex → that list; scripts → 酒馆助手. */
 function editFor(item: EnvItem) {
-  if (item.kind === 'regex' && item.id.startsWith('rx:g:')) return <EditButton title={t('编辑这条正则')} onClick={() => editRegex(item.id.slice(5))} />;
+  if (item.kind === 'regex' && item.id.startsWith('rx:g:')) return <EditButton title={t('编辑这条正则')} onClick={() => editRegex('global', item.id.slice(5))} />;
   if (item.kind === 'regex' && item.id === 'rx:p') return <EditButton title={t('在正则面板里编辑预设的正则')} onClick={() => openRegexManager('preset')} />;
   if (item.kind === 'regex' && item.id === 'rx:c') return <EditButton title={t('在正则面板里编辑这张卡的正则')} onClick={() => openRegexManager('scoped')} />;
   if (item.kind === 'script') return <EditButton title={t('在酒馆助手里编辑脚本')} onClick={openScriptManager} />;
@@ -68,7 +69,7 @@ export function ItemRow({ item, action, more }: { item: EnvItem; action?: Compon
     return (
       <details class="rbt-env-details">
         <summary>{body}</summary>
-        <SubItemList items={item.subItems} groupOff={!item.enabled} />
+        <SubItemList items={item.subItems} groupOff={!item.enabled} scope={item.scope === 'preset' ? 'preset' : item.scope === 'character' ? 'card' : 'global'} />
       </details>
     );
   }
@@ -81,7 +82,7 @@ export function ItemRow({ item, action, more }: { item: EnvItem; action?: Compon
   );
 }
 
-function SubItemRow({ sub }: { sub: EnvSubItem }) {
+function SubItemRow({ sub, scope }: { sub: EnvSubItem; scope: RxScope }) {
   const [busy, setBusy] = useState(false);
   const onToggle = async (on: boolean) => {
     setBusy(true);
@@ -91,7 +92,7 @@ function SubItemRow({ sub }: { sub: EnvSubItem }) {
     <div class={`rbt-sub-item ${sub.enabled ? '' : 'off'}`}>
       <span class="rbt-sub-name">{sub.name}</span>
       {sub.detail && <small class="rbt-muted">{sub.detail}</small>}
-      <EditButton title={t('编辑这条正则')} onClick={() => editRegex(sub.id)} />
+      <EditButton title={t('编辑这条正则')} onClick={() => editRegex(scope, sub.id)} />
       <span class="rbt-env-toggle">
         {busy && <small class="rbt-muted">…</small>}
         <Toggle checked={sub.enabled} onChange={onToggle} title={t('点击开 / 关这一条')} />
@@ -100,7 +101,7 @@ function SubItemRow({ sub }: { sub: EnvSubItem }) {
   );
 }
 
-export function SubItemList({ items, groupOff }: { items: EnvSubItem[]; groupOff: boolean }) {
+export function SubItemList({ items, groupOff, scope }: { items: EnvSubItem[]; groupOff: boolean; /** 这些正则是谁的 */ scope: RxScope }) {
   const [filter, setFilter] = useState('');
   const [onlyOn, setOnlyOn] = useState(false);
   const shown = items.filter((s) => (!filter || s.name.includes(filter)) && (!onlyOn || s.enabled));
@@ -113,7 +114,7 @@ export function SubItemList({ items, groupOff }: { items: EnvSubItem[]; groupOff
           <label class="rbt-check-row rbt-check-inline"><CheckMark checked={onlyOn} onChange={setOnlyOn} /><span class="rbt-check-text"><span>{t('只看开着的')}</span></span></label>
         </div>
       )}
-      {shown.map((s) => <SubItemRow key={s.id} sub={s} />)}
+      {shown.map((s) => <SubItemRow key={s.id} sub={s} scope={scope} />)}
       {!shown.length && <small class="rbt-muted">{t('没有符合的正则')}</small>}
     </div>
   );
@@ -144,12 +145,11 @@ export function openRegexManager(list?: 'global' | 'scoped' | 'preset'): void {
 }
 
 /** 编辑一条正则：盖在现在的页面上，关掉回到原处。换成原版界面的，用酒馆自己的编辑窗口。 */
-export function editRegex(id: string): void {
-  if (extMode.value === 'red') { const at = locate(id); if (at) { rxSheet.value = at; return; } }
-  for (const list of ['#saved_regex_scripts', '#saved_scoped_scripts', '#saved_preset_scripts']) {
-    const btn = document.querySelector<HTMLElement>(`${list} [id="${CSS.escape(id)}"] .edit_existing_regex`);
-    if (btn) { btn.click(); return; }
-  }
+export function editRegex(scope: RxScope, id: string): void {
+  if (extMode.value === 'red' && findScript(scope, id)) { rxSheet.value = { scope, id, owner: ownerOf(scope) }; return; }
+  const list = { global: '#saved_regex_scripts', card: '#saved_scoped_scripts', preset: '#saved_preset_scripts' }[scope];
+  const btn = document.querySelector<HTMLElement>(`${list} [id="${CSS.escape(id)}"] .edit_existing_regex`);
+  if (btn) { btn.click(); return; }
   openRegexManager();
 }
 

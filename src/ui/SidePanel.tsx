@@ -29,7 +29,8 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
   if (phone) {
     return (
       <div class="rbt-side phone" ref={ref}>
-        {detail ? <><button type="button" class="rbt-side-back" onClick={onBack}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{back}</button>{main}</> : side}
+        {detail ? <><button type="button" class="rbt-side-back" onClick={onBack}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{back}</button>{main}</> : null}
+        <div class="rbt-side-keep" hidden={detail}>{side}</div>
       </div>
     );
   }

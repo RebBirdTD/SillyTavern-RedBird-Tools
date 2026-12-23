@@ -36,6 +36,8 @@ import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe,
 import { refreshEnv, thScripts } from '../env/env';
 import { profileEmpty } from '../env/setup';
 import { markDeleted, syncStore } from '../../st/store';
+import { insertUnique, putBack } from '../../core/regexList';
+import { allowPlace, isPlaceAllowed, newRegexId, presetHome, regexJob, updateGlobalRegex, type RegexPlace } from '../../st/regexStore';
 
 /** Avatar of the card shown in 档案; null = follow the current card. */
 export const archiveTarget = signal<string | null>(null);
@@ -504,35 +506,7 @@ export function globalRegexScripts(): Any[] {
  * 顺手允许那张卡 / 那个预设的正则运行，再从全局删掉。弹一条通知，点一下全部移回全局。
  */
 type MoveTo = RegexOwner & { kind: 'card' | 'preset' };
-
-/** 那张卡 / 那个预设现在的正则；卡或预设找不到时是 null。 */
-async function targetRegex(to: MoveTo): Promise<Any[] | null> {
-  if (to.kind === 'card') {
-    await ensureFullCharacter(to.key);
-    const f = findChar(to.key);
-    return f && !f.char.shallow ? [...(f.char.data?.extensions?.regex_scripts ?? [])] : null;
-  }
-  if (!presetNames().includes(to.key)) return null;
-  const v = ctx().getPresetManager()?.readPresetExtensionField?.({ name: to.key, path: 'regex_scripts' });
-  return Array.isArray(v) ? [...v] : [];
-}
-
-async function writeTargetRegex(to: MoveTo, list: Any[]): Promise<void> {
-  if (to.kind === 'card') await ctx().writeExtensionField(findChar(to.key)!.chid, 'regex_scripts', list);
-  else await ctx().getPresetManager().writePresetExtensionField({ name: to.key, path: 'regex_scripts', value: list });
-}
-
-function targetAllowed(to: MoveTo): boolean {
-  const es = ctx().extensionSettings ?? {};
-  return to.kind === 'card' ? (es.character_allowed_regex ?? []).includes(to.key) : (es.preset_allowed_regex?.[presetApi()] ?? []).includes(to.key);
-}
-
-function allowTarget(to: MoveTo, on: boolean): void {
-  const re = loaded.regexEngine;
-  if (to.kind === 'card') { const c = findChar(to.key)?.char; if (on) re.allowScopedScripts(c); else re.disallowScopedScripts(c); }
-  else if (on) re.allowPresetScripts(presetApi(), to.key);
-  else re.disallowPresetScripts(presetApi(), to.key);
-}
+const placeFor = (to: MoveTo): RegexPlace => (to.kind === 'card' ? { kind: 'card', key: to.key } : { kind: 'preset', key: to.key, api: presetHome(to.key) });
 
 /**
  * 以前的版本可以给全局正则选「属于」哪张卡 / 哪个预设，换卡时自动开关。现在去掉了：
@@ -543,12 +517,11 @@ export async function migrateRegexOwners(): Promise<void> {
   const s = settings();
   const ids = Object.keys(s.regexOwners);
   if (!ids.length) return;
-  const presets = presetNames();
   const global = new Set(globalRegexScripts().map((r) => String(r.id)));
   const moves: { id: string; to: MoveTo }[] = [];
   for (const id of ids) {
     const o = s.regexOwners[id];
-    if (global.has(id) && ((o.kind === 'card' && findChar(o.key)) || (o.kind === 'preset' && presets.includes(o.key)))) moves.push({ id, to: o as MoveTo });
+    if (global.has(id) && ((o.kind === 'card' && findChar(o.key)) || (o.kind === 'preset' && presetHome(o.key)))) moves.push({ id, to: o as MoveTo });
     else { delete s.regexOwners[id]; markDeleted('regexOwners', id); }
   }
   saveSettings();
@@ -556,51 +529,65 @@ export async function migrateRegexOwners(): Promise<void> {
 }
 
 export async function moveRegex(moves: { id: string; to: MoveTo }[], message?: (n: number) => string): Promise<void> {
-  const GLOBAL = 0;
-  const re = loaded.regexEngine;
-  const global: Any[] = re?.getScriptsByType?.(GLOBAL) ?? [];
-  const groups = new Map<string, { to: MoveTo; scripts: Any[] }>();
+  const global: RegexPlace = { kind: 'global' };
+  const groups = new Map<string, { to: MoveTo; at: RegexPlace; ids: string[] }>();
   for (const m of moves) {
-    const s = global.find((x) => x.id === m.id);
-    if (!s) continue;
     const k = `${m.to.kind}:${m.to.key}`;
-    if (!groups.has(k)) groups.set(k, { to: m.to, scripts: [] });
-    groups.get(k)!.scripts.push({ ...structuredClone(s), disabled: false });
+    if (!groups.has(k)) groups.set(k, { to: m.to, at: placeFor(m.to), ids: [] });
+    groups.get(k)!.ids.push(m.id);
   }
-  const done: { to: MoveTo; ids: string[]; wasAllowed: boolean }[] = [];
-  for (const { to, scripts } of groups.values()) {
-    try {
-      const cur = await targetRegex(to);
-      if (!cur) continue;
-      const ids = scripts.map((s) => s.id);
-      await writeTargetRegex(to, [...cur.filter((s) => !ids.includes(s.id)), ...scripts]);
-      const wasAllowed = targetAllowed(to);
-      if (!wasAllowed) allowTarget(to, true);
-      done.push({ to, ids, wasAllowed });
-    } catch (e) {
-      console.error('[RedBird] regex move failed', to, e);
+  // 每一组：先放进卡 / 预设，确认存上了，再从全局拿掉。全局每次都重新读：等的时候玩家可能改了别的正则
+  const done: { to: MoveTo; at: RegexPlace; /** 在全局时的编号 → 现在的编号 */ ids: Map<string, string>; wasAllowed: boolean }[] = [];
+  const removed: { s: Any; index: number }[] = [];
+  await regexJob(async ({ read, write }) => {
+    for (const g of groups.values()) {
+      try {
+        const scripts = (await read(global))!.filter((s) => g.ids.includes(String(s.id)));
+        const cur = await read(g.at);
+        if (!cur || !scripts.length) continue;
+        const { list, ids } = insertUnique(cur, scripts.map((s) => ({ ...structuredClone(s), disabled: false })), newRegexId);
+        await write(g.at, list);
+        const wasAllowed = isPlaceAllowed(g.at);
+        if (!wasAllowed) allowPlace(g.at, true);
+        done.push({ to: g.to, at: g.at, ids, wasAllowed });
+      } catch (e) {
+        console.error('[RedBird] regex move failed', g.to, e);
+      }
     }
-  }
-  const moved = new Set(done.flatMap((d) => d.ids));
+    const gone = new Set(done.flatMap((d) => [...d.ids.keys()]));
+    if (gone.size) updateGlobalRegex((list) => {
+      list.forEach((s, index) => { if (gone.has(String(s.id))) removed.push({ s, index }); });
+      return list.filter((s) => !gone.has(String(s.id)));
+    });
+  });
+  const moved = new Set(done.flatMap((d) => [...d.ids.keys()]));
   if (!moved.size) { toast('error', t('没能移过去。请刷新页面再试一次。')); return; }
-  const removed = global.map((s, index) => ({ s, index })).filter((x) => moved.has(x.s.id));
-  await re.saveScriptsByType(global.filter((s) => !moved.has(s.id)), GLOBAL);
   const s = settings();
   for (const id of moved) if (s.regexOwners[id]) { delete s.regexOwners[id]; markDeleted('regexOwners', id); }
   const after = () => { saveSettings(); refreshEnv(); bump(); void reloadChatSafe(); };
   after();
 
   const undo = async () => {
-    for (const d of done) {
-      const cur = await targetRegex(d.to);
-      if (cur) await writeTargetRegex(d.to, cur.filter((x) => !d.ids.includes(x.id)));
-      if (!d.wasAllowed) allowTarget(d.to, false);
-    }
-    const list: Any[] = [...(re.getScriptsByType(GLOBAL) ?? [])];
-    for (const r of removed) if (!list.some((x) => x.id === r.s.id)) list.splice(Math.min(r.index, list.length), 0, r.s);
-    await re.saveScriptsByType(list, GLOBAL);
-    after();
-    toast('success', t('已移回全局。'));
+    try {
+      await regexJob(async ({ read, write }) => {
+        for (const d of done) {
+          const cur = await read(d.at);
+          if (!cur) continue;
+          const now = new Set(d.ids.values());
+          // 移过去以后又改过的，带着改动回来
+          const back = removed.filter((r) => d.ids.has(String(r.s.id))).flatMap((r) => {
+            const live = cur.find((x) => String(x.id) === d.ids.get(String(r.s.id)));
+            return live ? [{ s: { ...live, id: r.s.id, disabled: r.s.disabled }, index: r.index }] : [];
+          });
+          await write(global, putBack((await read(global))!, back));
+          await write(d.at, cur.filter((x) => !now.has(String(x.id))));
+          if (!d.wasAllowed) allowPlace(d.at, false);
+        }
+      });
+      toast('success', t('已移回全局。'));
+    } catch (e) {
+      toast('error', t('没能保存正则。请再试一次。（{error}）', { error: (e as Error).message }));
+    } finally { after(); }
   };
   const failed = moves.length - moved.size;
   const what = message ? message(removed.length) : removed.length === 1 ? t('已把「{name}」移到「{to}」里。', { name: removed[0].s.scriptName || t('(未命名正则)'), to: done[0].to.label }) : t('已把 {n} 条正则移到各自的卡和预设里。', { n: removed.length });

@@ -20,8 +20,8 @@ import { updateSource } from '../sources';
 import { openDrawer } from '../../shell/drawers';
 import { archiveVersion, currentPresetName, presetApi, presetNames, switchPreset, worldNames } from '../cards/cards';
 import { mark } from '../../st/perf';
+import { readRegex, updateGlobalRegex } from '../../st/regexStore';
 
-const GLOBAL = 0; // ST regex SCRIPT_TYPES.GLOBAL
 
 /**
  * 改酒馆里的预设、模型、全局世界书、全局正则，一次只做一件：进卡、离卡、在角色档案或全局工具箱里改，都排这一条队。
@@ -39,7 +39,7 @@ export function globalWorlds(): string[] {
   return [...(loaded.worldInfo?.selected_world_info ?? [])];
 }
 export function globalRegex(): Any[] {
-  return loaded.regexEngine?.getScriptsByType?.(GLOBAL) ?? [];
+  return readRegex({ kind: 'global' }) ?? [];
 }
 
 // ------------------------------------------------------------- profile ---
@@ -148,9 +148,10 @@ export function sameValue(key: string, a: unknown, b: unknown): boolean {
  * 预设总是在 withoutModelGuard 里换：这是工具箱要换的，不弹「模型被预设换掉了」。
  * `inChatLoad`：在酒馆换聊天的过程中（CHAT_CHANGED 里）调用，只改显示的正则要等聊天载入完再重画。
  * `quiet`：玩家自己在角色档案里换的，换预设顺带换掉模型时不弹提示。没带模型、也不是玩家换的，照常让「模型被预设换掉了」的提示把模型换回来。
+ * `reload: false`：改了只改显示的正则也不重画聊天，调用的地方自己安排。
  * 返回换成功的项。
  */
-export async function applyLive(changes: Record<string, unknown>, { inChatLoad = false, quiet = false } = {}): Promise<string[]> {
+export async function applyLive(changes: Record<string, unknown>, { inChatLoad = false, quiet = false, reload = true } = {}): Promise<string[]> {
   const done: string[] = [];
   const preset = changes.preset as string | undefined;
   const model = changes.model as ModelChoice | null | undefined;
@@ -174,14 +175,11 @@ export async function applyLive(changes: Record<string, unknown>, { inChatLoad =
   const rx = Object.entries(changes).filter(([k, v]) => k.startsWith('r:') && liveValue(k) !== undefined && liveValue(k) !== !!v);
   if (rx.length) {
     const want = new Map(rx.map(([k, v]) => [k.slice(2), !v]));
-    const re = loaded.regexEngine;
-    const next = globalRegex().map((r: Any) => (want.has(String(r.id)) ? { ...r, disabled: want.get(String(r.id)) } : r));
-    await re?.saveScriptsByType(next, GLOBAL);
-    saveSettings();
+    updateGlobalRegex((list) => list.map((r) => (want.has(String(r.id)) ? { ...r, disabled: want.get(String(r.id)) } : r)));
     done.push(...rx.map(([k]) => k));
     // 只改显示的正则要重画消息才看得到。酒馆正在换聊天时不能马上重画（各个监听者会跑两遍），等它载完
     const chatId = ctx().getCurrentChatId?.();
-    if (chatId && next.some((r: Any) => want.has(String(r.id)) && r.markdownOnly)) {
+    if (reload && chatId && globalRegex().some((r: Any) => want.has(String(r.id)) && r.markdownOnly)) {
       if (!inChatLoad) await reloadChatSafe();
       else setTimeout(() => { if (ctx().getCurrentChatId?.() === chatId) void reloadChatSafe(); }, 1000);
     }
@@ -394,6 +392,18 @@ export function heldByCard(key: string): string | null {
  */
 export function setGlobal(key: string, value: unknown): Promise<void> {
   return inTurn(() => setGlobalNow(key, value));
+}
+
+/** 一次改好几项（世界书、正则）：和 setGlobal 一样，但只存一次、只重画一次聊天。 */
+export function setGlobalMany(keys: string[], value: boolean, opts: { reload?: boolean } = {}): Promise<void> {
+  return inTurn(async () => {
+    const live: string[] = [];
+    for (const key of keys) { const it = heldItem(key); if (it && heldByCard(key) !== null) it.before = value; else live.push(key); }
+    if (live.length) await applyLive(Object.fromEntries(live.map((k) => [k, value])), opts);
+    for (const key of live) { const now = heldItem(key); if (now) now.before = liveValue(key); }
+    saveSettings();
+    archiveVersion.value++;
+  });
 }
 
 async function setGlobalNow(key: string, value: unknown): Promise<void> {

@@ -422,7 +422,7 @@ export function bookOwner(book: string, s = currentBookScopes(), globals = trueG
   const names = cards.slice(0, 2).map((c) => c.name).join(t('、'));
   // 「关联：卡名」：书不一定是从卡里来的（也可能是手动关联的），所以不写「xx的世界书」「来自」
   const linked = !cards.length ? '' : cards.length > 2 ? t('关联：{names}等 {n} 张卡', { names, n: cards.length }) : t('关联：{names}', { names });
-  if (globals.includes(book)) return { cards, text: [t('全局世界书'), linked].filter(Boolean).join(' · '), icon: cards.length ? undefined : 'fa-globe' };
+  if (globals.includes(book)) return { cards, text: [t('全局世界书@@一本'), linked].filter(Boolean).join(' · '), icon: cards.length ? undefined : 'fa-globe' };
   if (linked) return { cards, text: linked };
   if (s.chat.has(book)) return { cards, text: t('这个聊天加的'), icon: 'fa-comment' };
   if (s.persona.has(book)) return { cards, text: t('用户人设的世界书'), icon: 'fa-user' };
@@ -510,7 +510,7 @@ async function deleteBook(name: string): Promise<boolean> {
 /** 这本书：书名（大标题，一行，太长省略）、「切换 ⌄」、⋯；下面一行是谁的书、几条。管理时不能换书，⋯ 也收起来。 */
 function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrder }: { book: string; total: number; locked?: boolean; embedded?: boolean; onGone?: () => void; onFill?: () => void; onApplyOrder?: () => void }) {
   void wiTick.value;
-  const [about, setAbout] = useState(false);
+  const [about, setAbout] = useState(''); // 正在看哪本书的备注；换了书就关掉
   const global = !!book && trueGlobalWorlds().includes(book);
   // 没打开书时不画标题行：「选择世界书」是空状态中间那个主按钮
   if (!book) return null;
@@ -530,8 +530,8 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
           { icon: 'fa-trash-can', text: t('删除世界书'), danger: true, onClick: () => { void deleteBook(book).then((gone) => { if (gone) onGone?.(); }); } },
         ]} />}
       </div>
-      <BookBio book={book} total={total} onEdit={locked ? undefined : () => setAbout(true)} />
-      {about && <Sheet title={book} sub={t('备注和关联的角色卡')} onClose={() => setAbout(false)}><WorldAbout name={book} onDone={() => setAbout(false)} onProfile={(avatar) => { setAbout(false); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
+      <BookBio book={book} total={total} onEdit={locked ? undefined : () => setAbout(book)} />
+      {about === book && <Sheet title={book} sub={t('备注和关联的角色卡')} onClose={() => setAbout('')}><WorldAbout name={book} onDone={() => setAbout('')} onProfile={(avatar) => { setAbout(''); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
     </div>
   );
 }
