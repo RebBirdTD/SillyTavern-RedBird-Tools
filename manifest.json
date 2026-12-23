@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.87",
+  "version": "0.6.88",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复英文界面的排版和翻译：手机上世界书、人设面板的关闭按钮不再掉到第二行，左栏底部的按钮不再挤在一起。中文界面没有变化。",
-  "rbt_whats_new_en": "Fixed layout and wording in English. On phones, the close button in Lorebook and Persona stays on the top row. The buttons at the bottom of the left column no longer wrap."
+  "rbt_whats_new": "修复手机上的排版：世界书条目的「更多设置」不再超出屏幕，右边的选项都能点到；在全局工具箱里打开角色卡，名字不再被按钮挤窄。另外，导入窗口左下角的文字不再叠在一起。",
+  "rbt_whats_new_en": "Fixed layout on phones: More settings in a lorebook entry no longer runs off the screen, so you can reach every option. Character names in Global Toolbox are no longer squeezed by the buttons. Text at the bottom left of the Import window no longer overlaps."
 }
