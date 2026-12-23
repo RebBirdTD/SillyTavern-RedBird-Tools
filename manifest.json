@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.86",
+  "version": "0.6.87",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复一次导入很多角色卡时，页面卡死或闪退的问题。导入时会显示进度；在手机上导入完成前，请不要切到后台或锁屏。",
-  "rbt_whats_new_en": "Fixed the page freezing or crashing when many character cards are imported at once. The import now shows its progress. On a phone, keep the app open and the screen on until it finishes."
+  "rbt_whats_new": "修复英文界面的排版和翻译：手机上世界书、人设面板的关闭按钮不再掉到第二行，左栏底部的按钮不再挤在一起。中文界面没有变化。",
+  "rbt_whats_new_en": "Fixed layout and wording in English. On phones, the close button in Lorebook and Persona stays on the top row. The buttons at the bottom of the left column no longer wrap."
 }
