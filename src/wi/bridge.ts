@@ -171,7 +171,7 @@ function whenMade(how: 'create' | 'import', then: (name: string) => void): void 
   if (how === 'import') { file?.addEventListener('change', pick, true); file?.addEventListener('cancel', stop); } else document.addEventListener('input', typed, true);
   void (async () => {
     // 起名、问要不要替换的窗口都关了，一分钟还没做好：取消了
-    for (let idle = 0; on && idle < 600;) { await sleep(100); typed(); if (name) idle = document.querySelector('dialog[open]') ? 0 : idle + 1; }
+    for (let idle = 0; on && idle < 600;) { await sleep(100); typed(); if (name || how === 'create') idle = document.querySelector('dialog[open]') ? 0 : idle + 1; }
     if (on) stop();
   })();
 }

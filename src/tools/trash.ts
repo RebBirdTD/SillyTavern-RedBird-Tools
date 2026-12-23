@@ -139,8 +139,11 @@ async function remove(items: Removed[]): Promise<Removed[]> {
 }
 
 /** 存回文件，再加进下拉框。不让酒馆自己加：它会顺便换成这个预设 */
-async function restorePreset({ api, name, data }: Removed): Promise<void> {
+async function restorePreset({ api, name: was, data }: Removed): Promise<void> {
   const pm = presetManager(api);
+  // 删掉以后又有了同名的：不盖掉它，换个名字恢复
+  let name = was;
+  for (let n = 2; storedPreset(api ?? '', name); n++) name = `${was} (${n})`;
   await pm.savePreset(name, data, { skipUpdate: true });
   const { presets, preset_names: names } = pm.getPresetList();
   const at = presets.push(data) - 1;

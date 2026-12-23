@@ -57,7 +57,7 @@ export function updateGlobalRegex(change: (list: Any[]) => Any[]): void {
 /** 马上存酒馆设置，再从服务器读回来，看这几条在不在。酒馆存失败时不报错，「存过设置」的事件也可能是别的保存发的，都不能当数。 */
 async function globalSaved(must: Any[]): Promise<void> {
   await (await stModule('/script.js')).saveSettings();
-  const res = await fetch('/api/settings/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: '{}' });
+  const res = await fetch('/api/settings/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: '{}', signal: AbortSignal.timeout?.(60000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const saved = new Set((JSON.parse((await res.json()).settings).extension_settings?.regex ?? []).map((s: Any) => JSON.stringify(s)));
   if (!must.every((s) => saved.has(JSON.stringify(s)))) throw new Error('settings/save');
@@ -101,8 +101,11 @@ async function writePreset(api: string, name: string, list: Any[]): Promise<void
 
 /** 排队里用的读写：读之前先把没读完整的卡读全；写要等真的存上，没存上会报错。must：写全局时，要确认存上的那几条。 */
 export interface RegexIO { read: (at: RegexPlace) => Promise<Any[] | null>; write: (at: RegexPlace, list: Any[], must?: Any[]) => Promise<void> }
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const io: RegexIO = {
   read: async (at) => {
+    // 酒馆刷新角色列表时，会先把列表清空：等它回来，不能当成卡不在了
+    for (let i = 0; at.kind === 'card' && i < 100 && !ctx().characters?.length; i++) await sleep(100);
     if (at.kind === 'card') { const f = findCard(at.key); if (f?.char.shallow) await ctx().unshallowCharacter?.(f.chid); }
     return readRegex(at);
   },
@@ -127,21 +130,24 @@ export interface Moved { /** 搬走的，和原来的位置 */ gone: { s: Any; i
  * 存的时候玩家又改了这几条的，用新的内容再存一次，才从原处拿掉。
  */
 export async function moveScripts({ read, write }: RegexIO, from: RegexPlace, to: RegexPlace, ids: string[], change: (s: Any) => Any = (s) => s): Promise<Moved | null> {
-  const pick = async (): Promise<Moved['gone']> => ((await read(from)) ?? []).map((s, index) => ({ s: structuredClone(s), index })).filter((x) => ids.includes(String(x.s.id)));
+  // 读不到（卡没读完整、预设不在了）是 null，和「里面没有」不一样
+  const pick = async (): Promise<Moved['gone'] | null> => (await read(from))?.map((s, index) => ({ s: structuredClone(s), index })).filter((x) => ids.includes(String(x.s.id))) ?? null;
   let gone = await pick();
   const target = await read(to);
-  if (!gone.length || !target) return null;
+  if (!gone?.length || !target) return null;
   const { ids: now } = insertUnique(target, gone.map((x) => x.s), newRegexId);
   const added = new Set(now.values());
   const others = (list: Any[]): Any[] => list.filter((s) => !added.has(String(s.id)));
   const text = (l: Moved['gone']): string => JSON.stringify(l.map((x) => x.s));
   try {
     for (let done = false; !done;) {
-      const put = gone.map(({ s }) => ({ ...change(s), id: now.get(String(s.id)) }));
+      const put: Any[] = gone.map(({ s }) => ({ ...change(s), id: now.get(String(s.id)) }));
       const cur = await read(to);
       if (!cur) throw new Error(to.kind);
       await write(to, [...others(cur), ...put], put);
       const latest = await pick();
+      // 新地方已经存上了，原处现在读不到：什么都不删
+      if (!latest) return { gone, ids: now, left: new Error(from.kind) };
       done = text(latest) === text(gone);
       gone = latest;
     }
@@ -152,7 +158,11 @@ export async function moveScripts({ read, write }: RegexIO, from: RegexPlace, to
   const rest = (list: Any[]): Any[] => list.filter((s) => !now.has(String(s.id)));
   if (from.kind === 'global') updateGlobalRegex(rest);
   // 没删掉也可能是删了、回答没收到：新地方的那份一定要留着
-  else try { await write(from, rest(readRegex(from) ?? [])); } catch (e) { return { gone, ids: now, left: e as Error }; }
+  else try {
+    const list = readRegex(from);
+    if (!list) throw new Error(from.kind);
+    await write(from, rest(list));
+  } catch (e) { return { gone, ids: now, left: e as Error }; }
   return { gone, ids: now };
 }
 

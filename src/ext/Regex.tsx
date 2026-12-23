@@ -166,20 +166,23 @@ async function exportScripts(list: Any[]): Promise<void> {
 function useText(value: string, save: (v: string) => Promise<boolean>, required = false) {
   const [text, setText] = useState(value);
   const now = useRef(value); const saved = useRef(value); const fn = useRef(save);
-  const cur = useRef(value); const busy = useRef(0);
+  const cur = useRef(value); const busy = useRef(0); const good = useRef(value); // good：最后一次真的存上的
   fn.current = save; cur.current = value;
   // 正在存的时候，外面的值会先变成新的、没存上又变回旧的：等有了结果再看
-  const take = () => { const value = cur.current; if (now.current === saved.current) { setText(value); now.current = value; } saved.current = value; };
+  const take = () => { const value = cur.current; if (now.current === saved.current) { setText(value); now.current = value; } saved.current = value; good.current = value; };
   useEffect(() => { if (!busy.current) take(); }, [value]);
   const commit = () => {
     if (now.current === saved.current) return;
     if (required && !now.current.trim()) { now.current = saved.current; setText(saved.current); return; }
-    const was = saved.current; const v = now.current;
+    const was = good.current; const v = now.current;
     saved.current = v;
     busy.current++;
     void fn.current(v).then((ok) => {
       busy.current--;
-      if (!ok) { if (saved.current === v) saved.current = was; } else if (!busy.current && cur.current !== was) take();
+      if (ok) good.current = v;
+      // 后面还有在存的，等它的结果
+      if (busy.current) return;
+      if (!ok) saved.current = good.current; else if (cur.current !== was) take();
     });
   };
   useEffect(() => commit, []);
