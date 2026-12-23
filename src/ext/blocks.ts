@@ -13,6 +13,8 @@ const BUILTIN: Record<string, string> = {
   assets: 'assets_container', caption: 'caption_container', expressions: 'expressions_container', memory: 'summarize_container', 'quick-reply': 'qr_container',
   regex: 'regex_container', 'stable-diffusion': 'sd_container', translate: 'translation_container', tts: 'tts_container', vectors: 'vectors_container',
 };
+/** 自己装的里，设置块的标题会跟着语言变、和扩展名对不上的 */
+const KNOWN: Record<string, string> = { 'JS-Slash-Runner': 'tavern_helper' };
 const HOMES = ['extensions_settings', 'extensions_settings2'];
 
 const header = (el: Element): string => {
@@ -42,12 +44,15 @@ export function extensionItems(): ExtItem[] {
     return item;
   });
   // 自己装的：酒馆没规定设置块叫什么，按标题对名字。先认一模一样的，再认互相包含的，免得「正则」对上「正则助手」
-  const mine = items.filter((x) => x.own && x.enabled);
+  // 刚停用、还没刷新的，设置还在页面上，也要认出来
+  const mine = items.filter((x) => x.own);
+  for (const x of mine) { const el = document.getElementById(KNOWN[x.id] ?? ''); if (el && free.delete(el)) x.blocks.push(el); }
   const keysOf = (x: ExtItem) => [loose(x.name), loose(x.id)].filter(Boolean);
   const claim = (hit: (title: string, key: string) => boolean) => {
     for (const el of [...free]) {
-      const title = loose(header(el));
-      const who = title && mine.find((x) => keysOf(x).some((k) => hit(title, k)));
+      // 标题可能跟着语言变，块的 id（prompt_template_settings）不变，两样都对一下
+      const titles = [loose(header(el)), loose(el.id.replace(/[_-]*(settings|container|extension|drawer)/gi, ''))].filter(Boolean);
+      const who = mine.find((x) => keysOf(x).some((k) => titles.some((a) => hit(a, k))));
       if (who) { who.blocks.push(el); free.delete(el); }
     }
   };

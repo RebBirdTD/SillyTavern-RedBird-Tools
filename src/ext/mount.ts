@@ -46,7 +46,7 @@ function ModeSwitch() {
 }
 
 function Tabs() {
-  return h('div', { class: 'rbt-side-tabs', role: 'tablist' }, (['regex', 'ext'] as const).map((k) => h('button', {
+  return h('div', { class: 'rbt-side-tabs', role: 'tablist' }, (['ext', 'regex'] as const).map((k) => h('button', {
     key: k, type: 'button', role: 'tab', 'aria-selected': extTab.value === k, class: extTab.value === k ? 'on' : '', onClick: () => { extTab.value = k; },
   }, k === 'regex' ? t('正则') : t('扩展'))));
 }

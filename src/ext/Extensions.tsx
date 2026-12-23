@@ -14,12 +14,12 @@ import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
 import { Sheet } from '../ui/Sheet';
 import { closeSheet } from '../ui/views';
-import { SideFilter, SideGroup, SideHead, SidePanel, SideRow, SideTop } from '../ui/SidePanel';
+import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideTop } from '../ui/SidePanel';
 import { borrow, extensionItems, giveBack, markShown, type ExtItem } from './blocks';
 import { redrawStRegex } from './regex';
 import { extDetail, extSel } from './state';
 
-type Filter = 'all' | 'new' | 'off';
+type Filter = 'all' | 'own' | 'st' | 'off';
 const q = signal('');
 const filter = signal<Filter>('all');
 const managing = signal(false);
@@ -33,7 +33,7 @@ const isBlock = (x: ExtItem): boolean => x.key.startsWith('block:');
 
 /** 列表里的小字：作者 · 版本；写了备注的，备注的第一行更有用 */
 function subOf(x: ExtItem): string {
-  if (!x.own) return '';
+  if (!x.own) return isBlock(x) ? t('没认出是哪个扩展的') : t('酒馆自带@@扩展');
   const s = sourceFor('plugin', x.id);
   const note = [...s.links.map((l) => `${l.label} ${l.url}`), ...s.notes.trim().split(/\r?\n/)].find((l) => l.trim());
   return note ?? [s.author && `by ${s.author}`, s.version || x.version].filter(Boolean).join(' · ');
@@ -50,7 +50,9 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
     if (ev) c.eventSource.on(ev, on);
     return () => { if (ev) c.eventSource.removeListener(ev, on); managing.value = false; };
   }, []);
-  const items = extensionItems().sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name, 'zh'));
+  // 有更新的在最前，然后是自己装的、酒馆自带的，停用的在最后。按刷新页面前的状态排：刚拨的开关不会让那一行跳走
+  const rank = (x: ExtItem): number => (x.own && pluginStates.value[x.id] === 'new' ? 0 : !x.enabled ? 4 : x.own ? 1 : isBlock(x) ? 3 : 2);
+  const items = extensionItems().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'zh'));
   const cur = items.find((x) => x.key === extSel.value) ?? items.find((x) => x.own) ?? items[0];
   const open = (key: string) => { extSel.value = key; extDetail.value = true; };
   return (
@@ -66,38 +68,39 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const on = managing.value;
   useEffect(() => { if (!on) setPicked([]); }, [on]);
   const states = pluginStates.value;
-  const isNew = (x: ExtItem) => x.own && (states[x.id] === 'new' || states[x.id] === 'updating');
   const fresh = items.filter((x) => x.own && states[x.id] === 'new');
-  const shown = items.filter((x) => matchText(q.value, x.name, x.id, x.own ? sourceFor('plugin', x.id).author : '') && (filter.value === 'all' || (filter.value === 'new' ? isNew(x) : !isOn(x))));
+  const has: Record<Filter, (x: ExtItem) => boolean> = {
+    all: () => true, own: (x) => x.own, st: (x) => !x.own, off: (x) => !isOn(x) || !x.enabled,
+  };
+  const shown = items.filter((x) => matchText(q.value, x.name, x.id, x.own ? sourceFor('plugin', x.id).author : '') && has[filter.value](x));
   const real = shown.filter((x) => !isBlock(x));
   const chosen = real.filter((x) => picked.includes(x.key));
-  const groups: [string, ExtItem[]][] = [
-    [t('自己装的'), shown.filter((x) => x.own)],
-    [t('酒馆自带@@扩展'), shown.filter((x) => !x.own && !isBlock(x))],
-    [t('其他设置'), shown.filter(isBlock)],
-  ];
+  const mark = (x: ExtItem) => {
+    const st = x.own ? states[x.id] : undefined;
+    if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={fresh.length < items.filter((y) => y.own && (states[y.id] === 'new' || states[y.id] === 'updating')).length} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
+    return st === 'updating' ? <span class="rbt-side-st">{t('正在更新')}</span> : st === 'updated' ? <span class="rbt-side-st">{t('刷新后生效')}</span> : undefined;
+  };
   return (
     <>
-      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索 {n} 个扩展', { n: items.filter((x) => !isBlock(x)).length })} label={t('搜索扩展')}>
-        <button type="button" class="rbt-btn rbt-side-new" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</button>
-      </SideTop>
-      <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }} managing={on} onManage={() => { managing.value = !on; }}
-        options={[{ value: 'all', label: t('全部') }, { value: 'new', label: t('有更新') }, { value: 'off', label: t('已停用') }]} />
-      {groups.map(([title, list], i) => !!list.length && (
-        <SideGroup key={i} title={`${title} · ${list.length}`}
-          end={i === 0 && fresh.length > 1 && !on ? <button type="button" class="rbt-linkbtn" onClick={() => { void updatePlugins(fresh); }}>{t('全部更新（{n}）', { n: fresh.length })}</button> : undefined}>
-          {list.map((x) => (
-            <SideRow key={x.key} id={x.key} name={x.name} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
-              lead={isBlock(x) ? undefined : <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
-              end={x.own && states[x.id] === 'updating' ? <span class="rbt-side-new-tag">{t('正在更新')}</span> : x.own && states[x.id] === 'new' ? <span class="rbt-side-new-tag">{t('有更新')}</span> : undefined}
-              pick={on && !isBlock(x) ? { on: picked.includes(x.key), toggle: () => setPicked((c) => (c.includes(x.key) ? c.filter((k) => k !== x.key) : [...c, x.key])) } : undefined}
-              onClick={() => onPick(x.key)} />
-          ))}
-        </SideGroup>
+      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索扩展')} label={t('搜索扩展')} />
+      <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }}
+        options={[{ value: 'all', label: t('全部') }, { value: 'own', label: t('自己装的') }, { value: 'st', label: t('酒馆自带@@筛选') }, { value: 'off', label: t('已停用') }]} />
+      <SideBar count={t('{n} 个扩展', { n: real.length })} managing={on} onManage={() => { managing.value = !on; }}>
+        <button type="button" class="rbt-btn rbt-side-act" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</button>
+      </SideBar>
+      {fresh.length > 1 && !on && (
+        <div class="rbt-side-gate news"><span><b>{t('{n} 个扩展有更新', { n: fresh.length })}</b></span><button type="button" class="rbt-btn rbt-side-act up" onClick={() => { void updatePlugins(fresh); }}>{t('全部更新')}</button></div>
+      )}
+      {shown.map((x) => (
+        <SideRow key={x.key} id={x.key} name={x.name} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
+          lead={isBlock(x) ? <span class="rbt-side-nolead" /> : <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
+          end={mark(x)}
+          pick={on && !isBlock(x) ? { on: picked.includes(x.key), toggle: () => setPicked((c) => (c.includes(x.key) ? c.filter((k) => k !== x.key) : [...c, x.key])) } : undefined}
+          onClick={() => onPick(x.key)} />
       ))}
-      {!shown.length && <div class="rbt-side-none">{filter.value === 'new' && !q.value ? t('没有要更新的扩展。') : filter.value === 'off' && !q.value ? t('没有停用的扩展。') : t('没有符合的扩展。')}</div>}
+      {!shown.length && <div class="rbt-side-none">{filter.value === 'off' && !q.value ? t('没有停用的扩展。') : t('没有符合的扩展。')}</div>}
       {on && (
-        <ManageBar label={t('对选中的扩展')}
+        <ManageBar label={t('对选中的扩展')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, real.length), disabled: !real.length, onClick: () => setPicked(chosen.length === real.length ? [] : real.map((x) => x.key)) }}>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), true); managing.value = false; }}>{t('启用')}</ManageBtn>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), false); managing.value = false; }}>{t('停用')}</ManageBtn>

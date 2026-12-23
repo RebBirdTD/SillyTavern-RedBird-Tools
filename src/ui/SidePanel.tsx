@@ -41,41 +41,40 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
   );
 }
 
-export function SideTop({ q, setQ, placeholder, label, children }: { q: string; setQ: (q: string) => void; placeholder: string; label: string; /** 右边的新建 / 安装 */ children?: ComponentChildren }) {
+export function SideTop({ q, setQ, placeholder, label }: { q: string; setQ: (q: string) => void; placeholder: string; label: string }) {
   return (
     <div class="rbt-side-top">
       <div class="rbt-side-search">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
         <input class="text_pole rbt-input" type="search" placeholder={placeholder} aria-label={label} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
       </div>
-      {children}
     </div>
   );
 }
 
-export function SideFilter<T extends string>({ value, options, onChange, managing, onManage }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; managing: boolean; onManage: () => void }) {
+/** 筛选：只放筛选，放不下就换行 */
+export function SideFilter<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div class="rbt-side-filter">
       {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
-      <button type="button" class="rbt-side-manage" onClick={onManage}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} aria-hidden="true" />{managing ? t('退出管理') : t('管理')}</button>
     </div>
   );
 }
 
-/** 列表里的一组。给了 onFold 就能收起；end 放在标题右边（比如这一组的总开关） */
-export function SideGroup({ title, open = true, onFold, end, note, children }: { title: string; open?: boolean; onFold?: () => void; end?: ComponentChildren; note?: ComponentChildren; children: ComponentChildren }) {
+/** 紧挨着列表的一行：左边写有几个，右边是对列表的操作（管理、新建），长一个样子 */
+export function SideBar({ count, managing, onManage, children }: { count: string; managing: boolean; onManage: () => void; children?: ComponentChildren }) {
   return (
-    <div class="rbt-side-group">
-      <div class="rbt-side-gh">
-        {onFold
-          ? <button type="button" class="rbt-side-fold" aria-expanded={open} onClick={onFold}><span>{title}</span><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" /></button>
-          : <span class="rbt-side-gt">{title}</span>}
-        {end}
-      </div>
-      {open && note}
-      {open && children}
+    <div class="rbt-side-bar">
+      <span>{count}</span>
+      <button type="button" class="rbt-btn rbt-side-act" onClick={onManage}>{managing ? t('退出管理') : t('管理')}</button>
+      {!managing && children}
     </div>
   );
+}
+
+/** 列表里的一组 */
+export function SideGroup({ title, children }: { title: string; children: ComponentChildren }) {
+  return <div class="rbt-side-group"><div class="rbt-side-gh">{title}</div>{children}</div>;
 }
 
 /** 一组里的行：很多时先画 60 行，快滚到底再接着画 */
@@ -105,8 +104,9 @@ export function SideRow({ id, name, sub, lead, end, selected, off, nav, pick, on
     <div class={`rbt-side-row ${selected ? 'on' : ''} ${off ? 'off' : ''}`} data-side={id}>
       {lead}
       <button type="button" class="rbt-side-main" aria-current={selected ? 'true' : undefined} title={name} onClick={onClick}>
-        {text}{end}{nav && <i class="fa-solid fa-chevron-right rbt-side-go" aria-hidden="true" />}
+        {text}{nav && !end && <i class="fa-solid fa-chevron-right rbt-side-go" aria-hidden="true" />}
       </button>
+      {end}
     </div>
   );
 }

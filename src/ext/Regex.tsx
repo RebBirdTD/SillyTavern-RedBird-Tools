@@ -16,15 +16,14 @@ import { MoreMenu, type MoreItem } from '../ui/Menu';
 import { matchText } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
-import { SideFilter, SideGroup, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
+import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
 import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { rxDetail, rxSel, rxSheet } from './state';
 
-type Filter = 'all' | 'on' | 'off';
+type Filter = 'all' | RxScope | 'off';
 const q = signal('');
 const filter = signal<Filter>('all');
 const managing = signal(false);
-const folded = signal<Partial<Record<RxScope, boolean>>>({});
 /** 刚新建的那条：打开后光标直接放在名字上 */
 const fresh = signal('');
 
@@ -37,14 +36,12 @@ const PLACES: { value: number; label: string }[] = [
 const effect = (s: Any): string => [s.markdownOnly && t('只改显示'), s.promptOnly && t('只改发给 AI 的')].filter(Boolean).join(t('、')) || t('改存档原文');
 const summary = (s: Any): string => [PLACES.filter((p) => s.placement?.includes(p.value)).map((p) => p.label).join(t('、')) || t('没选用在哪'), effect(s)].join(' · ');
 
-function groupTitle(scope: RxScope, n: number): string {
-  return scope === 'global' ? t('全局 · {n}', { n }) : scope === 'preset' ? t('预设自带 · {n}', { n }) : t('角色卡自带 · {n}', { n });
-}
+const SCOPE_NAME: Record<RxScope, string> = { global: t('全局'), preset: t('预设@@来源'), card: t('角色卡@@来源') };
 function scopeLine(scope: RxScope): string {
   return scope === 'global' ? t('全局 · 对所有聊天生效') : scope === 'preset' ? t('预设「{name}」自带 · 用这个预设时生效', { name: ownerName(scope) }) : t('角色卡「{name}」自带 · 和这张卡聊天时生效', { name: ownerName(scope) });
 }
 
-export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板里：最上面的「正则｜扩展」 */ tabs?: ComponentChildren; /** 全局工具箱里：别的预设、角色卡带的正则 */ extra?: ComponentChildren }) {
+export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板里：最上面的「正则｜扩展」 */ tabs?: ComponentChildren; /** 全局工具箱里：别的预设、角色卡带的正则 */ extra?: (scope: 'preset' | 'card') => ComponentChildren }) {
   void rxTick.value;
   useEffect(() => {
     // 换聊天、换预设后，预设和角色卡那两组就不一样了
@@ -63,23 +60,26 @@ export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板�
   const open = (scope: RxScope, id: string) => { rxSel.value = { scope, id }; rxDetail.value = true; };
   return (
     <SidePanel phone={phone} detail={detail} back={t('所有正则')} onBack={() => { rxDetail.value = false; }} mainKey={sel ? keyOf(sel.scope, sel.id) : ''}
-      side={<>{tabs}<RegexList phone={phone} cur={sel} onPick={open} />{extra}</>}
+      side={<>{tabs}<RegexList phone={phone} cur={sel} onPick={open} extra={extra} /></>}
       main={sel
         ? <RegexDetail key={keyOf(sel.scope, sel.id)} scope={sel.scope} id={sel.id} onOpen={(id) => open(sel!.scope, id)} onGone={() => { rxDetail.value = false; rxSel.value = null; }} />
         : <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>} />
   );
 }
 
-function RegexList({ phone, cur, onPick }: { phone: boolean; cur: { scope: RxScope; id: string } | null; onPick: (scope: RxScope, id: string) => void }) {
+function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | 'card') => ComponentChildren; phone: boolean; cur: { scope: RxScope; id: string } | null; onPick: (scope: RxScope, id: string) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const on = managing.value;
   useEffect(() => { if (!on) setPicked([]); }, [on]);
-  const all = RX_SCOPES.map((scope) => ({ scope, list: scriptsOf(scope) }));
-  const total = all.reduce((n, g) => n + g.list.length, 0);
-  const show = (scope: RxScope, s: Any) => matchText(q.value, nameOf(s)) && (filter.value === 'all' || isOn(scope, s) === (filter.value === 'on'));
-  const groups = all.map((g) => ({ ...g, shown: g.list.filter((s) => show(g.scope, s)) }));
-  const seen = groups.flatMap((g) => (folded.value[g.scope] ? [] : g.shown.map((s) => keyOf(g.scope, String(s.id)))));
+  const all = RX_SCOPES.flatMap((scope) => scriptsOf(scope).map((s) => ({ scope, s, k: keyOf(scope, String(s.id)) })));
+  const total = all.length;
+  const f = filter.value;
+  // 顺序就是运行的先后，停用的留在原位，不挪到最后
+  const shown = all.filter(({ scope, s }) => matchText(q.value, nameOf(s)) && (f === 'all' || (f === 'off' ? !isOn(scope, s) : f === scope)));
+  const seen = shown.map((x) => x.k);
+  /** 有正则、还没允许运行的预设或角色卡：提醒一次；单看这一组时换成一个总开关，允许过的也能关 */
+  const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || (f === 'all' && !isAllowed(x))));
   const chosen = picked.filter((k) => seen.includes(k));
   const byScope = (scope: RxScope) => chosen.filter((k) => k.startsWith(`${scope}:`)).map((k) => k.slice(scope.length + 1));
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
@@ -95,7 +95,6 @@ function RegexList({ phone, cur, onPick }: { phone: boolean; cur: { scope: RxSco
   };
   const add = async (scope: RxScope) => {
     q.value = ''; filter.value = 'all';
-    folded.value = { ...folded.value, [scope]: false };
     const id = await createScript(scope);
     fresh.value = id;
     onPick(scope, id);
@@ -108,31 +107,33 @@ function RegexList({ phone, cur, onPick }: { phone: boolean; cur: { scope: RxSco
   ];
   return (
     <>
-      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索 {n} 条正则', { n: total })} label={t('搜索正则')}>
-        <MoreMenu title={t('新建正则')} items={news}><span class="rbt-btn rbt-side-new"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
-      </SideTop>
-      <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }} managing={on} onManage={() => { managing.value = !on; }}
-        options={[{ value: 'all', label: t('全部') }, { value: 'on', label: t('已开启') }, { value: 'off', label: t('已停用') }]} />
+      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索正则')} label={t('搜索正则')} />
+      <SideFilter value={f} onChange={(v) => { filter.value = v; }}
+        options={[{ value: 'all', label: t('全部') }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
+      <SideBar count={t('{n} 条正则', { n: shown.length })} managing={on} onManage={() => { managing.value = !on; }}>
+        <MoreMenu title={t('新建正则')} items={news}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+      </SideBar>
       {(ctx().extensionSettings?.disabledExtensions ?? []).includes('regex') && <div class="rbt-warn">{t('酒馆自带的「正则」扩展停用了，下面的正则都不会运行。在「扩展」里启用它。')}</div>}
-      {groups.map(({ scope, list, shown }) => (scope === 'global' ? !!shown.length : !!list.length && (!!shown.length || (!q.value && filter.value === 'all'))) && (
-        <SideGroup key={scope} title={groupTitle(scope, shown.length)} open={!folded.value[scope]} onFold={() => { folded.value = { ...folded.value, [scope]: !folded.value[scope] }; }}
-          end={scope !== 'global' && !on && <Toggle checked={isAllowed(scope)} onChange={(v) => setAllowed(scope, v)} title={scope === 'preset' ? t('允许这个预设自带的正则运行') : t('允许这张角色卡自带的正则运行')} />}
-          note={!isAllowed(scope) && <div class="rbt-side-note">{t('还没允许运行，下面这些都不生效。打开右上角的开关就能用。')}</div>}>
-          <SideRows list={shown} render={(s) => {
-            const id = String(s.id); const k = keyOf(scope, id); const live = isOn(scope, s);
-            return (
-              <SideRow key={k} id={k} name={nameOf(s)} sub={summary(s)} off={!live || !isAllowed(scope)} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
-                lead={<Toggle checked={live} onChange={(v) => { void setOn(scope, [id], v); }} title={t('启用或停用「{name}」', { name: nameOf(s) })} />}
-                pick={on ? { on: picked.includes(k), toggle: () => setPicked((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) } : undefined}
-                onClick={() => onPick(scope, id)} />
-            );
-          }} />
-        </SideGroup>
+      {!on && gates.map((x) => (
+        <div key={x} class={`rbt-side-gate ${isAllowed(x) ? '' : 'off'}`}>
+          <span><b>{x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')}</b><small>{isAllowed(x) ? ownerName(x) : t('现在不运行 · {name}', { name: ownerName(x) })}</small></span>
+          <Toggle checked={isAllowed(x)} onChange={(v) => setAllowed(x, v)} title={x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')} />
+        </div>
       ))}
-      {total > 0 && !groups.some((g) => g.shown.length) && <div class="rbt-side-none">{t('没有符合的正则')}</div>}
+      <SideRows list={shown} render={({ scope, s, k }) => {
+        const id = String(s.id); const ok = isAllowed(scope); const live = ok && isOn(scope, s);
+        return (
+          <SideRow key={k} id={k} name={nameOf(s)} sub={f === scope ? summary(s) : `${SCOPE_NAME[scope]} · ${summary(s)}`} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
+            lead={<Toggle checked={live} disabled={!ok} onChange={(v) => { void setOn(scope, [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} />}
+            pick={on ? { on: picked.includes(k), toggle: () => setPicked((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) } : undefined}
+            onClick={() => onPick(scope, id)} />
+        );
+      }} />
+      {total > 0 && !shown.length && <div class="rbt-side-none">{q.value ? t('没有符合的正则') : f === 'preset' ? t('正在用的预设没有带正则。') : f === 'card' ? t('正在聊的卡没有带正则。') : f === 'off' ? t('没有停用的正则。') : t('还没有全局正则。')}</div>}
+      {!on && !q.value && (f === 'preset' || f === 'card') && extra?.(f)}
       {!total && phone && <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>}
       {on && (
-        <ManageBar label={t('对选中的正则')}
+        <ManageBar label={t('对选中的正则')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
           <MoreMenu title={t('选中的 {n} 条正则', { n: chosen.length })} items={chosen.length && !busy ? [
             { icon: 'fa-toggle-on', text: t('启用'), onClick: () => { void flip(true); } },
@@ -140,7 +141,7 @@ function RegexList({ phone, cur, onPick }: { phone: boolean; cur: { scope: RxSco
             { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts(RX_SCOPES.flatMap((s) => byScope(s).map((id) => findScript(s, id)))); } },
             ...(byScope('preset').length + byScope('card').length ? [{ icon: 'fa-globe', text: t('移到全局'), onClick: () => { void run(async () => { await moveToGlobal('preset', byScope('preset')); await moveToGlobal('card', byScope('card')); setPicked([]); }); } }] : []),
           ] : [{ icon: 'fa-circle-info', text: t('先选几条正则'), onClick: () => {} }]}><span class="rbt-side-bulk">{t('操作')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
-          <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{chosen.length ? t('删除 ({n})', { n: chosen.length }) : t('删除')}</ManageBtn>
+          <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
         </ManageBar>
       )}
     </>

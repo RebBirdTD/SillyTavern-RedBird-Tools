@@ -827,30 +827,29 @@ const narrow = (): boolean => isPhone() || !shellActive.value;
 
 /** 正则：和左栏「扩展·正则」里的一样，多两组：别的预设、角色卡自带的正则 */
 function RegexPage() {
-  return <RegexPanel phone={narrow()} extra={<OtherRegex />} />;
+  return <RegexPanel phone={narrow()} extra={(scope) => <OtherRegex key={scope} scope={scope} />} />;
 }
 
-function OtherRegex() {
+function OtherRegex({ scope }: { scope: 'preset' | 'card' }) {
   void archiveVersion.value;
-  const [open, setOpen] = useState<'' | 'preset' | 'card'>('');
   const back = GLOBAL_TAB_LABELS.regex;
   const avatar = currentCharacter()?.avatar as string | undefined;
   const cur = currentPresetName();
-  // 点开才去数：卡和预设多时要翻一遍
-  const presets = useMemo(() => (open !== 'preset' ? [] : presetNames().filter((p) => p !== cur).map((p) => ({ p, n: presetRegexCount(p) })).filter((x) => x.n > 0)), [open, archiveVersion.value, cur]);
-  const cards = useMemo(() => (open !== 'card' ? [] : allCharacters().map(cardInfo).filter((c) => c.regex.total > 0 && c.avatar !== avatar)), [open, archiveVersion.value, avatar]);
-  return (
-    <>
-      <SideGroup title={t('其他预设自带')} open={open === 'preset'} onFold={() => setOpen(open === 'preset' ? '' : 'preset')}>
+  // 筛到这一组才去数：卡和预设多时要翻一遍
+  const presets = useMemo(() => (scope !== 'preset' ? [] : presetNames().filter((p) => p !== cur).map((p) => ({ p, n: presetRegexCount(p) })).filter((x) => x.n > 0)), [scope, archiveVersion.value, cur]);
+  const cards = useMemo(() => (scope !== 'card' ? [] : allCharacters().map(cardInfo).filter((c) => c.regex.total > 0 && c.avatar !== avatar)), [scope, archiveVersion.value, avatar]);
+  if (scope === 'preset') {
+    return !presets.length ? null : (
+      <SideGroup title={t('其他预设')}>
         {presets.map(({ p, n }) => <SideRow key={p} id={`p:${p}`} name={p} sub={t('{n} 条正则', { n })} nav onClick={() => openDetail({ kind: 'preset', name: p }, back, t('预设自带正则'))} />)}
-        {!presets.length && <div class="rbt-side-none">{t('其他预设都没有带正则。')}</div>}
       </SideGroup>
-      <SideGroup title={t('其他角色卡自带')} open={open === 'card'} onFold={() => setOpen(open === 'card' ? '' : 'card')}>
+    );
+  }
+  return !cards.length ? null : (
+      <SideGroup title={t('其他角色卡')}>
         <SideRows list={cards} render={(c) => <SideRow key={c.avatar} id={`c:${c.avatar}`} name={c.name} sub={c.regex.allowed ? t('{n} 条正则', { n: c.regex.total }) : t('{n} 条正则 · 未允许运行', { n: c.regex.total })} nav
           lead={<img class="rbt-side-av" src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('正则'))} />} />
-        {!cards.length && <div class="rbt-side-none">{t('其他角色卡都没有带正则。')}</div>}
       </SideGroup>
-    </>
   );
 }
 
