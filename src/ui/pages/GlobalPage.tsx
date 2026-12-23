@@ -216,7 +216,7 @@ export function AddGlobalWorld() {
   const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, sub: scopes.character.has(w) ? t('已关联当前角色卡') : undefined, onPick: () => { void add(w); } })) : [];
   return (
     <Popup title={t('添加全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-move">
-      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" /> {t('添加全局世界书')}</button>
+      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} aria-label={t('添加全局世界书')} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" /> {t('添加全局世界书@@按钮')}</button>
     </Popup>
   );
 }
@@ -239,7 +239,7 @@ export function PresetPicker() {
           setBusy(true);
           try { await setGlobal('preset', name); } finally { setBusy(false); refreshEnv(); }
         }} />
-      <button class="rbt-btn" onClick={() => openDrawer('preset')}>{t('编辑预设')}</button>
+      <button class="rbt-btn" onClick={() => openDrawer('preset')}>{t('编辑预设@@按钮')}</button>
     </div>
     {held && cur !== global && <small class="rbt-muted">{t('「{held}」用自己的「{cur}」。在这里换的全局预设，离开这张卡后生效。', { held, cur })}</small>}
     </>

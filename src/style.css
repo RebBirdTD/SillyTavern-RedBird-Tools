@@ -1593,6 +1593,9 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 html.rbt-en { --rbt-pick-indent: 0px; }
 html.rbt-en .rbt-pick-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 html.rbt-en .rbt-pick-k { padding-top: 8px; }
+/* 英文字母窄，一行小字能排到 120 个字符，太长不好读；长单词也不要从中间断开 */
+html.rbt-en :is(.rbt-card-titlerow > small, .rbt-card-section-hint, .rbt-check-text > small, .rbt-page-lead) { max-width: 72ch; }
+html.rbt-en :is(.rbt-env-name, .rbt-sub-name, .rbt-card-title, .rbt-pre-line) { word-break: normal; overflow-wrap: anywhere; }
 .rbt-pick-k { padding-top: 9px; font-size: 12.5px; color: var(--t3); white-space: nowrap; }
 .rbt-pick-box { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px; border-radius: var(--rbd-r-s, 8px); background: var(--g3); color: var(--t1); font-size: 14px; line-height: 1.4; cursor: pointer; }
 .rbt-pick-box:hover { background: color-mix(in srgb, var(--g3) 100%, var(--t1) 4%); }
