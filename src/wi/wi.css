@@ -58,7 +58,8 @@ input.rbt-wi-keyin::placeholder { color: var(--t3); }
 .rbt-wi-tools .rbt-home-manage { margin-left: 0; }
 .rbt-wi-head > .rbt-wi-new { margin-left: auto; flex: none; }
 /* 管理时这一行钉在顶上（和首页一样） */
-.rbt-wi-tools.managing { position: sticky; top: 0; z-index: 6; padding: 8px 0; background: var(--rbd-panel, var(--SmartThemeBlurTintColor, #17171a)); }
+/* 停在标题栏下面，不盖住标题和 ✕ */
+.rbt-wi-tools.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-panel, var(--SmartThemeBlurTintColor, #17171a)); }
 
 /* 条目：一行一条 */
 .rbt-wi-list { display: flex; flex-direction: column; gap: 6px; }
@@ -114,6 +115,7 @@ input.rbt-wi-outlet { width: 160px !important; margin: 0 !important; }
 .rbt-wi-bookpop .rbt-menu { min-width: 300px; }
 
 @media (max-width: 1000px) {
+  .rbt-wi-tools.managing { top: 56px; }
   .rbt-wi-head > .rbt-pick { flex: 1 1 auto; }
   button.rbt-wi-modebtn, button.rbt-wi-modebtn.cta { height: 32px; padding: 0 10px; }
   /* 手机：搜索一行；筛选、排序、管理一行；条数和「新建条目」一行 */

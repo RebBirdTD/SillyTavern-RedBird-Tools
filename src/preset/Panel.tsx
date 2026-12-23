@@ -151,6 +151,31 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   };
   const acts: ItemActs = { moveTo, toNewGroup, groupsList: units.flatMap((u) => (u.kind === 'group' ? [u.g] : [])) };
 
+  const line = ({ row, u, item }: (typeof rows)[number], i: number) => {
+    const g = u.kind === 'group' ? u.g : undefined;
+    if (row.kind === 'group') {
+      const ids = (u as GroupUnit).items.map((x) => x.p.identifier);
+      return managing
+        ? <PickLine key={`g:${row.id}`} i={i} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />
+        : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={() => { if (!searching) flip(openGroups, g!.id); }} />;
+    }
+    const p = item!.p;
+    if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={meta(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
+    return openItems.value.has(p.identifier)
+      ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
+      : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} phone={phone} />;
+  };
+  // 展开的组：标题和里面的条目包在一块底板里
+  const drawn: ComponentChildren[] = [];
+  for (let i = 0; i < Math.min(n, rows.length);) {
+    const { row } = rows[i];
+    if (row.kind !== 'group' || !isOpen(row.id)) { drawn.push(line(rows[i], i)); i++; continue; }
+    const head = i++;
+    const inner: ComponentChildren[] = [];
+    for (; i < Math.min(n, rows.length); i++) { const r = rows[i].row; if (r.kind !== 'item' || r.group !== row.id) break; inner.push(line(rows[i], i)); }
+    drawn.push(<div key={`w:${row.id}`} class="rbt-ps-wrap" role="listitem">{line(rows[head], head)}{inner.length > 0 && <div class="rbt-ps-inner" role="list">{inner}</div>}</div>);
+  }
+
   return (
     <div class={`rbt-ps ${phone ? 'phone' : ''}`} data-lint-spacing="ok">
       <Head name={name} locked={managing} />
@@ -171,20 +196,7 @@ export function PresetPanel({ phone }: { phone: boolean }) {
       {!phone && found.length > 0 && !managing && <div class="rbt-ps-cols" aria-hidden="true"><span>{t('开关')}</span><span>{t('名字')}</span><span>{t('身份')}</span><span>{t('插入位置')}</span><span class="end">Token</span><span /><span /></div>}
       <div class="rbt-ps-list" role="list" ref={list}>
         {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
-        {rows.slice(0, n).map(({ row, u, item }, i) => {
-          const g = u.kind === 'group' ? u.g : undefined;
-          if (row.kind === 'group') {
-            const ids = (u as GroupUnit).items.map((x) => x.p.identifier);
-            return managing
-              ? <PickLine key={`g:${row.id}`} i={i} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />
-              : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={() => { if (!searching) flip(openGroups, g!.id); }} />;
-          }
-          const p = item!.p;
-          if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={meta(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
-          return openItems.value.has(p.identifier)
-            ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
-            : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} phone={phone} />;
-        })}
+        {drawn}
         {end}
       </div>
       {managing && (
