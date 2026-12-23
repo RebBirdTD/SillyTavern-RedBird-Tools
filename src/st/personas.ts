@@ -4,7 +4,7 @@
  * - 描述等：power_user.persona_descriptions[头像文件名]（正在用的那个人设，酒馆另外把描述抄在 power_user.persona_description）
  * - 头像：User Avatars/ 下的图片，文件名就是人设的 id
  */
-import { t } from '../i18n/i18n';
+import { t, uiLang } from '../i18n/i18n';
 import { APP_NAME, chatId, confirmText, ctx, currentCharacter, loaded, stModule, toast, type Any } from './st';
 
 const pu = (): Any => ctx().powerUserSettings ?? {};
@@ -233,57 +233,85 @@ export function chatHasPersona(): boolean {
 
 // ------------------------------------------------------------ 删 ---
 
-/** 问一下再删。删完可以在通知里撤销（头像图片先留在内存里）。返回删了没有。 */
-export async function deletePersona(id: string, onUndo: () => void): Promise<boolean> {
+/** 通知里列名字：最多写三个 */
+const nameList = (names: string[]): string => names.slice(0, 3).join(uiLang() === 'en' ? ', ' : '、') + (names.length > 3 ? ` +${names.length - 3}` : '');
+
+/** 问一下再删，一个或一批。删完可以在通知里一起撤销（头像图片先留在内存里）。返回真的删掉的那些。 */
+export async function deletePersonas(ids: string[], onUndo: () => void, onStart?: () => void): Promise<string[]> {
   const p = pu();
-  const name = personaName(id);
-  const n = personaCards(id).length;
-  const note = n ? t('有 {n} 张卡专用这个人设，删除后这些卡改用全局人设。', { n }) : '';
-  if (!(await confirmText(t('删除人设「{name}」？', { name }), t('头像、名字和描述都会删掉。{note}', { note }), t('删除')))) return false;
-  const image = await imageOf(`User Avatars/${encodeURIComponent(id)}`).catch(() => null);
-  const desc = p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null;
-  const wasDefault = p.default_persona === id;
+  const many = ids.length > 1;
+  const n = new Set(ids.flatMap((id) => personaCards(id).map((c) => c.avatar))).size;
+  const def = String(p.default_persona ?? '');
+  const note = [
+    many && ids.includes(def) ? t('包括全局人设「{name}」。', { name: personaName(def) }) : '',
+    n ? (ids.includes(def) ? t('有 {n} 张卡专用要删的人设。', { n }) : many ? t('有 {n} 张卡专用这些人设，删除后这些卡改用全局人设。', { n }) : t('有 {n} 张卡专用这个人设，删除后这些卡改用全局人设。', { n })) : '',
+  ].filter(Boolean).join(uiLang() === 'en' ? ' ' : '');
+  const title = many ? t('删除 {n} 个人设？', { n: ids.length }) : t('删除人设「{name}」？', { name: personaName(ids[0]) });
+  if (!(await confirmText(title, t('头像、名字和描述都会删掉。{note}', { note }), t('删除')))) return [];
+  onStart?.();
   const c = ctx();
   // 带上是哪张卡：两张卡可能有同名的存档
   const chatAt = chatId();
-  const wasCurrent = id === currentPersona();
-  const wasLocked = c.chatMetadata?.persona === id;
-  const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
-  if (!r.ok) { toast('error', t('没能删除人设「{name}」。请再试一次。（错误 {status}）', { name, status: r.status })); return false; }
-  delete p.personas[id];
-  delete p.persona_descriptions?.[id];
-  if (wasDefault) p.default_persona = null;
-  // 等的时候可能换了聊天、锁了别的人设：只去掉锁着它的
-  if (ctx().chatMetadata?.persona === id) { delete ctx().chatMetadata.persona; await ctx().saveMetadata?.(); }
+  const current = currentPersona();
+  const locked = String(c.chatMetadata?.persona ?? '');
+  const done: { id: string; name: string; desc: Any | null; image: Blob | null }[] = [];
+  const failed: string[] = [];
+  let why = '';
+  // 一个一个删：中间有删不掉的，前面删掉的照样能撤销
+  for (const id of ids) {
+    const name = personaName(id);
+    try {
+      const image = await imageOf(`User Avatars/${encodeURIComponent(id)}`).catch(() => null);
+      const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
+      if (!r.ok) throw new Error(String(r.status));
+      done.push({ id, name, image, desc: p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null });
+      delete p.personas[id];
+      delete p.persona_descriptions?.[id];
+      if (p.default_persona === id) p.default_persona = null;
+    } catch (e) { failed.push(name); why = (e as Error).message; }
+  }
+  if (failed.length) toast('error', t('没能删除人设「{name}」。请再试一次。（错误 {status}）', { name: nameList(failed), status: why }));
+  if (!done.length) return [];
+  const gone = new Set(done.map((x) => x.id));
+  // 等的时候可能换了聊天、锁了别的人设：只去掉锁着它们的
+  if (gone.has(String(ctx().chatMetadata?.persona ?? ''))) { delete ctx().chatMetadata.persona; await ctx().saveMetadata?.(); }
   c.saveSettingsDebounced();
-  emit('PERSONA_DELETED', { avatarId: id, name });
-  // 删的是正在用的：和酒馆打开聊天时一样挑（存档锁定的 > 卡或群组专用的 > 全局人设），都没有就用剩下的第一个
-  if (wasCurrent) {
+  for (const x of done) emit('PERSONA_DELETED', { avatarId: x.id, name: x.name });
+  // 删的有正在用的：和酒馆打开聊天时一样挑（存档锁定的 > 卡或群组专用的 > 全局人设），都没有就用剩下的第一个
+  if (gone.has(current)) {
     const next = [personaForChat(chatKey(), String(ctx().chatMetadata?.persona ?? '')), ...personaIds()].find((x) => p.personas[x] !== undefined);
     if (next) await loaded.personas?.setUserAvatar?.(next);
   }
   await refreshPanel();
-  toast('success', t('已删除人设「{name}」。点这里撤销。', { name }), APP_NAME, {
+  toast('success', done.length > 1 ? t('已删除 {n} 个人设。点这里撤销。', { n: done.length }) : t('已删除人设「{name}」。点这里撤销。', { name: done[0].name }), APP_NAME, {
     timeOut: 8000,
     onclick: async () => {
+      const lost: string[] = [];
+      let msg = '';
+      const back = new Set<string>();
+      for (const { id, name, desc, image } of done) {
+        try {
+          if (image) await upload(id, image);
+          p.personas[id] = name;
+          if (desc) p.persona_descriptions[id] = desc;
+          if (id === def) p.default_persona = id;
+          back.add(id);
+          emit('PERSONA_CREATED', { avatarId: id, name });
+        } catch (e) { lost.push(name); msg = (e as Error).message; }
+      }
+      ctx().saveSettingsDebounced();
       try {
-        if (image) await upload(id, image);
-        p.personas[id] = name;
-        if (desc) p.persona_descriptions[id] = desc;
-        if (wasDefault) p.default_persona = id;
-        ctx().saveSettingsDebounced();
-        emit('PERSONA_CREATED', { avatarId: id, name });
         // 还在原来那段聊天里：锁定和正在用的人设也换回来
         if (chatId() === chatAt) {
-          if (wasLocked && !ctx().chatMetadata.persona) { ctx().chatMetadata.persona = id; await ctx().saveMetadata?.(); }
-          if (wasCurrent && currentPersona() !== id) await loaded.personas?.setUserAvatar?.(id);
+          if (back.has(locked) && !ctx().chatMetadata.persona) { ctx().chatMetadata.persona = locked; await ctx().saveMetadata?.(); }
+          if (back.has(current) && currentPersona() !== current) await loaded.personas?.setUserAvatar?.(current);
         }
-        await refreshPanel(id);
-        onUndo();
-      } catch (e) { toast('error', t('没能恢复人设「{name}」。（{msg}）', { name, msg: (e as Error).message })); }
+        await refreshPanel(back.has(current) ? current : done[0].id);
+      } finally { onUndo(); }
+      if (lost.length) toast('error', t('没能恢复人设「{name}」。（{msg}）', { name: nameList(lost), msg }));
     },
   });
-  return true;
+  return [...gone];
 }
 
 // ------------------------------------------------------------ 更多设置 ---

@@ -158,8 +158,8 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side.phone .rbt-iconbtn { min-width: 40px; min-height: 40px; }
 .rbt-side.phone .rbt-rx-f > input.text_pole { height: 40px; }
 /* 管理条在手机上也只要一行：全选 · 操作 · 删除 */
-.rbt-side.phone .rbt-mbar { flex-wrap: nowrap; }
-.rbt-side.phone .rbt-mbar > .rbt-mbar-acts { flex: none; flex-wrap: nowrap; margin-left: auto !important; }
+:is(.rbt-side.phone, .rbt-pe-list) .rbt-mbar { flex-wrap: nowrap; }
+:is(.rbt-side.phone, .rbt-pe-list) .rbt-mbar > .rbt-mbar-acts { flex: none; flex-wrap: nowrap; margin-left: auto !important; }
 .rbt-side.phone .rbt-side-bulk { min-height: 40px; }
 :is(.rbt-side, .rbt-side-tools).phone .rbt-side-bar { padding-left: 4px; min-height: 40px; }
 .rbt-card-section .rbt-side-tools .rbt-side-bar { padding-left: 0; }

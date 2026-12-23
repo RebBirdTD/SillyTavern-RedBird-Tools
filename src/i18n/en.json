@@ -1641,7 +1641,6 @@
   "编辑世界书": "Edit lorebook",
   "查看全部 {n} 本世界书（全局工具箱）": "See all {n} lorebooks (Global Toolbox)",
   "新人设": "New persona",
-  "搜索 {n} 个人设": "Search ({n})",
   "没有名字里带「{q}」的人设。": "No persona name contains “{q}”.",
   "{name}的专用人设": "{name}'s persona",
   "资料": "Profile",
@@ -1879,7 +1878,6 @@
   "关闭@@开关": "Off",
   "原版界面@@按钮": "Classic UI",
   "临时聊天@@按钮": "Temp chat",
-  "新建人设@@按钮": "New",
   "（{n} Token）": " ({n} {n|token|tokens})",
   "所有扩展": "All extensions",
   "自己装的": "Installed",
@@ -2006,5 +2004,15 @@
   "存档@@这段": "Chat",
   "自动导入": "Import automatically",
   "角色卡自带的世界书": "Lorebooks from character cards",
-  "全局世界书设置@@按钮": "Global settings"
+  "全局世界书设置@@按钮": "Global settings",
+  "包括全局人设「{name}」。": "This includes the global persona “{name}”.",
+  "有 {n} 张卡专用这些人设，删除后这些卡改用全局人设。": "{n} linked {n|character|characters} will use the global persona instead.",
+  "删除 {n} 个人设？": "Delete {n} {n|persona|personas}?",
+  "已删除 {n} 个人设。点这里撤销。": "Deleted {n} {n|persona|personas}. Click to undo.",
+  "已关联角色": "Linked",
+  "未关联角色": "Not linked",
+  "{n} 个人设": "{n} {n|persona|personas}",
+  "没有符合的人设。": "No matching personas.",
+  "对选中的人设": "Selected personas",
+  "有 {n} 张卡专用要删的人设。": "{n} {n|character uses|characters use} a persona you're deleting."
 }

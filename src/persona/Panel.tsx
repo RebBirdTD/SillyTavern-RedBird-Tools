@@ -9,10 +9,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { chatId, ctx, currentCharacter, loaded, toast, confirmText } from '../st/st';
 import {
-  createPersona, currentPersona, deletePersona, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
+  createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, ManageBar, ManageBtn, pickState, useBatch, useTokenCount } from '../ui/common';
+import { SideBar, SideFilter, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
@@ -29,8 +30,9 @@ import { setPeMode } from './mount';
 const selected = signal('');
 const phoneDetail = signal(false);
 const scroller = () => document.getElementById('PersonaManagement');
-/** 列表画到第几个、滚到哪、搜了什么：看完一个人设回来还在原处 */
-export interface ListAt { n: number; top: number; q: string }
+/** 列表画到第几个、滚到哪、搜了什么、筛了什么：看完一个人设回来还在原处 */
+type PeFilter = 'all' | 'linked' | 'free';
+export interface ListAt { n: number; top: number; q: string; f?: PeFilter }
 let listAt: ListAt = { n: 60, top: 0, q: '' };
 /** 刚新建的人设：它的名字框一出来就选中，好马上改 */
 const nameFocus = signal('');
@@ -108,16 +110,29 @@ export function PersonaPanel() {
  */
 export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: string[]; cur?: string; onPick: (id: string) => void; nav?: boolean; keep: ListAt; /** 记下现在在哪，返回的函数回答「是不是还在这」 */ stay: () => () => boolean }) {
   const [q, setQ] = useState(keep.q);
+  const [f, setF] = useState<PeFilter>(keep.f ?? 'all');
   const [busy, setBusy] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
   const now = chatPersona();
   const def = globalId();
   // 当前人设排在最上面，接着是全局人设
   const rank = (x: string) => (x === now ? 0 : x === def ? 1 : 2);
-  const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x))).sort((a, b) => rank(a) - rank(b));
+  // 绑了角色卡或群组的都算关联
+  const linked = (x: string) => personaCards(x).length > 0 || personaGroups(x).length > 0;
+  const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x)) && (f === 'all' || linked(x) === (f === 'linked'))).sort((a, b) => rank(a) - rank(b));
+  // 只对看得到的这些操作：勾了以后又搜索、筛选掉的不算
+  const chosen = managing ? shown.filter((x) => picked.includes(x)) : [];
+  const manage = (v: boolean) => { setManaging(v); setPicked([]); };
+  const remove = async () => {
+    try {
+      if ((await deletePersonas(chosen, () => { personaTick.value++; }, () => setBusy(true))).length) manage(false);
+    } finally { setBusy(false); personaTick.value++; }
+  };
   // 几百个人设时先画 60 个，往下滚再加。电脑上的人设面板是列表自己滚，手机和工具箱里是外面那层滚
   const listRef = useRef<HTMLElement | null>(null);
   const [n, setN, end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, keep.n);
-  useEffect(() => { keep.n = n; keep.q = q; }, [n, q]);
+  useEffect(() => { keep.n = n; keep.q = q; keep.f = f; }, [n, q, f]);
   const create = async () => {
     setBusy(true);
     const still = stay();
@@ -132,20 +147,21 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   };
   return (
     <div class="rbt-pe-list" ref={(el) => { listRef.current = el && (nav ? el.closest<HTMLElement>('.rbt-sheet-body, .rbt-body') ?? scroller() : el); }}>
-      <div class="rbt-pe-top">
-        <div class="rbt-pe-searchbox">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => { setQ((e.currentTarget as HTMLInputElement).value); setN(60); }} />
-        </div>
-        <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {nav ? t('新建人设@@按钮') : t('新建')}</button>
+      <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
+        <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} label={t('搜索人设')} />
+        <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}
+          options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已关联角色') }, { value: 'free', label: t('未关联角色') }]} />
+        <SideBar count={t('{n} 个人设', { n: shown.length })} managing={managing} onManage={busy ? undefined : () => manage(!managing)}>
+          <button type="button" class="rbt-btn rbt-side-act rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
+        </SideBar>
       </div>
       {shown.slice(0, n).map((x) => {
         const cards = personaCards(x);
         const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
         const title = personaTitle(x);
         const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
-        return (
-          <button type="button" key={x} data-persona={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
+        const row = (
+          <>
             <img class="rbt-pe-av" src={personaThumb(x)} alt="" loading="lazy" />
             <span class="rbt-pe-rt">
               <span class="rbt-pe-rn"><b>{personaName(x)}</b>
@@ -155,12 +171,31 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
               {(title || desc) && <small>{title && <em>{title}</em>}{title && desc && ' · '}{desc}</small>}
             </span>
             {cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, max).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > max && <span class="rbt-avstack-more">+{cards.length - max}</span>}</span>}
-            {nav && <i class="fa-solid fa-chevron-right rbt-pe-go" aria-hidden="true" />}
+          </>
+        );
+        if (managing) {
+          const on = picked.includes(x);
+          return (
+            <label key={x} data-persona={x} class={`rbt-pe-row ${on ? 'on' : ''}`}>
+              <input type="checkbox" class="rbt-side-check" checked={on} disabled={busy} onChange={() => setPicked((c) => (c.includes(x) ? c.filter((k) => k !== x) : [...c, x]))} />
+              {row}
+            </label>
+          );
+        }
+        return (
+          <button type="button" key={x} data-persona={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
+            {row}{nav && <i class="fa-solid fa-chevron-right rbt-pe-go" aria-hidden="true" />}
           </button>
         );
       })}
       {end}
-      {!shown.length && q && <div class="rbt-pe-none">{t('没有名字里带「{q}」的人设。', { q })}</div>}
+      {!shown.length && ids.length > 0 && <div class="rbt-pe-none">{q && f === 'all' ? t('没有名字里带「{q}」的人设。', { q }) : t('没有符合的人设。')}</div>}
+      {managing && (
+        <ManageBar label={t('对选中的人设')} count={t('全选@@短')}
+          all={{ state: pickState(chosen.length, shown.length), disabled: busy || !shown.length, onClick: () => setPicked(chosen.length === shown.length ? [] : shown) }}>
+          <ManageBtn danger icon="fa-trash-can" disabled={busy || !chosen.length} onClick={() => void remove()}>{busy ? t('正在删除…') : chosen.length ? t('删除 ({n})', { n: chosen.length }) : t('删除')}</ManageBtn>
+        </ManageBar>
+      )}
     </div>
   );
 }
@@ -248,7 +283,7 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
         <div class="rbt-pe-foot">
           <button type="button" class="rbt-btn rbt-btn-danger" disabled={busy} onClick={async () => {
             const rest = personaIds().filter((x) => x !== id);
-            if (await deletePersona(id, () => { personaTick.value++; })) { onGone(currentPersona() && currentPersona() !== id ? currentPersona() : rest[0] ?? ''); personaTick.value++; }
+            if ((await deletePersonas([id], () => { personaTick.value++; })).length) { onGone(currentPersona() && currentPersona() !== id ? currentPersona() : rest[0] ?? ''); personaTick.value++; }
           }}><i class="fa-regular fa-trash-can" aria-hidden="true" /> {t('删除人设')}</button>
         </div>
       </div>
