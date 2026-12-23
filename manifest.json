@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.85",
+  "version": "0.6.86",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复打开酒馆时，自动载入上次的聊天可能很慢的问题。界面错位时，打开「排查信息」，新的「界面检查」会写明哪里不对，并尽量找出是哪个美化、插件或脚本改的。",
-  "rbt_whats_new_en": "Fixed slow loading when SillyTavern reopens your last chat at startup. If the interface looks misplaced, open Troubleshooting: the new Layout check says what is wrong and tries to find which theme, extension or script changed it."
+  "rbt_whats_new": "修复一次导入很多角色卡时，页面卡死或闪退的问题。导入时会显示进度；在手机上导入完成前，请不要切到后台或锁屏。",
+  "rbt_whats_new_en": "Fixed the page freezing or crashing when many character cards are imported at once. The import now shows its progress. On a phone, keep the app open and the screen on until it finishes."
 }
