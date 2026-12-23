@@ -691,7 +691,7 @@ function EnabledBooks({ on }: { on: string[] }) {
   );
 }
 
-function NumBox({ value, min, max, none, onChange, label }: { value: number; min?: number; max?: number; none?: boolean; onChange: (n: number) => void; label?: string }) {
+export function NumBox({ value, min, max, none, onChange, label }: { value: number; min?: number; max?: number; none?: boolean; onChange: (n: number) => void; label?: string }) {
   const shown = none && !value ? '' : String(value);
   return (
     // 不受控（defaultValue）：受控的话，打到一半有别的原因重画（Token 数、存完重读），框里的字会被换回原来的值。存下的值变了才换一个新框
@@ -942,7 +942,7 @@ function filterSummary(f: unknown): string {
 }
 
 /** 可以空着的数字框：空着就是 null（「跟随全局」或「不用」） */
-function OptNum({ label, value, empty, min = 0, max = 10000, onChange }: { label: string; value: unknown; empty: string; min?: number; max?: number; onChange: (n: number | null) => void }) {
+export function OptNum({ label, value, empty, min = 0, max = 10000, onChange }: { label: string; value: unknown; empty: string; min?: number; max?: number; onChange: (n: number | null) => void }) {
   const n = value === null || value === undefined || value === '' ? null : Number(value);
   return (
     <input key={String(n)} type="number" class="text_pole rbt-input rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={n === null || !Number.isFinite(n) ? '' : String(n)} placeholder={empty}
@@ -967,7 +967,7 @@ function TriSeg({ label, value, onChange }: { label: string; value: unknown; onC
 }
 
 /** 多选：一个个药丸，点一下选上 / 取消。选上的蓝底加 ✓（不只靠颜色） */
-function Pills({ label, options, isOn, onToggle }: { label: string; options: [string, string][]; isOn: (v: string) => boolean; onToggle: (v: string, on: boolean) => void }) {
+export function Pills({ label, options, isOn, onToggle }: { label: string; options: [string, string][]; isOn: (v: string) => boolean; onToggle: (v: string, on: boolean) => void }) {
   return (
     <div class="rbt-wi-pills" role="group" aria-label={label}>
       {options.map(([v, text]) => {
@@ -979,10 +979,10 @@ function Pills({ label, options, isOn, onToggle }: { label: string; options: [st
 }
 
 /** 一行：左边名字，右边控件（和全局设置一样的排法） */
-function Row({ label, children }: { label: string; children: ComponentChildren }) {
+export function Row({ label, children }: { label: string; children: ComponentChildren }) {
   return <div class="rbt-wi-grow-row"><span class="rbt-wi-gl">{label}</span><span class="rbt-wi-ctl">{children}</span></div>;
 }
-function CheckLine({ label, detail, checked, onChange }: { label: string; detail?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function CheckLine({ label, detail, checked, onChange }: { label: string; detail?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return <div class="rbt-wi-grow-row chk"><CheckRow label={label} detail={detail} checked={checked} onChange={onChange} /></div>;
 }
 

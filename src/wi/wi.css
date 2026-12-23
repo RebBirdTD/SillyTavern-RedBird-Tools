@@ -253,10 +253,10 @@ button.rbt-wi-globalbtn:focus-visible { outline: 2px solid var(--accent); outlin
 .rbt-wi-gcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; }
 
 /* ===== 数值滑条：一整条，刻度在里面，拖过的部分填色，数值写在右端 ===== */
-.rbt-ruler { --pos: 0; --x: calc(12px + var(--pos) * (100% - 96px)); position: relative; flex: 1; min-width: 0; height: 34px; border-radius: 9px; background: var(--g3); cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.rbt-ruler { --pos: 0; --right: 84px; --x: calc(12px + var(--pos) * (100% - 12px - var(--right))); position: relative; flex: 1; min-width: 0; height: 34px; border-radius: 9px; background: var(--g3); cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .rbt-ruler:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rbt-ruler-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--x); border-radius: 9px 0 0 9px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent), color-mix(in srgb, var(--accent) 34%, transparent)); pointer-events: none; }
-.rbt-ruler-ticks { position: absolute; left: 12px; right: 84px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.rbt-ruler-ticks { position: absolute; left: 12px; right: var(--right); top: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .rbt-ruler-ticks > i { width: 3px; height: 3px; border-radius: 50%; background: color-mix(in srgb, var(--t1) 30%, transparent); }
 .rbt-ruler-ticks > i.end { width: 2px; height: 10px; border-radius: 1px; }
 .rbt-ruler-thumb { position: absolute; top: 6px; bottom: 6px; left: var(--x); width: 3px; transform: translateX(-50%); border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); pointer-events: none; }

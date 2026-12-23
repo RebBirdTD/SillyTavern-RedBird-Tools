@@ -798,6 +798,21 @@ function WorldsPage() {
   );
 }
 
+/** 预设面板 ⋯ 里的「备注和关联的角色卡」「预设专用模型」：和全局工具箱的预设详情是同一块 */
+export function PresetAbout({ name, model, onProfile }: { name: string; model?: boolean; onProfile?: (avatar: string) => void }) {
+  void archiveVersion.value;
+  if (model) return <PresetModelSection name={name} />;
+  return <>
+    <NotesSection kind="preset" id={name} />
+    <BoundCards title={t('专用角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('暂无专用角色卡。')} onProfile={onProfile}
+      onAdd={async (c) => { await setCardItem(c.avatar, c.name, 'preset', name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardItem(c.avatar, c.name, 'preset', null); archiveVersion.value++; refreshEnv(); }} />
+  </>;
+}
+/** 专用这个预设的角色卡 */
+export function presetCards(name: string): { avatar: string; name: string }[] {
+  return overview().byPreset.get(name) ?? [];
+}
+
 /** 一本世界书的「我的备注」和「关联角色卡」：全局工具箱的世界书页和世界书面板的 ⋯ 里是同一块 */
 export function WorldAbout({ name, onProfile, onDone }: { name: string; onProfile?: (avatar: string) => void; /** 备注改完（完成或取消） */ onDone?: () => void }) {
   void archiveVersion.value;

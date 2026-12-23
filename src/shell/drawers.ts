@@ -67,12 +67,17 @@ export function openDrawer(key: DrawerKey): void {
   if (!isOpen(key)) clickToggle(drawerByKey[key]);
 }
 
+/** 红鸟版预设面板开着时由它来（打开「参数设置」）；返回 false 就用下面的办法 */
+let presetFieldOpener: (field: 'context' | 'reply') => boolean = () => false;
+export function setPresetFieldOpener(fn: typeof presetFieldOpener): void { presetFieldOpener = fn; }
+
 /**
  * 打开「预设」面板，并滚到某一栏让它亮一下（上下文长度 / 最大回复长度）。这两栏在面板中间，
  * 只打开面板的话，手机上要往下翻好一段才找得到。Chat Completion 和 Text Completion 用的是不同的两组输入框。
  */
 export function openPresetField(field: 'context' | 'reply'): void {
   openDrawer('preset');
+  if (presetFieldOpener(field)) return;
   const cc = (window as { SillyTavern?: { getContext?: () => { mainApi?: string } } }).SillyTavern?.getContext?.().mainApi === 'openai';
   const id = field === 'context' ? (cc ? 'openai_max_context' : 'max_context') : (cc ? 'openai_max_tokens' : 'amount_gen');
   // 等面板展开完再滚
@@ -80,7 +85,7 @@ export function openPresetField(field: 'context' | 'reply'): void {
     const input = document.getElementById(id);
     const row = (input?.closest('.range-block') as HTMLElement | null) ?? input;
     if (!row) return;
-    // 别的插件会把这两栏收进一个折叠块（比如白白工具箱的「预设设置」）：收着就先点开（酒馆展开要 400ms）
+    // 别的插件会把这两栏收进一个折叠块（比如柏宝箱的「预设设置」）：收着就先点开（酒馆展开要 400ms）
     const closed: HTMLElement[] = [];
     for (let d = row.closest('.inline-drawer'); d; d = d.parentElement?.closest('.inline-drawer') ?? null) {
       const content = d.querySelector(':scope > .inline-drawer-content');

@@ -64,14 +64,14 @@ function toolSettings(red: boolean): [string, string][] {
   const label = (list: readonly { id: string; label: string }[], id: string | null) => list.find((x) => x.id === id)?.label;
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(name).trim();
-  const s = settings() as { wiEditor?: string; personaEditor?: string };
+  const s = settings() as { wiEditor?: string; personaEditor?: string; presetEditor?: string };
   const ver = (m?: string) => (m === 'st' ? t('原版') : t('红鸟版'));
   return [
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
     [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
     ...(red ? [[t('正文宽度'), label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图调暗'), label(BG_SHADES, bgShade.value) ?? '']] as [string, string][] : []),
     // 原版界面里这两个面板都是酒馆自己的
-    ...(shellActive.value ? [[t('世界书面板'), ver(s.wiEditor)], [t('人设面板'), ver(s.personaEditor)]] as [string, string][] : []),
+    ...(shellActive.value ? [[t('世界书面板'), ver(s.wiEditor)], [t('人设面板'), ver(s.personaEditor)], [t('预设面板'), ver(s.presetEditor)]] as [string, string][] : []),
   ];
 }
 

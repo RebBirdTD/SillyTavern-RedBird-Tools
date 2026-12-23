@@ -188,7 +188,7 @@ export function MenuOpt({ title, sub, subLeads, lead, wideLead, trail, side, sel
   return side ? <div class="rbt-menu-row">{opt}{side}</div> : opt;
 }
 export const MenuHead = ({ children }: { children: ComponentChildren }) => <div class="rbt-menu-head">{children}</div>;
-const MenuLine = () => <div class="rbt-menu-line" />;
+export const MenuLine = () => <div class="rbt-menu-line" />;
 /** 菜单里的一个动作（不是选项）：左边灰色图标。 */
 export function MenuAct({ icon, title, sub, next, onPick }: { icon: string; title: string; sub?: string; next?: boolean; onPick: () => void }) {
   return (
