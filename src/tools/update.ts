@@ -82,7 +82,7 @@ async function runUpdateHook(id: string): Promise<void> {
  * 更新一个插件：调用酒馆自己的更新接口（git pull），和在「管理扩展程序」里点更新一样。
  * `id` 是插件的文件夹名（不带 third-party/）。
  */
-export async function updateExtension(id: string): Promise<{ ok: true; upToDate: boolean } | { ok: false; why: string }> {
+export async function updateExtension(id: string): Promise<{ ok: true; upToDate: boolean } | { ok: false; why: string; /** 不允许更新（没权限、地址被拦）：重装也没用 */ denied?: boolean }> {
   try {
     const res = await fetch('/api/extensions/update', {
       method: 'POST',
@@ -92,8 +92,8 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
     if (!res.ok) {
       const body = (await res.text().catch(() => '')).trim();
       // 1.20 起，仓库地址不允许访问时也回 403，正文写着原因：只有真的是没权限才说管理员的事
-      if (res.status === 403 && (!body || /^Forbidden: No permission/i.test(body))) return { ok: false, why: t('仅管理员可更新为所有用户安装的扩展。') };
-      return { ok: false, why: body.slice(0, 160) || t('错误 {status}', { status: res.status }) };
+      if (res.status === 403 && (!body || /^Forbidden: No permission/i.test(body))) return { ok: false, denied: true, why: t('仅管理员可更新为所有用户安装的扩展。') };
+      return { ok: false, denied: res.status === 403, why: body.slice(0, 160) || t('错误 {status}', { status: res.status }) };
     }
     const data = await res.json().catch(() => ({}));
     if (!data?.isUpToDate) await runUpdateHook(id);
@@ -198,7 +198,7 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
         updating = own = true;
       }
       const r = await updateExtension(id);
-      if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', t('没能更新「{name}」。再试还是不行的话，请删除它，再从原链接重新安装。改过它的文件要先备份。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
+      if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', r.denied ? t('没能更新「{name}」。{why}', { name, why: r.why }) : t('没能更新「{name}」。再试还是不行的话，请删除它，再从原链接重新安装。改过它的文件要先备份。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
     }
     // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
     const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled);

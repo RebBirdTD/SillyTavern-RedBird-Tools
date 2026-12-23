@@ -19,11 +19,13 @@ export const bgImage = signal('');
 export const bgMaskNow = signal<ReturnType<typeof maskFor> | null>(null);
 
 function bgUrl(): string {
-  const m = document.getElementById('bg1')?.style.backgroundImage.match(/url\(\s*["']?(.+?)["']?\s*\)/);
-  if (!m) return '';
-  let name = m[1];
+  // 带引号的读到配对的引号为止：文件名里可以有括号（「夜景 (1).jpg」）
+  const m = document.getElementById('bg1')?.style.backgroundImage.match(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/);
+  const url = m?.[1] ?? m?.[2] ?? m?.[3] ?? '';
+  if (!url) return '';
+  let name = url;
   try { name = decodeURIComponent(name); } catch { /* 留原样 */ }
-  return PLAIN.test(name.split('?')[0]) ? '' : m[1];
+  return PLAIN.test(name.split('?')[0]) ? '' : url;
 }
 
 /** 图里偏亮、偏暗的颜色（缩到 32×32，按亮度排第 90%、第 10% 的那一格）；图读不到时 null。 */

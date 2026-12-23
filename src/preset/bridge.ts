@@ -11,6 +11,7 @@ import { ctx, loaded, toast, type Any } from '../st/st';
 import { t } from '../i18n/i18n';
 import { currentPresetName } from '../tools/cards/cards';
 import { withoutPresetBinding } from '../tools/model';
+import { regexJob } from '../st/regexStore';
 import { offByGroup, presetChanged, readGroups, type Group, type Groups, type OrderEntry, type Prompt } from './model';
 
 /** 数据变了就 +1，界面重新读 */
@@ -300,11 +301,17 @@ export async function save(): Promise<void> {
   const name = currentPresetName();
   const manager = ctx().getPresetManager?.('openai');
   if (!o?.getChatCompletionPreset || !manager?.savePreset || !savedPreset(name)) { click('#update_oai_preset'); return; }
-  const body = o.getChatCompletionPreset();
-  // 没存上时酒馆会弹通知
-  try { await manager.savePreset(name, body, { skipUpdate: true }); } catch (e) { console.error('[RedBird] could not save the preset', e); return; }
-  const saved = savedPreset(name);
-  if (saved) Object.assign(saved, body);
+  let body = o.getChatCompletionPreset();
+  // 和改专用模型、预设正则排一条队：它们也是存整份预设，同时存会互相盖掉
+  const done = await regexJob(async () => {
+    if (currentPresetName() === name) body = o.getChatCompletionPreset();
+    // 没存上时酒馆会弹通知
+    try { await manager.savePreset(name, body, { skipUpdate: true }); } catch (e) { console.error('[RedBird] could not save the preset', e); return false; }
+    const saved = savedPreset(name);
+    if (saved) Object.assign(saved, body);
+    return true;
+  });
+  if (!done) return;
   const c = ctx();
   const ev = (c.eventTypes ?? c.event_types)?.OAI_PRESET_SAVED;
   if (ev) await c.eventSource?.emit?.(ev, { data: body, presetName: name });

@@ -101,8 +101,7 @@ const UTIL: [string, string, string?][] = [
 ];
 
 /**
- * 附加参数（酒馆 1.20 起）：每个 API 各存一份，不在预设里，所以换预设不会变。点开是酒馆自己的窗口。
- * 旧版酒馆没有这个按钮，就不列。
+ * 附加参数（酒馆 1.20 起）：每个 API 各存一份，不在预设里；只有「自定义」API 的跟着预设存。点开是酒馆自己的窗口。
  */
 function ExtraParams() {
   const btn = document.getElementById('customize_additional_parameters');
@@ -116,11 +115,12 @@ function ExtraParams() {
     read();
     return () => mo.disconnect();
   }, [badge]);
-  if (!btn) return null;
+  // 1.19 也有这个按钮，但只改「自定义」API 的；1.20 起才有数字，每个 API 都能用
+  if (!btn || !badge) return null;
   return (
     <div class="rbt-ps-text">
       <button type="button" class="rbt-ps-textbtn" onClick={() => btn.click()}>
-        <span><b>{t('附加参数')}{n && n !== '0' && <em class="rbt-ps-count">{n}</em>}</b><small>{t('跟着 API 走，不存在预设里')}</small></span>
+        <span><b>{t('附加参数')}{n && n !== '0' && <em class="rbt-ps-count">{n}</em>}</b><small>{oai()?.chat_completion_source === 'custom' ? t('「自定义」API 的会一起存进预设') : t('跟着 API 走，不存在预设里')}</small></span>
         <i class="fa-solid fa-chevron-right" aria-hidden="true" />
       </button>
     </div>

@@ -135,7 +135,7 @@ function stHandler(id: string): unknown {
  * 没读过的书，会各拿到一份）。所以总是先让酒馆按缓存里的这本重新画一次（我们每次存都会把缓存换成我们这份），
  * 等按钮重新绑好再点。
  */
-async function withStBook(name: string, id: string): Promise<boolean> {
+async function withStBook(name: string, id: string, own?: string): Promise<boolean> {
   await flushBook();
   const before = stHandler(id);
   if (editorBook() !== name) openBook(name);
@@ -146,7 +146,7 @@ async function withStBook(name: string, id: string): Promise<boolean> {
     if (editorBook() === name && now && now !== before) break;
   }
   if (editorBook() !== name) return false;
-  clickSt(id);
+  await guardName(() => clickSt(id), bookNames(), own);
   return true;
 }
 
@@ -177,38 +177,38 @@ function whenMade(how: 'create' | 'import', then: (name: string) => void): void 
   })();
 }
 
-/** 文件名去掉不能用的字符、不分大小写以后是不是同一个（Windows、Mac 上大小写不同也是同一个文件） */
+/** 存成文件以后是不是同一个：服务器会去掉不能用的字符；Windows、Mac 上大小写不同也是同一个文件 */
 const sameFile = (a: string, b: string): boolean => {
-  const k = (n: string) => n.replace(/[/?<>\\:*|"\x00-\x1f]/g, '').trim().normalize().toLowerCase();
+  const k = (n: string) => n.replace(/[/?<>\\:*|"\x00-\x1f\x80-\x9f]/g, '').trim().normalize().toLowerCase();
   return k(a) === k(b);
 };
+const nameBox = (): HTMLInputElement | undefined => [...document.querySelectorAll<HTMLInputElement>('dialog[open] .popup-input')].find((x) => x.offsetParent);
 /**
- * 酒馆给书改名、复制时，填一个已经有的名字会直接盖掉那本书，不问。所以在酒馆的名字框里拦下：
- * 名字已经有了，按确定不关窗口，说一声。窗口关掉就不再拦。
+ * 酒馆给书改名、复制时，填一个已经有的名字会直接盖掉那本书，不问；改名只差几个不能用的符号（「书」→「书:」）时，
+ * 存的还是原来那个文件，接着又被当成旧的删掉。所以在酒馆的名字框里拦下：按确定不关窗口，说一声。
+ * click 是点酒馆的按钮；只拦它弹出的这个窗口，别的窗口不管。
  */
-function refuseTaken(taken: string[]): void {
-  const input = () => [...document.querySelectorAll<HTMLInputElement>('dialog[open] .popup-input')].find((x) => x.offsetParent);
+async function guardName(click: () => void, taken: string[], own?: string): Promise<void> {
+  const before = nameBox();
+  click();
+  let box = nameBox();
+  for (let i = 0; i < 100 && (!box || box === before); i++) { await sleep(20); box = nameBox(); }
+  const dlg = box?.closest('dialog');
+  if (!box || box === before || !dlg) return;
+  const input = box;
   const check = (e: Event) => {
-    const box = input();
-    const dlg = box?.closest('dialog');
-    if (!box || !dlg || !(e.target instanceof Element) || !dlg.contains(e.target)) return;
+    if (!(e.target instanceof Element)) return;
     if (e instanceof KeyboardEvent ? e.key !== 'Enter' || !!e.target.closest('.popup-button-cancel') : !e.target.closest('.popup-button-ok')) return;
-    const hit = taken.find((n) => sameFile(n, box.value));
+    // 名字没动：酒馆自己会当成取消
+    const hit = input.value === own ? undefined : taken.find((n) => sameFile(n, input.value));
     if (!hit) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     toast('warning', t('已经有一本叫「{name}」的世界书。请换一个名字。', { name: hit }), t('世界书'));
-    box.focus();
+    input.focus();
   };
-  document.addEventListener('click', check, true);
-  document.addEventListener('keydown', check, true);
-  void (async () => {
-    // 酒馆最多几秒就会弹出窗口；弹出以后等它关掉
-    for (let i = 0; i < 80 && !input(); i++) await sleep(100);
-    while (input()) await sleep(200);
-    document.removeEventListener('click', check, true);
-    document.removeEventListener('keydown', check, true);
-  })();
+  dlg.addEventListener('click', check, true);
+  dlg.addEventListener('keydown', check, true);
 }
 
 /** 新建、导入：和哪本书无关，直接点酒馆的按钮。重命名、复制：先确认编辑器里是这本书。 */
@@ -217,8 +217,7 @@ export const bookActions = {
   import: (then?: (name: string) => void) => { if (then) whenMade('import', then); clickSt('world_import_button'); },
   rename: async (name: string) => {
     const before = bookNames();
-    refuseTaken(before.filter((n) => n !== name));
-    if (!(await withStBook(name, 'world_popup_name_button'))) return false;
+    if (!(await withStBook(name, 'world_popup_name_button', name))) return false;
     // 工具箱的备注、文件夹是按书名记的：等酒馆改完名（旧名字没了、多出一个新的），跟着搬过去
     // 只认名字框里最后写的那个名字：取消以后又去新建、删除别的书，不能算到这次改名上
     let idle = 0;
@@ -236,7 +235,7 @@ export const bookActions = {
     }
     return true;
   },
-  duplicate: (name: string) => { refuseTaken(bookNames()); return withStBook(name, 'world_duplicate'); },
+  duplicate: (name: string) => withStBook(name, 'world_duplicate'),
 };
 
 export function newEntry(name: string, data: WiData): number | null {

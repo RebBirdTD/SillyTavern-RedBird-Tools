@@ -23,7 +23,8 @@ import { focusSection, openDetail, openGlobal } from '../ui/views';
 import { PresetRegex, presetRegexList } from '../ext/Regex';
 import { BookFaces, Chev, NumBox, Pills } from '../wi/Editor';
 import { archiveVersion, currentPresetName, presetNames, switchPreset, thumbnailUrl } from '../tools/cards/cards';
-import { globalValue, setGlobal } from '../tools/env/setup';
+import { globalValue } from '../tools/env/setup';
+import { mayLeave, setGlobalPreset } from './leave';
 import { modelsApply, presetBindsConnection } from '../tools/model';
 import { trash } from '../tools/trash';
 import {
@@ -101,7 +102,7 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
 
   const saved = live || !isChatApi() ? null : savedUnits(name);
   const nPrompts = live ? prompts().length : saved ? flatten(saved).length : 0;
-  const scripts = presetScriptCount(name);
+  const scripts = isChatApi() ? presetScriptCount(name) : 0; // 酒馆助手只认聊天补全的预设，别的 API 有同名的也不是它
   const tabs: [PresetTab, string, number?][] = [
     ...(isChatApi() ? [['prompts', t('提示词'), nPrompts] as [PresetTab, string, number]] : []),
     ['regex', t('正则'), presetRegexList(name).length],
@@ -142,7 +143,7 @@ export function presetPromptCount(name: string): { on: number; n: number } | nul
 async function switchTo(to: string): Promise<boolean> {
   const name = currentPresetName();
   if (to === name) return true;
-  if (ready() && unsaved() && !(await confirmText(t('换到「{name}」？', { name: to }), t('「{name}」的改动还没保存，换了就没了。', { name }), t('不保存，直接换')))) return false;
+  if (!(await mayLeave(to))) return false;
   const ok = await switchPreset(to);
   bump();
   return ok;
@@ -349,7 +350,7 @@ function Head({ name, live, using, locked, embedded, onCards, onMoved, onGone }:
     bump();
   };
   const items: MoreItem[] = [
-    ...(name !== global ? [{ icon: 'fa-globe', text: t('设为全局预设'), onClick: () => { void setGlobal('preset', name).then(bump); } }] : []),
+    ...(name !== global ? [{ icon: 'fa-globe', text: t('设为全局预设'), onClick: () => { void setGlobalPreset(name).then(bump); } }] : []),
     { icon: 'fa-note-sticky', text: t('备注'), next: true, onClick: () => setNotes(name) },
     ...(live ? [
       { icon: 'fa-floppy-disk', text: t('保存'), onClick: () => { void store(); } },

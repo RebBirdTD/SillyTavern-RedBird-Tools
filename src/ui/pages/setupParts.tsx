@@ -11,6 +11,7 @@ import { isPhone } from '../Menu';
 import { APP_NAME, chatId, ctx, loaded, settings, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { currentModel, modelLabel, modelsApply, pickedModel, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
+import { setCardPreset } from '../../preset/leave';
 import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardUse, worldFacts } from '../../tools/env/setup';
 import { buildEnvReport } from '../../tools/env/env';
 import { entriesText, rereadEntries } from '../../tools/worldCounts';
@@ -301,6 +302,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
   const preset = live ? currentPresetName() : own ?? String(globalValue('preset') ?? '');
   const globalPreset = String(globalValue('preset') ?? '');
   const run = async (next: NonNullable<typeof pending>, f: () => Promise<void>) => { close(); setPending(next); try { await f(); } finally { setPending(null); } };
+  const setPreset = async (name: string | null) => { await setCardPreset(info.avatar, info.name, name); };
   const pickModel = (m: ModelChoice) => run({ k: 'model', value: m.model, sub: SOURCE_LABEL[m.source] ?? m.source }, () => setCardItem(info.avatar, info.name, 'model', m));
 
   // 模型：本卡专用 > 预设专用模型 > 全局
@@ -317,11 +319,11 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
     </>}>
       <PickRow k={t('预设')} value={pending?.k === 'preset' ? pending.value : preset || t('没有预设')} pill={<Pill kind={own ? 'card' : 'global'} img={cardImg} />} disabled={busy} busy={presetBusy} open={open === 'preset'} onToggle={() => toggle('preset')} onClose={close}
         top={<>
-          <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalPreset || '—' })} selected={!own} onPick={() => run({ k: 'preset', value: globalPreset }, () => setCardItem(info.avatar, info.name, 'preset', null))} />
+          <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalPreset || '—' })} selected={!own} onPick={() => run({ k: 'preset', value: globalPreset }, () => setPreset(null))} />
           {live && own && own === currentPresetName() && <MenuAll name={own} onPick={() => { close(); allCards(info, 'preset', own); }} />}
         </>}
         head={t('{name}专用', { name: info.name })}
-        options={names.map((n) => ({ key: n, title: n, selected: own === n, onPick: () => run({ k: 'preset', value: n }, () => setCardItem(info.avatar, info.name, 'preset', n)) }))}
+        options={names.map((n) => ({ key: n, title: n, selected: own === n, onPick: () => run({ k: 'preset', value: n }, () => setPreset(n)) }))}
         bottom={<>
           {preset && names.includes(preset) && <MenuFoot inside label={t('「{name}」的详情', { name: preset })} onClick={() => { close(); openGlobal('presets'); openDetail({ kind: 'preset', name: preset }, GLOBAL_TAB_LABELS.presets); }} />}
           <MenuFoot label={t('预设设置')} onClick={() => { close(); openDrawer('preset'); }} />
@@ -357,13 +359,15 @@ export function ModelForm({ initial, onUse }: { initial?: ModelChoice; onUse: (m
   const [name, setName] = useState(initial?.model ?? '');
   const sources = Object.keys(SOURCE_LABEL);
   const ok = name.trim().length > 0;
+  // 只改模型名：服务商还是原来存的那个，不能变成现在连着的
+  const picked = (): ModelChoice => (initial?.source === source && initial.provider !== undefined ? { ...initial, model: name.trim() } : pickedModel(source, name.trim()));
   return (
     <div class="rbt-menu-form">
       <Select title={t('API')} value={source} onChange={setSource}
         options={[...(sources.includes(source) ? [] : [{ value: source, label: source }]), ...sources.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))]} />
       <input class="text_pole rbt-input" placeholder={t('模型名，和「API 设置」里的一样')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse(pickedModel(source, name.trim())); }} />
-      <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={!ok} onClick={() => onUse(pickedModel(source, name.trim()))}>{t('用这个')}</button>
+        onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse(picked()); }} />
+      <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={!ok} onClick={() => onUse(picked())}>{t('用这个')}</button>
     </div>
   );
 }

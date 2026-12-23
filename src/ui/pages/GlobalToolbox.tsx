@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { APP_NAME, askText, chatId, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
 import { type ListAt, PersonaEditor, PersonaList, PersonaPanel } from '../../persona/Panel';
 import { chatHasPersona, createPersona, lockChatPersona, personaIds, personaName, pickAvatar, type PickedAvatar } from '../../st/personas';
-import { allCharacters, archiveVersion, buildOverview, cardInfo, cardsMissingWorld, currentPresetName, dropRecord, exportArchive, findChar, importAllMissingWorlds, importArchive, presetNames, presetRegexCount, relink, setCardTheme, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
+import { allCharacters, archiveVersion, buildOverview, cardInfo, cardsMissingWorld, currentPresetName, dropRecord, exportArchive, findChar, importAllMissingWorlds, importArchive, presetApi, presetNames, presetRegexCount, relink, setCardTheme, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { backupCardName, backupInfoTick, backupMissing, cardBoundWorld, loadBackupInfos, restoreBackup, worldBackups, type WorldBackup } from '../../tools/cards/worldBackups';
 import { backupTime } from '../../core/cards';
 import { envReport, refreshEnv } from '../../tools/env/env';
@@ -28,6 +28,7 @@ import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHold
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, pickedModel, stModelList, type ModelChoice } from '../../tools/model';
 import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail } from '../views';
 import { isChatApi, psTick } from '../../preset/bridge';
+import { setCardPreset } from '../../preset/leave';
 import { PresetPage, presetPromptCount } from '../../preset/Panel';
 import { presetRegexList } from '../../ext/Regex';
 import { rxTick } from '../../ext/regex';
@@ -412,7 +413,7 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
 function PresetParts({ name, back }: { name: string; back: string }) {
   if (!presetNames().includes(name)) return null;
   const rx = presetRegexList(name);
-  const scripts = presetScriptCount(name);
+  const scripts = isChatApi() ? presetScriptCount(name) : 0;
   const cards = presetCards(name).length;
   const model = modelsApply() ? presetModel(name)?.model : undefined;
   const p = isChatApi() ? presetPromptCount(name) : null;
@@ -732,12 +733,13 @@ export function PresetSettings({ name, onProfile }: { name: string; onProfile?: 
   return <>
     <PresetModelSection name={name} />
     <BoundCards title={t('专用角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('暂无专用角色卡。')} onProfile={onProfile}
-      onAdd={async (c) => { await setCardItem(c.avatar, c.name, 'preset', name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardItem(c.avatar, c.name, 'preset', null); archiveVersion.value++; refreshEnv(); }} />
+      onAdd={async (c) => { await setCardPreset(c.avatar, c.name, name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardPreset(c.avatar, c.name, null); archiveVersion.value++; refreshEnv(); }} />
   </>;
 }
 /** 专用这个预设的角色卡 */
 export function presetCards(name: string): { avatar: string; name: string }[] {
-  return overview().byPreset.get(name) ?? [];
+  // 别的 API 可能有同名的预设，那边的卡不算
+  return (overview().byPreset.get(name) ?? []).filter((c) => c.preset?.api === presetApi());
 }
 
 /** 一本世界书的「我的备注」和「关联角色卡」：全局工具箱的世界书页和世界书面板的 ⋯ 里是同一块 */

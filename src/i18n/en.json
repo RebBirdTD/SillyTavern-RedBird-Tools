@@ -2180,5 +2180,7 @@
   "宽": "Wide",
   "头像移到名字旁边，正文铺满屏幕": "Avatar beside the name, text fills the screen",
   "专为三栏界面和手机做，不会错位，滚动更流畅": "Made for the three-column layout and phones. Nothing shifts, scrolling is smoother.",
-  "已经有一本叫「{name}」的世界书。请换一个名字。": "A lorebook named “{name}” already exists. Choose another name."
+  "已经有一本叫「{name}」的世界书。请换一个名字。": "A lorebook named “{name}” already exists. Choose another name.",
+  "「自定义」API 的会一起存进预设": "With a Custom API, saved in the preset too",
+  "没能更新「{name}」。{why}": "Couldn't update “{name}”. {why}"
 }

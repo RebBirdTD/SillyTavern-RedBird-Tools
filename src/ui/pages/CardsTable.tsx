@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { matchSearch } from '../../core/text';
 import { allCharacters, apiLabel, archiveVersion, presetApi, presetNames, setCardTheme, thumbnailUrl } from '../../tools/cards/cards';
+import { setCardPreset } from '../../preset/leave';
 import { globalValue, presetModel, profileOf, regexName, revertCard, setCardItem } from '../../tools/env/setup';
 import { loadThemes, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { cardLookTick, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
@@ -80,11 +81,11 @@ function buildRows(): Row[] {
 // ------------------------------------------------------------ 解绑 + 撤销 ---
 
 
-function unbindPreset(r: Row): void {
+async function unbindPreset(r: Row): Promise<void> {
   const was = r.profile?.preset?.name;
   if (!was) return;
-  void setCardItem(r.avatar, r.name, 'preset', null);
-  undoable(was, () => { void setCardItem(r.avatar, r.name, 'preset', was); });
+  if (!(await setCardPreset(r.avatar, r.name, null))) return;
+  undoable(was, () => { void setCardPreset(r.avatar, r.name, was); });
 }
 
 function unbindModel(r: Row): void {
@@ -160,7 +161,7 @@ async function bindItem(r: Row, k: PickKey, value: string | ModelChoice, label: 
     if (now && !ctx().chatMetadata?.persona) await loaded.personas?.setUserAvatar?.(String(value));
     else now = false;
   } else if (k === 'theme') setCardTheme(r.avatar, r.name, String(value));
-  else await setCardItem(r.avatar, r.name, k, value);
+  else if (k === 'preset') { if (!(await setCardPreset(r.avatar, r.name, String(value)))) return; } else await setCardItem(r.avatar, r.name, k, value);
   toast('success', PICK_DONE[k]({ name: r.name, label, next: now ? t('现在已经换上。') : t('下次进这张卡时换上。') }), APP_NAME);
 }
 
