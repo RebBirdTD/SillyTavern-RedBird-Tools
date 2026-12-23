@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.88",
+  "version": "0.6.89",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复手机上的排版：世界书条目的「更多设置」不再超出屏幕，右边的选项都能点到；在全局工具箱里打开角色卡，名字不再被按钮挤窄。另外，导入窗口左下角的文字不再叠在一起。",
-  "rbt_whats_new_en": "Fixed layout on phones: More settings in a lorebook entry no longer runs off the screen, so you can reach every option. Character names in Global Toolbox are no longer squeezed by the buttons. Text at the bottom left of the Import window no longer overlaps."
+  "rbt_whats_new": "左栏「扩展·正则」换了新界面：能搜索、筛选、批量管理，扩展的设置和正则的内容都在同一页改。世界书的备注直接显示在书名下面，「切换」里的列表也能筛选了。不习惯可以点标题旁边的「⇄ 原版界面」换回去。",
+  "rbt_whats_new_en": "Extensions and Regex in the left column have a new layout: search, filter, manage many at once, and edit extension settings and regex scripts on the same page. Lorebook notes now show right under the book name, and you can filter the Switch list. To go back, select Classic UI next to the title."
 }
