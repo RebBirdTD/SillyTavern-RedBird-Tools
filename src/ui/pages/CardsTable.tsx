@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { matchSearch } from '../../core/text';
 import { allCharacters, apiLabel, archiveVersion, presetApi, presetNames, setCardTheme, thumbnailUrl } from '../../tools/cards/cards';
-import { setCardPreset } from '../../preset/leave';
+import { mayRevertCard, setCardPreset } from '../../preset/leave';
 import { globalValue, presetModel, profileOf, regexName, revertCard, setCardItem } from '../../tools/env/setup';
 import { loadThemes, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { cardLookTick, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
@@ -129,6 +129,7 @@ function unbindItem(r: Row, k: ListKey, key: string, text: string): void {
 
 async function unbindAll(r: Row): Promise<void> {
   const personas = r.personas.map((p) => p.id);
+  if (!(await mayRevertCard(r.avatar))) return;
   const undo = await revertCard(r.avatar);
   for (const id of personas) unbindPersona(id, r.avatar);
   toast('success', t('已清除「{name}」的专用设置（含人设关联）。点这里撤销。', { name: r.name }), APP_NAME, {

@@ -2182,5 +2182,6 @@
   "专为三栏界面和手机做，不会错位，滚动更流畅": "Made for the three-column layout and phones. Nothing shifts, scrolling is smoother.",
   "已经有一本叫「{name}」的世界书。请换一个名字。": "A lorebook named “{name}” already exists. Choose another name.",
   "「自定义」API 的会一起存进预设": "With a Custom API, saved in the preset too",
-  "没能更新「{name}」。{why}": "Couldn't update “{name}”. {why}"
+  "没能更新「{name}」。{why}": "Couldn't update “{name}”. {why}",
+  "这个名字太长，或者不能用作文件名。请换一个名字。": "This name is too long or can't be used as a file name. Choose another name."
 }

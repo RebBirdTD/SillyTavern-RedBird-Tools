@@ -13,6 +13,7 @@
  */
 import { t } from '../../i18n/i18n';
 import { signal } from '@preact/signals';
+import { regexJob } from '../../st/regexStore';
 import { ctx, toast, type Any } from '../../st/st';
 import { cardFacts } from '../cards/cards';
 import { emptyScope, plainName, type ReportData } from '../../core/report';
@@ -271,7 +272,7 @@ export async function setNodeEnabled(g: ThGroup, id: string, on: boolean): Promi
   const isCurrent = g.kind === 'global' || (g.kind === 'preset' && g.key === currentPreset()) || (g.kind === 'character' && g.key === String(currentChar()?.avatar ?? ''));
   if (isCurrent && th) {
     th.updateScriptTreesWith((trees: Any[]) => toggleIn(trees, id, on), { type: g.kind });
-  } else if (g.kind === 'preset') {
+  } else if (g.kind === 'preset') await regexJob(async () => { // 存的是整份预设：和存提示词、改模型、改正则排一条队，不然会互相盖掉
     const pm = oaiPresets();
     const raw = pm?.readPresetExtensionField?.({ name: g.key, path: 'tavern_helper.scripts' });
     if (Array.isArray(raw)) {
@@ -284,7 +285,7 @@ export async function setNodeEnabled(g: ThGroup, id: string, on: boolean): Promi
         toast('error', t('没能保存到预设「{name}」。请再试一次。', { name: g.key }));
       }
     }
-  }
+  });
   bump();
 }
 

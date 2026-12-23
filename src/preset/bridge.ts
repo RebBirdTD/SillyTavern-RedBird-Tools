@@ -292,6 +292,7 @@ export const presetActs = {
   resetOrder: () => pm()?.handleCharacterReset?.(),
 };
 
+const texts = (o: Any): Record<string, string> => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, JSON.stringify(v)]));
 /**
  * 写进预设文件。点的那一刻的内容写进那一刻的预设：酒馆自己的「更新预设」存完会把选中的预设改回去，
  * 等的时候换了预设，两个预设的内容就串了，所以不点它的按钮。
@@ -301,10 +302,14 @@ export async function save(): Promise<void> {
   const name = currentPresetName();
   const manager = ctx().getPresetManager?.('openai');
   if (!o?.getChatCompletionPreset || !manager?.savePreset || !savedPreset(name)) { click('#update_oai_preset'); return; }
-  let body = o.getChatCompletionPreset();
-  // 和改专用模型、预设正则排一条队：它们也是存整份预设，同时存会互相盖掉
+  const body = structuredClone(o.getChatCompletionPreset());
+  // 和改专用模型、预设正则、预设脚本排一条队：它们也是存整份预设，同时存会互相盖掉。
+  // 排队时它们写进文件的那几项（这里点保存的时候还没有），以文件里的为准
+  const was = texts(savedPreset(name));
   const done = await regexJob(async () => {
-    if (currentPresetName() === name) body = o.getChatCompletionPreset();
+    const file = savedPreset(name);
+    const now = texts(file);
+    for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[key] !== now[key]) { if (key in now) body[key] = structuredClone(file[key]); else delete body[key]; }
     // 没存上时酒馆会弹通知
     try { await manager.savePreset(name, body, { skipUpdate: true }); } catch (e) { console.error('[RedBird] could not save the preset', e); return false; }
     const saved = savedPreset(name);

@@ -21,6 +21,10 @@ export async function setGlobalPreset(name: string): Promise<boolean> {
   return true;
 }
 
+/** 清除一张卡的全部专用设置之前：正在聊的卡会换回全局预设 */
+export const mayRevertCard = async (avatar: string): Promise<boolean> =>
+  String(currentCharacter()?.avatar ?? '') !== avatar || heldByCard('preset') === null || mayLeave(String(globalValue('preset') ?? ''));
+
 /** 设、取消（null）一张卡的专用预设。是正在聊的卡时会马上换 */
 export async function setCardPreset(avatar: string, cardName: string, name: string | null): Promise<boolean> {
   if (String(currentCharacter()?.avatar ?? '') === avatar && !(await mayLeave(name ?? String(globalValue('preset') ?? '')))) return false;

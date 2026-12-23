@@ -3,6 +3,7 @@
  * 顺序：卡面 → 需要注意 → 世界书 → 预设和模型 → 人设 → 正则 → 脚本 → 插件 → 美化 → 改回全局。
  * 规则见 dev/角色档案重做-spec.md；本卡专用的读写在 tools/env/setup.ts。
  */
+import { mayRevertCard } from '../../preset/leave';
 import { LOOK_NAME } from '../copy';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { APP_NAME, confirmBox, confirmText, ctx, currentCharacter, loaded, toast } from '../../st/st';
@@ -319,7 +320,7 @@ function RevertRow({ info }: { info: CardInfo }) {
   if (!lines.length) return null;
   const go = async () => {
     const text = `${lines.map(([, n, a, b]) => t('{name}：{now}（{global}）', { name: n, now: a, global: b })).join('\n')}\n\n${t('角色卡里的世界书、正则、脚本不变；这个存档的背景不变。')}`;
-    if (!await confirmText(t('这张卡改用全局设置？'), text, t('改用全局'))) return;
+    if (!await confirmText(t('这张卡改用全局设置？'), text, t('改用全局')) || !await mayRevertCard(info.avatar)) return;
     setBusy(true);
     try {
       const persona = boundPersonas(info.avatar);

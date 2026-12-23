@@ -178,33 +178,35 @@ function whenMade(how: 'create' | 'import', then: (name: string) => void): void 
 }
 
 /** 存成文件以后是不是同一个：服务器会去掉不能用的字符；Windows、Mac 上大小写不同也是同一个文件 */
-const sameFile = (a: string, b: string): boolean => {
-  const k = (n: string) => n.replace(/[/?<>\\:*|"\x00-\x1f\x80-\x9f]/g, '').trim().normalize().toLowerCase();
-  return k(a) === k(b);
-};
-const nameBox = (): HTMLInputElement | undefined => [...document.querySelectorAll<HTMLInputElement>('dialog[open] .popup-input')].find((x) => x.offsetParent);
+const fileKey = (n: string): string => n.replace(/[/?<>\\:*|"\x00-\x1f\x80-\x9f]/g, '').trim().normalize().toLowerCase();
+/** 存不成文件的名字：只有不能用的字符、Windows 留给设备的名字、太长（文件名最多 255 字节，要留出 .json） */
+const badName = (n: string): boolean => !fileKey(n) || /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(fileKey(n)) || new TextEncoder().encode(n).length > 250;
+const nameBoxes = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('dialog[open] .popup-input')].filter((x) => x.offsetParent);
 /**
  * 酒馆给书改名、复制时，填一个已经有的名字会直接盖掉那本书，不问；改名只差几个不能用的符号（「书」→「书:」）时，
  * 存的还是原来那个文件，接着又被当成旧的删掉。所以在酒馆的名字框里拦下：按确定不关窗口，说一声。
  * click 是点酒馆的按钮；只拦它弹出的这个窗口，别的窗口不管。
  */
 async function guardName(click: () => void, taken: string[], own?: string): Promise<void> {
-  const before = nameBox();
+  const before = nameBoxes();
+  const opened = () => nameBoxes().find((x) => !before.includes(x));
   click();
-  let box = nameBox();
-  for (let i = 0; i < 100 && (!box || box === before); i++) { await sleep(20); box = nameBox(); }
+  let box = opened();
+  for (let i = 0; i < 100 && !box; i++) { await sleep(20); box = opened(); }
   const dlg = box?.closest('dialog');
-  if (!box || box === before || !dlg) return;
+  if (!box || !dlg) return;
   const input = box;
   const check = (e: Event) => {
     if (!(e.target instanceof Element)) return;
     if (e instanceof KeyboardEvent ? e.key !== 'Enter' || !!e.target.closest('.popup-button-cancel') : !e.target.closest('.popup-button-ok')) return;
     // 名字没动：酒馆自己会当成取消
-    const hit = input.value === own ? undefined : taken.find((n) => sameFile(n, input.value));
-    if (!hit) return;
+    const to = input.value;
+    if (!to || to === own) return;
+    const hit = taken.find((n) => fileKey(n) === fileKey(to));
+    if (!hit && !badName(to)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    toast('warning', t('已经有一本叫「{name}」的世界书。请换一个名字。', { name: hit }), t('世界书'));
+    toast('warning', hit ? t('已经有一本叫「{name}」的世界书。请换一个名字。', { name: hit }) : t('这个名字太长，或者不能用作文件名。请换一个名字。'), t('世界书'));
     input.focus();
   };
   dlg.addEventListener('click', check, true);
