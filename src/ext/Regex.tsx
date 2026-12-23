@@ -34,8 +34,19 @@ const PLACES: { value: number; label: string }[] = [
   { value: PLACE.ai, label: t('AI 回复') }, { value: PLACE.user, label: t('我的输入') }, { value: PLACE.slash, label: t('斜杠命令') },
   { value: PLACE.world, label: t('世界书') }, { value: PLACE.thinking, label: t('思考过程') },
 ];
-const effect = (s: Any): string => [s.markdownOnly && t('只改显示'), s.promptOnly && t('只改发给 AI 的')].filter(Boolean).join(t('、')) || t('改存档原文');
-const summary = (s: Any): string => [PLACES.filter((p) => s.placement?.includes(p.value)).map((p) => p.label).join(t('、')) || t('没选用在哪'), effect(s)].join(' · ');
+/** 替换成一大段网页的（美化卡片、状态栏）：只写「网页代码」，那一段看不出什么 */
+const isPage = (v: string) => v.length > 60 && /<(?:!doctype|html|div|style|details|table|section|script)\b/i.test(v);
+/** 名字下面那行小字：查找 → 替换。一眼看出这一条是正则，也看得出它干什么 */
+export function RxCode({ s, lead }: { s: Any; lead?: string }) {
+  const find = String(s.findRegex ?? '').slice(0, 160); const repl = String(s.replaceString ?? '');
+  return (
+    <span class="rbt-rx-code">
+      {lead && <span>{lead} · </span>}
+      <code>{find || t('（空）')}</code><i class="fa-solid fa-arrow-right" aria-label={t('替换成')} />
+      {!repl ? <span>{t('删除')}</span> : isPage(repl) ? <span>{t('网页代码')}</span> : <code>{repl.slice(0, 160)}</code>}
+    </span>
+  );
+}
 
 const SCOPE_NAME: Record<RxScope, string> = { global: t('全局'), preset: t('预设@@来源'), card: t('角色卡@@来源') };
 function scopeLine(scope: RxScope): string {
@@ -130,7 +141,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       <SideRows list={shown} render={({ scope, s, k }) => {
         const id = String(s.id); const ok = isAllowed(scope); const live = ok && isOn(scope, s);
         return (
-          <SideRow key={k} id={k} name={nameOf(s)} sub={f === scope ? summary(s) : `${SCOPE_NAME[scope]} · ${summary(s)}`} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
+          <SideRow key={k} id={k} name={nameOf(s)} sub={<RxCode s={s} lead={f === scope ? undefined : SCOPE_NAME[scope]} />} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
             lead={<Toggle checked={live} disabled={!ok} onChange={(v) => { void setOn(scope, [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} />}
             pick={on ? { on: picked.includes(k), toggle: () => setPicked((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) } : undefined}
             onClick={() => onPick(scope, id)} />

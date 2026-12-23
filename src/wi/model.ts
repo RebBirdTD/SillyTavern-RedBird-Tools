@@ -125,13 +125,6 @@ export function sortLabel(s: Sort): string {
     chance: t('触发概率 高→低'), 'chance-asc': t('触发概率 低→高'), newest: t('最新添加'), oldest: t('最早添加'),
   }[s];
 }
-/** 排序按钮上显示的短名字 */
-export function sortShort(s: Sort): string {
-  return {
-    order: t('顺序'), 'order-asc': t('顺序'), title: t('标题'), 'title-desc': t('标题'), long: t('内容长短'), short: t('内容长短'),
-    depth: t('深度'), 'depth-asc': t('深度'), chance: t('触发概率'), 'chance-asc': t('触发概率'), newest: t('最新添加'), oldest: t('最早添加'),
-  }[s];
-}
 
 function matchFilter(e: WiEntry, f: Filter): boolean {
   switch (f) {
@@ -164,6 +157,16 @@ export function matchQuery(e: WiEntry, q: string): boolean {
 }
 
 const collator = new Intl.Collator(['zh-Hans', 'en'], { numeric: true, sensitivity: 'base' });
+
+/** 每个筛选下有几条（已经按搜索筛过） */
+export function filterCounts(data: WiData | null | undefined, q: string): Record<Filter, number> {
+  const n: Record<Filter, number> = { all: 0, on: 0, off: 0, constant: 0, keyword: 0, vector: 0 };
+  for (const e of Object.values(data?.entries ?? {})) {
+    if (!e || !matchQuery(e, q)) continue;
+    n.all++; n[e.disable ? 'off' : 'on']++; n[triggerOf(e)]++;
+  }
+  return n;
+}
 
 /** 按筛选、搜索、排序得到要显示的条目。顺序相同时按 uid，保证每次排出来一样。 */
 export function visibleEntries(data: WiData | null | undefined, opts: { q: string; filter: Filter; sort: Sort }): WiEntry[] {

@@ -11,13 +11,13 @@ import { t } from '../i18n/i18n';
 import { askText, confirmText, toast } from '../st/st';
 import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
 import { isPhone, MoreMenu, type MoreItem } from '../ui/Menu';
-import { SideBar, SideFilter } from '../ui/SidePanel';
+import { ListBar, SideBar, SideFilter } from '../ui/SidePanel';
 import { MenuAct, MenuLine, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { NotesBio } from '../ui/pages/parts';
 import { PresetAbout, presetCards } from '../ui/pages/GlobalToolbox';
 import { Sheet } from '../ui/Sheet';
 import { openDetail, openGlobal } from '../ui/views';
-import { BookFaces, NumBox, Pills } from '../wi/Editor';
+import { BookFaces, Chev, NumBox, Pills } from '../wi/Editor';
 import { currentPresetName, presetNames, switchPreset, thumbnailUrl } from '../tools/cards/cards';
 import { globalValue } from '../tools/env/setup';
 import { presetBindsConnection } from '../tools/model';
@@ -70,7 +70,10 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   const units = ready() ? buildUnits(prompts(), order(), groups()) : [];
   const all = flatten(units);
   const groupOf = new Map(units.flatMap((u) => (u.kind === 'group' ? u.items.map((i) => [i.p.identifier, u.g] as const) : [])));
-  const nOn = all.filter((i) => sends(i, groupOf.get(i.p.identifier))).length;
+  /** 第几条发出去的：和酒馆里的先后一样，搜索、筛选后不变 */
+  const seq = new Map(all.filter((i) => !i.loose).map((i, k) => [i.p.identifier, k + 1]));
+  const hits = q.trim() ? flatten(filterUnits(units, q, 'all')) : all;
+  const nOn = hits.filter((i) => sends(i, groupOf.get(i.p.identifier))).length;
   const searching = !!q.trim() || filter !== 'all';
   const shown = filterUnits(units, q, filter);
   const isOpen = (g: string) => searching || openGroups.value.has(g);
@@ -173,20 +176,28 @@ export function PresetPanel({ phone }: { phone: boolean }) {
         : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} />;
     }
     const p = item!.p;
-    if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
+    if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} seq={seq.get(p.identifier)} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
     return openItems.value.has(p.identifier)
-      ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
-      : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} phone={phone} />;
+      ? <ItemCard key={p.identifier} seq={seq.get(p.identifier)} it={item!} g={g} acts={acts} />
+      : <ItemRow key={p.identifier} seq={seq.get(p.identifier)} it={item!} g={g} acts={acts} phone={phone} />;
   };
-  // 一组一块底板，包着标题和展开的条目。收起时也留着这一层：展开、收起不重建标题，键盘焦点不丢
+  // 一组一块底板，包着标题和展开的条目；没分组的条目，连着的几条也是一块底板。
+  // 收起时也留着这一层：展开、收起不重建标题，键盘焦点不丢
+  const cols = !phone && !managing;
   const drawn: ComponentChildren[] = [];
+  let headed = false; // 没分组的条目：表头只写在第一块上面
   for (let i = 0; i < Math.min(n, rows.length);) {
     const { row } = rows[i];
-    if (row.kind !== 'group') { drawn.push(line(rows[i], i)); i++; continue; }
-    const head = i++;
     const inner: ComponentChildren[] = [];
+    if (row.kind !== 'group') {
+      for (; i < Math.min(n, rows.length) && rows[i].row.kind === 'item' && !(rows[i].row as { group?: string }).group; i++) inner.push(line(rows[i], i));
+      drawn.push(<div key={`o:${row.id}`} class="rbt-ps-ones" role="presentation">{cols && !headed && <Cols />}{inner}</div>);
+      headed = true;
+      continue;
+    }
+    const head = i++;
     for (; i < Math.min(n, rows.length); i++) { const r = rows[i].row; if (r.kind !== 'item' || r.group !== row.id) break; inner.push(line(rows[i], i)); }
-    drawn.push(<div key={`w:${row.id}`} class="rbt-ps-wrap" role="presentation">{line(rows[head], head)}{inner.length > 0 && <div class="rbt-ps-inner" role="presentation">{inner}</div>}</div>);
+    drawn.push(<div key={`w:${row.id}`} class="rbt-ps-wrap" role="presentation">{line(rows[head], head)}{inner.length > 0 && <div class="rbt-ps-inner" role="presentation">{cols && <Cols />}{inner}</div>}</div>);
   }
 
   return (
@@ -194,19 +205,9 @@ export function PresetPanel({ phone }: { phone: boolean }) {
       <Head name={name} locked={managing} />
       {!managing && <ParamsRow name={name} />}
       <Squeeze />
-      <div class={`rbt-ps-tools ${managing ? 'managing' : ''}`}>
-        <label class="rbt-search rbt-wi-search">
-          <i class="fa-solid fa-magnifying-glass" />
-          <input type="search" placeholder={t('搜索提示词')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-        </label>
-        <div class="rbt-ps-bar">
-          <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: all.length - nOn }) }]} />
-          <SideBar count={t('{n} 条提示词', { n: found.length })} managing={managing} onManage={() => (managing ? stop() : setManaging(true))}>
-            <button type="button" class="rbt-btn rbt-side-act" onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
-          </SideBar>
-        </div>
-      </div>
-      {!phone && found.length > 0 && !managing && <div class="rbt-ps-cols" aria-hidden="true"><span /><span /><span>{t('身份')}</span><span>{t('插入位置')}</span><span class="end">Token</span><span /><span /></div>}
+      <ListBar cls="rbt-ps-tools" phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')} managing={managing} onManage={() => (managing ? stop() : setManaging(true))}
+        add={<button type="button" class="rbt-btn rbt-side-act" onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建提示词')}</button>}
+        filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-list" role="list" ref={list}>
         {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
         {drawn}
@@ -224,6 +225,9 @@ export function PresetPanel({ phone }: { phone: boolean }) {
     </div>
   );
 }
+
+/** 表头：写在它管的那几行上面，和行同样的列 */
+const Cols = () => <div class="rbt-ps-cols" aria-hidden="true"><span /><span>{t('开关')}</span><span class="rbt-ps-colname"><i class="rbt-ps-seq">{t('序号')}</i>{t('名称')}</span><span>{t('身份')}</span><span>{t('插入位置')}</span><span class="end">Token</span><span /></div>;
 
 /** 手机上名字下面、「管理」里的小字：只写和一般不一样的（不是系统身份、插在聊天记录里） */
 const special = (p: Prompt): string => [(p.role || 'system') !== 'system' ? roleName(p.role) : '', inChat(p) ? placeOf(p) : ''].filter(Boolean).join(' · ');
@@ -254,7 +258,7 @@ function Head({ name, locked }: { name: string; locked: boolean }) {
   return (
     <div class="rbt-wi-headwrap">
       <div class="rbt-wi-head">
-        <h2 class="rbt-wi-title-h" title={name}>{name}</h2>
+        <h2 class="rbt-wi-title-h" title={name}><i class="fa-solid fa-sliders" aria-hidden="true" />{name}</h2>
         {!locked && <Switcher name={name} dirty={dirty} />}
         {!locked && <MoreMenu title={name} items={[
           { icon: 'fa-note-sticky', text: t('备注和关联的角色卡'), next: true, onClick: () => setSheet({ name, model: false }) },
@@ -350,8 +354,6 @@ function Squeeze() {
 
 // —— 列表 ——
 
-const chev = (open: boolean, onClick: () => void) => <button type="button" class="rbt-wi-chev" aria-label={open ? t('收起') : t('展开')} title={open ? t('收起') : t('展开')} onClick={onClick}><i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>;
-
 /** u：筛选后的；full：整组。开着几条、共几条按整组算 */
 function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; open: boolean; onFold?: () => void }) {
   const g = u.g;
@@ -371,20 +373,22 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
       });
     } },
   ];
+  const head = useRef<HTMLDivElement>(null);
+  const fold = () => {
+    // 标题停在上面时收起：先滚回这一组的开头，不然收起后它在屏幕外面
+    const wrap = head.current?.closest('.rbt-ps-wrap');
+    if (open && wrap && wrap.getBoundingClientRect().top < head.current!.getBoundingClientRect().top - 1) wrap.scrollIntoView({ block: 'start' });
+    onFold?.();
+  };
   return (
-    <div class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
-      <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} title={open ? t('收起') : t('展开')} onClick={(e) => {
-        // 标题停在上面时收起：先滚回这一组的开头，不然收起后它在屏幕外面
-        const wrap = e.currentTarget.closest('.rbt-ps-wrap');
-        if (open && wrap && wrap.getBoundingClientRect().top < e.currentTarget.getBoundingClientRect().top - 1) wrap.scrollIntoView({ block: 'start' });
-        onFold?.();
-      }}>
-        <i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />
+    <div ref={head} class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
+      <Chev open={open} disabled={!onFold} onClick={fold} />
+      <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />
+      <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} onClick={fold}>
         <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
         <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
         {!open && !off && on.length > 0 && <span class="rbt-ps-sub">{on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names })}</span>}
       </button>
-      <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />
       <MoreMenu title={g.name} items={items} />
     </div>
   );
@@ -423,21 +427,21 @@ function ItemToggle({ it }: { it: Item }) {
   return <Toggle checked={it.on} disabled={!canToggle(it.p)} title={it.on ? t('已开启') : t('已关闭')} onChange={(v) => setOn([it.p.identifier], v)} />;
 }
 
-function ItemRow({ it, g, acts, phone }: { it: Item; g?: Group; acts: ItemActs; phone: boolean }) {
+function ItemRow({ it, g, acts, phone, seq }: { /** 第几条；没加进顺序表的没有 */ seq?: number; it: Item; g?: Group; acts: ItemActs; phone: boolean }) {
   const p = it.p;
   const open = () => flip(openItems, p.identifier);
   const n = tokens(p.identifier);
   return (
     <div class={`rbt-ps-row ${sends(it, g) ? '' : 'off'} ${g ? 'inner' : ''}`} role="listitem" data-id={p.identifier}>
+      <Chev open={false} onClick={open} />
       <ItemToggle it={it} />
-      <button type="button" class="rbt-wi-main" aria-expanded={false} onClick={open}>
-        <span class="rbt-wi-title"><span class="rbt-wi-name">{nameOf(p)}</span></span>
-        {phone && special(p) && <span class="rbt-ps-sub">{special(p)}</span>}
+      <button type="button" class="rbt-wi-main rbt-ps-main" aria-expanded={false} onClick={open}>
+        <span class="rbt-ps-seq">{seq}</span>
+        <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{phone && special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
       </button>
       {phone && <span class="rbt-ps-c end">{n ? `${num(n)} Token` : ''}</span>}
       {!phone && <><span class="rbt-ps-c">{roleName(p.role)}</span><span class="rbt-ps-c">{placeOf(p)}</span><span class="rbt-ps-c end">{n ? num(n) : ''}</span></>}
       <ItemMenu it={it} g={g} acts={acts} />
-      {chev(false, open)}
     </div>
   );
 }
@@ -445,7 +449,7 @@ function ItemRow({ it, g, acts, phone }: { it: Item; g?: Group; acts: ItemActs; 
 const TRIGGERS: [string, string][] = [['normal', t('普通发送')], ['continue', t('继续')], ['impersonate', t('AI 帮答')], ['swipe', t('备选回复')], ['regenerate', t('重新生成')], ['quiet', t('后台生成')]];
 
 /** 展开的一条：就地改，改了马上生效 */
-function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
+function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; acts: ItemActs }) {
   const p = it.p;
   const [more, setMore] = useState(false);
   const [big, setBig] = useState(false);
@@ -460,11 +464,11 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   return (
     <div class={`rbt-ps-card ${sends(it, g) ? '' : 'off'} ${g ? 'inner' : ''}`} role="listitem" data-id={p.identifier}>
       <div class="rbt-ps-cardhead">
+        <Chev open onClick={close} />
         <ItemToggle it={it} />
-        <input class="text_pole rbt-input rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
-          onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value }, true)} />
+        <span class="rbt-wi-cardname"><span class="rbt-ps-seq">{seq}</span><input class="text_pole rbt-input rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
+          onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value }, true)} /></span>
         <ItemMenu it={it} g={g} acts={acts} />
-        {chev(true, close)}
       </div>
       <div class="rbt-ps-cardbody">
         {g?.enabled === false && it.on && <small class="rbt-muted">{t('所在的分组「{name}」关着，这一条不会发送。', { name: g.name })}</small>}
@@ -504,16 +508,17 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
 
 // —— 管理：选中、拖动排序 ——
 
-function PickLine({ i, id, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list }: {
-  i: number; id: string; name: string; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
+function PickLine({ i, id, seq, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list }: {
+  i: number; id: string; seq?: number; name: string; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
   onDrop?: (from: number, at: number, out?: boolean) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null };
 }) {
   const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
   return (
     <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i} data-key={id}>
-      {group && <button type="button" class="rbt-ps-foldbtn" disabled={!onFold} aria-expanded={!!open} aria-label={`${open ? t('收起') : t('展开')} ${name}`} onClick={onFold}><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" /></button>}
+      {group && <Chev open={!!open} disabled={!onFold} onClick={onFold} />}
       <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
         <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
+        {!group && <span class="rbt-ps-seq">{seq}</span>}
         <span class="rbt-wi-main"><span class="rbt-wi-title"><span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
       </button>
       {onDrop && <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={start}
@@ -549,7 +554,7 @@ function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: number,
     const above = box.querySelector<HTMLElement>(`[data-row="${at - 1}"]`), wrap = above?.closest('.rbt-ps-wrap');
     if (!whole && wrap && !next?.classList.contains('inner')) {
       const end = wrap.getBoundingClientRect().bottom;
-      out = y > end || !wrap.querySelector('.rbt-ps-foldbtn[aria-expanded="true"]');
+      out = y > end || !wrap.querySelector('.rbt-ps-pick.group > .rbt-wi-chev[aria-expanded="true"]');
       if (!out) { top = end - 4; left = above!.classList.contains('inner') ? above!.getBoundingClientRect().left : left + 36; }
     }
     line.style.left = `${left - area.left}px`;

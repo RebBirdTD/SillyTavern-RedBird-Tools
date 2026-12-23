@@ -53,11 +53,39 @@ export function SideTop({ q, setQ, placeholder, label }: { q: string; setQ: (q: 
   );
 }
 
-/** 筛选：只放筛选，放不下就换行 */
-export function SideFilter<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+/**
+ * 占满整个面板的列表（提示词、预设的正则、世界书条目）上面的工具：
+ * 第一行 搜索、管理、新建；第二行 排序（有的话，固定在左边）、分隔线、筛选（放不下就左右滑）。条数写在「全部」上。
+ */
+export function ListBar<T extends string>({ cls = '', phone, q, setQ, placeholder, managing, onManage, noManage, add, sort, filter, filters, onFilter }: {
+  cls?: string; phone: boolean; q: string; setQ: (q: string) => void; placeholder: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; noManage?: boolean;
+  add?: ComponentChildren; sort?: ComponentChildren; filter: T; filters: FilterOption<T>[]; onFilter: (v: T) => void;
+}) {
   return (
-    <div class="rbt-side-filter">
-      {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    <div class={`rbt-lb ${phone ? 'phone' : ''} ${managing ? 'managing' : ''} ${cls}`}>
+      <div class="rbt-lb-top">
+        <label class="rbt-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input type="search" placeholder={placeholder} aria-label={placeholder} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+        </label>
+        {onManage && <button type="button" class="rbt-btn rbt-side-act" disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</button>}
+        {!managing && add}
+      </div>
+      <div class="rbt-lb-row">
+        {sort && <>{sort}<span class="rbt-lb-line" aria-hidden="true" /></>}
+        <SideFilter value={filter} options={filters} onChange={onFilter} />
+      </div>
+    </div>
+  );
+}
+
+export interface FilterOption<T extends string> { value: T; label: string; /** 名字前面的小圆点（世界书的触发方式） */ dot?: string }
+
+/** 筛选：只放筛选，放不下就换行 */
+export function SideFilter<T extends string>({ value, options, onChange }: { value: T; options: FilterOption<T>[]; onChange: (v: T) => void }) {
+  return (
+    <div class="rbt-side-filter" role="group" aria-label={t('筛选')}>
+      {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.dot && <span class={`rbt-wi-dot ${o.dot}`} aria-hidden="true" />}{o.label}</button>)}
     </div>
   );
 }
@@ -89,7 +117,7 @@ export function SideRows<T>({ list, render }: { list: T[]; render: (x: T) => Com
 
 /** 列表里的一行：左边开关（管理时是勾选），中间名字和小字，右边标记 */
 export function SideRow({ id, name, sub, lead, end, selected, off, nav, pick, onClick }: {
-  id: string; name: string; sub?: string; lead?: ComponentChildren; end?: ComponentChildren; selected?: boolean; /** 停用了：名字变灰 */ off?: boolean;
+  id: string; name: string; sub?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; selected?: boolean; /** 停用了：名字变灰 */ off?: boolean;
   /** 手机：点了进下一页 */ nav?: boolean; /** 管理时：勾没勾 */ pick?: { on: boolean; toggle: () => void; disabled?: boolean }; onClick: () => void;
 }) {
   const text = <span class="rbt-side-rt"><b>{name}</b>{sub && <small>{sub}</small>}</span>;

@@ -29,8 +29,9 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-search > input.text_pole { width: 100%; height: 36px; margin: 0 !important; padding: 0 8px 0 31px !important; }
 .rbt-side-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: none; margin-bottom: 4px; }
 .rbt-side-filter > button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: 28px; font-size: 12px; white-space: nowrap; color: var(--t2); cursor: pointer; }
-.rbt-side-filter > .rbt-side-pill { padding: 0 9px; border-radius: 14px; background: var(--g2); }
-.rbt-side-filter > .rbt-side-pill.on { background: var(--rbd-fill-hover, color-mix(in srgb, var(--rbd-text1) 18%, transparent)); color: var(--t1); }
+/* 没选中的只有字，选中的蓝底：和旁边的按钮不会看混 */
+.rbt-side-filter > .rbt-side-pill { padding: 0 10px; border-radius: 14px; font-variant-numeric: tabular-nums; }
+.rbt-side-filter > .rbt-side-pill.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .rbt-side-filter > button:hover { color: var(--t1); }
 .rbt-side-filter > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
@@ -39,6 +40,32 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-bar .rbt-more, .rbt-side-bar .rbt-more-trigger { width: auto; margin: 0; padding: 0; }
 .rbt-btn.rbt-side-act { display: inline-flex; align-items: center; gap: 5px; height: 30px; min-height: 0; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
 .rbt-btn.rbt-side-act > i { font-size: 11px; }
+:is(.rbt-panel, .rbt-scope) .rbt-btn.rbt-side-act { background: var(--rbd-raise); }
+:is(.rbt-panel, .rbt-scope) .rbt-btn.rbt-side-act:hover { background: var(--rbd-raise-hover); }
+.rbt-side-search > input.text_pole { background: var(--rbd-well) !important; }
+
+/* ---- 占满面板的列表上面的工具（ListBar）：搜索、管理、新建一行；排序和筛选一行 ---- */
+.rbt-lb { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rbt-lb-top { display: flex; align-items: center; gap: 8px; }
+.rbt-lb-top > .rbt-search { flex: 1; min-width: 0; height: 32px; margin: 0 !important; background: var(--rbd-well); }
+.rbt-lb-top > .rbt-side-act { flex: none; height: 32px; }
+.rbt-lb-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rbt-lb-row > .rbt-pick { flex: none; width: auto; }
+.rbt-lb-row .rbt-home-picker > .fa-fw { display: none; }
+.rbt-lb-row .rbt-home-picker { padding: 5px 4px !important; }
+.rbt-lb-line { flex: none; width: 1px; height: 18px; background: var(--rbd-line, var(--hair)); }
+.rbt-lb-row > .rbt-side-filter { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.rbt-lb-row > .rbt-side-filter::-webkit-scrollbar { display: none; }
+.rbt-lb-row > .rbt-side-filter > button { flex: none; outline-offset: -2px !important; }
+.rbt-lb.phone > .rbt-lb-top > .rbt-search { height: 38px; }
+.rbt-lb.phone .rbt-side-act { padding: 0 12px !important; }
+/* 管理时停在标题栏下面，不盖住标题和 ✕ */
+.rbt-lb.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-bg1, #1e1e21); }
+@media (max-width: 1000px) { .rbt-lb.managing { top: 56px; } }
+
+/* 列表的表头：每一列都写名字，同一个字号、同一个灰 */
+:is(.rbt-wi-colhead, .rbt-ps-cols) { color: var(--t3); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+:is(.rbt-wi-colhead, .rbt-ps-cols) .end { text-align: right; }
 .rbt-btn:is(.rbt-side-act.up, .rbt-side-up) { color: var(--accent-ink); font-weight: 600; }
 .rbt-btn.rbt-side-up { flex: none; height: 28px; min-height: 0; padding: 0 11px; font-size: 12.5px; }
 .rbt-side-st { flex: none; font-size: 12px; color: var(--t3); }
@@ -99,6 +126,10 @@ button.rbt-side-foldbtn:focus-visible { outline: 2px solid var(--accent); }
 .rbt-side-foldbody > .rbt-rx-f:last-child { margin-bottom: 0; }
 
 /* 正则 */
+.rbt-rx-code { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rbt-rx-code > span { flex: none; }
+.rbt-rx-code > code { min-width: 0; padding: 0; background: none; border: 0; color: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-rx-code > i { flex: none; font-size: 9px; }
 .rbt-rx-f { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
 .rbt-rx-f > span { font-size: 12.5px; color: var(--t2); }
 .rbt-rx-f > small { font-size: 12px; color: var(--t3); opacity: 1; }
@@ -146,10 +177,10 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side-back > i { font-size: 13px; }
 .rbt-side.phone .rbt-side-tabs > button { min-height: 38px; }
 .rbt-side.phone .rbt-side-search > input.text_pole { height: 40px; font-size: 15px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-filter > button { height: 36px; font-size: 13px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-filter > .rbt-side-pill { padding: 0 13px; border-radius: 18px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-row { min-height: 58px; padding: 0 4px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-main { min-height: 58px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-filter > button { height: 36px; font-size: 13px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-filter > .rbt-side-pill { padding: 0 13px; border-radius: 18px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-row { min-height: 58px; padding: 0 4px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-main { min-height: 58px; }
 .rbt-side.phone .rbt-side-gh { padding-left: 4px; padding-right: 4px; }
 .rbt-side.phone .rbt-side-head { flex-wrap: wrap; gap: 8px 12px; }
 .rbt-side.phone .rbt-side-ht { flex: 1 1 170px; }
@@ -161,10 +192,10 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 :is(.rbt-side.phone, .rbt-pe-list) .rbt-mbar { flex-wrap: nowrap; }
 :is(.rbt-side.phone, .rbt-pe-list) .rbt-mbar > .rbt-mbar-acts { flex: none; flex-wrap: nowrap; margin-left: auto !important; }
 .rbt-side.phone .rbt-side-bulk { min-height: 40px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-bar { padding-left: 4px; min-height: 40px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-bar { padding-left: 4px; min-height: 40px; }
 .rbt-card-section .rbt-side-tools .rbt-side-bar { padding-left: 0; }
 .rbt-side-rows { display: flex; flex-direction: column; margin: 0 -10px; }
 .rbt-side-tools.rbt-side-rows .rbt-side-row { padding: 0 10px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-bar > span { font-size: 13px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-btn:is(.rbt-side-act, .rbt-side-up) { height: 38px; padding: 0 14px; font-size: 14px; }
-:is(.rbt-side, .rbt-side-tools).phone .rbt-side-filter { gap: 6px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-bar > span { font-size: 13px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-btn:is(.rbt-side-act, .rbt-side-up) { height: 38px; padding: 0 14px; font-size: 14px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-filter { gap: 6px; }
