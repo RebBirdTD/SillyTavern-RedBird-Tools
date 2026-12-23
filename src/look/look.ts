@@ -254,8 +254,11 @@ export function refreshSurface(vars?: SurfaceVars | null): void {
 /** 酒馆换主题、改颜色时把颜色写在 <html style> 上：跟着重新算。 */
 export function watchSurface(): void {
   let t = 0;
-  new MutationObserver(() => { clearTimeout(t); t = window.setTimeout(solidSurface, 100); })
+  const schedule = () => { clearTimeout(t); t = window.setTimeout(solidSurface, 100); };
+  new MutationObserver(schedule)
     .observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  const ev = ctx().eventTypes?.THEME_UPDATED;
+  if (ev) ctx().eventSource?.on?.(ev, schedule);
   solidSurface();
 }
 
@@ -308,7 +311,9 @@ export async function useStTheme(name: string): Promise<void> {
 
 /** Whether the ST theme in use carries its own custom CSS (someone else's 美化). */
 export function stThemeHasCss(): boolean {
-  const css = String(ctx().powerUserSettings?.custom_css ?? '');
+  const pu = ctx().powerUserSettings;
+  if (pu?.custom_css_enabled === false) return false;
+  const css = String(pu?.custom_css ?? '');
   return !!css.trim() && !css.includes('RedBird Dark');
 }
 

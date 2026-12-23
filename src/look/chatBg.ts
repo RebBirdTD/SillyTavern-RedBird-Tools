@@ -16,6 +16,8 @@ function watch(): void {
   if (!el) return;
   watching = true;
   new MutationObserver(() => { bgTick.value++; }).observe(el, { attributes: true, attributeFilter: ['style'] });
+  const ev = ctx().eventTypes?.BACKGROUND_CHANGED;
+  if (ev) ctx().eventSource?.on?.(ev, () => { bgTick.value++; });
 }
 
 export interface ChatBg {

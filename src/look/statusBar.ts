@@ -6,6 +6,8 @@
  * 实测（iOS 27.2.1）：红鸟适配美化有背景图时是对的；别的聊天之间切换，有时还会慢一拍。
  * 试过去掉酒馆给 <html> 加的 transform，反而完全不更新了，所以没这么做。
  */
+import { ctx } from '../st/st';
+
 export function watchStatusBar(): void {
   let last = '';
   let queued = false;
@@ -36,5 +38,7 @@ export function watchStatusBar(): void {
   new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // 主题和角色卡自带美化的 CSS 在 <head> 的 <style> 里，切换时改 media 或增删 <style>
   new MutationObserver(soon).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['media'] });
+  const ev = ctx().eventTypes?.THEME_UPDATED;
+  if (ev) ctx().eventSource?.on?.(ev, soon);
   soon();
 }

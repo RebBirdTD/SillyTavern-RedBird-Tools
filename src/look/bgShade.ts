@@ -5,7 +5,7 @@
  */
 import { t } from '../i18n/i18n';
 import { ON_IMAGE_TEXT, quoteChoice, quoteColor, relLum, SHADE_UNKNOWN, shadeFor } from '../core/quote';
-import { settings } from '../st/st';
+import { ctx, settings } from '../st/st';
 
 /** 酒馆自带的透明、纯黑、纯白「背景」：当成没有背景图。 */
 const PLAIN = /(?:^|\/)(?:__transparent\.png|_black\.jpg|_white\.jpg)$/i;
@@ -87,5 +87,7 @@ export function watchBackground(): void {
   const bg = document.getElementById('bg1');
   if (!bg) return;
   new MutationObserver(() => { void check(); }).observe(bg, { attributes: true, attributeFilter: ['style'] });
+  const ev = ctx().eventTypes?.BACKGROUND_CHANGED;
+  if (ev) ctx().eventSource?.on?.(ev, () => { void check(); });
   void check();
 }
