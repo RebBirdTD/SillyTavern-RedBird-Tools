@@ -117,7 +117,7 @@ Open **Chat Toolbox › Costs**. Click a message's time or cost in the chat to j
 - **This turn**: the cost, split into input and reply; how much of the context was used; how long the reply took; and **View input details**, which lists everything sent in order (preset, card, lorebook entries, chat messages, persona) with tokens for each. Lorebook entries show whether they are constant or triggered, and by which keywords. A line shows where caching stopped.
 - When something needs attention, a notice at the top explains it, such as a reply cut off by Max Response Length, or input that missed the cache.
 - **Preview next turn** builds what the next turn will send without sending anything. It costs nothing.
-- **Chat History overview**: total cost for this chat, average reply time, and your OpenRouter balance. **View stats by message** shows a bar per message.
+- **Chat overview**: total cost for this chat, average reply time, and your OpenRouter balance. **View stats by message** shows a bar per message.
 - **Chat display**: choose what shows under each message (message number, reply time, tokens, cost) and the status line under the latest message.
 
 ## Variables

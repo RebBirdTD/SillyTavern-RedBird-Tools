@@ -283,7 +283,7 @@ export function buildFlowReport({ cap, sent, notes, list }: FlowExport): string 
   const out = [`${APP_NAME} · ${t('花费明细')}`, '========================================'];
   if (card) out.push(kv(t('角色卡'), card));
   // chatId 是「卡的头像文件名/存档名」，文件里只写存档名
-  if (chat) out.push(kv(t('存档'), chat.slice(chat.indexOf('/') + 1)));
+  if (chat) out.push(kv(t('存档@@这段'), chat.slice(chat.indexOf('/') + 1)));
   out.push(kv(t('接口'), c.mainApi === 'openai' ? `Chat Completion（${String(c.chatCompletionSettings?.chat_completion_source ?? '')}）` : String(c.mainApi ?? '')));
   out.push(kv(t('导出时间'), `${dateTime(new Date())}（${APP_NAME} ${installedVersion()}）`));
   out.push('', t('本文件的内容'));

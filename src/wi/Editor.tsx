@@ -8,7 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { askText, confirmText, ctx, loaded, toast, type Any } from '../st/st';
+import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
 import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
 import { isPhone, MoreMenu } from '../ui/Menu';
 import { SideBar, SideFilter } from '../ui/SidePanel';
@@ -440,18 +440,21 @@ export function BookFaces({ cards }: { cards: { avatar: string; name: string }[]
   );
 }
 
-/** 书名下面：这本书属于谁、有几条，再下面是备注，都直接显示。「编辑」打开备注和关联的角色卡 */
-function BookBio({ book, total, onEdit }: { book: string; total: number; onEdit?: () => void }) {
+/** 书名下面：关联了谁（点了打开备注和关联的角色卡）、有几条，再下面是备注 */
+function BookBio({ book, total, onOpen }: { book: string; total: number; onOpen?: (editNotes: boolean) => void }) {
   const o = bookOwner(book);
+  const owner = <>
+    <BookFaces cards={o.cards} />
+    {o.icon && <i class={`fa-solid ${o.icon} rbt-wi-owner-ic`} aria-hidden="true" />}
+    <span class="rbt-wi-owner-t">{o.text}</span>
+  </>;
   return (
     <div class="rbt-wi-bio">
       <div class="rbt-wi-owner" title={o.cards.length > 1 ? o.cards.map((c) => c.name).join('、') : undefined}>
-        <BookFaces cards={o.cards} />
-        {o.icon && <i class={`fa-solid ${o.icon} rbt-wi-owner-ic`} aria-hidden="true" />}
-        <span class="rbt-wi-owner-t">{o.text} · {t('{n} 条', { n: total })}</span>
-        {onEdit && <button type="button" class="rbt-btn rbt-side-act rbt-wi-bioedit" title={t('编辑备注和关联的角色卡')} onClick={onEdit}>{t('编辑')}</button>}
+        {onOpen ? <button type="button" class="rbt-wi-ownerbtn" aria-haspopup="dialog" onClick={() => onOpen(false)}>{owner}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button> : owner}
+        <span class="rbt-wi-owner-n">{!onOpen && '· '}{t('{n} 条', { n: total })}</span>
       </div>
-      {onEdit && <NotesBio key={book} kind="world" id={book} />}
+      {onOpen && <NotesBio key={book} kind="world" id={book} onEdit={() => onOpen(true)} />}
     </div>
   );
 }
@@ -510,7 +513,7 @@ async function deleteBook(name: string): Promise<boolean> {
 /** 这本书：书名（大标题，一行，太长省略）、「切换 ⌄」、⋯；下面一行是谁的书、几条。管理时不能换书，⋯ 也收起来。 */
 function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrder }: { book: string; total: number; locked?: boolean; embedded?: boolean; onGone?: () => void; onFill?: () => void; onApplyOrder?: () => void }) {
   void wiTick.value;
-  const [about, setAbout] = useState(''); // 正在看哪本书的备注；换了书就关掉
+  const [about, setAbout] = useState<{ book: string; edit: boolean } | null>(null); // 正在看哪本书的备注和角色卡；换了书就关掉
   const global = !!book && trueGlobalWorlds().includes(book);
   // 没打开书时不画标题行：「选择世界书」是空状态中间那个主按钮
   if (!book) return null;
@@ -522,6 +525,7 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
         {!locked && !embedded && picker}
         {!locked && <MoreMenu title={book} items={[
           { icon: 'fa-globe', text: global ? t('取消全局') : t('设为全局世界书'), onClick: () => { void toggleGlobal(book, !global); } },
+          { icon: 'fa-note-sticky', text: t('备注和关联的角色卡'), next: true, onClick: () => setAbout({ book, edit: false }) },
           { icon: 'fa-wand-magic-sparkles', text: t('用关键字填空白标题'), onClick: () => onFill?.() },
           { icon: 'fa-arrow-down-9-1', text: t('把当前排序写成顺序'), next: true, onClick: () => onApplyOrder?.() },
           { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportBook(book); } },
@@ -530,8 +534,8 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
           { icon: 'fa-trash-can', text: t('删除世界书'), danger: true, onClick: () => { void deleteBook(book).then((gone) => { if (gone) onGone?.(); }); } },
         ]} />}
       </div>
-      <BookBio book={book} total={total} onEdit={locked ? undefined : () => setAbout(book)} />
-      {about === book && <Sheet title={book} sub={t('备注和关联的角色卡')} onClose={() => setAbout('')}><WorldAbout name={book} onDone={() => setAbout('')} onProfile={(avatar) => { setAbout(''); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
+      <BookBio book={book} total={total} onOpen={locked ? undefined : (edit) => setAbout({ book, edit })} />
+      {about?.book === book && <Sheet title={book} sub={t('备注和关联的角色卡')} onClose={() => setAbout(null)}><WorldAbout name={book} onDone={about.edit ? () => setAbout(null) : undefined} onProfile={(avatar) => { setAbout(null); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
     </div>
   );
 }
@@ -584,18 +588,21 @@ const STRATEGIES = [
   { value: '2', label: t('全局世界书优先') },
 ];
 
-/** 标题栏右边「⚙ 全局世界书设置」（手机上写「全局」）：点开一块面板（手机上从底部弹出） */
-export function GlobalButton() {
+/** 「⚙ 全局世界书设置」：点开一块面板（手机上从底部弹出）。标题栏右边一个（手机上写「全局」）；全局工具箱的世界书页也有一个（写「设置」） */
+export function WorldSettingsButton({ inPage }: { inPage?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class="rbt-wi-globalbtn" title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{isPhone() ? t('全局') : t('全局世界书设置')}</span>
+      <button type="button" class={inPage ? 'rbt-btn rbt-btn-small' : 'rbt-wi-globalbtn'} title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{inPage ? t('设置') : isPhone() ? t('全局') : t('全局世界书设置@@按钮')}</span>
       </button>
       {open && <Sheet title={t('全局世界书设置')} sub={t('对所有聊天都起作用')} wide onClose={() => setOpen(false)}><GlobalSettings /></Sheet>}
     </>
   );
 }
+
+/** 标题栏里的那个 */
+export function GlobalButton() { return <WorldSettingsButton />; }
 
 /** 一行数值设置：名字 + 滑条（滑条范围是常用范围，点数值能输入更大的值） */
 function RulerRow({ id, label, unit, none, max, stops }: { id: string; label: string; unit?: string; none?: boolean; max: number; stops?: number[] }) {
@@ -612,13 +619,21 @@ function GCheck({ id, label }: { id: string; label: string }) {
   return <div class="rbt-wi-grow-row chk"><CheckRow label={label} checked={readCheck(id)} onChange={(v) => writeCheck(id, v)} /></div>;
 }
 
-/** 全局设置：所有聊天都启用的世界书 + 扫描、匹配关键字、预算、递归四组 */
+/** 打开卡时自动导入它自带的世界书：扩展设置里也有同一个开关 */
+function AutoImport() {
+  const [on, setOn] = useState(settings().autoImportWorld);
+  return <div class="rbt-wi-grow-row chk"><CheckRow label={t('自动导入')} detail={t('打开一张卡时，如果它自带的世界书还没导入，就自动导入并绑定。不会覆盖已有的同名世界书。')} checked={on} onChange={(v) => { settings().autoImportWorld = v; saveSettings(); setOn(v); }} /></div>;
+}
+
+/** 全局设置：所有聊天都启用的世界书 + 自动导入 + 扫描、匹配关键字、预算、递归四组 */
 function GlobalSettings() {
   void wiTick.value;
   return (
     <div class="rbt-wi-gs">
       <h4>{t('所有聊天都启用的世界书')}</h4>
       <div class="rbt-wi-grp pad"><EnabledBooks on={trueGlobalWorlds()} /></div>
+      <h4>{t('角色卡自带的世界书')}</h4>
+      <div class="rbt-wi-grp"><AutoImport /></div>
       <div class="rbt-wi-gcols">
         <div>
           <h4>{t('扫描')}</h4>

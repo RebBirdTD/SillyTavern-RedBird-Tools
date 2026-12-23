@@ -368,7 +368,7 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
       <div class="rbt-pe-wr" data-row="chat">
         <span class="rbt-pe-wic"><i class="fa-solid fa-lock" aria-hidden="true" /></span>
         <div class="rbt-pe-wt">
-          <b>{target ? t('存档「{chat}」', { chat: chatName() }) : t('存档')}</b>
+          <b>{target ? t('存档「{chat}」', { chat: chatName() }) : t('存档@@这段')}</b>
           <small>{!target ? t('打开一个存档后，可以在这里锁定')
             : isLocked ? t('已锁定{name}。{card}的其他存档不受影响', { name, card: target.name })
               : lockedOther ? t('已锁定{other}，所以不会用{name}', { other: lockedOther, name })

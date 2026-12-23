@@ -706,9 +706,11 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-notes { display: flex; flex-direction: column; gap: 6px; line-height: 1.6; }
 .rbt-notes-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rbt-bio { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 760px; font-size: 13px; line-height: 1.55; color: var(--t2); }
+.rbt-bio-acts { display: flex; gap: 16px; }
+.rbt-bio-acts > .rbt-linkbtn { padding-left: 0; padding-right: 0; }
 .rbt-bio-text { align-self: stretch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rbt-bio-text:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-@media (max-width: 1000px) { .rbt-bio { font-size: 14px; } .rbt-bio > .rbt-linkbtn { min-height: 36px; } }
+@media (max-width: 1000px) { .rbt-bio { font-size: 14px; } .rbt-bio-acts > .rbt-linkbtn { min-height: 36px; } }
 .rbt-notes-edit { display: flex; flex-direction: column; gap: var(--rbd-s-3); }
 .rbt-notes-btns { justify-content: flex-end; }
 /* 字段名下面一行说明（发不发给 AI） */

@@ -100,8 +100,8 @@ export function Section({ title, tag, hint, actions, children, lintSpacing, sub 
   );
 }
 
-/** 备注直接显示在名字下面（像个人简介）：作者、链接、写的内容。超过 3 行先收起，点「展开」看全部。没写过就什么都不显示。改在别处（「编辑」） */
-export function NotesBio({ kind, id }: { kind: SourceKind; id: string }) {
+/** 备注直接显示在名字下面（像个人简介）：作者、链接、写的内容。超过 3 行先收起，点「展开」看全部。没写过就什么都不显示 */
+export function NotesBio({ kind, id, onEdit }: { kind: SourceKind; id: string; onEdit: () => void }) {
   void sourcesTick.value;
   const v = sourceFor(kind, id);
   const text = [v.author && `${t('作者')} ${v.author}`, ...v.autoLinks.map((l) => `${l.label} ${l.url}`), ...v.links.map((l) => `${l.label} ${l.url}`), v.notes.trim()].filter(Boolean).join('\n');
@@ -121,7 +121,10 @@ export function NotesBio({ kind, id }: { kind: SourceKind; id: string }) {
   return (
     <div class="rbt-bio">
       <div ref={ref} class={`rbt-bio-text ${open ? 'open' : ''}`}><LinkText text={text} /></div>
-      {long && <button type="button" class="rbt-linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('收起') : t('展开')}</button>}
+      <div class="rbt-bio-acts">
+        {long && <button type="button" class="rbt-linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('收起') : t('展开')}</button>}
+        <button type="button" class="rbt-linkbtn" onClick={onEdit}>{t('编辑备注')}</button>
+      </div>
     </div>
   );
 }
