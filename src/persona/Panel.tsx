@@ -250,7 +250,6 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
     <div class="rbt-pe-detail">
       <div class="rbt-pe-hero">
         <div class="rbt-pe-bg"><div class="rbt-pe-blur" style={{ backgroundImage: `url("${img}")` }} /></div>
-        <div class="rbt-pe-fade" />
         <div class="rbt-pe-hin">
           <div class="rbt-pe-htx">
             <h2 class="rbt-pe-name">{personaName(id)}</h2>
