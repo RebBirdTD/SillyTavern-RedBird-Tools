@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.89",
+  "version": "0.6.90",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "左栏「扩展·正则」换了新界面：能搜索、筛选、批量管理，扩展的设置和正则的内容都在同一页改。世界书的备注直接显示在书名下面，「切换」里的列表也能筛选了。不习惯可以点标题旁边的「⇄ 原版界面」换回去。",
-  "rbt_whats_new_en": "Extensions and Regex in the left column have a new layout: search, filter, manage many at once, and edit extension settings and regex scripts on the same page. Lorebook notes now show right under the book name, and you can filter the Switch list. To go back, select Classic UI next to the title."
+  "rbt_whats_new": "世界书编辑器里，点书名下面的「关联：卡名 ›」，可以看和改备注、关联的角色卡。自动导入卡里的世界书这个选项，搬到了「全局世界书设置」里。",
+  "rbt_whats_new_en": "The English interface is shorter and easier to scan. In the lorebook editor, click “Linked” under the book name to edit notes and linked characters. The option to import lorebooks from cards is now in Global lorebook settings."
 }
