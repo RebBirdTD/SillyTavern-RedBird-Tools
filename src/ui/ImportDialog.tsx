@@ -318,8 +318,10 @@ function WhichCard({ it, onChange }: { it: ImportItem; onChange: (patch: Partial
   const list = it.sameName ?? [];
   if (!it.replace || list.length < 2) return null;
   return (
-    <Select title={t('更新哪一张')} value={it.replace} cls="rbt-imp-which" onChange={(v) => onChange({ replace: v })}
-      options={list.map((c) => ({ value: c.avatar, label: c.label || c.avatar }))} />
+    <div class="rbt-imp-which">
+      <Select title={t('更新哪一张')} value={it.replace} onChange={(v) => onChange({ replace: v })}
+        options={list.map((c) => ({ value: c.avatar, label: c.label || c.avatar }))} />
+    </div>
   );
 }
 

@@ -901,7 +901,8 @@ input.rbt-cb.rbt-cb[type='checkbox']:focus-visible { outline: 2px solid var(--rb
 .rbt-imp-cards > header p { margin: 4px 0 0; line-height: 1.5; color: var(--t2); }
 .rbt-imp-card { --imp-ico: 33px; border-top: 1px solid var(--hair, color-mix(in srgb, var(--rbd-text1) 7%, transparent)); padding: 7px 0; }
 label.rbt-imp-top { cursor: pointer; }
-.rbt-imp-card > .rbt-imp-which { width: auto; margin: 8px 0 5px calc(var(--imp-ico) + 12px); }
+.rbt-imp-which { margin: 0 0 12px 28px; }
+.rbt-imp-card > .rbt-imp-which { margin: 8px 0 5px calc(var(--imp-ico) + 12px); }
 .rbt-imp-card .rbt-imp-facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-imp-update { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--t1); }
 .rbt-imp-actions, .rbt-imp-alert, .rbt-imp-group { margin-left: calc(var(--imp-ico) + 12px); }
@@ -916,7 +917,7 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-imp-alert .rbt-check-row { margin: 4px -8px -4px; font-size: 13px; }
 .rbt-imp-alert.resolved { background: color-mix(in srgb, var(--rbd-text1) 4%, transparent); }
 .rbt-imp-alert.resolved > i { color: var(--t3); }
-.rbt-imp-which { margin: 6px 0 2px; max-width: 100%; }
+
 
 /* 一起发布的文件：挂在卡下面 */
 .rbt-imp-group { padding-top: 10px; border-top: 1px solid var(--hair, color-mix(in srgb, var(--rbd-text1) 7%, transparent)); }
