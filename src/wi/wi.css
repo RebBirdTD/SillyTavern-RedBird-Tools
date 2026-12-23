@@ -200,7 +200,7 @@ button.rbt-wi-collapse { font-size: 12px; }
 
 /* 标题栏：左边「⇄ 酒馆原版界面」，右边「⚙ 全局设置」挨着 ✕ */
 /* 「世界书」后面的切换按钮已经用 margin-right:auto 把右边的东西推到最右，这里不再 auto（两个 auto 会把它挤到中间） */
-.rbt-wi-headright { display: flex; align-items: center; margin-left: 0; flex: none; }
+.rbt-wi-headright, .rbt-pe-headright { display: flex; align-items: center; margin-left: 0; flex: none; }
 button.rbt-wi-globalbtn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--g3); color: var(--t1); font-size: 13px; cursor: pointer; white-space: nowrap; }
 button.rbt-wi-globalbtn > i { color: var(--t2); font-size: 12px; }
 button.rbt-wi-globalbtn:hover { background: var(--g2h); }
@@ -266,7 +266,11 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
   .rbt-wi-grow-row:has(> .rbt-ruler) > .rbt-wi-gl { flex: 1 1 100%; width: auto; }
   .rbt-ruler { flex: 1 1 100%; height: 38px; }
   .rbt-wi-grow-row.chk > .rbt-check-row { min-height: 40px; }
-  button.rbt-wi-globalbtn { height: 34px; }
+  /* 名字长（英文）、手机窄时放不下：文字折到看不见的第二行，只剩 ⚙；✕ 一直在第一行最右边 */
+  .rbt-wi-headright, .rbt-pe-headright { flex: 1 1 36px; min-width: 36px; max-width: max-content; }
+  .rbt-wi-headright:empty, .rbt-pe-headright:empty { display: none; }
+  button.rbt-wi-globalbtn { width: 100%; height: 34px; flex-wrap: wrap; justify-content: center; row-gap: 0; overflow: hidden; line-height: 34px; }
+  button.rbt-wi-globalbtn > i { line-height: 34px; }
 }
 .rbt-page.rbt-card-page.rbt-wi-embed { max-width: none; }
 .rbt-wi-tok { color: var(--t3); font-variant-numeric: tabular-nums; }

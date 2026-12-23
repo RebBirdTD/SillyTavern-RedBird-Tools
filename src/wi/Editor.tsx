@@ -408,7 +408,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
         <ManageBar label={t('对选中的条目')} all={{ state: allState, disabled: !list.length, onClick: pickAll }} onExit={stopManaging}>
           <ManageSeg label={t('开关')} disabled={!act.length} options={[
             { key: 'on', text: t('开启'), on: !!pe.length && pe.every((e) => !e.disable), onClick: () => batch(ops.enable(true)) },
-            { key: 'off', text: t('关闭'), on: !!pe.length && pe.every((e) => e.disable), onClick: () => batch(ops.enable(false)) },
+            { key: 'off', text: t('关闭@@开关'), on: !!pe.length && pe.every((e) => e.disable), onClick: () => batch(ops.enable(false)) },
           ]} />
           <ManageSeg label={t('触发方式')} disabled={!act.length} options={[
             { key: 'c', text: <><span class="rbt-wi-dot constant" aria-hidden="true" />{t('常驻')}</>, on: !!pe.length && pe.every((e) => triggerOf(e) === 'constant'), onClick: () => batch(ops.trigger('constant')) },
@@ -565,7 +565,7 @@ export function ModeSwitch({ mode }: { mode: 'red' | 'st' }) {
   return (
     <button type="button" class={`rbt-wi-modebtn${toSt ? '' : ' cta'}`} title={toSt ? t('酒馆原来的世界书编辑器。别的插件对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
       onClick={() => setWiMode(toSt ? 'st' : 'red')}>
-      <i class="fa-solid fa-right-left" aria-hidden="true" />{toSt ? t('原版界面') : t('红鸟版界面')}
+      <i class="fa-solid fa-right-left" aria-hidden="true" />{toSt ? t('原版界面@@按钮') : t('红鸟版界面')}
     </button>
   );
 }
@@ -581,8 +581,8 @@ export function GlobalButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class="rbt-wi-globalbtn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" />{isPhone() ? t('全局') : t('全局世界书设置')}
+      <button type="button" class="rbt-wi-globalbtn" title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{isPhone() ? t('全局') : t('全局世界书设置')}</span>
       </button>
       {open && <Sheet title={t('全局世界书设置')} sub={t('对所有聊天都起作用')} wide onClose={() => setOpen(false)}><GlobalSettings /></Sheet>}
     </>

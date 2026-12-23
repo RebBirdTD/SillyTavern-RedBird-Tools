@@ -392,6 +392,7 @@ button.rbt-ver.new:hover { background: color-mix(in srgb, var(--rbd-text1, #888)
   border-top: 1px solid var(--rbd-hairline, color-mix(in srgb, var(--rbd-text1) 6%, transparent));
 }
 .rbt-foot-btn {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 8px;

@@ -7,7 +7,6 @@ body.rbt-shell #rbt-pe-root { display: block; }
 body.rbt-shell #PersonaManagement.rbt-pe-own > :not(.rbt-sheet-head):not(#rbt-pe-root) { display: none !important; }
 .rbt-pe-headslot { display: flex; align-items: center; flex: none; margin-left: 4px; margin-right: auto !important; }
 body.rbt-shell #PersonaManagement > .rbt-sheet-head:has(> .rbt-pe-headslot) > .rbt-titlebar-title { flex: none; }
-.rbt-pe-headright { display: flex; align-items: center; flex: none; }
 body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:empty) + .rbt-titlebar-x { margin-left: 0 !important; }
 
 /* 正在用：绿色，列表和详情一样 */

@@ -50,7 +50,7 @@ function ModeSwitch() {
     type: 'button', class: `rbt-wi-modebtn${toSt ? '' : ' cta'}`,
     title: toSt ? t('酒馆原来的人设面板。别的插件对人设面板的改动在这里') : t('换回红鸟版人设面板'),
     onClick: () => setPeMode(toSt ? 'st' : 'red'),
-  }, h('i', { class: 'fa-solid fa-right-left', 'aria-hidden': 'true' }), toSt ? t('原版界面') : t('红鸟版界面'));
+  }, h('i', { class: 'fa-solid fa-right-left', 'aria-hidden': 'true' }), toSt ? t('原版界面@@按钮') : t('红鸟版界面'));
 }
 
 function Root() {

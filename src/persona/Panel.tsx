@@ -137,7 +137,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
           <input class="text_pole rbt-input rbt-pe-search" type="search" placeholder={t('搜索 {n} 个人设', { n: ids.length })} aria-label={t('搜索人设')} value={q} onInput={(e) => { setQ((e.currentTarget as HTMLInputElement).value); setN(60); }} />
         </div>
-        <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {nav ? t('新建人设') : t('新建')}</button>
+        <button type="button" class="rbt-btn rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {nav ? t('新建人设@@按钮') : t('新建')}</button>
       </div>
       {shown.slice(0, n).map((x) => {
         const cards = personaCards(x);
@@ -501,8 +501,8 @@ export function PersonaSettingsButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class="rbt-wi-globalbtn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" />{isPhone() ? t('设置') : t('人设通用设置')}
+      <button type="button" class="rbt-wi-globalbtn" title={t('人设通用设置')} aria-label={t('人设通用设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{isPhone() ? t('设置') : t('人设通用设置')}</span>
       </button>
       {open && <Sheet title={t('人设通用设置')} sub={t('对所有人设都起作用')} onClose={() => setOpen(false)}><PersonaSettings /></Sheet>}
     </>

@@ -17,7 +17,8 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
 const files = walk(src);
 const only = process.argv.slice(2).map((f) => join(root, f));
 
-const CJK = /[一-鿿]/;
+// 只有中文标点的句子也要翻译，比如「（{n} Token）」
+const CJK = /[一-鿿\u3001-\u303f\uff01-\uff60]/;
 const unescape = (s) => s.replace(/\\(.)/g, (_, c) => ({ n: '\n', t: '\t' })[c] ?? c);
 // t('…') 和 L('…')（存起来、显示时再翻译的名字）里的原句
 const T_CALL = /\b[tL]\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;

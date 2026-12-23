@@ -500,10 +500,10 @@ function LeftColumn() {
       {/* 底部一行：临时聊天、原版界面（离开三栏界面的出口，要一眼看到），其余收进 ⋯ */}
       <div class="rbt-left-foot">
         <button type="button" class="rbt-foot-btn" title={t('和酒馆助手临时聊几句，不会保存')} onClick={openTemporaryChat}>
-          <i class="fa-solid fa-comment-dots fa-fw" /> {t('临时聊天')}
+          <i class="fa-solid fa-comment-dots fa-fw" /> {t('临时聊天@@按钮')}
         </button>
         <button type="button" class="rbt-foot-btn" title={t('关掉三栏界面，回到酒馆原来的界面')} onClick={() => { void leaveShell(); }}>
-          <i class="fa-solid fa-table-columns fa-fw" /> {t('原版界面')}
+          <i class="fa-solid fa-table-columns fa-fw" /> {t('原版界面@@按钮')}
         </button>
         <FootMore version={version} />
       </div>
