@@ -622,7 +622,7 @@ function GCheck({ id, label }: { id: string; label: string }) {
 /** 打开卡时自动导入它自带的世界书：扩展设置里也有同一个开关 */
 function AutoImport() {
   const [on, setOn] = useState(settings().autoImportWorld);
-  return <div class="rbt-wi-grow-row chk"><CheckRow label={t('自动导入')} detail={t('打开一张卡时，如果它自带的世界书还没导入，就自动导入并绑定。不会覆盖已有的同名世界书。')} checked={on} onChange={(v) => { settings().autoImportWorld = v; saveSettings(); setOn(v); }} /></div>;
+  return <div class="rbt-wi-grow-row chk"><CheckRow label={t('自动导入')} detail={t('打开一张卡时，如果它自带的世界书还没导入，就自动导入并绑定。不会覆盖已有的同名世界书。')} checked={on} onChange={(v) => { settings().autoImportWorld = v; saveSettings(); setOn(v); const same = document.querySelector<HTMLInputElement>('#rbt_auto_world'); if (same) same.checked = v; }} /></div>;
 }
 
 /** 全局设置：所有聊天都启用的世界书 + 自动导入 + 扫描、匹配关键字、预算、递归四组 */

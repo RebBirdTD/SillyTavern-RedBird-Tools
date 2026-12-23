@@ -45,7 +45,7 @@ function press(el: Element | null): void {
 // ---------------------------------------------------------------- 菜单 ---
 
 function openMenu(block: Element, anchor: HTMLElement): void {
-  const name = block.querySelector('.select_chat_block_filename')?.textContent?.trim() ?? t('存档');
+  const name = block.querySelector('.select_chat_block_filename')?.textContent?.trim() ?? t('存档@@这段');
   openFloatMenu(anchor, name, [
     { label: t('重命名'), icon: 'fa-pen', run: () => press(block.querySelector('.renameChatButton')) },
     { label: t('导出 JSONL'), icon: 'fa-file-export', run: () => press(block.querySelector('.exportRawChatButton')) },

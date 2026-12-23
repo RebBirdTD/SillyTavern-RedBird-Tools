@@ -74,7 +74,7 @@ export interface ReportData {
 export const emptyScope = (): ReportScope => ({ global: [], preset: [], character: [], chat: [], persona: [] });
 
 const SCOPE_LABEL: [keyof ReportScope, string][] = [
-  ['global', '全局'], ['preset', '预设'], ['character', '角色卡'], ['chat', '存档'], ['persona', '人设'],
+  ['global', '全局'], ['preset', '预设'], ['character', '角色卡'], ['chat', '存档@@这段'], ['persona', '人设'],
 ];
 
 const all = (s: ReportScope) => SCOPE_LABEL.flatMap(([k]) => s[k]);

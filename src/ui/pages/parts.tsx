@@ -151,9 +151,9 @@ function NotesForm({ kind, id, sub, startEditing, onDone }: NotesProps) {
   const start = () => { setAuthor(ownAuthor); setNotes(text); setEditing(true); };
   const write = () => updateSource(kind, id, { author: author.trim(), notes: notes.trim(), links: [] });
   const save = () => { write(); setEditing(false); };
-  // 一打开就在编辑的：没点「完成」就关掉窗口，写了的也存下来（点「取消」才不要）
+  // 正在编辑时没点「完成」就关掉窗口：写了的也存下来（点「取消」才不要）
   const leave = useRef<() => void>(() => {});
-  leave.current = () => { if (startEditing && editing && !closed.current && (author.trim() !== ownAuthor || notes.trim() !== text.trim())) write(); };
+  leave.current = () => { if (editing && !closed.current && (author.trim() !== ownAuthor || notes.trim() !== text.trim())) write(); };
   useEffect(() => () => leave.current(), []);
   return (
     <Section sub={sub} title={t('我的备注')} actions={editing ? undefined : <button type="button" class="rbt-btn rbt-btn-small" onClick={start}>{t('编辑')}</button>}>

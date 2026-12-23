@@ -41,7 +41,7 @@ input.rbt-wi-num::placeholder { color: var(--t3); }
 
 /* 小块（已启用的书、关键字） */
 .rbt-wi-chips, .rbt-wi-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.rbt-wi-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 26px; padding: 0 2px 0 9px; border-radius: 13px; background: var(--g3); color: var(--t1); font-size: 12px; max-width: 100%; }
+.rbt-wi-chip { overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 2px; min-height: 26px; padding: 0 2px 0 9px; border-radius: 13px; background: var(--g3); color: var(--t1); font-size: 12px; max-width: 100%; }
 .rbt-wi-chip > button { all: unset; cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 11px; color: var(--t3); font-size: 10px; }
 .rbt-wi-chip > button:hover { color: var(--t1); background: var(--g2h); }
 button.rbt-wi-chip.add { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 13px; cursor: pointer; color: var(--accent-ink); background: var(--accent-soft); font-size: 12px; }
