@@ -31,6 +31,16 @@ describe('dropRow', () => {
     expect(drop(3, 2)?.order).toEqual(['a', 'c', 'b', 'd', 'e']);
     expect(drop(2, 0)).toMatchObject({ order: ['b', 'a', 'c', 'd', 'e'], groupOf: { b: undefined, c: 'g' } });
   });
+  it('tells the end of an open group from the place right after it', () => {
+    const at = (from: number, to: number, out: boolean) => dropRow(units, rows, from, to, (g) => g === 'g', out);
+    expect(rows.slice(0, 5).map((r) => r.id)).toEqual(['a', 'g', 'b', 'c', 'd']);
+    expect(at(0, 4, false)).toMatchObject({ order: ['b', 'c', 'a', 'd', 'e'], groupOf: { a: 'g' } });
+    expect(at(0, 4, true)).toMatchObject({ order: ['b', 'c', 'a', 'd', 'e'], groupOf: { a: undefined, c: 'g' } });
+    expect(at(3, 4, true)).toMatchObject({ order: ['a', 'b', 'c', 'd', 'e'], groupOf: { c: undefined, b: 'g' } });
+    expect(at(4, 4, false)).toMatchObject({ order: ['a', 'b', 'c', 'd', 'e'], groupOf: { d: 'g' } });
+    expect(at(4, 4, true)).toBeNull();
+    expect(at(3, 4, false)).toBeNull();
+  });
   it('puts an entry after a closed group, not into it', () => {
     expect(drop(0, 6)).toMatchObject({ order: ['b', 'c', 'd', 'e', 'a'], groupOf: { a: undefined } });
   });

@@ -90,11 +90,15 @@ export type Row = { kind: 'group'; id: string } | { kind: 'item'; id: string; gr
 /**
  * 把一行放到 at 前面（at 是没挪之前列表里的下标，等于长度就是放到最后），返回新的顺序和分组。
  * rows 是现在画出来的行；收起的组只有标题一行，放在它后面就是放在整组后面。
- * 条目放在一个展开的组的标题或组内条目后面，就进了这个组。
+ * 条目放在一个展开的组的标题或组内条目后面，就进了这个组；out：明确放在组外面。
  */
-export function dropRow(units: Unit[], rows: Row[], from: number, at: number, open: (g: string) => boolean): { order: string[]; groupOf: Record<string, string | undefined> } | null {
+export function dropRow(units: Unit[], rows: Row[], from: number, at: number, open: (g: string) => boolean, out = false): { order: string[]; groupOf: Record<string, string | undefined> } | null {
   const row = rows[from];
-  if (!row || at === from || at === from + 1) return null;
+  if (!row) return null;
+  const prev = rows[at - 1];
+  const into = out ? undefined : prev?.kind === 'group' ? (open(prev.id) ? prev.id : undefined) : prev?.group;
+  // 位置没变：组不用动；条目还要看有没有进出组（组里最后一条拖到组外面，下标是一样的）
+  if ((at === from || at === from + 1) && (row.kind === 'group' || into === row.group)) return null;
   const list = units.map((u) => (u.kind === 'group' ? { g: u.g.id as string | undefined, ids: u.items.filter((i) => !i.loose).map((i) => i.p.identifier) } : { g: undefined, ids: u.item.loose ? [] : [u.item.p.identifier] }));
   const unitOf = (r: Row) => list.findIndex((u) => (r.kind === 'group' ? u.g === r.id : u.ids.includes(r.id)));
   const target = rows[at];
@@ -107,8 +111,6 @@ export function dropRow(units: Unit[], rows: Row[], from: number, at: number, op
     list.splice(i, 1);
     list.splice(to > i ? to - 1 : to, 0, moved);
   } else {
-    const prev = rows[at - 1];
-    const into = prev?.kind === 'group' ? (open(prev.id) ? prev.id : undefined) : prev?.group;
     const before = target ? { r: target, id: target.id } : null;
     for (const u of list) u.ids = u.ids.filter((x) => x !== row.id);
     if (into) {
@@ -116,7 +118,7 @@ export function dropRow(units: Unit[], rows: Row[], from: number, at: number, op
       const k = before?.r.kind === 'item' && before.r.group === into ? u.ids.indexOf(before.id) : -1;
       u.ids.splice(k < 0 ? u.ids.length : k, 0, row.id);
     } else {
-      const k = before ? list.findIndex((u) => (before.r.kind === 'group' ? u.g === before.id : u.ids.includes(before.id))) : -1;
+      const k = before && before.id !== row.id ? list.findIndex((u) => (before.r.kind === 'group' ? u.g === before.id : u.ids.includes(before.id))) : -1;
       list.splice(k < 0 ? list.length : k, 0, { g: undefined, ids: [row.id] });
     }
   }

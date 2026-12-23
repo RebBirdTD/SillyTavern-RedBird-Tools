@@ -59,7 +59,7 @@ input.rbt-wi-keyin::placeholder { color: var(--t3); }
 .rbt-wi-head > .rbt-wi-new { margin-left: auto; flex: none; }
 /* 管理时这一行钉在顶上（和首页一样） */
 /* 停在标题栏下面，不盖住标题和 ✕ */
-.rbt-wi-tools.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-panel, var(--SmartThemeBlurTintColor, #17171a)); }
+.rbt-wi-tools.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-bg1, #1e1e21); }
 
 /* 条目：一行一条 */
 .rbt-wi-list { display: flex; flex-direction: column; gap: 6px; }
@@ -195,7 +195,7 @@ button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-o
 @media (max-width: 1000px) { .rbt-wi-ownerbtn { margin: -8px 0; min-height: 40px; } }
 .rbt-wi-owner-ic { color: var(--t3); font-size: 12px; }
 .rbt-wi-avs { display: inline-flex; flex: none; }
-.rbt-wi-avs > img, .rbt-wi-avs > .more { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rbd-panel, var(--rbd-bg1, #1e1e21)); margin-left: -7px; box-sizing: content-box; }
+.rbt-wi-avs > img, .rbt-wi-avs > .more { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rbd-bg1, #1e1e21); margin-left: -7px; box-sizing: content-box; }
 .rbt-wi-avs > :first-child { margin-left: 0; }
 .rbt-wi-avs > .more { display: inline-grid; place-items: center; background: var(--g3); color: var(--t2); font-size: 9px; }
 .rbt-wi-bookpop .rbt-menu { min-width: 340px; }
@@ -297,6 +297,8 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
   button.rbt-wi-globalbtn > i { line-height: 34px; }
 }
 .rbt-page.rbt-card-page.rbt-wi-embed { max-width: none; }
+/* 全局工具箱的标题栏不跟着滚，不用让出它的高度 */
+.rbt-wi-embed .rbt-wi-tools.managing { top: 0; }
 .rbt-wi-tok { color: var(--t3); font-variant-numeric: tabular-nums; }
 /* 红鸟版时不显示标题栏里「这个聊天用到：…」：「切换」列表里已经按「这个聊天用到」分好组，书名下面也写了是哪张卡的 */
 body.rbt-shell #WorldInfo.rbt-wi-own > .rbt-sheet-head .rbt-sheet-note, body.rbt-shell #WorldInfo.rbt-wi-own > .rbt-world-loaded { display: none !important; }
@@ -310,7 +312,7 @@ button.rbt-wi-moretoggle:focus-visible { outline: 2px solid var(--accent); outli
 button.rbt-wi-moretoggle[aria-expanded='true'] > .rbt-wi-moresum { visibility: hidden; }
 /* 里面和全局设置同一套：分组的底板，每行左边名字、右边控件。卡片本身是浅一层的底色，所以底板用面板的深色，看得出一块块 */
 .rbt-wi-more { padding: 2px 0 4px; }
-.rbt-wi-card .rbt-wi-more .rbt-wi-grp { background: var(--rbd-bg1, var(--rbd-panel, #1e1e21)); }
+.rbt-wi-card .rbt-wi-more .rbt-wi-grp { background: var(--rbd-bg1, #1e1e21); }
 .rbt-wi-ctl { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .rbt-wi-ctl .rbt-pick { min-width: 150px; }
 .rbt-wi-grow-row.keys { padding: 8px 0; }

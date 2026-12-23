@@ -41,7 +41,7 @@ img.rbt-pe-av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover
 /* 详情顶部：模糊背景 + 左边名字（位置固定）+ 右边完整头像 */
 .rbt-pe-hero { position: relative; overflow: hidden; border-radius: 16px; min-height: 300px; }
 .rbt-pe-blur { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(40px) saturate(1.2) brightness(0.45); }
-.rbt-pe-fade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--rbd-panel, #1c1c1f) 70%, transparent)); }
+.rbt-pe-fade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(28, 28, 31, 0.7)); }
 .rbt-pe-hin { position: relative; display: flex; align-items: flex-end; gap: 24px; padding: 24px; }
 .rbt-pe-htx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
 h2.rbt-pe-name { margin: 4px 0 0; font-size: 36px; line-height: 1.15; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
@@ -127,11 +127,14 @@ button.rbt-pe-back > i { font-size: 14px; }
   .rbt-pe.phone .rbt-pe-pic > img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center 18%; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
   .rbt-pe.phone button.rbt-pe-cam { left: auto; right: 14px; bottom: auto; top: 14px; transform: none; }
   .rbt-pe.phone .rbt-pe-htx { position: relative; z-index: 1; margin-top: -130px; padding: 0 16px 4px; }
+  /* 手机上头像淡进页面底色，字跟着页面的文字颜色走（浅色外观下是深字） */
+  .rbt-pe.phone h2.rbt-pe-name, .rbt-pe.phone .rbt-pe-use:not(.now) { color: var(--rbd-text1); }
+  .rbt-pe.phone .rbt-pe-nick, .rbt-pe.phone .rbt-pe-cur { color: color-mix(in srgb, var(--rbd-text1) 80%, transparent); }
 }
 
 /* 手机：返回按钮跟在面板标题栏下面，往下滑也点得到 */
 @media (max-width: 1000px) {
-  .rbt-pe.phone > button.rbt-pe-back { position: sticky; top: var(--rbt-pe-head, 56px); z-index: 4; display: flex; width: calc(100% + 32px); min-height: 44px; margin: 0 -16px; padding: 0 16px; background: var(--rbd-panel, #1c1c1f); }
+  .rbt-pe.phone > button.rbt-pe-back { position: sticky; top: var(--rbt-pe-head, 56px); z-index: 4; display: flex; width: calc(100% + 32px); min-height: 44px; margin: 0 -16px; padding: 0 16px; background: var(--rbd-bg1, #1e1e21); }
 }
 
 /* 哪些聊天会自动用：每项都是 名称 / 现在的状态 / 一个按钮 */

@@ -64,7 +64,8 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   const list = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLElement | null>(document.getElementById('left-nav-panel'));
   if (openFor !== name) { openFor = name; openGroups.value = new Set(); openItems.value = new Set(); }
-  useEffect(() => { setQ(''); setFilter('all'); setManaging(false); setPicked(new Set()); }, [name]);
+  const adding = useRef(''); // 刚新建、还没滚到的那一条。新建时会清掉搜索和筛选，这时不能退回第一批，不然它画不出来
+  useEffect(() => { setQ(''); setFilter('all'); setManaging(false); setPicked(new Set()); adding.current = ''; }, [name]);
 
   const units = ready() ? buildUnits(prompts(), order(), groups()) : [];
   const all = flatten(units);
@@ -76,7 +77,14 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   const rows = shown.flatMap((u): { row: Row; u: Unit; item?: Item }[] => (u.kind === 'one' ? [{ row: { kind: 'item', id: u.item.p.identifier } as Row, u, item: u.item }]
     : [{ row: { kind: 'group', id: u.g.id } as Row, u }, ...(isOpen(u.g.id) ? u.items.map((item) => ({ row: { kind: 'item', id: item.p.identifier, group: u.g.id } as Row, u, item })) : [])]));
   const [n, setN, end] = useBatch(scroller, rows.length, STEP);
-  useEffect(() => setN(STEP), [q, filter, name]);
+  useEffect(() => { if (!adding.current) setN(STEP); }, [q, filter, name]);
+  useEffect(() => {
+    const el = adding.current && list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(adding.current)}"]`);
+    if (!el) return;
+    adding.current = '';
+    el.scrollIntoView({ block: 'center' });
+    el.querySelector<HTMLInputElement>('.rbt-wi-titlein')?.select();
+  });
   if (!ready()) return null;
 
   const found = flatten(shown);
@@ -85,11 +93,11 @@ export function PresetPanel({ phone }: { phone: boolean }) {
   const pick = (ids: string[]) => { const x = new Set(picked); const on = !ids.every((i) => x.has(i)); for (const i of ids) if (on) x.add(i); else x.delete(i); setPicked(x); };
   const stop = () => { setManaging(false); setPicked(new Set()); };
   const add = () => {
-    setQ(''); setFilter('all');
     const id = addPrompt();
+    adding.current = id;
+    setQ(''); setFilter('all');
     openItems.value = new Set([...openItems.value, id]);
     setN(9999);
-    setTimeout(() => { const el = list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`); el?.scrollIntoView({ block: 'center' }); el?.querySelector<HTMLInputElement>('.rbt-wi-titlein')?.select(); }, 60);
   };
   const del = async (ids: string[]) => {
     const ok = ids.filter((i) => { const p = promptOf(i); return p && canDelete(p); });
@@ -132,8 +140,8 @@ export function PresetPanel({ phone }: { phone: boolean }) {
     openGroups.value = new Set([...openGroups.value, id]);
     setPicked(new Set());
   };
-  const drop = (from: number, at: number) => {
-    const r = dropRow(units, rows.map((x) => x.row), from, at, isOpen);
+  const drop = (from: number, at: number, out = false) => {
+    const r = dropRow(units, rows.map((x) => x.row), from, at, isOpen, out);
     if (!r) return;
     const moved = Object.keys(r.groupOf).filter((id) => r.groupOf[id] !== groupOf.get(id)?.id);
     if (moved.length) {
@@ -142,12 +150,17 @@ export function PresetPanel({ phone }: { phone: boolean }) {
     }
     reorder(r.order);
   };
-  /** 用上下方向键挪：组要跳过自己展开的条目，和旁边的组、单条换位置 */
+  /** 用上下方向键挪：组要跳过自己展开的条目，和旁边的组、单条换位置。移进、移出组时那一行会重建，把焦点还给它 */
   const nudge = (i: number, dir: 1 | -1) => {
+    const { kind, id } = rows[i].row;
+    requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(`${kind}:${id}`)}"] .rbt-ps-grip`)?.focus());
     const tops = rows.flatMap((x, k) => (x.row.kind === 'group' || !x.row.group ? [k] : []));
     if (rows[i].row.kind !== 'group') { if (i + dir >= 0 && i + dir < rows.length) drop(i, dir < 0 ? i - 1 : i + 2); return; }
     const k = tops.indexOf(i);
-    if (dir < 0 ? k > 0 : k < tops.length - 1) drop(i, dir < 0 ? tops[k - 1] : tops[k + 2] ?? rows.length);
+    if (dir < 0 ? k <= 0 : k >= tops.length - 1) return;
+    const at = dir < 0 ? tops[k - 1] : tops[k + 2] ?? rows.length;
+    if (at >= n) setN(at + STEP); // 越过一个很长的组，会落到还没画的地方：先多画一些，焦点才跟得上
+    drop(i, at);
   };
   const acts: ItemActs = { moveTo, toNewGroup, groupsList: units.flatMap((u) => (u.kind === 'group' ? [u.g] : [])) };
 
@@ -156,24 +169,24 @@ export function PresetPanel({ phone }: { phone: boolean }) {
     if (row.kind === 'group') {
       const ids = (u as GroupUnit).items.map((x) => x.p.identifier);
       return managing
-        ? <PickLine key={`g:${row.id}`} i={i} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />
-        : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={() => { if (!searching) flip(openGroups, g!.id); }} />;
+        ? <PickLine key={`g:${row.id}`} i={i} id={`group:${row.id}`} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />
+        : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} />;
     }
     const p = item!.p;
-    if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
+    if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
     return openItems.value.has(p.identifier)
       ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
       : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} phone={phone} />;
   };
-  // 展开的组：标题和里面的条目包在一块底板里
+  // 一组一块底板，包着标题和展开的条目。收起时也留着这一层：展开、收起不重建标题，键盘焦点不丢
   const drawn: ComponentChildren[] = [];
   for (let i = 0; i < Math.min(n, rows.length);) {
     const { row } = rows[i];
-    if (row.kind !== 'group' || !isOpen(row.id)) { drawn.push(line(rows[i], i)); i++; continue; }
+    if (row.kind !== 'group') { drawn.push(line(rows[i], i)); i++; continue; }
     const head = i++;
     const inner: ComponentChildren[] = [];
     for (; i < Math.min(n, rows.length); i++) { const r = rows[i].row; if (r.kind !== 'item' || r.group !== row.id) break; inner.push(line(rows[i], i)); }
-    drawn.push(<div key={`w:${row.id}`} class="rbt-ps-wrap" role="listitem">{line(rows[head], head)}{inner.length > 0 && <div class="rbt-ps-inner" role="list">{inner}</div>}</div>);
+    drawn.push(<div key={`w:${row.id}`} class="rbt-ps-wrap" role="presentation">{line(rows[head], head)}{inner.length > 0 && <div class="rbt-ps-inner" role="presentation">{inner}</div>}</div>);
   }
 
   return (
@@ -340,7 +353,7 @@ function Squeeze() {
 const chev = (open: boolean, onClick: () => void) => <button type="button" class="rbt-wi-chev" aria-label={open ? t('收起') : t('展开')} title={open ? t('收起') : t('展开')} onClick={onClick}><i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>;
 
 /** u：筛选后的；full：整组。开着几条、共几条按整组算 */
-function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; open: boolean; onFold: () => void }) {
+function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; open: boolean; onFold?: () => void }) {
   const g = u.g;
   const on = full.items.filter((i) => i.on);
   const off = g.enabled === false;
@@ -360,13 +373,18 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
   ];
   return (
     <div class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
-      <button type="button" class="rbt-ps-fold" aria-expanded={open} title={open ? t('收起') : t('展开')} onClick={onFold}>
+      <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} title={open ? t('收起') : t('展开')} onClick={(e) => {
+        // 标题停在上面时收起：先滚回这一组的开头，不然收起后它在屏幕外面
+        const wrap = e.currentTarget.closest('.rbt-ps-wrap');
+        if (open && wrap && wrap.getBoundingClientRect().top < e.currentTarget.getBoundingClientRect().top - 1) wrap.scrollIntoView({ block: 'start' });
+        onFold?.();
+      }}>
         <i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />
         <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
         <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
         {!open && !off && on.length > 0 && <span class="rbt-ps-sub">{on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names })}</span>}
       </button>
-      <Toggle checked={!off} title={off ? t('整组已关闭') : t('整组已开启')} onChange={(v) => toggleGroup(g, v)} />
+      <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />
       <MoreMenu title={g.name} items={items} />
     </div>
   );
@@ -486,14 +504,14 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
 
 // —— 管理：选中、拖动排序 ——
 
-function PickLine({ i, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list }: {
-  i: number; name: string; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
-  onDrop?: (from: number, at: number) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null };
+function PickLine({ i, id, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list }: {
+  i: number; id: string; name: string; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
+  onDrop?: (from: number, at: number, out?: boolean) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null };
 }) {
   const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
   return (
-    <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i}>
-      {group && <button type="button" class="rbt-ps-foldbtn" disabled={!onFold} aria-expanded={!!open} aria-label={open ? t('收起') : t('展开')} onClick={onFold}><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" /></button>}
+    <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i} data-key={id}>
+      {group && <button type="button" class="rbt-ps-foldbtn" disabled={!onFold} aria-expanded={!!open} aria-label={`${open ? t('收起') : t('展开')} ${name}`} onClick={onFold}><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" /></button>}
       <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
         <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
         <span class="rbt-wi-main"><span class="rbt-wi-title"><span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
@@ -505,7 +523,7 @@ function PickLine({ i, name, sub, group, inner, off, open, state, onPick, onFold
 }
 
 /** 拖一行：一条线标出会放到哪；靠近上下边时自动滚。松手才改顺序，按 Esc 或被系统打断就不动 */
-function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: number, done: (from: number, at: number) => void): void {
+function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: number, done: (from: number, at: number, out: boolean) => void): void {
   if (e.button) return;
   e.preventDefault();
   const grip = e.currentTarget as HTMLElement;
@@ -514,35 +532,49 @@ function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: number,
   const whole = el.classList.contains('group');
   const line = document.createElement('div');
   line.className = 'rbt-ps-dropline';
-  box.append(line);
   el.classList.add('dragging');
   grip.setPointerCapture(e.pointerId);
   let y = e.clientY, at = from, raf = 0;
+  let out = !el.classList.contains('inner'); // 放在展开的组的末尾时：在底板里面 = 进组，在底板下面 = 组外面
   const place = () => {
     // 拖一整组：只能放在组和组之间，不放进别的组里
     const rows = [...box.querySelectorAll<HTMLElement>(whole ? '[data-row]:not(.inner)' : '[data-row]')];
     const next = rows.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
     const drawn = box.querySelectorAll<HTMLElement>('[data-row]');
     at = next ? Number(next.dataset.row) : Math.min(total, Number(drawn[drawn.length - 1]?.dataset.row ?? from) + 1);
-    const top = next ? next.getBoundingClientRect().top - 3 : box.getBoundingClientRect().bottom - 2;
-    line.style.transform = `translateY(${top - box.getBoundingClientRect().top}px)`;
+    const area = box.getBoundingClientRect();
+    let top = next ? next.getBoundingClientRect().top - 3 : area.bottom - 2;
+    let left = next?.classList.contains('inner') ? next.getBoundingClientRect().left : area.left;
+    out = false;
+    const above = box.querySelector<HTMLElement>(`[data-row="${at - 1}"]`), wrap = above?.closest('.rbt-ps-wrap');
+    if (!whole && wrap && !next?.classList.contains('inner')) {
+      const end = wrap.getBoundingClientRect().bottom;
+      out = y > end || !wrap.querySelector('.rbt-ps-foldbtn[aria-expanded="true"]');
+      if (!out) { top = end - 4; left = above!.classList.contains('inner') ? above!.getBoundingClientRect().left : left + 36; }
+    }
+    line.style.left = `${left - area.left}px`;
+    line.style.transform = `translateY(${top - area.top}px)`;
   };
   const tick = () => {
     const b = scroller.getBoundingClientRect();
-    const d = y < b.top + 110 ? -10 : y > b.bottom - 110 ? 10 : 0;
+    const top = document.querySelector('.rbt-ps-tools')?.getBoundingClientRect().bottom ?? b.top; // 搜索和筛选停在上面，盖住的地方不算
+    const d = y < top + 50 ? -10 : y > b.bottom - 110 ? 10 : 0;
     if (d) { scroller.scrollTop += d; place(); }
     raf = requestAnimationFrame(tick);
   };
-  const move = (x: PointerEvent) => { y = x.clientY; place(); };
+  // 真的拖动了才算：按一下就松开，什么都不变，也不自动滚
+  const move = (x: PointerEvent) => {
+    if (!raf) { if (Math.abs(x.clientY - y) < 4) return; box.append(line); raf = requestAnimationFrame(tick); }
+    y = x.clientY; place();
+  };
   const stop = (ok: boolean) => {
     cancelAnimationFrame(raf);
     grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', cancel); document.removeEventListener('keydown', esc, true);
     line.remove(); el.classList.remove('dragging');
-    if (ok) done(from, at);
+    if (ok && raf) done(from, at, out);
   };
   const up = () => stop(true);
   const cancel = () => stop(false);
   const esc = (k: KeyboardEvent) => { if (k.key === 'Escape') { k.stopPropagation(); stop(false); } };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cancel); document.addEventListener('keydown', esc, true);
-  place(); raf = requestAnimationFrame(tick);
 }
