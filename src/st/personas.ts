@@ -282,7 +282,8 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
   for (const x of done) emit('PERSONA_DELETED', { avatarId: x.id, name: x.name });
   // 删的有正在用的：和酒馆打开聊天时一样挑（存档锁定的 > 卡或群组专用的 > 全局人设），都没有就用剩下的第一个
   let next: string | undefined;
-  if (gone.has(current)) {
+  // 删的时候可能已经换了别的人设：不动
+  if (gone.has(currentPersona())) {
     next = [personaForChat(chatKey(), String(ctx().chatMetadata?.persona ?? '')), ...personaIds()].find((x) => p.personas[x] !== undefined);
     if (next) await loaded.personas?.setUserAvatar?.(next);
   }

@@ -59,9 +59,14 @@ export function setOn(ids: string[], on: boolean): void {
   changed();
 }
 
+/**
+ * 要改的提示词列表。先换成新的一份：预设里没写提示词时，酒馆直接用它那份默认列表，改了会带到别的预设里。
+ */
+const ownPrompts = (): Prompt[] => (oai().prompts = [...oai().prompts]);
+
 export function editPrompt(p: Prompt, patch: Partial<Prompt>, typing = false): void {
-  // 换成新的一份再改：预设里缺的内置条目，酒馆放进来的就是它那份默认值本身，直接改会带到别的预设里
-  const all = oai().prompts as Prompt[];
+  // 条目也换成新的一份再改：缺的内置条目，酒馆放进来的同样是它那份默认值本身
+  const all = ownPrompts();
   const i = all.findIndex((x) => x?.identifier === p.identifier);
   if (i < 0) return;
   const next = { ...all[i], ...patch };
@@ -74,6 +79,7 @@ export function addPrompt(from?: Prompt): string {
   const m = pm();
   const id = String(m.getUuidv4());
   const base = from ? structuredClone(from) : { name: t('新提示词'), role: 'system', content: '' };
+  ownPrompts();
   m.addPrompt({ ...base, identifier: id, system_prompt: false, marker: false }, id);
   const list = order();
   const at = from ? list.findIndex((e) => e.identifier === from.identifier) : -1;
@@ -88,7 +94,7 @@ export function addPrompt(from?: Prompt): string {
 
 /** 从现在的设置里拿掉（点「保存」才写进预设文件），给一次撤销 */
 export function removePrompts(ids: string[]): void {
-  const all = oai().prompts as Prompt[];
+  const all = ownPrompts();
   const gone = ids.map(promptOf).filter((p): p is Prompt => !!p && canDelete(p));
   if (!gone.length) return;
   const name = currentPresetName();
@@ -120,9 +126,8 @@ export function removePrompts(ids: string[]): void {
       }
       if (!canEditGroups()) {
         // 柏宝箱已经忘了它属于哪一组：原来那组关着的话先关上，不能因为撤销就发出去
-        const g = groups();
-        const lost = back.filter((p) => wasGroup[p.identifier] && !g.prompts[p.identifier]);
-        const off = new Set(g.groups.filter((x) => x.enabled === false).map((x) => x.id));
+        const lost = back.filter((p) => wasGroup[p.identifier]);
+        const off = new Set(groups().groups.filter((x) => x.enabled === false).map((x) => x.id));
         for (const p of lost) if (off.has(wasGroup[p.identifier].groupId)) { const e = list.find((x) => x.identifier === p.identifier); if (e) e.enabled = false; }
         if (lost.length) toast('info', t('已恢复，但没有回到原来的分组。请在「原版界面」里移回去。'), t('预设'));
       } else writeGroups((g) => { for (const p of back) if (wasGroup[p.identifier] && g.groups.some((x) => x.id === wasGroup[p.identifier].groupId)) g.prompts[p.identifier] = wasGroup[p.identifier]; });
@@ -315,7 +320,10 @@ export async function revert(): Promise<void> {
     const was = base.now[key];
     if (connection || saved[key] !== undefined || was === undefined || was === null || typeof was === 'object' || String(was) === String(oai()[setting]) || !/^#[\w-]+$/.test(sel)) continue;
     setField(sel.slice(1), was as string | number | boolean);
+    // 续写后缀的输入框，酒馆没有监听
+    oai()[setting] = was;
   }
+  if (saved && !saved.prompt_order && base?.name === name && base.now.prompt_order) oai().prompt_order = structuredClone(base.now.prompt_order);
   await withoutPresetBinding(async () => { window.jQuery?.('#settings_preset_openai').trigger('change'); await o?.getPresetApplicationPromise?.(); });
 }
 

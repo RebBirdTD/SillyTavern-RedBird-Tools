@@ -64,7 +64,8 @@ function Pick({ id, label, options }: { id: string; label: string; options?: [st
 function Radio({ of, label, options }: { of: string; label: string; options: [string, string, string][] }) {
   if (!applies(of)) return null;
   // 看存着的值，不看哪个单选亮着：换预设后，酒馆不更新续写后缀的单选
-  const cur = options.find(([id]) => val(id) === String(oai()[of]))?.[0] ?? '';
+  const now = of === 'continue_postfix' ? ['', ' ', '\n', '\n\n'].indexOf(oai()[of]) : oai()[of];
+  const cur = options.find(([id]) => val(id) === String(now))?.[0] ?? '';
   return <Row label={label}><Select title={label} end value={cur} options={options.map(([value, l, sub]) => ({ value, label: l, sub }))} onChange={(id) => setField(id, true)} /></Row>;
 }
 

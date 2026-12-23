@@ -120,10 +120,15 @@ export function PresetPanel({ phone }: { phone: boolean }) {
     const live = ids.filter((i) => order().some((e) => e.identifier === i));
     if (!live.length) { toast('info', t('先开启这条提示词，再放进分组。')); return; }
     writeGroups((x) => { x.groups.push({ id, name: v, enabled: true }); for (const i of live) x.prompts[i] = { groupId: id }; });
-    // 排到一起：放在选中的第一条原来的位置
+    // 排到一起：放在选中的第一条那里；它原来在别的组里，就放在那组后面，不把那组拆开
     const set = new Set(live);
-    const seq = order().map((e) => e.identifier);
-    reorder(seq.flatMap((i) => (i === seq.find((k) => set.has(k)) ? seq.filter((k) => set.has(k)) : set.has(i) ? [] : [i])));
+    let put = false;
+    reorder(units.flatMap((u) => {
+      const own = (u.kind === 'group' ? u.items : [u.item]).filter((i) => !i.loose).map((i) => i.p.identifier);
+      const here = !put && own.some((i) => set.has(i));
+      if (here) put = true;
+      return [...own.filter((i) => !set.has(i)), ...(here ? flatten(units).map((i) => i.p.identifier).filter((i) => set.has(i)) : [])];
+    }));
     openGroups.value = new Set([...openGroups.value, id]);
     setPicked(new Set());
   };
@@ -441,7 +446,7 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
         {overridden(p.identifier) && <small class="rbt-muted">{t('这一轮用的是角色卡里写的内容，不是上面这段。')}</small>}
         <div class="rbt-ps-links">
           {sent && <button type="button" class="rbt-btn rbt-btn-small" aria-expanded={showSent} onClick={() => setShowSent(!showSent)}>{showSent ? t('收起发送内容预览') : t('预览发送内容')} <i class={`fa-solid ${showSent ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>}
-          {def !== undefined && def !== p.content && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { const was = p.content; edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (promptOf(p.identifier)?.content === def) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</button>}
+          {def !== undefined && def !== p.content && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { const was = p.content; const at = currentPresetName(); edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (currentPresetName() === at && promptOf(p.identifier)?.content === def) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</button>}
         </div>
         {showSent && sent && <pre class="rbt-ps-sent">{sent}</pre>}
         {canPlace(p) && <div class="rbt-ps-fields">
