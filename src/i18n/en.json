@@ -2086,8 +2086,6 @@
   "内容由酒馆自动填写。": "Filled in by SillyTavern.",
   "放大编辑": "Expand editor",
   "这一轮用的是角色卡里写的内容，不是上面这段。": "This turn uses the character card's version instead of the text above.",
-  "收起实际发送的内容": "Hide sent text",
-  "看实际发送的内容": "View sent text",
   "已恢复默认内容。点这里撤销。": "Default text restored. Select here to undo.",
   "恢复默认内容": "Restore default",
   "以谁的身份发送": "Send as",
@@ -2176,5 +2174,13 @@
   "新提示词": "New prompt",
   "已删除「{name}」。点这里撤销。": "Deleted \"{name}\". Select here to undo.",
   "已删除 {n} 条提示词。点这里撤销。": "Deleted {n} {n|prompt|prompts}. Select here to undo.",
-  "删除后换成「{name}」。": "SillyTavern will switch to \"{name}\"."
+  "删除后换成「{name}」。": "SillyTavern will switch to \"{name}\".",
+  "没保存的改动不会备份，删除后找不回来。": "Unsaved changes aren't backed up and can't be recovered.",
+  "导入预设？": "Import a preset?",
+  "导入后会换到新预设，「{name}」没保存的改动就没了。": "After importing, you'll switch to the new preset and lose the unsaved changes in \"{name}\".",
+  "不保存，继续导入": "Import without saving",
+  "收起发送内容预览": "Hide preview",
+  "预览发送内容": "Preview sent text",
+  "已恢复，但没有回到原来的分组。请在「原版界面」里移回去。": "Restored, but not to the original group. Move it back in the Classic UI.",
+  "已保存「{name}」。": "Saved \"{name}\"."
 }

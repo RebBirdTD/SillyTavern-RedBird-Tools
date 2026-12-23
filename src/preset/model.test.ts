@@ -61,4 +61,18 @@ describe('presetChanged', () => {
     expect(changed({ ...base, prompt_order: [{ character_id: 100001, order: [...order].reverse() }] })).toBe(true);
     expect(changed({ ...base, extensions: ext({ ...gs, prompts: {} }) })).toBe(true);
   });
+  it('compares what the file leaves out with how the preset looked when it was loaded', () => {
+    const { temperature: _, prompt_order: __, ...old } = base;
+    const main = P('main', { system_prompt: true });
+    const start = { ...base, prompts: [main] };
+    const diff = (now: object) => presetChanged(now as never, old as never, new Set(), 100001, (x) => (x as { g?: unknown } | null)?.g, start as never);
+    const now = { ...base, prompts: [...prompts, main] };
+    expect(diff(now)).toBe(false);
+    expect(diff({ ...now, temperature: 0.5 })).toBe(true);
+    expect(diff({ ...now, prompt_order: [{ character_id: 100001, order: [...order].reverse() }] })).toBe(true);
+    expect(diff({ ...now, prompts: [...prompts, { ...main, content: '改' }] })).toBe(true);
+  });
+  it('ignores order entries whose prompt does not exist', () => {
+    expect(changed(base, { ...base, prompt_order: [{ character_id: 100001, order: [{ identifier: 'gone', enabled: true }, ...order] }] })).toBe(false);
+  });
 });

@@ -23,8 +23,8 @@ import { globalValue } from '../tools/env/setup';
 import { presetBindsConnection } from '../tools/model';
 import { trash } from '../tools/trash';
 import {
-  addPrompt, bump, canDelete, canEditGroups, canToggle, changed, defaultText, editPrompt, field, groups, newGroupId, order, overridden, presetActs, promptOf, prompts, psTick, ready,
-  removePrompts, reorder, revert, sentText, setField, setOn, squeezed, toggleGroup, tokens, toolkitGroupAct, totalTokens, unsaved, writeGroups,
+  addPrompt, bump, canDelete, canEditGroups, canPlace, canToggle, changed, defaultText, editPrompt, field, groups, newGroupId, order, overridden, presetActs, promptOf, prompts, psTick, ready,
+  removePrompts, reorder, revert, save, sentText, setField, setOn, squeezed, toggleGroup, tokens, toolkitGroupAct, totalTokens, unsaved, writeGroups,
 } from './bridge';
 import { buildUnits, dropRow, filterUnits, flatten, sends, type Filter, type Group, type GroupUnit, type Item, type Prompt, type Row, type Unit } from './model';
 import { ParamsRow } from './Params';
@@ -104,11 +104,14 @@ export function PresetPanel({ phone }: { phone: boolean }) {
     // 分组里的条目要排在一起：移进去就排到那一组的最后
     const g = to ? (units.find((u) => u.kind === 'group' && u.g.id === to) as GroupUnit | undefined) : undefined;
     writeGroups((x) => { for (const id of live) if (to) x.prompts[id] = { groupId: to }; else delete x.prompts[id]; });
+    const set = new Set(live);
     if (g) {
-      const set = new Set(live);
       const seq = units.flatMap((u) => { const own = (u.kind === 'group' ? u.items : [u.item]).filter((i) => !i.loose).map((i) => i.p.identifier).filter((i) => !set.has(i)); return u === g ? [...own, ...live] : own; });
       reorder(seq);
-    } else changed();
+      return;
+    }
+    // 移出来的排到原来那组后面：留在组中间的话，列表里看到的先后和发送的先后就不一样了
+    reorder(units.flatMap((u) => { const ids = (u.kind === 'group' ? u.items : [u.item]).filter((i) => !i.loose).map((i) => i.p.identifier); return [...ids.filter((i) => !set.has(i)), ...ids.filter((i) => set.has(i))]; }));
   };
   const toNewGroup = async (ids: string[]) => {
     const v = await askText(t('新建分组'), '', t('新建'));
@@ -133,6 +136,13 @@ export function PresetPanel({ phone }: { phone: boolean }) {
       writeGroups((x) => { for (const id of moved) { const g = r.groupOf[id]; if (g) x.prompts[id] = { groupId: g }; else delete x.prompts[id]; } });
     }
     reorder(r.order);
+  };
+  /** 用上下方向键挪：组要跳过自己展开的条目，和旁边的组、单条换位置 */
+  const nudge = (i: number, dir: 1 | -1) => {
+    const tops = rows.flatMap((x, k) => (x.row.kind === 'group' || !x.row.group ? [k] : []));
+    if (rows[i].row.kind !== 'group') { if (i + dir >= 0 && i + dir < rows.length) drop(i, dir < 0 ? i - 1 : i + 2); return; }
+    const k = tops.indexOf(i);
+    if (dir < 0 ? k > 0 : k < tops.length - 1) drop(i, dir < 0 ? tops[k - 1] : tops[k + 2] ?? rows.length);
   };
   const acts: ItemActs = { moveTo, toNewGroup, groupsList: units.flatMap((u) => (u.kind === 'group' ? [u.g] : [])) };
 
@@ -161,11 +171,11 @@ export function PresetPanel({ phone }: { phone: boolean }) {
           if (row.kind === 'group') {
             const ids = (u as GroupUnit).items.map((x) => x.p.identifier);
             return managing
-              ? <PickLine key={`g:${row.id}`} i={i} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} total={rows.length} list={list} />
+              ? <PickLine key={`g:${row.id}`} i={i} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />
               : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={() => { if (!searching) flip(openGroups, g!.id); }} />;
           }
           const p = item!.p;
-          if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={meta(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} total={rows.length} list={list} />;
+          if (managing) return <PickLine key={p.identifier} i={i} name={nameOf(p)} sub={meta(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
           return openItems.value.has(p.identifier)
             ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
             : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} phone={phone} />;
@@ -196,12 +206,14 @@ function Head({ name, locked }: { name: string; locked: boolean }) {
   // 比对整份预设：几毫秒，数据没变时不重算
   const dirty = useMemo(unsaved, [psTick.value, name]);
   const total = totalTokens();
+  const store = async () => { setBusy(true); try { await save(); } finally { setBusy(false); } };
   const remove = async () => {
+    if (busy) return;
     const others = presetNames().filter((x) => x !== name);
     if (!others.length) { toast('info', t('只剩这一个预设，不能删除。')); return; }
     const global = String(globalValue('preset') ?? '');
     const next = others.includes(global) ? global : others[0];
-    const note = [t('删除后换成「{name}」。', { name: next }), cards.length ? t('有 {n} 张卡专用这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : '', t('删除前自动备份。删除后 15 秒内可撤销。')].filter(Boolean).join('\n\n');
+    const note = [t('删除后换成「{name}」。', { name: next }), cards.length ? t('有 {n} 张卡专用这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : '', dirty ? t('没保存的改动不会备份，删除后找不回来。') : '', t('删除前自动备份。删除后 15 秒内可撤销。')].filter(Boolean).join('\n\n');
     if (!(await confirmText(t('删除{label}「{name}」？', { label: t('预设'), name }), note, t('删除')))) return;
     // 先换走再删：酒馆删正在用的预设时只换下拉框，参数和提示词还是删掉的那份
     if (!(await switchPreset(next))) return;
@@ -216,6 +228,7 @@ function Head({ name, locked }: { name: string; locked: boolean }) {
         {!locked && <MoreMenu title={name} items={[
           { icon: 'fa-note-sticky', text: t('备注和关联的角色卡'), next: true, onClick: () => setSheet({ name, model: false }) },
           { icon: 'fa-plug', text: t('预设专用模型'), next: true, onClick: () => setSheet({ name, model: true }) },
+          { icon: 'fa-floppy-disk', text: t('保存'), onClick: () => { void store(); } },
           { icon: 'fa-clone', text: t('另存为新预设'), next: true, onClick: presetActs.saveAs },
           { icon: 'fa-pen', text: t('重命名'), next: true, onClick: presetActs.rename },
           { icon: 'fa-file-export', text: t('导出预设'), next: true, onClick: () => {
@@ -245,7 +258,7 @@ function Head({ name, locked }: { name: string; locked: boolean }) {
             if (!(await confirmText(t('还原「{name}」？', { name }), t('上次保存以后的改动都会丢掉，包括参数、提示词和分组。'), t('还原')))) return;
             setBusy(true); try { await revert(); } finally { setBusy(false); bump(); }
           }}>{t('还原')}</button>
-          <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={presetActs.save}>{t('保存')}</button>
+          <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={() => { void store(); }}>{t('保存')}</button>
         </div>
       )}
       {sheet?.name === name && <Sheet title={name} sub={sheet.model ? t('预设专用模型') : t('备注和关联的角色卡')} onClose={() => setSheet(null)}>
@@ -281,7 +294,12 @@ function Switcher({ name, dirty }: { name: string; dirty: boolean }) {
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已关联') }, { value: 'free', label: t('未关联') }]} />
           <SideBar count={t('{n} 个预设', { n })}>
-            <button type="button" class="rbt-btn rbt-side-act" onClick={() => { close(); presetActs.import(); }}>{t('导入')}</button>
+            <button type="button" class="rbt-btn rbt-side-act" onClick={async () => {
+              close();
+              // 酒馆导入完会马上换过去
+              if (dirty && !(await confirmText(t('导入预设？'), t('导入后会换到新预设，「{name}」没保存的改动就没了。', { name }), t('不保存，继续导入')))) return;
+              presetActs.import();
+            }}>{t('导入')}</button>
             <button type="button" class="rbt-btn rbt-side-act" title={t('用现在的参数和提示词新建一个预设')} onClick={() => { close(); presetActs.saveAs(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
           </SideBar>
           {field('bind_preset_to_connection') && <CheckRow label={t('切换时一起换成预设里存的 API 和模型')} checked={presetBindsConnection()} onChange={(v) => setField('bind_preset_to_connection', v)} />}
@@ -422,11 +440,11 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
         </>}
         {overridden(p.identifier) && <small class="rbt-muted">{t('这一轮用的是角色卡里写的内容，不是上面这段。')}</small>}
         <div class="rbt-ps-links">
-          {sent && <button type="button" class="rbt-btn rbt-btn-small" aria-expanded={showSent} onClick={() => setShowSent(!showSent)}>{showSent ? t('收起实际发送的内容') : t('看实际发送的内容')} <i class={`fa-solid ${showSent ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>}
-          {def !== undefined && def !== p.content && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { const was = p.content; edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (promptOf(p.identifier) === p) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</button>}
+          {sent && <button type="button" class="rbt-btn rbt-btn-small" aria-expanded={showSent} onClick={() => setShowSent(!showSent)}>{showSent ? t('收起发送内容预览') : t('预览发送内容')} <i class={`fa-solid ${showSent ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>}
+          {def !== undefined && def !== p.content && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { const was = p.content; edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (promptOf(p.identifier)?.content === def) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</button>}
         </div>
         {showSent && sent && <pre class="rbt-ps-sent">{sent}</pre>}
-        <div class="rbt-ps-fields">
+        {canPlace(p) && <div class="rbt-ps-fields">
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('以谁的身份发送')}</span><Select title={t('以谁的身份发送')} value={p.role || 'system'} options={ROLES} onChange={(role) => edit({ role })} /></div>
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('插入位置')}</span><Select title={t('插入位置')} value={inChat(p) ? 1 : 0} options={[{ value: 0, label: t('按顺序'), sub: t('排在列表里的位置') }, { value: 1, label: t('聊天记录里'), sub: t('插在倒数第几条消息前') }]}
             onChange={(v) => edit({ injection_position: v, injection_depth: p.injection_depth ?? 4, injection_order: p.injection_order ?? 100 })} /></div>
@@ -434,7 +452,7 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
             <div class="rbt-wi-f num"><span class="rbt-wi-label">{t('深度')}</span><NumBox label={t('深度')} value={Number(p.injection_depth ?? 4)} min={0} max={9999} onChange={(v) => edit({ injection_depth: v })} /></div>
             <div class="rbt-wi-f num"><span class="rbt-wi-label">{t('同深度的顺序')}</span><NumBox label={t('同深度的顺序')} value={Number(p.injection_order ?? 100)} min={0} max={9999} onChange={(v) => edit({ injection_order: v })} /></div>
           </>}
-        </div>
+        </div>}
         <button type="button" class="rbt-wi-moretoggle" aria-expanded={more} onClick={() => setMore(!more)}>{t('更多设置')}<span class="rbt-wi-moresum">{trig.length ? t('只在这些时候发送：{names}', { names: TRIGGERS.filter(([k]) => trig.includes(k)).map(([, x]) => x).join(t('、')) }) : t('什么时候发送：全部')}</span><i class={`fa-solid ${more ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>
         {more && <div class="rbt-ps-more">
           <span class="rbt-wi-label">{t('什么时候发送')}</span>
@@ -449,9 +467,9 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
 
 // —— 管理：选中、拖动排序 ——
 
-function PickLine({ i, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, total, list }: {
+function PickLine({ i, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list }: {
   i: number; name: string; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
-  onDrop?: (from: number, at: number) => void; total: number; list: { current: HTMLDivElement | null };
+  onDrop?: (from: number, at: number) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null };
 }) {
   const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
   return (
@@ -462,7 +480,7 @@ function PickLine({ i, name, sub, group, inner, off, open, state, onPick, onFold
       </button>
       {onFold && chev(!!open, onFold)}
       {onDrop && <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={start}
-        onKeyDown={(e) => { if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); onDrop(i, i - 1); } else if (e.key === 'ArrowDown' && i < total - 1) { e.preventDefault(); onDrop(i, i + 2); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>}
+        onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); onNudge(i, e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>}
     </div>
   );
 }

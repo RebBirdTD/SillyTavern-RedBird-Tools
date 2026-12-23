@@ -42,6 +42,8 @@ export function changed(wait = 400): void {
 // —— 条目 ——
 
 export const canToggle = (p: Prompt): boolean => pm()?.isPromptToggleAllowed?.(p) !== false;
+/** 聊天记录、对话示例的身份和位置改了也没用（酒馆不让改） */
+export const canPlace = (p: Prompt): boolean => pm()?.isPromptEditAllowed?.(p) !== false;
 /** 内置的和自动填内容的不能删，只能关 */
 export const canDelete = (p: Prompt): boolean => !p.system_prompt && !p.marker;
 
@@ -58,8 +60,13 @@ export function setOn(ids: string[], on: boolean): void {
 }
 
 export function editPrompt(p: Prompt, patch: Partial<Prompt>, typing = false): void {
-  Object.assign(p, patch);
-  if (['main', 'nsfw', 'jailbreak'].includes(p.identifier)) pm()?.updateQuickEdit?.(p.identifier, p);
+  // 换成新的一份再改：预设里缺的内置条目，酒馆放进来的就是它那份默认值本身，直接改会带到别的预设里
+  const all = oai().prompts as Prompt[];
+  const i = all.findIndex((x) => x?.identifier === p.identifier);
+  if (i < 0) return;
+  const next = { ...all[i], ...patch };
+  all[i] = next;
+  if (['main', 'nsfw', 'jailbreak'].includes(p.identifier)) pm()?.updateQuickEdit?.(p.identifier, next);
   changed(typing ? 1200 : 400);
 }
 
@@ -70,7 +77,11 @@ export function addPrompt(from?: Prompt): string {
   m.addPrompt({ ...base, identifier: id, system_prompt: false, marker: false }, id);
   const list = order();
   const at = from ? list.findIndex((e) => e.identifier === from.identifier) : -1;
-  list.splice(at < 0 ? list.length : at + 1, 0, { identifier: id, enabled: from ? list[at]?.enabled !== false : true });
+  const g = from && groups().prompts[from.identifier]?.groupId;
+  // 复制的放在同一个分组里。分组归柏宝箱管时放不进去：原来那组关着的话，复制的也先关着，不能突然发出去
+  const mute = !!g && !canEditGroups() && offByGroup(groups()).has(from.identifier);
+  list.splice(at < 0 ? list.length : at + 1, 0, { identifier: id, enabled: from ? !!list[at]?.enabled && !mute : true });
+  if (g && canEditGroups()) writeGroups((x) => { x.prompts[id] = { groupId: g }; });
   changed();
   return id;
 }
@@ -95,9 +106,11 @@ export function removePrompts(ids: string[]): void {
       undone = true;
       if (currentPresetName() !== name) { toast('warning', t('已经换了预设，没有恢复。没点过「保存」的话，换回「{name}」就能看到删掉的提示词。', { name })); return; }
       const now = oai().prompts as Prompt[];
-      for (const p of [...gone].sort((a, b) => wasAt.get(a.identifier)! - wasAt.get(b.identifier)!)) if (!promptOf(p.identifier)) now.splice(Math.min(now.length, wasAt.get(p.identifier)!), 0, p);
+      // 中间点过「还原」的话已经回来了，不再动它
+      const back = gone.filter((p) => !promptOf(p.identifier));
+      for (const p of [...back].sort((a, b) => wasAt.get(a.identifier)! - wasAt.get(b.identifier)!)) now.splice(Math.min(now.length, wasAt.get(p.identifier)!), 0, p);
       const list = order();
-      for (const p of gone) {
+      for (const p of back) {
         const i = wasOrder.findIndex((e) => e.identifier === p.identifier);
         if (i < 0 || list.some((e) => e.identifier === p.identifier)) continue;
         // 放回原来排在它前面的那条后面
@@ -105,7 +118,14 @@ export function removePrompts(ids: string[]): void {
         for (let k = i - 1; k >= 0; k--) { const j = list.findIndex((e) => e.identifier === wasOrder[k].identifier); if (j >= 0) { at = j + 1; break; } }
         list.splice(at, 0, wasOrder[i]);
       }
-      if (canEditGroups()) writeGroups((g) => { for (const p of gone) if (wasGroup[p.identifier] && g.groups.some((x) => x.id === wasGroup[p.identifier].groupId)) g.prompts[p.identifier] = wasGroup[p.identifier]; });
+      if (!canEditGroups()) {
+        // 柏宝箱已经忘了它属于哪一组：原来那组关着的话先关上，不能因为撤销就发出去
+        const g = groups();
+        const lost = back.filter((p) => wasGroup[p.identifier] && !g.prompts[p.identifier]);
+        const off = new Set(g.groups.filter((x) => x.enabled === false).map((x) => x.id));
+        for (const p of lost) if (off.has(wasGroup[p.identifier].groupId)) { const e = list.find((x) => x.identifier === p.identifier); if (e) e.enabled = false; }
+        if (lost.length) toast('info', t('已恢复，但没有回到原来的分组。请在「原版界面」里移回去。'), t('预设'));
+      } else writeGroups((g) => { for (const p of back) if (wasGroup[p.identifier] && g.groups.some((x) => x.id === wasGroup[p.identifier].groupId)) g.prompts[p.identifier] = wasGroup[p.identifier]; });
       changed();
     },
   });
@@ -124,7 +144,7 @@ export function reorder(ids: string[]): void {
 const DEFAULT_NAMES: Record<string, string> = { main: 'Main Prompt', nsfw: 'Auxiliary Prompt', jailbreak: 'Post-History Instructions', enhanceDefinitions: 'Enhance Definitions' };
 export const defaultText = (id: string): string | undefined => (id in DEFAULT_NAMES ? pm()?.configuration?.defaultPrompts?.[id] : undefined);
 
-/** 这一轮实际发出去的内容（酒馆最近一次计算的结果）。没算过、没发送是 null */
+/** 酒馆最近一次拼出来的内容（发送时，或改了预设后重算 Token 时）。没算过、不发送是 null */
 export function sentText(id: string): string | null {
   const m = pm()?.messages;
   if (!m?.hasItemWithIdentifier?.(id)) return null;
@@ -198,41 +218,63 @@ export const newGroupId = (): string => `group-${Date.now().toString(36)}${Math.
 let gateOn: () => boolean = () => false;
 export function setGate(on: () => boolean): void { gateOn = on; gate(); }
 
-/** 没装柏宝箱时：关掉的组整组不发送，每一条自己的开关不动。只有预设里真有关掉的组才接管 */
+/** 没装柏宝箱时：关掉的组整组不发送，每一条自己的开关不动。
+ * 酒馆发送时问两次开没开：收集条目时读顺序表，之后补角色描述、世界书、角色卡自带的主提示词时再问 isPromptDisabledForActiveCharacter。两处都要管。
+ */
 export function gate(): void {
   const m = pm();
-  if (!m || m.getPromptCollection?.__rbtGate || toolkitOn() || !gateOn() || !offByGroup(groups()).size) return;
+  if (!m || m.getPromptCollection?.__rbtGate || toolkitOn() || !gateOn()) return;
+  const offNow = () => (gateOn() && !toolkitOn() ? offByGroup(groups()) : null);
   const original = m.getPromptCollection;
   const wrapped = function (this: Any, ...args: unknown[]) {
-    const off = gateOn() && !toolkitOn() ? offByGroup(groups()) : null;
+    const off = offNow();
     const held = off?.size ? order().filter((e) => e.enabled && off.has(e.identifier)) : [];
     held.forEach((e) => { e.enabled = false; });
     try { return original.apply(this, args); } finally { held.forEach((e) => { e.enabled = true; }); }
   };
   (wrapped as Any).__rbtGate = true;
   m.getPromptCollection = wrapped;
+  const disabled = m.isPromptDisabledForActiveCharacter;
+  if (disabled) m.isPromptDisabledForActiveCharacter = function (this: Any, id: string) { return disabled.call(this, id) || !!offNow()?.has(id); };
 }
 
 // —— 预设文件 ——
+
+/**
+ * 预设文件里没写的项（旧预设常缺几项）没法和文件比，记下刚换上这个预设时的样子来比。
+ * 刷新页面后重新记，所以这几项刷新前没保存的改动看不出来。
+ */
+let base: { name: string; now: Record<string, unknown> } | null = null;
+const live = (): Record<string, unknown> => Object.fromEntries(Object.entries<Any>(loaded.openai?.settingsToUpdate ?? {}).map(([key, [, setting]]) => [key, oai()[setting]]));
+const savedPreset = (name: string): Any => loaded.openai?.openai_settings?.[loaded.openai?.openai_setting_names?.[name]];
+function remember(): void {
+  if (!ready()) return;
+  const now = live();
+  // 自己写的条目文件里都有，只留内置的
+  base = { name: String(oai().preset_settings_openai ?? ''), now: structuredClone({ ...now, extensions: null, prompts: prompts().filter((p) => p.system_prompt || p.marker) }) };
+}
 
 /** 有没有没保存的改动 */
 export function unsaved(): boolean {
   const o = loaded.openai, s = oai();
   const name = String(s?.preset_settings_openai ?? '');
-  const saved = o?.openai_settings?.[o?.openai_setting_names?.[name]];
+  const saved = savedPreset(name);
   if (!saved || !o?.settingsToUpdate) return false;
-  const now: Record<string, unknown> = {};
+  const now = live();
   const skip = new Set<string>();
-  for (const [key, [, setting, , connection]] of Object.entries<Any>(o.settingsToUpdate)) { now[key] = s[setting]; if (connection) skip.add(key); }
-  // 模型装不下预设里的上下文时，酒馆会自动调小，不是玩家改的
-  const max = Number((document.getElementById('openai_max_context') as HTMLInputElement | null)?.max);
-  if (Number(saved.openai_max_context) > Number(now.openai_max_context) && Number(now.openai_max_context) === max) skip.add('openai_max_context');
-  return presetChanged(now, saved, skip, pm()?.activeCharacter?.id ?? 100001, rawGroups);
+  for (const [key, [sel, , , connection]] of Object.entries<Any>(o.settingsToUpdate)) {
+    if (connection) skip.add(key);
+    // 超过现在的模型的上限时（上下文、温度等），酒馆会自动调小，不是玩家改的
+    else if (typeof saved[key] === 'number' && saved[key] > Number(now[key]) && /^#[\w-]+$/.test(sel)) {
+      const max = (document.querySelector(sel) as HTMLInputElement | null)?.max;
+      if (max && Number(max) === Number(now[key])) skip.add(key);
+    }
+  }
+  return presetChanged(now, saved, skip, pm()?.activeCharacter?.id ?? 100001, rawGroups, base?.name === name ? base.now : null);
 }
 
 const click = (sel: string) => document.querySelector<HTMLElement>(sel)?.click();
 export const presetActs = {
-  save: () => click('#update_oai_preset'),
   saveAs: () => click('#new_oai_preset'),
   import: () => click('#import_oai_preset'),
   export: () => click('#export_oai_preset'),
@@ -242,9 +284,39 @@ export const presetActs = {
   resetOrder: () => pm()?.handleCharacterReset?.(),
 };
 
+/**
+ * 写进预设文件。点的那一刻的内容写进那一刻的预设：酒馆自己的「更新预设」存完会把选中的预设改回去，
+ * 等的时候换了预设，两个预设的内容就串了，所以不点它的按钮。
+ */
+export async function save(): Promise<void> {
+  const o = loaded.openai;
+  const name = currentPresetName();
+  const manager = ctx().getPresetManager?.('openai');
+  if (!o?.getChatCompletionPreset || !manager?.savePreset || !savedPreset(name)) { click('#update_oai_preset'); return; }
+  const body = o.getChatCompletionPreset();
+  // 没存上时酒馆会弹通知
+  try { await manager.savePreset(name, body, { skipUpdate: true }); } catch (e) { console.error('[RedBird] could not save the preset', e); return; }
+  const saved = savedPreset(name);
+  if (saved) Object.assign(saved, body);
+  const c = ctx();
+  const ev = (c.eventTypes ?? c.event_types)?.OAI_PRESET_SAVED;
+  if (ev) await c.eventSource?.emit?.(ev, { data: body, presetName: name });
+  toast('success', t('已保存「{name}」。', { name }), t('预设'));
+  bump();
+}
+
 /** 回到预设文件里存的样子；API 和模型不动 */
 export async function revert(): Promise<void> {
-  await withoutPresetBinding(async () => { window.jQuery?.('#settings_preset_openai').trigger('change'); });
+  const o = loaded.openai;
+  const name = currentPresetName();
+  const saved = savedPreset(name);
+  // 文件里没写的项，酒馆换预设时不动它：自己放回去
+  if (saved && base?.name === name) for (const [key, [sel, setting, , connection]] of Object.entries<Any>(o?.settingsToUpdate ?? {})) {
+    const was = base.now[key];
+    if (connection || saved[key] !== undefined || was === undefined || was === null || typeof was === 'object' || String(was) === String(oai()[setting]) || !/^#[\w-]+$/.test(sel)) continue;
+    setField(sel.slice(1), was as string | number | boolean);
+  }
+  await withoutPresetBinding(async () => { window.jQuery?.('#settings_preset_openai').trigger('change'); await o?.getPresetApplicationPromise?.(); });
 }
 
 // —— 参数：酒馆面板里的输入框 ——
@@ -279,7 +351,9 @@ export function installPresetBridge(): void {
   const e = c.eventTypes ?? c.event_types ?? {};
   let timer: ReturnType<typeof setTimeout> | undefined;
   // 一次换预设会连着来好几个事件，合成一次；等酒馆把 Token 数、顺序都写好再读
-  const later = () => { clearTimeout(timer); timer = setTimeout(() => { gate(); bump(); }, 120); };
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => { gate(); if (base?.name !== String(oai()?.preset_settings_openai ?? '')) remember(); bump(); }, 120); };
+  // 酒馆刚换好预设：马上记，玩家还来不及改
+  if (e.OAI_PRESET_CHANGED_AFTER) c.eventSource?.on?.(e.OAI_PRESET_CHANGED_AFTER, remember);
   for (const ev of [e.OAI_PRESET_CHANGED_AFTER, e.PRESET_CHANGED, e.OAI_PRESET_SAVED, e.PRESET_RENAMED, e.PRESET_DELETED, e.SETTINGS_UPDATED, e.CHATCOMPLETION_SOURCE_CHANGED, e.CHATCOMPLETION_MODEL_CHANGED, e.MAIN_API_CHANGED, e.CHAT_CHANGED, e.GENERATE_AFTER_DATA]) if (ev) c.eventSource?.on?.(ev, later);
   later();
 }

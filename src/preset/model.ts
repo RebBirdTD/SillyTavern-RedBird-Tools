@@ -49,7 +49,7 @@ export function buildUnits(prompts: Prompt[], order: OrderEntry[], gs: Groups): 
     const p = byId.get(o?.identifier);
     if (!p || inOrder.has(p.identifier)) continue;
     inOrder.add(p.identifier);
-    const item: Item = { p, on: o.enabled !== false };
+    const item: Item = { p, on: !!o.enabled };
     const g = gs.groups.find((x) => x.id === gs.prompts[p.identifier]?.groupId);
     if (!g) { units.push({ kind: 'one', item }); continue; }
     let u = groups.get(g.id);
@@ -126,30 +126,41 @@ export function dropRow(units: Unit[], rows: Row[], from: number, at: number, op
 }
 
 const PROMPT_DEFAULTS: Partial<Prompt> = { name: '', role: 'system', content: '', injection_position: 0, injection_depth: 4, injection_order: 100, injection_trigger: [], forbid_overrides: false };
-const plainPrompt = (p: Prompt) => [p.identifier, ...Object.entries(PROMPT_DEFAULTS).map(([k, d]) => (p as unknown as Record<string, unknown>)[k] ?? d)];
+const samePrompt = (a: Prompt, b: Prompt) => Object.entries(PROMPT_DEFAULTS).every(([k, d]) => {
+  const x = (a as unknown as Record<string, unknown>)[k] ?? d, y = (b as unknown as Record<string, unknown>)[k] ?? d;
+  return x === y || (typeof d === 'object' && JSON.stringify(x) === JSON.stringify(y));
+});
 
 /** 分组里算改动的部分：收起、展开不算 */
 const plainGroups = (raw: unknown) => { const g = readGroups(raw); return [g.groups.map((x) => [x.id, x.name, x.enabled]), Object.entries(g.prompts).map(([k, m]) => [k, m.groupId]).sort()]; };
 
 /**
- * 现在用的设置和预设文件里存的一不一样。只比预设文件里写了的项；skip 里的（API、模型这些连接设置）不比。
+ * 现在用的设置和预设文件里存的一不一样。skip 里的（API、模型这些连接设置）不比。
+ * 文件里没写的项和 base（刚换上这个预设时的样子）比；没有 base 就不比。
  * 数字和数字字符串算一样（酒馆两种都会存）。
  */
-export function presetChanged(now: Record<string, unknown>, saved: Record<string, unknown>, skip: ReadonlySet<string>, orderId: number, groupsOf: (x: unknown) => unknown): boolean {
-  for (const [k, v] of Object.entries(saved)) {
-    if (skip.has(k) || v === undefined || v === null || k === 'extensions' || !(k in now)) continue;
+export function presetChanged(now: Record<string, unknown>, saved: Record<string, unknown>, skip: ReadonlySet<string>, orderId: number, groupsOf: (x: unknown) => unknown, base: Record<string, unknown> | null = null): boolean {
+  const orderIn = (x: unknown) => (x as { character_id: number | string; order: OrderEntry[] }[] | null | undefined)?.find((o) => String(o.character_id) === String(orderId))?.order ?? [];
+  for (const k of Object.keys(now)) {
+    const v = saved[k] ?? base?.[k];
+    if (skip.has(k) || v === undefined || v === null || k === 'extensions') continue;
     const n = now[k];
     if (k === 'prompts') {
-      const a = new Map((n as Prompt[]).filter(Boolean).map((p) => [p.identifier, JSON.stringify(plainPrompt(p))]));
+      const a = new Map((n as Prompt[]).filter(Boolean).map((p) => [p.identifier, p]));
       const b = (v as Prompt[]).filter(Boolean);
-      // 酒馆会自己补上缺的内置条目，所以只看：存着的有没有变、没了；自己加的有没有多
-      if (b.some((p) => a.get(p.identifier) !== JSON.stringify(plainPrompt(p)))) return true;
+      const changed = (p: Prompt) => { const x = a.get(p.identifier); return !x || !samePrompt(x, p); };
+      // 酒馆会自己补上缺的内置条目（和 base 里的比）。别的看：存着的有没有变、没了；自己加的有没有多
+      if (b.some(changed)) return true;
+      const own = new Set(b.map((p) => p.identifier));
+      if (((base?.prompts ?? []) as Prompt[]).some((p) => !own.has(p.identifier) && changed(p))) return true;
       const ids = new Set(b.map((p) => p.identifier));
       if ((n as Prompt[]).some((p) => p && !p.system_prompt && !p.marker && !ids.has(p.identifier))) return true;
     } else if (k === 'prompt_order') {
-      const pick = (x: unknown) => JSON.stringify(((x as { character_id: number | string; order: OrderEntry[] }[]).find((o) => String(o.character_id) === String(orderId))?.order ?? []).map((o) => [o.identifier, o.enabled !== false]));
-      const s = pick(v);
-      if (s !== '[]' && s !== pick(n)) return true;
+      // 顺序表里指向不存在的条目，酒馆载入时会去掉，不算改动
+      const known = new Set([...((saved.prompts ?? []) as Prompt[]), ...((now.prompts ?? []) as Prompt[])].filter(Boolean).map((p) => p.identifier));
+      const pick = (x: OrderEntry[]) => JSON.stringify(x.filter((o) => known.has(o.identifier)).map((o) => [o.identifier, !!o.enabled]));
+      const was = orderIn(v).length ? orderIn(v) : orderIn(base?.[k]);
+      if (was.length && pick(was) !== pick(orderIn(n))) return true;
     } else if (typeof v === 'object') {
       if (JSON.stringify(v) !== JSON.stringify(n)) return true;
     } else if (String(v) !== String(n ?? '')) return true;

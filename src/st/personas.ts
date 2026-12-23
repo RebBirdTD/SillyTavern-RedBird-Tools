@@ -261,7 +261,10 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
   for (const id of ids) {
     const name = personaName(id);
     try {
-      const image = await imageOf(`User Avatars/${encodeURIComponent(id)}`).catch(() => null);
+      // 图片本来就没有：照样能删。别的原因没读到：不删，不然撤销时找不回图片
+      const pic = await fetch(`User Avatars/${encodeURIComponent(id)}`, { cache: 'no-cache' });
+      if (!pic.ok && pic.status !== 404) throw new Error(String(pic.status));
+      const image = pic.ok ? await pic.blob() : null;
       const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
       if (!r.ok) throw new Error(String(r.status));
       done.push({ id, name, image, desc: p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null });
@@ -278,8 +281,9 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
   c.saveSettingsDebounced();
   for (const x of done) emit('PERSONA_DELETED', { avatarId: x.id, name: x.name });
   // 删的有正在用的：和酒馆打开聊天时一样挑（存档锁定的 > 卡或群组专用的 > 全局人设），都没有就用剩下的第一个
+  let next: string | undefined;
   if (gone.has(current)) {
-    const next = [personaForChat(chatKey(), String(ctx().chatMetadata?.persona ?? '')), ...personaIds()].find((x) => p.personas[x] !== undefined);
+    next = [personaForChat(chatKey(), String(ctx().chatMetadata?.persona ?? '')), ...personaIds()].find((x) => p.personas[x] !== undefined);
     if (next) await loaded.personas?.setUserAvatar?.(next);
   }
   await refreshPanel();
@@ -294,7 +298,8 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
           if (image) await upload(id, image);
           p.personas[id] = name;
           if (desc) p.persona_descriptions[id] = desc;
-          if (id === def) p.default_persona = id;
+          // 删完又选了别的全局人设：听新的
+          if (id === def && !p.default_persona) p.default_persona = id;
           back.add(id);
           emit('PERSONA_CREATED', { avatarId: id, name });
         } catch (e) { lost.push(name); msg = (e as Error).message; }
@@ -304,7 +309,7 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
         // 还在原来那段聊天里：锁定和正在用的人设也换回来
         if (chatId() === chatAt) {
           if (back.has(locked) && !ctx().chatMetadata.persona) { ctx().chatMetadata.persona = locked; await ctx().saveMetadata?.(); }
-          if (back.has(current) && currentPersona() !== current) await loaded.personas?.setUserAvatar?.(current);
+          if (back.has(current) && currentPersona() === next) await loaded.personas?.setUserAvatar?.(current);
         }
         await refreshPanel(back.has(current) ? current : done[0].id);
       } finally { onUndo(); }

@@ -55,14 +55,16 @@ function Check({ id, label, detail }: { id: string; label: string; detail?: stri
   return applies(id) ? <CheckLine label={label} detail={detail} checked={!!(field(id) as HTMLInputElement).checked} onChange={(v) => setField(id, v)} /> : null;
 }
 function Pick({ id, label, options }: { id: string; label: string; options?: [string, string][] }) {
-  if (!applies(id)) return null;
+  // 酒馆禁用的（没开「请求思维链」时的「交错思维」）改了也不生效
+  if (!applies(id) || (field(id) as HTMLSelectElement).disabled) return null;
   const own = [...((field(id) as HTMLSelectElement).options ?? [])].map((o) => ({ value: o.value, label: o.textContent?.trim() || o.value }));
   return <Row label={label}><Select title={label} end value={val(id)} options={options ? options.map(([value, l]) => ({ value, label: l })) : own} onChange={(v) => setField(id, v)} /></Row>;
 }
 /** 角色名称行为、续写后缀：酒馆是一组单选（藏着一个存值的框），点对应的那一个 */
 function Radio({ of, label, options }: { of: string; label: string; options: [string, string, string][] }) {
   if (!applies(of)) return null;
-  const cur = options.find(([id]) => (field(id) as HTMLInputElement | null)?.checked)?.[0] ?? '';
+  // 看存着的值，不看哪个单选亮着：换预设后，酒馆不更新续写后缀的单选
+  const cur = options.find(([id]) => val(id) === String(oai()[of]))?.[0] ?? '';
   return <Row label={label}><Select title={label} end value={cur} options={options.map(([value, l, sub]) => ({ value, label: l, sub }))} onChange={(id) => setField(id, true)} /></Row>;
 }
 
@@ -129,7 +131,7 @@ function Params() {
             <Num id="freq_pen_openai" label={t('频率惩罚')} step={0.01} digits={2} />
             <Num id="pres_pen_openai" label={t('存在惩罚')} step={0.01} digits={2} />
             <Num id="repetition_penalty_openai" label={t('重复惩罚')} step={0.01} digits={2} />
-            {applies('seed_openai') && <Row label={t('种子')}><OptNum label={t('种子')} value={seed < 0 ? null : seed} empty={t('随机')} max={2147483647} onChange={(v) => setField('seed_openai', v ?? -1)} /></Row>}
+            {applies('seed_openai') && <Row label={t('种子')}><OptNum label={t('种子')} value={seed < 0 ? null : seed} empty={t('随机')} min={-1} max={2147483647} onChange={(v) => setField('seed_openai', v ?? -1)} /></Row>}
           </Block>
           <Block title={t('回复')} ids={['stream_toggle']}>
             <Check id="stream_toggle" label={t('流式传输')} />
