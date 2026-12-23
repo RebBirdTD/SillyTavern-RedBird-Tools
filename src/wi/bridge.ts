@@ -179,8 +179,8 @@ function whenMade(how: 'create' | 'import', then: (name: string) => void): void 
 
 /** 存成文件以后是不是同一个：服务器会去掉不能用的字符；Windows、Mac 上大小写不同也是同一个文件 */
 const fileKey = (n: string): string => n.replace(/[/?<>\\:*|"\x00-\x1f\x80-\x9f]/g, '').trim().normalize().toLowerCase();
-/** 存不成文件的名字：只有不能用的字符、Windows 留给设备的名字、太长（文件名最多 255 字节，要留出 .json） */
-const badName = (n: string): boolean => !fileKey(n) || /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(fileKey(n)) || new TextEncoder().encode(n).length > 250;
+/** 存不成文件的名字：只有不能用的字符、Windows 留给设备的名字、太长（文件名最多 255 字节，要留出 .json 和酒馆存的时候临时加的后缀） */
+const badName = (n: string): boolean => !fileKey(n) || /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(fileKey(n)) || new TextEncoder().encode(n).length > 220;
 const nameBoxes = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('dialog[open] .popup-input')].filter((x) => x.offsetParent);
 /**
  * 酒馆给书改名、复制时，填一个已经有的名字会直接盖掉那本书，不问；改名只差几个不能用的符号（「书」→「书:」）时，

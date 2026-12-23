@@ -297,7 +297,14 @@ const texts = (o: Any): Record<string, string> => Object.fromEntries(Object.entr
  * 写进预设文件。点的那一刻的内容写进那一刻的预设：酒馆自己的「更新预设」存完会把选中的预设改回去，
  * 等的时候换了预设，两个预设的内容就串了，所以不点它的按钮。
  */
+let saving = false;
 export async function save(): Promise<void> {
+  if (saving) return; // 上一次还没存完：新的改动还算「未保存」，存完再点
+  saving = true;
+  try { await saveNow(); } finally { saving = false; }
+}
+
+async function saveNow(): Promise<void> {
   const o = loaded.openai;
   const name = currentPresetName();
   const manager = ctx().getPresetManager?.('openai');
