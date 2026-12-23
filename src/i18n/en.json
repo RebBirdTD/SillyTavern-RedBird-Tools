@@ -382,7 +382,6 @@
   "关掉三栏界面，回到酒馆原来的界面": "Turn off the Three-column layout and go back to SillyTavern's own layout",
   "关键词触发": "Keyword",
   "关联角色卡": "Linked characters",
-  "关联角色卡：{names}": "Linked to: {names}",
   "关联角色卡：{names}。删除后，这些角色的聊天将无法加载它。": "Linked to: {names}. Once it's deleted, their chats can't load it.",
   "关联至「{name}」": "Link to “{name}”",
   "管理": "Manage",
@@ -936,7 +935,6 @@
   "未安装：{list}": "not installed: {list}",
   "未安装酒馆助手（JS-Slash-Runner）。": "JS-Slash-Runner is not installed.",
   "未关联": "Not linked",
-  "未关联角色卡": "Not linked to a character",
   "未匹配角色卡的档案": "Profiles without a matching character",
   "未启用，卡里的脚本不会运行": "Off. The character's scripts won't run",
   "未启用：{list}": "not enabled: {list}",
@@ -1562,14 +1560,10 @@
   "写顺序": "Set order",
   "已改好 {n} 条的顺序。": "Set the order of {n} entries.",
   "全部收起": "Collapse all",
-  "所有聊天都用": "Used in all chats",
   "这个聊天加的": "Added to this chat",
   "用户人设的世界书": "Persona lorebook",
   "没有关联角色卡": "No linked characters",
-  "这个聊天用到": "Used in this chat",
-  "全部世界书": "All lorebooks",
   "切换世界书": "Switch lorebook",
-  "搜索 {n} 本世界书": "Search {n} lorebooks",
   "切换": "Switch",
   "用关键字填空白标题": "Fill empty titles from keywords",
   "把当前排序写成顺序": "Set order from current sort",
@@ -2003,5 +1997,6 @@
   "{n} 个扩展有更新": "{n} {n|extension has|extensions have} updates",
   "预设@@来源": "Preset",
   "角色卡@@来源": "Card",
-  "全选@@短": "All"
+  "全选@@短": "All",
+  "{n} 本世界书": "{n} {n|lorebook|lorebooks}"
 }

@@ -80,9 +80,13 @@ function MenuOpts({ list, scroller, lineFirst, groupLines }: { list: Opt[]; scro
 }
 
 /** 点一个按钮（children）弹出的选择框，PickRow、「＋ 附加世界书」、首页的排序和筛选共用。 */
-export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, groupLines, children }: {
+export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, children }: {
   title: string; placeholder?: string; open: boolean; onClose: () => void;
   top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren;
+  /** 一直显示搜索框（选项被外面筛过、可能很少时用） */
+  search?: boolean;
+  /** 搜索框和列表之间固定的一块（筛选、新建），搜索时也在。n 是列出了几个 */
+  tools?: (n: number) => ComponentChildren;
   /** 选择框和按钮左边对齐（PickRow 里是和框对齐） */
   wide?: boolean;
   /** 外层再加的 class（各处自己定选择框在电脑上的位置和宽度） */
@@ -136,7 +140,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
         <div class="rbt-menu-scrim" onClick={onClose} />
         <div class="rbt-menu" role="listbox" aria-label={title} ref={sheetRef}>
           <div class="rbt-menu-title">{title}<button type="button" class="rbt-iconbtn" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
-          {!noSearch && (options?.length ?? 0) > 8 && <input class="text_pole rbt-input rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />}
+          {!noSearch && (search || (options?.length ?? 0) > 8) && <input class="text_pole rbt-input rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />}
+          {tools?.(list.length)}
           <div class="rbt-menu-scroll" ref={scrollRef}>
             {!q.trim() && top}
             {head && <>{!q.trim() && top && <MenuLine />}<MenuHead>{head}</MenuHead></>}

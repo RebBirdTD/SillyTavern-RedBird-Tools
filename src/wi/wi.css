@@ -189,6 +189,18 @@ button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-wi-avs > .more { display: inline-grid; place-items: center; background: var(--g3); color: var(--t2); font-size: 9px; }
 .rbt-wi-bookpop .rbt-menu { min-width: 340px; }
 
+/* 选书的列表：书名最显眼，关联的卡只在小字那一行 */
+.rbt-wi-booksub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rbt-wi-booksub > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rbt-wi-booksub .rbt-wi-avs > img, .rbt-wi-booksub .rbt-wi-avs > .more { width: 16px; height: 16px; }
+.rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t { font-weight: 600; font-size: 14px; }
+.rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t > small { font-weight: 400; }
+.rbt-wi-books .rbt-navrow-title { font-weight: 600; font-size: 14px; }
+.rbt-wi-books .rbt-navrow-sub { font-size: 12px; }
+.rbt-menu > .rbt-side-tools { flex: none; padding: 2px 8px 0; }
+@media (max-width: 1000px) { .rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t, .rbt-wi-books .rbt-navrow-title { font-size: 15px; } }
+@media (min-width: 1001px) { .rbt-wi-switchpop .rbt-menu { min-width: 420px; max-height: min(600px, 72vh); } }
+
 /* 条目一行：最左开关，最右 ⌄（看得出能点开）；整行也能点 */
 button.rbt-wi-chev { all: unset; box-sizing: border-box; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--t3); cursor: pointer; font-size: 11px; justify-self: end; }
 button.rbt-wi-chev:hover { color: var(--t1); background: var(--g2h); }

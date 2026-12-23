@@ -62,11 +62,11 @@ export function SideFilter<T extends string>({ value, options, onChange }: { val
 }
 
 /** 紧挨着列表的一行：左边写有几个，右边是对列表的操作（管理、新建），长一个样子 */
-export function SideBar({ count, managing, onManage, children }: { count: string; managing: boolean; onManage: () => void; children?: ComponentChildren }) {
+export function SideBar({ count, managing, onManage, children }: { count: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; children?: ComponentChildren }) {
   return (
     <div class="rbt-side-bar">
       <span>{count}</span>
-      <button type="button" class="rbt-btn rbt-side-act" onClick={onManage}>{managing ? t('退出管理') : t('管理')}</button>
+      {onManage && <button type="button" class="rbt-btn rbt-side-act" onClick={onManage}>{managing ? t('退出管理') : t('管理')}</button>}
       {!managing && children}
     </div>
   );

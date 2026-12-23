@@ -38,6 +38,9 @@ export interface MoreItem { icon: string; text: string; danger?: boolean; next?:
  * 按钮常在会横向滚动、会裁切的容器里（表格、列表），所以电脑上用 fixed 坐标贴着按钮，下面放不下就往上弹。
  * 传了 children 就用它当按钮（比如表格里点角色的头像和名字打开），鼠标移上去显示 title 全文。
  */
+/** 用别的内容当按钮、按钮又在屏幕左半边：菜单和按钮左边对齐往右弹。其余的右边对齐往左弹，不然会伸出窗口被切掉 */
+const fromLeft = (children: ComponentChildren, b: DOMRect): boolean => !!children && b.left < window.innerWidth / 2;
+
 export function MoreMenu({ title, img, items, children }: { title: string; img?: string; items: MoreItem[]; children?: ComponentChildren }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Record<string, string | number> | undefined>();
@@ -47,8 +50,7 @@ export function MoreMenu({ title, img, items, children }: { title: string; img?:
     const b = ref.current?.getBoundingClientRect();
     if (b) {
       const up = window.innerHeight - b.bottom < 40 + items.length * 36;
-      // ⋯ 在一行最右边：菜单右边和按钮对齐往左弹；用别的内容当按钮（在一行最左边）：左边对齐往右弹
-      const x: Record<string, string> = children ? { left: `${b.left}px`, right: 'auto' } : { right: `${window.innerWidth - b.right}px` };
+      const x: Record<string, string> = fromLeft(children, b) ? { left: `${b.left}px`, right: 'auto' } : { right: `${window.innerWidth - b.right}px` };
       setPos({ position: 'fixed', ...x, ...(up ? { top: 'auto', bottom: `${window.innerHeight - b.top + 4}px` } : { top: `${b.bottom + 4}px` }) });
     }
     setOpen(!open);
@@ -60,9 +62,10 @@ export function MoreMenu({ title, img, items, children }: { title: string; img?:
     const r = m.getBoundingClientRect();
     const up = m.style.bottom && m.style.bottom !== 'auto';
     const dy = up ? (b.top - 4) - r.bottom : (b.bottom + 4) - r.top;
-    const dx = children ? b.left - r.left : b.right - r.right;
+    const left = fromLeft(children, b);
+    const dx = left ? b.left - r.left : b.right - r.right;
     if (Math.abs(dy) > 1) { if (up) m.style.bottom = `${parseFloat(m.style.bottom) - dy}px`; else m.style.top = `${parseFloat(m.style.top) + dy}px`; }
-    if (Math.abs(dx) > 1) { if (children) m.style.left = `${parseFloat(m.style.left) + dx}px`; else m.style.right = `${parseFloat(m.style.right) - dx}px`; }
+    if (Math.abs(dx) > 1) { if (left) m.style.left = `${parseFloat(m.style.left) + dx}px`; else m.style.right = `${parseFloat(m.style.right) - dx}px`; }
   }, [open]);
   useEffect(() => {
     if (!open) return;

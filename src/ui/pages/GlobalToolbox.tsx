@@ -22,13 +22,14 @@ import { openDrawer } from '../../shell/drawers';
 import { shortSaveName } from '../../shell/recent';
 import { openBookInEditor } from '../../shell/worldNote';
 import { Empty, NavRow, CheckRow, ManageBar, ManageBtn, Tag, Tip, Toggle, pickState } from '../common';
-import { WiEditor } from '../../wi/Editor';
+import { BookFaces, bookOwner, WiEditor } from '../../wi/Editor';
+import { bookActions, wiTick } from '../../wi/bridge';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobal, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
 import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive } from '../views';
 import { ExtensionsPanel } from '../../ext/Extensions';
 import { RegexPanel } from '../../ext/Regex';
-import { SideGroup, SideRow, SideRows } from '../SidePanel';
+import { SideBar, SideFilter, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
 import { AddGlobalWorld, GlobalWorldList, ItemRow, openRegexManager, PresetPicker, SubItemList } from './GlobalPage';
@@ -43,7 +44,7 @@ import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, isTempChat, shellOn } from '../../shell/Shell';
 import { PresetScriptsSection, ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, Select, type Opt } from './setupParts';
-import { isPhone, MoreMenu } from '../Menu';
+import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
 import { ACCENTS, accentId, BG_SHADES, bgShade, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_WIDTHS, readWidth, setAccent, setBgShade, setQuoteColor, setReadWidth, setStChatWidth, stChatWidth, stThemes, themeHasCss, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 
@@ -188,7 +189,7 @@ function Folder({ kind, name, count, managing, children }: { kind: SourceKind & 
  * 新建文件夹：起好名字后直接进管理，选好放进去的（文件夹存在每一项身上，空文件夹存不下来）。
  * 正在用的（`locked` 返回原因）可以选、可以移，只是不能删。
  */
-function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, filters, defaultFilter = 0, locked, deleteNote, embed }: {
+function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, filters, defaultFilter = 0, locked, deleteNote, embed, news, counted }: {
   kind: SourceKind & TrashKind;
   names: string[];
   title: string;
@@ -204,6 +205,10 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   back: string;
   sub: (n: string) => preact.ComponentChildren;
   trail?: (n: string) => preact.ComponentChildren;
+  /** 给了就用「筛选一行、数量和按钮一行」的排法（和扩展·正则一样），「新建」点开是这几项加「新建文件夹」 */
+  news?: MenuItem[];
+  /** 这种排法里左边的数量：「12 本世界书」 */
+  counted?: (n: number) => string;
   /** 不能删的（比如正在用的），返回原因。 */
   locked?: (n: string) => string | null;
   /** 删除确认框里额外要说的话（比如哪些卡在用这本世界书）。 */
@@ -270,7 +275,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     { key: ' new', title: t('新建文件夹'), trail: <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />, onPick: () => { void moveToNew(); } },
   ];
   return (
-    <Section sub={embed} title={title} hint={managing ? undefined : hint} actions={
+    <Section sub={embed} title={title} hint={managing ? undefined : hint} actions={news ? undefined :
       <>
         {/* 管理时藏起和多选无关的（新建文件夹：底部「移动」里也能新建） */}
         {!managing && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void newFolder(); }}><i class="fa-solid fa-folder-plus" /> {t('新建文件夹')}</button>}
@@ -279,18 +284,26 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       </>
     }>
       <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />
-      {filters && !searching && (
+      {news && (
+        <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
+          {filters && !searching && <SideFilter value={String(fi)} onChange={(v) => setFi(Number(v))} options={filters.map((f, i) => ({ value: String(i), label: f.label }))} />}
+          <SideBar count={counted?.(names.length) ?? ''} managing={managing} onManage={managing ? done : org.start}>
+            <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+          </SideBar>
+        </div>
+      )}
+      {!news && filters && !searching && (
         <div class="rbt-vseg rbt-list-filter" role="tablist">
           {filters.map((f, i) => <button key={f.label} type="button" class={fi === i ? 'active' : ''} onClick={() => setFi(i)}>{f.label} {allNames.filter(f.test).length}</button>)}
         </div>
       )}
       {/* 提醒说的是下面的列表：放在搜索和筛选下面、紧贴列表；关掉它时上面的控件不会跳 */}
       {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
-      <div ref={org.ref} class="rbt-folder-list">
+      <div ref={org.ref} class={`rbt-folder-list ${kind === 'world' ? 'rbt-wi-books' : ''}`}>
         {!searching && groups.filter((g) => g.series).map((g) => (
           <Folder key={g.series} kind={kind} name={g.series} count={g.names.length} managing={managing}>{g.names.map(row)}</Folder>
         ))}
-        {(searching ? names : loose).map(row)}
+        <SideRows list={searching ? names : loose} render={row} />
         {!names.length && <small class="rbt-muted">{searching ? t('没有符合的{label}。', { label }) : t('暂无{label}。', { label })}</small>}
       </div>
       {managing && (
@@ -437,16 +450,6 @@ function PresetRegexSection({ name, isCurrent }: { name: string; isCurrent: bool
 }
 
 /** Up to three overlapping card avatars, then +N. */
-function AvatarStack({ cards }: { cards: { avatar: string; name: string }[] }) {
-  if (!cards.length) return null;
-  return (
-    <span class="rbt-avstack" title={cards.map((c) => c.name).join(SEP)}>
-      {cards.slice(0, 3).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}
-      {cards.length > 3 && <span class="rbt-avstack-more">+{cards.length - 3}</span>}
-    </span>
-  );
-}
-
 // ----------------------------------------------------------- presets ---
 
 function PresetsPage() {
@@ -739,9 +742,18 @@ function WorldsPage() {
   const ov = overview();
   const missing = cardsMissingWorld();
   const personaOn = (report?.items ?? []).filter((i) => i.kind === 'worldbook' && i.scope === 'persona');
+  void wiTick.value;
   const names = worldNames();
   const back = GLOBAL_TAB_LABELS.worlds;
   const scopes = currentBookScopes();
+  const globals = trueGlobalWorlds();
+  // 新建、导入好一本后直接打开它（名字是在酒馆的窗口里起的，等书名列表里多出一本）
+  const before = useRef<Set<string> | null>(null);
+  const adding = (f: () => void) => () => { before.current = new Set(worldNames()); f(); };
+  useEffect(() => {
+    const made = before.current && names.find((n) => !before.current!.has(n));
+    if (made) { before.current = null; openItem('world', made, back); }
+  });
   // 「管理」时只留下面的列表（useOrganize）
   const org = organizing.value === 'world';
   return (
@@ -752,15 +764,12 @@ function WorldsPage() {
           <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await importAllMissingWorlds(); } finally { setBusy(false); } }}>{t('全部导入')}</button>
         </div>
       )}
-      <div class={`rbt-page-cols ${org ? 'one' : ''}`}>
+      <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
             <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议关联到那张卡。')} actions={<AddGlobalWorld />}>
               <GlobalWorldList />
               {personaOn.map((i) => <ItemRow key={i.id} item={i} />)}
-            </Section>
-            <Section title={t('设置')}>
-              <CheckRow label={t('自动导入卡里的世界书')} detail={t('打开一张卡时，如果它自带的世界书还没导入，就自动导入并绑定。不会覆盖已有的同名世界书。')} checked={auto} onChange={(x) => { settings().autoImportWorld = x; saveSettings(); setAuto(x); }} />
             </Section>
           </div>
         )}
@@ -771,22 +780,29 @@ function WorldsPage() {
             title={t('世界书库')}
             search={t('搜索世界书')}
             back={back}
-            sub={(n) => { const v = sourceFor('world', n); const cs = cardsOf(ov.byWorld.get(n)); return [v.author && t('作者 {name}', { name: v.author }), cs ? t('关联角色卡：{names}', { names: cs }) : t('未关联角色卡'), v.version && t('版本 {v}', { v: v.version })].filter(Boolean).join(' · '); }}
+            news={[{ icon: 'fa-plus', text: t('新建世界书'), onClick: adding(bookActions.create) }, { icon: 'fa-file-import', text: t('导入世界书'), onClick: adding(bookActions.import) }]}
+            counted={(n) => t('{n} 本世界书', { n })}
+            sub={(n) => {
+              const v = sourceFor('world', n);
+              const o = bookOwner(n, scopes, globals);
+              return <span class="rbt-wi-booksub"><BookFaces cards={o.cards} /><span>{[o.text, v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version })].filter(Boolean).join(' · ')}</span></span>;
+            }}
             filters={[
               { label: t('全部'), test: () => true },
+              { label: t('全局'), test: (n) => globals.includes(n) },
               { label: t('已关联'), test: (n) => ov.byWorld.has(n) },
               { label: t('未关联'), test: (n) => !ov.byWorld.has(n) },
             ]}
-            defaultFilter={2}
             deleteNote={(list) => { const used = list.filter((n) => ov.byWorld.has(n)); return used.length ? t('这些世界书有关联角色卡：{list}。删除后，这些角色的聊天将无法加载它们。', { list: used.map((n) => t('「{name}」（{cards}）', { name: n, cards: cardsOf(ov.byWorld.get(n)) })).join(SEP) }) : ''; }}
-            trail={(n) => (
-              <>
-                {scopes.global.has(n) && <Tag>{t('全局')}</Tag>}
-                <AvatarStack cards={ov.byWorld.get(n) ?? []} />
-              </>
-            )}
           />
         </div>
+        {!org && (
+          <div class="rbt-page-group">
+            <Section title={t('设置')}>
+              <CheckRow label={t('自动导入卡里的世界书')} detail={t('打开一张卡时，如果它自带的世界书还没导入，就自动导入并绑定。不会覆盖已有的同名世界书。')} checked={auto} onChange={(x) => { settings().autoImportWorld = x; saveSettings(); setAuto(x); }} />
+            </Section>
+          </div>
+        )}
       </div>
     </div>
   );
