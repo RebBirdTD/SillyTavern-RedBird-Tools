@@ -27,13 +27,14 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
   #rbt-ps-root .rbt-ps { --rbt-ps-edge: 16px; }
   /* 手机最下面是圆角和横条：多留一截，按钮不贴边、不被切掉 */
   #rbt-ps-root .rbt-ps-dirty { padding-bottom: max(18px, 8px + env(safe-area-inset-bottom, 0px)); }
-  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(58px + max(18px, 8px + env(safe-area-inset-bottom, 0px))); }
+  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(50px - var(--rbt-ps-foot) + max(18px, 8px + env(safe-area-inset-bottom, 0px))); }
   #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(100dvh - 106px); }
 }
 /* 在全局工具箱里：和管理条一样，是浮在底部的一条 */
 .rbt-ps.embedded .rbt-ps-dirty { margin-top: 0; border-radius: var(--rbd-r-l, 14px); box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45); }
 :is(.rbt-panel, .rbt-scope) .rbt-ps-dirty .rbt-btn.rbt-btn-primary.rbt-side-act { background: var(--rbd-accent, #0a84ff); color: #fff; }
-.rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: 64px; }
+/* 管理条叠在「改动未保存」上面，隔 8。sticky 的 bottom 从面板的留白里面算起，所以要减掉 --rbt-ps-foot */
+.rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(58px - var(--rbt-ps-foot, 0px)); }
 :is(.rbt-ps-dirty, .rbt-ps-note) > span { flex: 1; min-width: 0; font-size: 13px; color: var(--t1); }
 
 /* 标签：和上面的名字离得开一点，下面的内容跟着它 */
