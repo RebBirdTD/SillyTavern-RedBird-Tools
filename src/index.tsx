@@ -45,7 +45,7 @@ import { installOlder } from './shell/older';
 import { installThWatch } from './tools/scripts/th';
 import { installScriptNotice } from './tools/scripts/notice';
 import { installChatSaves } from './shell/chatSaves';
-import { installRecentWatch } from './shell/recent';
+import { currentChatKey, installRecentWatch } from './shell/recent';
 import { SheetHost } from './shell/Sheet';
 import { ImportDialog } from './ui/ImportDialog';
 import { Shell, dropOpening, initShellState, leaveShell, setShellEnabled, shellOn } from './shell/Shell';
@@ -59,7 +59,7 @@ import { installUsage } from './tools/flow/usage';
 import { installKeep } from './tools/flow/keep';
 import { installVarsWatch } from './tools/vars/vars';
 import { Panel, openPanel, panelOpen } from './ui/Panel';
-import { closeSheet, configureViews, GLOBAL_TAB_LABELS, GLOBAL_TABS, openGlobal, openView, resolveView, sheetOpen, shellActive, VIEW_LABELS, type GlobalTab, type ViewId } from './ui/views';
+import { closeSheet, configureViews, detailStack, globalTab, GLOBAL_TAB_LABELS, GLOBAL_TABS, openGlobal, openView, resolveView, sheetOpen, shellActive, VIEW_LABELS, type GlobalTab, type ViewId } from './ui/views';
 
 const VIEW_IDS = Object.keys(VIEW_LABELS) as ViewId[];
 /** 换卡时最多让酒馆等工具箱多久（见 init 里的 onSwitch） */
@@ -322,7 +322,20 @@ async function init(): Promise<void> {
   installCharactersWatch();
 
   // One focus at a time: an ST panel opening closes our overlay.
-  openDrawers.subscribe((open) => { if (open.length && sheetOpen.value) closeSheet(); });
+  // 从工具箱里打开的面板（选背景图、UI 主题…）关掉以后，回到工具箱原来那一页；中途换了聊天、又开了别的面板就不回
+  const chatNow = () => JSON.stringify(currentChatKey());
+  let back: { key: string; tab: typeof globalTab.value; stack: typeof detailStack.value; chat: string } | null = null;
+  openDrawers.subscribe((open) => {
+    if (open.length && sheetOpen.value) {
+      back = open.length === 1 ? { key: open[0], tab: globalTab.value, stack: detailStack.value, chat: chatNow() } : null;
+      closeSheet();
+    } else if (back && (open.length > 1 || (open.length === 1 && open[0] !== back.key))) back = null;
+    else if (back && !open.length) {
+      const b = back;
+      back = null;
+      if (shellActive.value && !sheetOpen.value && chatNow() === b.chat) { globalTab.value = b.tab; detailStack.value = b.stack; sheetOpen.value = true; }
+    }
+  });
   // 窄屏 / 关掉三栏时没有 overlay，全局工具箱改在侧边栏的标签里
   shellActive.subscribe((on) => { if (!on && sheetOpen.value) closeSheet(); });
 

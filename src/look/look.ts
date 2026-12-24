@@ -77,18 +77,31 @@ export function applyLook(): void {
   readWidth.value = s.readWidth ?? 'normal';
   root.classList.toggle('rbt-read-wide', readWidth.value === 'wide');
   root.classList.toggle('rbt-read-full', readWidth.value === 'full');
+  readChars.value = clampChars(s.readChars ?? 44);
+  root.classList.toggle('rbt-read-custom', readWidth.value === 'custom');
+  if (readWidth.value === 'custom') root.style.setProperty('--rbd-read-w', `calc(${readChars.value}em + 96px)`); else root.style.removeProperty('--rbd-read-w');
   solidSurface();
 }
 
-/** 正文宽度的三档。只给三档、不给滑块：随手拖到很宽或很窄都不好读。 */
+/** 正文宽度：三档，加一个「自己调」（一行约多少字）。 */
 export const READ_WIDTHS = [
   { id: 'normal', label: t('适中（推荐）· 一行约 44 字') },
   { id: 'wide', label: t('宽 · 一行约 60 字') },
   { id: 'full', label: t('铺满') },
+  { id: 'custom', label: t('自己调') },
 ] as const;
-export const readWidth = signal<'normal' | 'wide' | 'full'>('normal');
+export type ReadWidth = typeof READ_WIDTHS[number]['id'];
+export const readWidth = signal<ReadWidth>('normal');
+export const READ_CHARS = { min: 30, max: 120 };
+const clampChars = (n: number): number => Math.min(READ_CHARS.max, Math.max(READ_CHARS.min, Math.round(n) || 44));
+export const readChars = signal(44);
+export function setReadChars(n: number): void {
+  settings().readChars = clampChars(n);
+  saveSettings();
+  applyLook();
+}
 
-export function setReadWidth(id: 'normal' | 'wide' | 'full'): void {
+export function setReadWidth(id: ReadWidth): void {
   settings().readWidth = id;
   saveSettings();
   applyLook();

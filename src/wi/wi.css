@@ -153,11 +153,13 @@ button.rbt-pick-box.rbt-wi-book.open { box-shadow: none; background: var(--g2); 
 }
 
 
-/* ===== 这本书：书名一行（太长省略）+「切换 ⌄」+ ⋯；下面一行是谁的书 ===== */
+/* ===== 这本书：书名（太长就换行，最多两行，手机三行）+「切换 ⌄」+ ⋯；下面一行是谁的书 ===== */
 .rbt-wi-headwrap { display: flex; flex-direction: column; gap: 4px; padding-top: var(--rbd-s-1); }
-.rbt-wi-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rbt-wi-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 h2.rbt-wi-title-h > i { margin-right: 8px; font-size: 0.8em; color: var(--t2); }
-h2.rbt-wi-title-h { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+h2.rbt-wi-title-h { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 0; font-size: 22px; font-weight: 700; line-height: 32px; color: var(--t1); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: default; }
+/* 还放不下的：点一下名字看全，再点收起 */
+h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-head > .rbt-pick { flex: none; width: auto; }
 button.rbt-wi-switch { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); font-size: 13px; cursor: pointer; white-space: nowrap; }
 button.rbt-wi-switch > i { font-size: 10px; color: var(--t2); }
@@ -256,8 +258,9 @@ button.rbt-ruler-val:focus-visible { outline: 2px solid var(--accent); }
 input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 76px !important; margin: 0 !important; padding: 0 8px !important; min-height: 0 !important; text-align: right; font-size: 13px; font-weight: 600; border-radius: 6px !important; box-shadow: 0 0 0 2px var(--accent) !important; background: var(--accent-soft) !important; }
 
 @media (max-width: 1000px) {
-  .rbt-wi-head { flex-wrap: nowrap; }
-  h2.rbt-wi-title-h { font-size: 20px; flex: 1 1 auto; }
+  /* 手机：名字自己占满一行，按钮换到下一行，不抢名字的宽度；名字短时还是同一行 */
+  .rbt-wi-head { flex-wrap: wrap; justify-content: flex-end; }
+  h2.rbt-wi-title-h { font-size: 20px; flex: 1 1 auto; margin-right: auto; -webkit-line-clamp: 3; }
   /* 手机：面板从底部弹出 */
   .rbt-sheet2-wrap { align-items: flex-end; }
   .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90vh; border-radius: 16px 16px 0 0; border-bottom: 0; }

@@ -95,7 +95,7 @@ type Place = 'bottom' | { part: HTMLElement; mes: HTMLElement; inPart: Spot; inM
 let place: Place | null = null;
 /** 聊天区多宽、「阅读宽度」选的哪一档：任何一个变了，正文都会重新换行 */
 let width = '';
-const widthNow = () => `${chat.clientWidth}|${document.documentElement.className.match(/rbt-read-\w+/)?.[0] ?? ''}`;
+const widthNow = () => `${chat.clientWidth}|${document.documentElement.className.match(/rbt-read-\w+/)?.[0] ?? ''}|${document.documentElement.style.getPropertyValue('--rbd-read-w')}`;
 /** 记位置时的排版尺寸和滚动位置：尺寸变了以后的滚动是浏览器被迫挪的，不算玩家滚动 */
 let shape = '';
 let ownTop = -1;

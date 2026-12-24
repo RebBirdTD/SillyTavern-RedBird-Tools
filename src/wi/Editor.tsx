@@ -499,7 +499,7 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
   return (
     <div class="rbt-wi-headwrap">
       <div class="rbt-wi-head">
-        <h2 class="rbt-wi-title-h" title={book}><i class="fa-solid fa-book-atlas" aria-hidden="true" />{book}</h2>
+        <h2 class="rbt-wi-title-h" title={book} onClick={(e) => e.currentTarget.classList.toggle('full')}><i class="fa-solid fa-book-atlas" aria-hidden="true" />{book}</h2>
         {!locked && !embedded && picker}
         {!locked && <MoreMenu title={book} items={[
           { icon: 'fa-globe', text: global ? t('取消全局') : t('设为全局世界书'), onClick: () => { void toggleGlobal(book, !global); } },

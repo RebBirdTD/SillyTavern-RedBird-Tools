@@ -4,7 +4,7 @@ import { browserName, emptyScope, modelName, plainName, repoLink, type PanelSpot
 import { appliedCardTheme, lookLabel, RBT_LOOK } from '../look/cardLook';
 import { QUOTE_COLORS } from '../core/quote';
 import { t } from '../i18n/i18n';
-import { currentMask, currentStTheme, lookId, lookOverride, lookShown, quoteId, READ_WIDTHS, readWidth, stThemes, themeCss } from '../look/look';
+import { currentMask, currentStTheme, lookId, lookOverride, lookShown, quoteId, READ_WIDTHS, readChars, readWidth, stThemes, themeCss } from '../look/look';
 import { failedRequests, recentErrors } from '../st/errorLog';
 import { ctx, loaded, settings } from '../st/st';
 import { startupNumbers } from '../st/perf';
@@ -74,7 +74,7 @@ function toolSettings(red: boolean): [string, string][] {
   return [
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
     [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
-    ...(red ? [[t('正文宽度'), label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图遮罩'), maskText()]] as [string, string][] : []),
+    ...(red ? [[t('正文宽度'), readWidth.value === 'custom' ? t('自己调 · 一行约 {n} 字', { n: readChars.value }) : label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图遮罩'), maskText()]] as [string, string][] : []),
     // 原版界面里这两个面板都是酒馆自己的
     ...(shellActive.value ? [[t('世界书面板'), ver(s.wiEditor)], [t('人设面板'), ver(s.personaEditor)], [t('预设面板'), ver(s.presetEditor)]] as [string, string][] : []),
   ];

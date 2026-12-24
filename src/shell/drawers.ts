@@ -102,6 +102,20 @@ export function openPresetField(field: 'context' | 'reply'): void {
   }, 350);
 }
 
+/** 打开一个面板，滚到里面的某一块，让它亮一下 */
+export function openDrawerAt(key: DrawerKey, selector: string): void {
+  openDrawer(key);
+  setTimeout(() => {
+    const row = el(drawerByKey[key])?.querySelector<HTMLElement>(selector);
+    if (!row) return;
+    row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    row.classList.remove('rbt-spot');
+    void row.offsetWidth;
+    row.classList.add('rbt-spot');
+    setTimeout(() => row.classList.remove('rbt-spot'), 2000);
+  }, 350);
+}
+
 export function closeDrawer(key: DrawerKey): void {
   if (isOpen(key)) clickToggle(drawerByKey[key]);
 }

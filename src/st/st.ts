@@ -285,7 +285,9 @@ export interface RbtSettings {
   /** 红鸟自带美化里对白（引号里的话）的颜色 id（core/quote.ts）。没有 = 默认的柔橙，none = 不上色。 */
   quoteColor?: string;
   /** 电脑上正文多宽（红鸟适配美化）：适中（默认，一行约 44 字）/ 宽（约 60 字）/ 铺满 */
-  readWidth?: 'normal' | 'wide' | 'full';
+  readWidth?: 'normal' | 'wide' | 'full' | 'custom';
+  /** 「自己调」时一行约多少字 */
+  readChars?: number;
   /** 有背景图时聊天区盖多暗（红鸟适配美化）：浅一点 / 自动（默认，按图的亮度算）/ 暗一点 / 最暗 */
   /** 0.6.92 以前的「背景图调暗」：没选过 bgMask 的人照它的效果来 */
   bgShade?: 'lighter' | 'auto' | 'darker' | 'darkest';

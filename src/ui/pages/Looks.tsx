@@ -7,8 +7,8 @@ import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow } from '../../look/bgShade';
-import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_WIDTHS, readWidth, setAccent, setBgMask, setQuoteColor, setReadWidth, setStChatWidth, stChatWidth, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
-import { openDrawer } from '../../shell/drawers';
+import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStChatWidth, stChatWidth, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
 import { Toggle } from '../common';
@@ -161,7 +161,7 @@ function ChatWidthRow() {
   );
 }
 
-const WIDTH_NAMES = { normal: t('适中'), wide: t('宽'), full: t('铺满') };
+const WIDTH_NAMES = { normal: t('适中'), wide: t('宽'), full: t('铺满'), custom: t('自己调') };
 
 export function GlobalLook({ list }: { list: StTheme[] }) {
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;
@@ -183,7 +183,12 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
           </LookRow>
           <BackgroundRow />
           {/* 手机屏幕本来就窄，正文总是铺满，这一项只在电脑上有用 */}
-          {!compact.value && <LookRow k={t('阅读宽度')}><Seg label={t('阅读宽度')} value={readWidth.value} onChange={setReadWidth} options={READ_WIDTHS.map((w) => ({ id: w.id, label: WIDTH_NAMES[w.id] }))} /></LookRow>}
+          {!compact.value && <LookRow k={t('阅读宽度')}>
+            <div class="rbt-look-mask">
+              <Seg label={t('阅读宽度')} value={readWidth.value} onChange={setReadWidth} options={READ_WIDTHS.map((w) => ({ id: w.id, label: WIDTH_NAMES[w.id] }))} />
+              {readWidth.value === 'custom' && <Ruler label={t('一行约多少字')} value={readChars.value} min={READ_CHARS.min} max={READ_CHARS.max} unit={t('字')} onChange={setReadChars} />}
+            </div>
+          </LookRow>}
         </> : shellOn.value && !compact.value && <ChatWidthRow />}
         {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}
         {shellOn.value && look && (
@@ -192,6 +197,10 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
             <Toggle checked={mesLayoutOn.value} onChange={setMesLayout} title={LOOK_COPY.mesLayoutLabel} />
           </label>
         )}
+        <button type="button" class="rbt-look-toggle rbt-look-more" onClick={() => openDrawerAt('settings', '#UI-presets-block')}>
+          <span>{t('更多外观设置')}<small>{t('字号、头像形状、聊天样式、自定义 CSS，在酒馆「设置 › UI 主题」里')}</small></span>
+          <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+        </button>
       </div>
     </Section>
   );

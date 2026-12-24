@@ -2177,5 +2177,10 @@
   "已经有一本叫「{name}」的世界书。请换一个名字。": "A lorebook named “{name}” already exists. Choose another name.",
   "「自定义」API 的会一起存进预设": "With a Custom API, saved in the preset too",
   "没能更新「{name}」。{why}": "Couldn't update “{name}”. {why}",
-  "这个名字太长，或者不能用作文件名。请换一个名字。": "This name is too long or can't be used as a file name. Choose another name."
+  "这个名字太长，或者不能用作文件名。请换一个名字。": "This name is too long or can't be used as a file name. Choose another name.",
+  "自己调 · 一行约 {n} 字": "Custom · about {n} characters per line",
+  "一行约多少字": "Characters per line",
+  "字": "ch",
+  "更多外观设置": "More appearance settings",
+  "字号、头像形状、聊天样式、自定义 CSS，在酒馆「设置 › UI 主题」里": "Font size, avatar shape, chat style and custom CSS are in SillyTavern's Settings › UI Theme"
 }

@@ -370,7 +370,7 @@ function Head({ name, live, using, locked, embedded, onCards, onMoved, onGone }:
   return (
     <div class="rbt-wi-headwrap">
       <div class="rbt-wi-head">
-        <h2 class="rbt-wi-title-h" title={name}><i class="fa-solid fa-sliders" aria-hidden="true" />{name}</h2>
+        <h2 class="rbt-wi-title-h" title={name} onClick={(e) => e.currentTarget.classList.toggle('full')}><i class="fa-solid fa-sliders" aria-hidden="true" />{name}</h2>
         {!locked && live && <Switcher name={name} dirty={dirty} onMoved={onMoved} />}
         {!locked && <MoreMenu title={name} items={items} />}
       </div>
