@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { normalizeUrl, splitLinks } from '../../core/cards';
 import { APP_NAME, canSwitchChat, chatId, ctx, currentCharacter, loaded, toast } from '../../st/st';
 import { openCard } from '../../tools/env/autoapply';
-import { ensureDescriptor } from '../../st/personas';
+import { ensureDescriptor, lockChatPersona } from '../../st/personas';
 import { openFloatMenu } from '../floatMenu';
 import {
   archiveTarget,
@@ -441,7 +441,8 @@ export async function unlinkCardPersonas(avatar: string): Promise<() => Promise<
   const was = String(loaded.personas?.user_avatar ?? '');
   const use = async (id: string) => {
     if (!ids.length || !id || currentCharacter()?.avatar !== avatar || ctx().chatMetadata?.persona) return;
-    if (id !== loaded.personas?.user_avatar) await loaded.personas?.setUserAvatar?.(id);
+    // 存档没锁定人设，换完也不锁（酒馆开了「自动锁定」会顺手锁上，撤销就换不回来了）
+    if (id !== loaded.personas?.user_avatar && ctx().powerUserSettings?.personas?.[id] !== undefined) await lockChatPersona(null, id);
   };
   for (const id of ids) unbindPersona(id, avatar);
   await use(String(ctx().powerUserSettings?.default_persona ?? ''));
