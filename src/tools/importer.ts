@@ -375,7 +375,7 @@ export async function runImport(items: ImportItem[], hooks: {
       // 10 秒没写完就取消，免得以后才写进去，盖掉玩家新选的
       const stop = new AbortController();
       const timer = setTimeout(() => stop.abort(), 10000);
-      if (avatar && it.replace) try { await hooks.keepOwn(it.replace, send, stop.signal); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
+      if (avatar && it.replace === avatar) try { await hooks.keepOwn(avatar, send, stop.signal); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
       clearTimeout(timer);
       replies.set(it, avatar);
       lastReply = Date.now();

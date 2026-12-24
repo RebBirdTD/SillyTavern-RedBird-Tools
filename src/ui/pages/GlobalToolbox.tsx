@@ -32,7 +32,11 @@ import { setCardPreset } from '../../preset/leave';
 import { PresetPage } from '../../preset/Panel';
 import { rxTick } from '../../ext/regex';
 import { ExtensionsPanel } from '../../ext/Extensions';
-import { RegexPanel } from '../../ext/Regex';
+import { RegexPanel } from '../../ext/Regex.tsx';
+import { backupTick, deleteCardBackup, listCardBackups, readCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
+import { listCharacters } from '../../shell/characters';
+import { saveFiles } from '../../st/saveFile';
+import { openCardUpdate } from '../CardUpdate';
 import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
@@ -861,6 +865,7 @@ function BackupPage() {
           )}
         </div>
         <div class="rbt-page-group">
+          <CardBackupList />
           <Section title={t('世界书备份')} hint={t('替换世界书或更新角色卡前，都会自动备份原版本')}>
             {backups.map((b) => <BackupRow key={b.file} b={b} />)}
             {!backups.length && <small class="rbt-muted">{t('还没有备份。')}</small>}
@@ -869,6 +874,41 @@ function BackupPage() {
       </div>
     </div>
   );
+}
+
+function CardBackupList() {
+  const tick = backupTick.value;
+  const [rows, setRows] = useState<CardBackup[]>([]);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let gone = false;
+    void listCardBackups().then((list) => {
+      if (!gone) { setRows(list); setError(''); }
+    }).catch((e) => { if (!gone) setError(e.message); });
+    return () => { gone = true; };
+  }, [tick]);
+  async function act(key: CardBackup, action: 'delete' | 'export' | 'restore') {
+    try {
+      if (action === 'delete') {
+        if (await confirmText(t('删除角色卡备份？'), [key[2], key[3], backupTime(key[0])].join(' · '), t('删除'))) await deleteCardBackup(key);
+        return;
+      }
+      const file = await readCardBackup(key);
+      if (action === 'export') { await saveFiles([file]); return; }
+      const target = listCharacters().find((c) => c.kind === 'character' && c.ref === key[1]);
+      if (!target) { toast('warning', t('找不到原卡，请导出备份后重新导入。')); return; }
+      openCardUpdate(target, file);
+    } catch (e) { toast('error', (e as Error).message); }
+  }
+  return <Section title={t('角色卡备份')} hint={t('仅保存在本浏览器。清除网站数据前请先导出。')}>
+    {!rows.length && <small class="rbt-muted">{error || t('还没有备份。')}</small>}
+    {rows.map((key) => <div class="rbt-link-row rbt-card-backup" key={key[0]}>
+      <span class="rbt-backup-main"><span>{key[2]} {key[3]}</span><small class="rbt-muted">{backupTime(key[0])} · {key[1]}</small></span>
+      <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={() => void act(key, 'restore')}>{t('恢复')}</button>
+      <button type="button" class="rbt-btn rbt-btn-small" onClick={() => void act(key, 'export')}>{t('导出')}</button>
+      <button type="button" class="rbt-btn rbt-btn-small" onClick={() => void act(key, 'delete')}>{t('删除')}</button>
+    </div>)}
+  </Section>;
 }
 
 /** 一条世界书备份：名字、灰字（什么时候、做什么之前、几条或为什么不能恢复）、「恢复」。 */

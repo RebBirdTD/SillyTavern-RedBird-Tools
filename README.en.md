@@ -75,6 +75,18 @@ Click **Import** in the left column (on phones, also next to **New** on the home
 
 Use **Import character from link** at the bottom of the window to import from a URL.
 
+### Update a specific character
+
+On the home page, choose **⋯ › Update character card** on the card you want to replace. Pick or drop one PNG or JSON file. The selected card stays the target even if the name has changed or several characters share a name. Compare versions, creators, greetings, regex scripts and lorebook entries before confirming. **Check source version** reads a direct card link if the site allows it. For a release page or a restricted link, open the link and download the file first.
+
+All card sections start checked. Clear a section to keep the original. To change only the artwork, clear all and select **Artwork**. JSON updates retain the original image. Name and character settings, greetings, creator notes, regex, scripts, embedded lorebook and metadata can be selected separately. The metadata group includes the version. Chats, tag associations, favorites and toolbox settings stay.
+
+Use **Review changes** to keep individual regex scripts, script folders or embedded entries, or skip additions. **Compare** shows changed fields. Script folders are handled as a unit. The save compatibility panel compares recognizable initial variable paths and types, including JSON and YAML `[initvar]` entries. It cannot guarantee compatibility or migrate existing saves.
+
+The linked lorebook stays unchanged by default. You can back it up and replace or merge it directly from the selected file, independently of the embedded lorebook choices. Merge keeps local entries and adds new ones. Review renamed entries and select any conflicts you want to replace. Clear all card sections to update only the linked book. Other characters sharing that book will also see the changes.
+
+Card backup is enabled by default. If it fails, the update stops. Use **Global Toolbox › Backups** to restore, export or delete a version. Backups are local to this browser and account. Export them before clearing site data or changing devices.
+
 ## Character Profile
 
 Open **Chat Toolbox › Profile** to see and change everything this character uses: lorebooks, preset, model, persona, regex, scripts, extensions, theme and background.

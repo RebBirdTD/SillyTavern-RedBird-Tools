@@ -7,6 +7,7 @@ import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openImport } from '../ui/ImportDialog';
+import { openCardUpdate } from '../ui/CardUpdate';
 import { Menu } from '../ui/Menu';
 import { ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
 import { mark } from '../st/perf';
@@ -156,7 +157,7 @@ function NewMenu() {
   );
 }
 
-/** 「⋯」菜单：卡片上唯一的按钮，电脑和手机一样（置顶、编辑、所有存档、导出、复制、删除）。 */
+/** 「⋯」菜单：卡片上唯一的按钮，电脑和手机一样。 */
 function CardMenu({ it, onClose }: { it: CharItem; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -171,6 +172,7 @@ function CardMenu({ it, onClose }: { it: CharItem; onClose: () => void }) {
     <Menu title={it.name} cls="rbt-hcard-menu" menuRef={ref} onClose={onClose}>
       <button type="button" role="menuitem" onClick={run(() => toggleFavorite(it))}><i class="fa-solid fa-thumbtack fa-fw" /> {it.fav ? t('取消置顶') : t('置顶')}</button>
       <button type="button" role="menuitem" onClick={run(() => editCharacter(it))}><i class="fa-solid fa-address-card fa-fw" /> {t('编辑角色')}</button>
+      <button type="button" role="menuitem" onClick={run(() => openCardUpdate(it))}><i class="fa-solid fa-arrows-rotate fa-fw" /> {t('更新角色卡')}</button>
       <button type="button" role="menuitem" onClick={run(() => openSaves(it))}><i class="fa-solid fa-clock-rotate-left fa-fw" /> {t('所有存档')}</button>
       <button type="button" role="menuitem" onClick={run(() => exportCharacters([it], 'png'))}><i class="fa-solid fa-file-image fa-fw" /> {t('导出 PNG')}</button>
       <button type="button" role="menuitem" onClick={run(() => exportCharacters([it], 'json'))}><i class="fa-solid fa-file-code fa-fw" /> {t('导出 JSON')}</button>
@@ -240,7 +242,7 @@ function Card({ it, list, managing, selected, onSelect }: { it: CharItem; list?:
             <i class="fa-solid fa-pen" />
           </button>}
           {it.kind === 'character' && (
-            <button type="button" class="rbt-hcard-act rbt-hcard-act-more" title={t('置顶、编辑、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <button type="button" class="rbt-hcard-act rbt-hcard-act-more" title={t('置顶、编辑、更新、所有存档、导出、复制、删除')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
               <i class="fa-solid fa-ellipsis" />
             </button>
           )}

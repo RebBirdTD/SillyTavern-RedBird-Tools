@@ -52,6 +52,9 @@ export function cardFromPng(bytes: Uint8Array): unknown | null {
 
 export interface CardSummary {
   name: string;
+  version?: string;
+  creator?: string;
+  greetings?: number;
   /** Name of the lorebook built into the card ('' if none). */
   bookName: string;
   bookEntries: number;
@@ -72,7 +75,11 @@ export function summarizeCard(j: unknown): CardSummary | null {
   const entries = book.entries;
   const bookEntries = Array.isArray(entries) ? entries.length : entries && typeof entries === 'object' ? Object.keys(entries).length : 0;
   const rx = obj(d.extensions ?? o.extensions).regex_scripts;
-  return { name, bookName: String(book.name ?? '').trim(), bookEntries, bookPrints: entryPrints(entries), regexCount: Array.isArray(rx) ? rx.length : 0 };
+  const alternate = d.alternate_greetings ?? o.alternate_greetings;
+  const greetings = Number(!!(d.first_mes ?? o.first_mes ?? o.char_greeting)) + (Array.isArray(alternate) ? alternate.length : 0);
+  const version = String(d.character_version ?? o.character_version ?? '').trim();
+  const creator = String(d.creator ?? o.creator ?? '').trim();
+  return { name, version, creator, greetings, bookName: String(book.name ?? '').trim(), bookEntries, bookPrints: entryPrints(entries), regexCount: Array.isArray(rx) ? rx.length : 0 };
 }
 
 /**

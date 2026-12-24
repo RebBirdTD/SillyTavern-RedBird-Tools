@@ -15,7 +15,7 @@ import { sheetOpen } from '../ui/views';
 import { ExtensionsPanel } from './Extensions';
 import { flushChat, redrawStRegex, rxTick, setCovered } from './regex';
 import { onRegexWritten } from '../st/regexStore';
-import { RegexPanel, RegexSheet } from './Regex';
+import { RegexPanel, RegexSheet } from './Regex.tsx';
 import { extDetail, extMode, extTab, ownPanel, rxDetail, rxSheet, setShellCheck, type ExtMode } from './state';
 
 const panel = () => document.getElementById('rm_extensions_block');

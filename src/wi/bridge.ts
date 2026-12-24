@@ -85,12 +85,16 @@ export async function flushBook(): Promise<void> {
   await Promise.allSettled([...writing]);
 }
 
-/** 直接问服务器要这本书的条目（酒馆存书失败时不报错，只能读回来看）。读不到是 null。 */
-export async function savedEntries(name: string): Promise<WiData['entries'] | null> {
+/** 直接读服务器，避免酒馆 loadWorldInfo 在预览旧格式世界书时触发迁移和延迟保存。 */
+export async function savedWorld(name: string): Promise<WiData | null> {
   try {
     const r = await fetch('/api/worldinfo/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name }), cache: 'no-cache' });
-    return r.ok ? ((await r.json())?.entries ?? null) : null;
+    return r.ok ? await r.json() : null;
   } catch { return null; }
+}
+
+export async function savedEntries(name: string): Promise<WiData['entries'] | null> {
+  return (await savedWorld(name))?.entries ?? null;
 }
 
 /** 存：文字类的改动传 now=false（停下来一会儿再存，连续打字只存一次），开关、批量改传 true。 */

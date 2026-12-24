@@ -335,8 +335,8 @@ function toBase64(text: string): string {
 }
 
 /** Save the current world file to data/<user>/user/files before it gets overwritten. */
-export async function backupWorld(name: string): Promise<string> {
-  const data = await loaded.worldInfo?.loadWorldInfo?.(name);
+export async function backupWorld(name: string, snapshot?: Any): Promise<string> {
+  const data = snapshot ?? await loaded.worldInfo?.loadWorldInfo?.(name);
   if (!data) throw new Error(t('读不到世界书「{name}」', { name }));
   const file = backupFileName(name, new Date());
   const res = await fetch('/api/files/upload', {

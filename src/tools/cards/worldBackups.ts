@@ -108,6 +108,20 @@ export async function restoreBackup(b: WorldBackup): Promise<void> {
   }
 }
 
+// 酒馆的 saveWorldInfo 会先改缓存，即使写入失败。收到成功响应后再刷新。
+export async function writeWorld(name: string, book: Any): Promise<void> {
+  const wi = loaded.worldInfo;
+  if (!wi?.loadWorldInfo) throw new Error(t('读不到酒馆的世界书功能'));
+  const res = await fetch('/api/worldinfo/edit', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name, data: book }) });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  wi.worldInfoCache?.delete?.(name);
+  await wi.updateWorldInfoList?.();
+  wi.reloadEditor?.(name);
+  void ctx().eventSource?.emit?.(ctx().eventTypes?.WORLDINFO_UPDATED, name, book);
+  refreshEnv();
+  archiveVersion.value++;
+}
+
 async function restoreWorld(b: WorldBackup, data: Any): Promise<void> {
   const name = b.world;
   const { rbtBackupOf: _, ...book } = data;
@@ -124,15 +138,7 @@ async function restoreWorld(b: WorldBackup, data: Any): Promise<void> {
   try {
     if (!wi?.loadWorldInfo) throw new Error(t('读不到酒馆的世界书功能'));
     if (exists) await backupWorld(name);
-    // 自己存并查结果：酒馆的 saveWorldInfo 不看服务器回没回成功，先改了缓存，失败了也像成功
-    const res = await fetch('/api/worldinfo/edit', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name, data: book }) });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    wi.worldInfoCache?.delete?.(name);
-    await wi.updateWorldInfoList?.();
-    wi.reloadEditor?.(name);
-    void ctx().eventSource?.emit?.(ctx().eventTypes?.WORLDINFO_UPDATED, name, book);
-    refreshEnv();
-    archiveVersion.value++;
+    await writeWorld(name, book);
     toast('success', exists ? t('已恢复世界书「{name}」。恢复前的版本已备份。', { name }) : t('已恢复世界书「{name}」。', { name }));
   } catch (e) {
     toast('error', t('没能恢复世界书「{name}」。请再试一次。（{msg}）', { name, msg: String((e as Error)?.message ?? e) }));

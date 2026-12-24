@@ -16,12 +16,16 @@ import { normalizeUrl } from '../core/cards';
 import { charaFileName, ctx, loaded, settings, setWorldOn, stModule, toast } from '../st/st';
 import { openCard } from '../tools/env/autoapply';
 import { keepPreset } from '../tools/env/setup';
-import { skipWorldPrompt, setCardTheme, setRecommendedPreset, updateRecord, archiveVersion } from '../tools/cards/cards';
+import { ensureFullCharacter, findChar, backupWorld, worldNames, skipWorldPrompt, setCardTheme, setRecommendedPreset, updateRecord, archiveVersion } from '../tools/cards/cards';
+import { writeWorld } from '../tools/cards/worldBackups';
+import { flushBook, savedWorld } from '../wi/bridge';
+import { backupCard } from '../tools/cards/cardBackups';
+import { CardUpdate, updateTarget, type UpdatePlan } from './CardUpdate';
 import { Select } from './pages/setupParts';
 import { KIND_LABEL, KIND_TAB, markSameName, prepareImport, runImport, type ImportItem } from '../tools/importer';
 import { updateSource } from '../tools/sources';
 import { refreshStatus } from '../shell/EnvStatus';
-import { importCharacterUrl, lastChatText, listCharacters } from '../shell/characters';
+import { charsTick, importCharacterUrl, lastChatText, listCharacters } from '../shell/characters';
 import { CheckMark, CheckRow } from './common';
 import { TitleBar } from './TitleBar';
 import { loadThemes, useStTheme } from '../look/look';
@@ -82,9 +86,10 @@ async function mergeFiles(files: File[]): Promise<void> {
 const importing = signal(false);
 
 /** True while the import window is open (either step). */
-export const importOpen = (): boolean => picking.value || !!draft.value;
+export const importOpen = (): boolean => picking.value || !!draft.value || !!updateTarget.value;
 
 function closeImport(): void {
+  updateTarget.value = null;
   draft.value = null;
   picking.value = false;
   over.value = false;
@@ -389,12 +394,12 @@ function SourceFields({ src, set, count }: { src: Source; set: (s: Source) => vo
 }
 
 export function ImportDialog() {
-  const items = draft.value;
+  const items = draft.value ?? [];
   const busy = importing.value;
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
   const [src, setSrc] = useState<Source>(NO_SOURCE);
-  useEffect(() => { if (!items) setSrc(NO_SOURCE); }, [items]);
-  const open = !!items || picking.value;
+  useEffect(() => { if (!items.length) setSrc(NO_SOURCE); }, [items.length]);
+  const open = importOpen();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy && !document.querySelector('dialog[open]')) closeImport(); };
@@ -402,7 +407,7 @@ export function ImportDialog() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open, busy]);
   if (picking.value) return <PickStep />;
-  if (!items) return null;
+  if (!open) return null;
   const usable = items.filter((i) => i.kind !== 'unknown' && !i.skip);
   const theCard = items.filter((i) => i.kind === 'character' && !i.skip);
   const cardName = theCard.length === 1 ? theCard[0].card?.name : undefined;
@@ -416,19 +421,53 @@ export function ImportDialog() {
   const others = items.filter((it) => it !== main && !companions.includes(it) && !many.includes(it));
   const withSource = usable.filter((i) => i.kind === 'preset' || i.kind === 'world' || i.kind === 'character' || i.kind === 'theme').length;
 
-  const go = async () => {
+  const go = async (plan?: UpdatePlan) => {
+    if (importing.peek()) return;
     importing.value = true;
     try {
-      const script = usable.some((i) => i.replace) ? await stModule('/script.js') : null;
+      const batch = plan ? (plan.build ? [await plan.build()] : []) : usable;
+      const script = batch.some((i) => i.replace) ? await stModule('/script.js') : null;
+      const unchangedWorld = async () => {
+        if (!plan?.worldUpdate || !worldNames().includes(plan.world)) return false;
+        const before = JSON.stringify(plan.worldUpdate.before);
+        const saved = await savedWorld(plan.world);
+        const cached = loaded.worldInfo?.worldInfoCache?.get?.(plan.world);
+        return JSON.stringify(saved) === before && (!cached || JSON.stringify(cached) === before);
+      };
+      if (plan) {
+        const current = () => findChar(plan.target.ref)?.char === plan.original;
+        if (!current()) throw new Error(t('无法验证原角色卡，请刷新后重试。'));
+        if (plan.build && plan.backup) {
+          try { await backupCard(plan.target); }
+          catch (e) {
+            console.warn('[RedBird] card backup failed', e);
+            toast('error', t('备份失败，原卡未修改。请检查浏览器存储空间，或先导出原卡。'));
+            return;
+          }
+        }
+        if (plan.worldUpdate) {
+          await flushBook();
+          if (!await unchangedWorld()) throw new Error(t('世界书已变动，请重新选择角色卡。'));
+          await backupWorld(plan.world, plan.worldUpdate.before);
+        }
+        if (!current()) throw new Error(t('无法验证原角色卡，请刷新后重试。'));
+        if (!plan.build && plan.worldUpdate) {
+          if (!await unchangedWorld()) throw new Error(t('世界书已变动，请重新选择角色卡。'));
+          await writeWorld(plan.world, plan.worldUpdate.data);
+          closeImport();
+          toast('success', t('已更新世界书，角色卡未修改。'));
+          return;
+        }
+      }
       /** 卡里属于玩家自己的：上次打开的聊天、置顶 */
       const ownOf = (avatar: string) => {
         const c = (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
-        return c && { added: c.date_added, chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav } } };
+        return c && { added: c.date_added, chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav, ...(plan?.world ? { world: plan.world } : {}) } } };
       };
-      const own = new Map(usable.filter((i) => i.replace).map((i) => [i.replace!, ownOf(i.replace!)]));
+      const own = new Map(batch.filter((i) => i.replace).map((i) => [i.replace!, ownOf(i.replace!)]));
       /** 没能写回去的 */
       const lost = new Set<string>();
-      const done = await runImport(usable.map((it) => ({ ...it, ...src, // 好几张卡时没有这些选项，之前勾的也不算
+      const done = await runImport(plan ? batch : usable.map((it) => ({ ...it, ...src, // 好几张卡时没有这些选项，之前勾的也不算
         ...(theCard.length > 1 ? { ...(it.kind === 'character' ? { activate: false } : {}), ...(it.toCard ? { toCard: false } : {}) } : {}) })), {
         characterAvatars: () => (ctx().characters ?? []).map((c: { avatar: string }) => c.avatar),
         keepPreset,
@@ -461,7 +500,7 @@ export function ImportDialog() {
         onProgress: (n, total) => setProgress(total > 1 ? { n, total } : null),
         replaceCharacters: async (list) => {
           if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
-          await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
+          await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])), plan ? { replacement: true } : undefined);
           // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天。没能写回去时，TT 列表里是新文件的聊天名，用记下的
           const c = ctx();
           const cur = c.characters?.[c.characterId];
@@ -474,7 +513,7 @@ export function ImportDialog() {
           const now = ownOf(avatar);
           const was = own.get(avatar);
           const old = now && now.added === was?.added ? now : was;
-          if (!old?.chat) return;
+          if (!old || (!plan && !old.chat)) return;
           own.set(avatar, old);
           lost.add(avatar);
           // 酒馆写这类文件名（中间也有 .png）会写到别的卡上
@@ -494,6 +533,39 @@ export function ImportDialog() {
           setRecommendedPreset(avatar, ch?.name ?? avatar, preset);
         },
       });
+      if (plan) {
+        const avatar = plan.target.ref;
+        if (done[0]?.name !== avatar) {
+          toast('error', t('未能确认角色卡更新，请刷新后检查。'));
+          return;
+        }
+        charsTick.value++;
+        archiveVersion.value++;
+        refreshStatus();
+        if (lost.has(avatar)) {
+          closeImport();
+          toast('warning', t('角色卡已更新，请核对置顶、上次聊天和世界书绑定。'));
+          return;
+        }
+        if (plan.worldUpdate) {
+          try {
+            await ensureFullCharacter(avatar);
+            const updated = findChar(avatar)?.char;
+            if (updated === plan.original || updated?.data?.extensions?.world !== plan.world || !await unchangedWorld()) {
+              throw new Error(t('世界书已变动，请重新选择角色卡。'));
+            }
+            await writeWorld(plan.world, plan.worldUpdate.data);
+          } catch (e) {
+            console.warn('[RedBird] world update failed', e);
+            closeImport();
+            toast('warning', t('角色卡已更新，请核对世界书。'));
+            return;
+          }
+        }
+        closeImport();
+        toast('success', t('角色卡已更新'));
+        return;
+      }
       const missed = done.filter((d) => !d.name && !d.failed && d.item.kind !== 'regex');
       // 等不到卡多半是列表刷新慢或正在回复
       const names = (kind: (k: string) => boolean) => {
@@ -510,12 +582,15 @@ export function ImportDialog() {
       if (usable.some((i) => i.kind === 'theme')) void loadThemes();
       refreshStatus();
       closeImport();
+    } catch (e) {
+      toast('error', (e as Error).message, plan ? t('更新角色卡') : t('导入'));
     } finally {
       importing.value = false;
       setProgress(null);
     }
   };
 
+  if (updateTarget.value) return <CardUpdate {...updateTarget.value} busy={busy} close={closeImport} submit={go} Picture={Picture} />;
   return (
     <>
       <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={() => { if (!busy) closeImport(); }} {...dropHandlers} />
@@ -542,7 +617,7 @@ export function ImportDialog() {
           {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}
           <small class="rbt-muted">{t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
           <button type="button" class="rbt-btn" disabled={busy} onClick={closeImport}>{t('取消')}</button>
-          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
+          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={() => void go()}>{busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
         </footer>
       </section>
     </>

@@ -250,7 +250,7 @@ function charOf(it: CharItem): Any | null {
 }
 
 /** A character as a PNG (card with picture) or JSON file, from ST's own export. Null (with a notice) when it fails. */
-async function cardFile(it: CharItem, format: 'png' | 'json'): Promise<File | null> {
+export async function cardFile(it: CharItem, format: 'png' | 'json'): Promise<File | null> {
   const ch = charOf(it);
   if (!ch) return null;
   const res = await fetch('/api/characters/export', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ format, avatar_url: ch.avatar }) });
