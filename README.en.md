@@ -26,7 +26,7 @@ The Three-column layout is off when you first install. To turn it on, click the 
 
 ### Requirements
 
-- Built and tested on SillyTavern 1.19. Older versions are not tested.
+- Built and tested on SillyTavern 1.20. It also works on 1.19. Older versions are not tested.
 - Per-turn costs and model switching need Chat Completion.
 - JS-Slash-Runner is recommended. MVU variable cards need it.
 
