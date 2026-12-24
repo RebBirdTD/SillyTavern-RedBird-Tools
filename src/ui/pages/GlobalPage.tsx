@@ -223,25 +223,37 @@ export function AddGlobalWorld() {
 }
 
 /** 全局预设：始终显示、修改全局的那个。正在聊的卡用自己的预设时，改了等离开这张卡再换上。 */
-export function PresetPicker() {
+/** button：只是一个「切换」按钮（选中的预设已经写在旁边）。「这张卡用自己的预设」那句提醒由 PresetHeldNote 另外显示 */
+export function PresetPicker({ button }: { button?: boolean } = {}) {
   void archiveVersion.value;
   const names = presetNames();
   const cur = currentPresetName();
   const global = String(globalValue('preset') ?? cur);
   const held = heldByCard('preset');
   const [busy, setBusy] = useState(false);
-  return (
-    <>
-    <div class="rbt-form-row">
-      <Select title={t('全局预设')} value={global} disabled={busy}
+  const pick = (
+      <Select title={t('全局预设')} value={global} disabled={busy} button={button ? t('切换') : undefined} end={button}
         options={[...(names.includes(global) ? [] : [global]), ...names].map((n) => ({ value: n, label: n }))}
         onChange={async (name) => {
           if (!name) return;
           setBusy(true);
           try { await setGlobalPreset(name); } finally { setBusy(false); refreshEnv(); }
         }} />
-    </div>
+  );
+  if (button) return pick;
+  return (
+    <>
+    <div class="rbt-form-row">{pick}</div>
     {held && cur !== global && <small class="rbt-muted">{t('「{held}」用自己的「{cur}」。在这里换的全局预设，离开这张卡后生效。', { held, cur })}</small>}
     </>
   );
+}
+
+/** 正在聊的卡用自己的预设时的提醒：在这里换的全局预设，离开这张卡后才生效 */
+export function PresetHeldNote() {
+  void archiveVersion.value;
+  const cur = currentPresetName();
+  const global = String(globalValue('preset') ?? cur);
+  const held = heldByCard('preset');
+  return held && cur !== global ? <small class="rbt-muted">{t('「{held}」用自己的「{cur}」。在这里换的全局预设，离开这张卡后生效。', { held, cur })}</small> : null;
 }

@@ -36,7 +36,7 @@ import { RegexPanel } from '../../ext/Regex';
 import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
-import { AddGlobalWorld, GlobalWorldList, ItemRow, PresetPicker } from './GlobalPage';
+import { AddGlobalWorld, GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
 import { charsTick } from '../../shell/characters';
 import { bindPersona, ListSearch, matchText, NotesSection, organizing, personaTick, Section, useOrganize, watchPersonas } from './parts';
@@ -425,6 +425,18 @@ function PresetsPage() {
   const ov = overview();
   const global = String(globalValue('preset') ?? cur);
   const back = GLOBAL_TAB_LABELS.presets;
+  // 预设名下面那行灰字：全局预设的那一栏和预设库的每一行写法一样
+  const sub = (n: string) => {
+    const v = sourceFor('preset', n);
+    const rec = ov.byPreset.get(n);
+    const rx = presetRegexCount(n);
+    const m = modelsApply() ? presetModel(n) : null;
+    const two = (rec ?? []).slice(0, 2).map((c) => c.name).join(SEP);
+    const linked = !rec?.length ? t('没有关联角色卡') : rec.length > 2 ? t('关联：{names}等 {n} 张卡', { names: two, n: rec.length }) : t('关联：{names}', { names: two });
+    const rest = [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), rx && t('{n} 条正则', { n: rx })].filter(Boolean).join(' · ');
+    // 和世界书库一样：关联的卡（小头像）在前；预设里存的模型前面一个插头图标
+    return <span class="rbt-wi-booksub"><BookFaces cards={rec ?? []} /><span>{linked}{m && <> · <i class="fa-solid fa-plug rbt-sub-ic" aria-hidden="true" title={t('专用模型：{name}', { name: modelLabel(m) })} />{m.model}</>}{rest && ` · ${rest}`}</span></span>;
+  };
   // 「管理」时只留下面的列表（useOrganize）
   const org = organizing.value === 'preset';
   return (
@@ -432,14 +444,13 @@ function PresetsPage() {
       <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <section class="rbt-card-section rbt-gline-card">
-              <div class="rbt-gline">
-                <b>{t('全局预设')}</b>
-                <PresetPicker />
-                {names.includes(global) && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => openDetail({ kind: 'preset', name: global }, back)}>{t('编辑')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
-              </div>
-              <small>{t('没设专用预设的卡都用它')}</small>
-            </section>
+            <Section title={t('全局预设')} hint={t('没设专用预设的卡都用它')} actions={<PresetPicker button />}>
+              {/* 一条显眼的栏：写着是哪个预设，点进去就是它的页面（提示词、正则、模型和角色卡） */}
+              {names.includes(global)
+                ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <Tag tone="now">{t('正在用')}</Tag>}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
+                : <div class="rbt-gbar rbt-muted">{global}</div>}
+              <PresetHeldNote />
+            </Section>
           </div>
         )}
         <div class="rbt-page-group">
@@ -465,17 +476,7 @@ function PresetsPage() {
               { label: t('未关联'), test: (n) => !ov.byPreset.get(n)?.length },
             ]}
             mark={(n) => <>{n === cur && <Tag tone="now">{t('正在用')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
-            sub={(n) => {
-              const v = sourceFor('preset', n);
-              const rec = ov.byPreset.get(n);
-              const rx = presetRegexCount(n);
-              const m = modelsApply() ? presetModel(n) : null;
-              const two = (rec ?? []).slice(0, 2).map((c) => c.name).join(SEP);
-              const linked = !rec?.length ? t('没有关联角色卡') : rec.length > 2 ? t('关联：{names}等 {n} 张卡', { names: two, n: rec.length }) : t('关联：{names}', { names: two });
-              const rest = [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), rx && t('{n} 条正则', { n: rx })].filter(Boolean).join(' · ');
-              // 和世界书库一样：关联的卡（小头像）在前；预设里存的模型前面一个插头图标
-              return <span class="rbt-wi-booksub"><BookFaces cards={rec ?? []} /><span>{linked}{m && <> · <i class="fa-solid fa-plug rbt-sub-ic" aria-hidden="true" title={t('专用模型：{name}', { name: modelLabel(m) })} />{m.model}</>}{rest && ` · ${rest}`}</span></span>;
-            }}
+            sub={sub}
             locked={(n) => (n === cur ? t('正在用') : n === global ? t('全局预设') : null)}
             deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有关联角色卡：{names}。删除后这些卡改用全局预设。', { names: quoteNames(used) }) : ''; }}
           />

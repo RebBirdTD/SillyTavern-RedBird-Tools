@@ -160,19 +160,27 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
  * 代替酒馆原生的下拉框：框的样子和 PickRow 一样（右边有箭头），点开是同一种选择框（手机上从底部弹出）。
  * 用法和 <select> 一样：当前值、选项、选了以后回调。`end`：框靠右放时，选择框也靠右对齐。
  */
-export function Select<T extends string | number>({ title, value, options, onChange, disabled, placeholder, end, cls }: {
+export function Select<T extends string | number>({ title, value, options, onChange, disabled, placeholder, end, cls, button }: {
   title: string; value: T; options: { value: T; label: string; sub?: string }[]; onChange: (v: T) => void;
   disabled?: boolean; /** 还没选的时候框里写的字 */ placeholder?: string; end?: boolean; cls?: string;
+  /** 给了就不显示选中的那一项，只是一个写着这几个字的小按钮（选中的那项已经写在别处时用，比如「切换」） */
+  button?: string;
 }) {
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o.value === value);
   return (
     <Popup title={title} open={open} onClose={() => setOpen(false)} cls={`rbt-select ${end ? 'end' : ''} ${cls ?? ''}`} noSearch={options.length <= 12}
       options={options.map((o) => ({ key: String(o.value), title: o.label, sub: o.sub, selected: o.value === value, onPick: () => { setOpen(false); if (o.value !== value) onChange(o.value); } }))}>
+      {button ? (
+        <button type="button" class="rbt-btn rbt-btn-small rbt-pick-btn" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen(!open)}>
+          {button} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
+        </button>
+      ) : (
       <button type="button" class={`rbt-pick-box sm ${open ? 'open' : ''}`} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen(!open)}>
         <span class={`rbt-pick-v ${cur ? '' : 'rbt-muted'}`}>{cur?.label ?? placeholder ?? ''}</span>
         {!disabled && <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} rbt-pick-ar`} aria-hidden="true" />}
       </button>
+      )}
     </Popup>
   );
 }
