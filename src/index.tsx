@@ -30,9 +30,9 @@ import { DEFAULT_THINK_TAGS, parseThinkTags, prefixTag } from './core/think';
 import { installThinkFold, refreshThinkFold, thinkFoldSupported, thinkTags } from './tools/thinkFold';
 import { installStore } from './st/store';
 import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateCheck } from './tools/update';
-import { installModelGuard } from './tools/model';
+import { activeConnection, apiConnected, installModelGuard } from './tools/model';
 import { installCharactersWatch } from './shell/characters';
-import { closeDrawer, installDrawers, openDrawers } from './shell/drawers';
+import { closeDrawer, drawerNote, installDrawers, openDrawers } from './shell/drawers';
 import { installWorldNote } from './shell/worldNote';
 import { installTTBackdrop } from './shell/ttBackdrop';
 import { installWorldEditor } from './wi/mount';
@@ -322,6 +322,23 @@ async function init(): Promise<void> {
   installCharactersWatch();
 
   // One focus at a time: an ST panel opening closes our overlay.
+  // API 面板的标题栏：连没连上、连的是什么。面板里这句状态在最底下，要滚到底才看得到
+  const apiNote = () => {
+    const note = drawerNote('api');
+    if (!note || !openDrawers.value.includes('api')) return;
+    const on = apiConnected();
+    const { api, model } = activeConnection();
+    const text = on ? [t('已连上'), api, model].filter(Boolean).join(' · ') : t('没连上');
+    if (note.dataset.rbtApi === text) return;
+    note.dataset.rbtApi = text;
+    const span = document.createElement('span');
+    span.className = `rbt-api-state ${on ? 'on' : ''}`;
+    span.textContent = text;
+    span.title = text;
+    note.replaceChildren(span);
+  };
+  openDrawers.subscribe(apiNote);
+  { const es = ctx().eventSource, ev = ctx().eventTypes?.ONLINE_STATUS_CHANGED; if (es && ev) es.on(ev, apiNote); }
   // 从工具箱里打开的面板（选背景图、UI 主题…）关掉以后，回到工具箱原来那一页；中途换了聊天、又开了别的面板就不回
   const chatNow = () => JSON.stringify(currentChatKey());
   let back: { key: string; tab: typeof globalTab.value; stack: typeof detailStack.value; chat: string } | null = null;

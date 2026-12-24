@@ -2182,5 +2182,8 @@
   "一行约多少字": "Characters per line",
   "字": "ch",
   "更多外观设置": "More appearance settings",
-  "字号、头像形状、聊天样式、自定义 CSS，在酒馆「设置 › UI 主题」里": "Font size, avatar shape, chat style and custom CSS are in SillyTavern's Settings › UI Theme"
+  "字号、头像形状、聊天样式、自定义 CSS，在酒馆「设置 › UI 主题」里": "Font size, avatar shape, chat style and custom CSS are in SillyTavern's Settings › UI Theme",
+  "换背景图": "Change background",
+  "已连上": "Connected",
+  "没连上": "Not connected"
 }

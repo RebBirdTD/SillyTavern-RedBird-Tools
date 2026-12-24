@@ -155,6 +155,11 @@ function injectHeaders(): void {
   }
 }
 
+/** 某个面板标题栏里的那句说明（标题和 ✕ 之间） */
+export function drawerNote(key: DrawerKey): HTMLElement | null {
+  return el(drawerByKey[key])?.querySelector<HTMLElement>(':scope > .rbt-sheet-head .rbt-sheet-note') ?? null;
+}
+
 /**
  * 角色面板的标题跟着打开它的按钮走：有角色在聊时是「编辑角色 · 名字」，否则是「角色」。
  * （面板是酒馆的 right-nav-panel，两种情况共用一个。）

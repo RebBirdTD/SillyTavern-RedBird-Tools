@@ -132,7 +132,14 @@ function BackgroundRow() {
   const custom = !(MASK_COLORS as readonly string[]).includes(m.color);
   // 从自动、原图第一次切过来时，从现在盖的深浅开始调
   const pick = (mode: MaskMode) => setBgMask({ ...m, mode });
-  return (
+  // 图的名字：酒馆背景的地址最后一段就是文件名
+  let name = '';
+  try { name = decodeURIComponent(bgImage.value.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
+  return (<>
+    <LookRow k={t('背景图')}>
+      <span class="rbt-look-bgname" title={name}>{name}</span>
+      <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={() => openDrawer('backgrounds')}>{t('换背景图')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
+    </LookRow>
     <LookRow k={t('背景图遮罩')}>
       <div class="rbt-look-mask">
         <Seg<MaskMode> label={t('背景图遮罩')} value={m.mode} onChange={pick} options={[{ id: 'auto', label: t('自动') }, { id: 'none', label: t('原图') }, { id: 'custom', label: t('自己调') }]} />
@@ -148,7 +155,7 @@ function BackgroundRow() {
         </>}
       </div>
     </LookRow>
-  );
+  </>);
 }
 
 /** 其他美化的阅读宽度：就是酒馆「用户设置 › 聊天宽度」，两边改哪个都一样。 */
