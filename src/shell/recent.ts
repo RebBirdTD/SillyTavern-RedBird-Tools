@@ -3,6 +3,7 @@
  * 置顶状态和酒馆首页共用 accountStorage 里的 pinnedChats，键和值的写法和酒馆的 PinnedChatsManager 一样。
  * 酒馆首页在页面加载时把它缓存一次，所以在这里改了置顶、不刷新就去酒馆首页再改，会盖掉这里的改动。
  */
+import { parseTime } from '../core/time';
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
@@ -71,16 +72,6 @@ export function cleanPreview(text: string): string {
   return t.length > 120 ? `${t.slice(0, 120)}…` : t;
 }
 
-function parseTime(v: unknown): number {
-  if (typeof v === 'number') return v;
-  const s = String(v ?? '');
-  const n = Date.parse(s);
-  if (!Number.isNaN(n)) return n;
-  // ST's humanized format: "2025-12-8 @23h 24m 28s 574ms"
-  const m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m(?:\s*(\d{1,2})s)?/);
-  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0)).getTime();
-  return 0;
-}
 
 let running = false;
 let again = false;

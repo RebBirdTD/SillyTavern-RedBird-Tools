@@ -86,6 +86,9 @@ body.rbt-shell.rbt-resizing #sheld { transition: none !important; }
    body 上的 --sheldWidth 被上面占成了中间一栏的宽度；酒馆把滑块的值写在 html 上，在那里先记下来。
    红鸟适配美化有自己的「阅读宽度」，聊天栏照样铺满中间一栏。 */
 html { --rbt-st-chat-w: var(--sheldWidth, 50vw); }
+/* 作者注释、CFG 缩放、Token 概率：酒馆让它们占聊天栏旁边的空白，按 --sheldWidth 算宽度。
+   这里按酒馆原来的聊天栏宽度算，聊天栏调得很宽时也至少留 400px。玩家自己拖过的大小照旧。 */
+body.rbt-shell :is(#floatingPrompt, #cfgConfig, #logprobsViewer) { --sheldWidth: min(var(--rbt-st-chat-w), calc(100dvw - 802px)); }
 html:not(.rbt-look) body.rbt-shell:not(.rbt-compact) #sheld {
   --rbt-sheld-w: min(var(--rbt-st-chat-w), var(--rbt-chat-w));
   --sheldWidth: var(--rbt-sheld-w);

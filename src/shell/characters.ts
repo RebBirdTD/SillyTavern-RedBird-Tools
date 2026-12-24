@@ -2,6 +2,7 @@
  * 三栏外壳：左栏「角色」列表的数据。全部读写酒馆自己的角色数据（置顶 = 酒馆的收藏，和标签一样与原版互通）。
  * 浏览/切换角色是"导航"，放在左栏；编辑角色是专注任务，用 overlay 打开酒馆原来的编辑页。
  */
+import { addedTime } from '../core/time';
 import { saveFiles } from '../st/saveFile';
 import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
@@ -105,7 +106,7 @@ export function listCharacters(): CharItem[] {
       chatSize: Number(ch.chat_size) || 0,
       tags: tagsFor(ch.avatar),
       lastChat: toTime(ch.date_last_chat),
-      added: toTime(ch.date_added ?? ch.create_date),
+      added: addedTime(ch),
       problems,
       hasLinks: !!s.cards?.[ch.avatar]?.links?.length,
     };
@@ -123,7 +124,7 @@ export function listCharacters(): CharItem[] {
     chatSize: Number(g.chat_size) || 0,
     tags: tagsFor(g.id),
     lastChat: toTime(g.date_last_chat),
-    added: toTime(g.date_added ?? g.create_date),
+    added: addedTime(g),
     problems: [],
     hasLinks: false,
   }));

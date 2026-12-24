@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.96",
+  "version": "0.6.97",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复：酒馆里写了自定义 CSS 时开红鸟美化，CSS 会被清空，没存进主题的聊天宽度、字号等也会变回去。酒馆 1.20 起只停用 CSS，内容和其他设置都不动，关掉红鸟美化时恢复；更早的酒馆会先问你。另外，角色卡「专用」的预设、模型、人设、美化，现在统一叫「关联」；「清除专用设置」改叫「全部改回全局」。",
-  "rbt_whats_new_en": "Fixed: turning on the RedBird theme erased your custom CSS in SillyTavern and reset the chat width, font size and other display settings that weren't saved in a theme. On SillyTavern 1.20 and later, the CSS is now only turned off, nothing else changes, and it comes back when you turn the theme off. Older versions ask you first. Also, \"Clear character-only settings\" is now called \"Reset all to global\"."
+  "rbt_whats_new": "预设面板：参数以前要点开弹出窗口，现在是「提示词」旁边的「参数」标签；「改动未保存」固定在面板最下面，滚到哪都能保存。世界书条目的「更多设置」一项一行，直接看到改过什么。「关联」改叫「绑定」，和酒馆的叫法一样。修复：窗口不够宽时，下拉菜单会被面板切掉。",
+  "rbt_whats_new_en": "Presets: settings used to open in a separate window. They are now in a \"Settings\" tab next to \"Prompts\". The \"Unsaved changes\" bar stays at the bottom of the panel, so you can save from anywhere in the list. Lorebook entries: \"More settings\" now has one row per setting and shows what you changed. Fixed: in narrow windows, panel edges cut off some dropdown menus."
 }
