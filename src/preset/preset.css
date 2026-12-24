@@ -164,3 +164,6 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
 }
 button.rbt-ps-textbtn .rbt-ps-count { margin-left: 6px; color: var(--t3); font-style: normal; }
 .rbt-ps-cardhead .rbt-wi-cardname { gap: 4px; }
+/* 「参数」标签窄的时候（停靠在旁边的工具箱）排成一列，不然滑条只剩几十像素 */
+.rbt-ps-gs { container-type: inline-size; }
+@container (max-width: 640px) { .rbt-ps-gs > .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); } }

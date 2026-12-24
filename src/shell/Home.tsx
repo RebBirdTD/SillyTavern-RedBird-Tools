@@ -12,7 +12,7 @@ import { ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
 import { mark } from '../st/perf';
 import { ctx } from '../st/st';
 import { openDrawer } from './drawers';
-import { recentChats, recentLoading } from './recent';
+import { recentChats, recentFailed, recentLoading } from './recent';
 import { apiOnline, compact } from './Shell';
 import { Popup } from '../ui/pages/setupParts';
 import {
@@ -446,7 +446,7 @@ export function HomeGallery() {
       </header>
       {/* 管理时这一行钉在顶上：列表再长，「退出管理」也一直看得到 */}
       {(!phone || managing) && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
-      {!apiOnline.value && !recentLoading.value && !recentChats.value.length && (
+      {!apiOnline.value && !recentLoading.value && !recentFailed.value && !recentChats.value.length && (
         <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><button type="button" class="rbt-btn rbt-side-act" onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
       )}
       {filter === 'problem' && (

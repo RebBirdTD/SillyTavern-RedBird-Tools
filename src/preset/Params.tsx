@@ -10,6 +10,7 @@ import { Ruler } from '../ui/Ruler';
 import { Select } from '../ui/pages/setupParts';
 import { CheckLine, OptNum, Row } from '../wi/Editor';
 import { applies, bump, field, oai, psTick, setField } from './bridge';
+import { openDrawer } from '../shell/drawers';
 import { psMode } from './mode';
 
 /** 从别处要求打开「参数」标签；'context' / 'reply'：滚到那一项让它亮一下（花费明细里的「修改 ↗」）。打开后清空 */
@@ -180,7 +181,7 @@ export function Params() {
             </div>
             <ExtraParams />
             <Pick id="openai_logit_bias_preset" label={t('Logit 偏置')} />
-            <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { psMode.value = 'st'; }}><span><b>{t('Logit 偏置的词、别的扩展加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
+            <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { psMode.value = 'st'; openDrawer('preset'); }}><span><b>{t('Logit 偏置的词、别的扩展加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
           </div></section>
         </div>
       </div>

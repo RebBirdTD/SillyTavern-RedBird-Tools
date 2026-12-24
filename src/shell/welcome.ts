@@ -7,13 +7,15 @@ import { lookShown } from '../look/look';
 import { ctx, escHtml, saveSettings, settings, toast } from '../st/st';
 import { compact, setShellEnabled } from './Shell';
 
-const busy = () => !!document.querySelector('dialog[open], .popup[open]') || !!document.getElementById('preloader') || !!document.getElementById('load-spinner');
+/** 有窗口开着，或者正在打字 */
+const busy = () => !!document.querySelector('dialog[open], .popup[open], #preloader, #load-spinner, .rbt-sheet, .rbt-sheet2, .rbt-asheet, .drawer-content.openDrawer:not(.pinnedOpen)')
+  || !!document.getElementById('character_popup')?.offsetWidth || !!document.activeElement?.matches('input, textarea, select');
 
 export function askFirstRun(): void {
   const s = settings();
   if (!s.firstRun) return;
   // 设置丢了、工具箱的存档还在：是老用户。已经打开三栏的也不用问
-  const used = s.shellEnabled || [s.profiles, s.cards, s.presetInfo, s.pluginInfo, s.themeInfo].some((x) => Object.keys(x ?? {}).length > 0);
+  const used = s.shellEnabled || [s.profiles, s.cards, s.presetInfo, s.pluginInfo, s.themeInfo, s.worldSources].some((x) => Object.keys(x ?? {}).length > 0);
   if (used) { delete s.firstRun; saveSettings(); return; }
   let tries = 0, calm = 0;
   const timer = setInterval(() => {

@@ -31,6 +31,8 @@ export interface RecentChat {
 export const recentChats = signal<RecentChat[]>([]);
 /** 一开始就是「读取中」：第一次读完才知道有没有聊天 */
 export const recentLoading = signal(true);
+/** 上一次没读成：这时候列表是空的，不代表没有聊天 */
+export const recentFailed = signal(false);
 
 function pinnedState(): Record<string, Any> {
   try {
@@ -137,9 +139,11 @@ async function fetchRecentChats(): Promise<void> {
     }
     out.sort(byPinThenTime);
     recentChats.value = out;
+    recentFailed.value = false;
   } catch (e) {
     console.warn('[RedBird] loading recent chats failed', e);
     loadedFor = '';
+    recentFailed.value = true;
   } finally {
     clearTimeout(giveUp);
     recentLoading.value = false;

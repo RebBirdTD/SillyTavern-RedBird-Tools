@@ -6,6 +6,7 @@
  */
 import { askFirstRun } from './shell/welcome';
 import { guideUrl } from './ui/copy';
+import { installKeyGuard } from './st/keyGuard';
 import { installChatGuard } from './st/chatGuard';
 import { langChoice, setLangChoice, t, type LangChoice } from './i18n/i18n';
 import { installAvatarRefresh } from './st/avatarRefresh';
@@ -468,6 +469,7 @@ async function init(): Promise<void> {
   installPresetPanel();
   // 手机上每条消息的「‹ 2/5 › ✎ ⋯」挪到消息最下面一行
   installMesActions();
+  installKeyGuard();
   // 聊天往上翻了以后，输入区上方的「↓」：回到最新消息
   installToLatest();
   // 往上翻时自动加载更早的消息，回到最新后收掉

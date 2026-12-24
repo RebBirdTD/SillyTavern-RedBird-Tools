@@ -981,17 +981,19 @@ const MORE: [MoreKey, string, string][] = [
   ['filter', t('过滤'), t('不过滤')],
   ['other', t('其他'), t('默认')],
 ];
+/** 有的旧世界书把关键字存成一整串文字 */
+const keyList = (v: unknown): string[] => (Array.isArray(v) ? v : String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 function moreValues(e: WiEntry): Record<MoreKey, string> {
   const sep = t('、');
   const yes = (label: string, v: unknown) => (v === true ? t('{name}：是', { name: label }) : v === false ? t('{name}：否', { name: label }) : '');
   const has = (v: unknown) => v !== null && v !== undefined && v !== '';
   const join = (...x: unknown[]) => x.filter(Boolean).join(' · ');
-  const keys = e.keysecondary ?? [];
+  const keys = keyList(e.keysecondary);
   const trig: string[] = Array.isArray(e.triggers) ? e.triggers : [];
   return {
     keys: keys.length ? `${LOGIC.find((x) => x.value === String(e.selectiveLogic ?? 0))?.label ?? ''} · ${keys.join(sep)}` : '',
     match: join(has(e.scanDepth) && `${t('扫描深度')} ${e.scanDepth}`, yes(t('区分大小写'), e.caseSensitive), yes(t('匹配整个单词'), e.matchWholeWords), SOURCES.filter(([k]) => e[k]).map(([, x]) => x).join(sep)),
-    recur: [e.excludeRecursion && t('不会被别的条目触发'), e.preventRecursion && t('不会触发别的条目'), e.delayUntilRecursion && t('只在递归时触发')].filter(Boolean).join(sep),
+    recur: [e.excludeRecursion && t('不会被别的条目触发'), e.preventRecursion && t('不会触发别的条目'), e.delayUntilRecursion && t('只在递归时触发') + (Number(e.delayUntilRecursion) > 1 ? ` ${Number(e.delayUntilRecursion)}` : '')].filter(Boolean).join(sep),
     group: join(String(e.group ?? '').trim(), Number(e.groupWeight ?? 100) !== 100 && `${t('权重')} ${e.groupWeight}`, yes(t('使用群组评分'), e.useGroupScoring), e.groupOverride && t('组内优先')),
     time: join(e.sticky && `${t('黏性')} ${e.sticky}`, e.cooldown && `${t('冷却')} ${e.cooldown}`, e.delay && `${t('延迟')} ${e.delay}`),
     filter: join(GEN_TYPES.filter(([k]) => trig.includes(k)).map(([, x]) => x).join(sep), filterSummary(e.characterFilter)),
@@ -1017,7 +1019,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
   const unit = (n: ComponentChildren) => <span class="rbt-wi-numunit">{n}<span class="rbt-wi-unit">{t('条消息')}</span></span>;
   const body: Record<MoreKey, () => ComponentChildren> = {
     keys: () => <>
-      <div class="rbt-wi-grow-row keys"><KeyInput keys={e.keysecondary ?? []} onChange={(keysecondary) => set(keysecondary.length ? { keysecondary, selective: true } : { keysecondary })} /></div>
+      <div class="rbt-wi-grow-row keys"><KeyInput keys={keyList(e.keysecondary)} onChange={(keysecondary) => set(keysecondary.length ? { keysecondary, selective: true } : { keysecondary })} /></div>
       <Row label={t('和主要关键字的关系')}><Select title={t('和主要关键字的关系')} value={String(e.selectiveLogic ?? 0)} options={LOGIC} onChange={(v) => set({ selectiveLogic: Number(v), selective: true })} /></Row>
     </>,
     match: () => <>
@@ -1033,7 +1035,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
       <CheckLine label={t('不会被别的条目触发')} checked={!!e.excludeRecursion} onChange={(v) => set({ excludeRecursion: v })} />
       <CheckLine label={t('不会触发别的条目')} checked={!!e.preventRecursion} onChange={(v) => set({ preventRecursion: v })} />
       <CheckLine label={t('只在递归时触发')} checked={delayOn} onChange={(v) => set({ delayUntilRecursion: v ? (e.delayUntilRecursion || true) : false })} />
-      {delayOn && <Row label={t('递归层级')}><OptNum label={t('递归层级')} value={typeof e.delayUntilRecursion === 'number' ? e.delayUntilRecursion : null} empty="1" min={1} max={100} onChange={(n) => set({ delayUntilRecursion: n ?? true })} /></Row>}
+      {delayOn && <Row label={t('递归层级')}><OptNum label={t('递归层级')} value={e.delayUntilRecursion === true ? null : Number(e.delayUntilRecursion) || null} empty="1" min={1} max={100} onChange={(n) => set({ delayUntilRecursion: n ?? true })} /></Row>}
     </>,
     group: () => <>
       <Row label={t('组名')}><input key={String(e.group ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>

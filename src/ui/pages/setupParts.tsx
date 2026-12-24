@@ -125,11 +125,12 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
     const m = sheetRef.current, b = ref.current?.getBoundingClientRect();
     if (!m || !b) return;
     const h = m.offsetHeight;
+    const left = Math.max(8, Math.min(b.left, window.innerWidth - 328));
     const top = window.innerHeight - b.bottom < h + 12 && b.top > window.innerHeight - b.bottom ? b.top - 4 - h : b.bottom + 4;
-    Object.assign(m.style, { position: 'fixed', top: `${top}px`, left: `${b.left}px`, right: 'auto', width: '320px' });
+    Object.assign(m.style, { position: 'fixed', top: `${top}px`, left: `${left}px`, right: 'auto', width: '320px' });
     const r = m.getBoundingClientRect();
     m.style.top = `${top + (top - r.top)}px`;
-    m.style.left = `${b.left + (b.left - r.left)}px`;
+    m.style.left = `${left + (left - r.left)}px`;
   }, [open]);
   // 往哪边展开写在各处的样式里。按钮离面板边太近、那一边放不下时，换成和按钮的另一边对齐，不然会被面板裁掉
   useLayoutEffect(() => {
