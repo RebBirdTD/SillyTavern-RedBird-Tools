@@ -120,7 +120,7 @@ function GlobalPick({ ids }: { ids: string[] }) {
   return (
     <div class="rbt-pe-gpick">
       <div class="rbt-pe-gline"><b>{t('全局人设')}</b>
-        <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id) }))} /></div>
+        <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id), lead: personaThumb(id) }))} /></div>
       <small>{held ? t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: chatTarget()!.name, persona: now.name }) : t('默认用这个人设')}</small>
     </div>
   );

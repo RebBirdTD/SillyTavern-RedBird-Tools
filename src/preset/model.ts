@@ -2,6 +2,8 @@
  * 预设面板的数据部分（不碰酒馆，能单独测）：条目按分组排成列表、拖动后的新顺序、有没有没保存的改动。
  * 分组的格式是柏宝箱的（预设文件里 extensions.baibaiToolkit.presetPromptGroups），原样读写，不另存一份。
  */
+import { moveRow, type Block, type Row } from '../core/rows';
+
 export interface Prompt {
   identifier: string; name?: string; role?: string; content?: string; system_prompt?: boolean; marker?: boolean;
   injection_position?: number; injection_depth?: number; injection_order?: number; injection_trigger?: string[]; forbid_overrides?: boolean;
@@ -84,44 +86,12 @@ export function filterUnits(units: Unit[], q: string, filter: Filter): Unit[] {
   });
 }
 
-/** 拖动时的一行：组标题或条目 */
-export type Row = { kind: 'group'; id: string } | { kind: 'item'; id: string; group?: string };
+export type { Row } from '../core/rows';
 
-/**
- * 把一行放到 at 前面（at 是没挪之前列表里的下标，等于长度就是放到最后），返回新的顺序和分组。
- * rows 是现在画出来的行；收起的组只有标题一行，放在它后面就是放在整组后面。
- * 条目放在一个展开的组的标题或组内条目后面，就进了这个组；out：明确放在组外面。
- */
+/** 拖动一行后的新顺序和分组（见 core/rows.ts moveRow）。不在顺序表里的条目没有位置，不参与 */
 export function dropRow(units: Unit[], rows: Row[], from: number, at: number, open: (g: string) => boolean, out = false): { order: string[]; groupOf: Record<string, string | undefined> } | null {
-  const row = rows[from];
-  if (!row) return null;
-  const prev = rows[at - 1];
-  const into = out ? undefined : prev?.kind === 'group' ? (open(prev.id) ? prev.id : undefined) : prev?.group;
-  // 位置没变：组不用动；条目还要看有没有进出组（组里最后一条拖到组外面，下标是一样的）
-  if ((at === from || at === from + 1) && (row.kind === 'group' || into === row.group)) return null;
-  const list = units.map((u) => (u.kind === 'group' ? { g: u.g.id as string | undefined, ids: u.items.filter((i) => !i.loose).map((i) => i.p.identifier) } : { g: undefined, ids: u.item.loose ? [] : [u.item.p.identifier] }));
-  const unitOf = (r: Row) => list.findIndex((u) => (r.kind === 'group' ? u.g === r.id : u.ids.includes(r.id)));
-  const target = rows[at];
-  if (row.kind === 'group') {
-    // 组只能放在组和组、组和单条之间：落在一个组里面时放到那个组后面
-    const i = unitOf(row);
-    const moved = list[i];
-    let to = target ? unitOf(target) : list.length;
-    if (target?.kind === 'item' && target.group) { if (target.group === row.id) return null; to += 1; }
-    list.splice(i, 1);
-    list.splice(to > i ? to - 1 : to, 0, moved);
-  } else {
-    const before = target ? { r: target, id: target.id } : null;
-    for (const u of list) u.ids = u.ids.filter((x) => x !== row.id);
-    if (into) {
-      const u = list.find((x) => x.g === into)!;
-      const k = before?.r.kind === 'item' && before.r.group === into ? u.ids.indexOf(before.id) : -1;
-      u.ids.splice(k < 0 ? u.ids.length : k, 0, row.id);
-    } else {
-      const k = before && before.id !== row.id ? list.findIndex((u) => (before.r.kind === 'group' ? u.g === before.id : u.ids.includes(before.id))) : -1;
-      list.splice(k < 0 ? list.length : k, 0, { g: undefined, ids: [row.id] });
-    }
-  }
+  const list = moveRow(units.map((u): Block => (u.kind === 'group' ? { g: u.g.id, ids: u.items.filter((i) => !i.loose).map((i) => i.p.identifier) } : { ids: u.item.loose ? [] : [u.item.p.identifier] })), rows, from, at, open, out);
+  if (!list) return null;
   const groupOf: Record<string, string | undefined> = {};
   for (const u of list) for (const id of u.ids) groupOf[id] = u.g;
   return { order: list.flatMap((u) => u.ids), groupOf };

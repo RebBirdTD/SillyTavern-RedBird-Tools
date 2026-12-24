@@ -101,10 +101,10 @@ export function Empty({ children }: { children: ComponentChildren }) {
   return <div class="rbt-empty">{children}</div>;
 }
 
-export function Toggle({ checked, onChange, title, disabled }: { checked: boolean; onChange: (v: boolean) => void; title?: string; disabled?: boolean }) {
+export function Toggle({ checked, onChange, title, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; title?: string; /** 读屏念的名字 */ label?: string; disabled?: boolean }) {
   return (
     <label class={`rbt-switch ${disabled ? 'disabled' : ''}`} title={title}>
-      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange((e.currentTarget as HTMLInputElement).checked)} />
+      <input type="checkbox" role="switch" aria-label={label} checked={checked} disabled={disabled} onChange={(e) => onChange((e.currentTarget as HTMLInputElement).checked)} />
       <span />
     </label>
   );

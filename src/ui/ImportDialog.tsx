@@ -14,7 +14,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { normalizeUrl } from '../core/cards';
 import { toast } from '../st/st';
-import { archiveVersion } from '../tools/cards/cards';
+import { archiveVersion, thumbnailUrl } from '../tools/cards/cards';
 import { backupCards, pruneCardBackups } from '../tools/cards/cardBackups';
 import { cardBaseName } from '../core/cardFile';
 import { importHooks } from '../tools/importHooks';
@@ -380,7 +380,7 @@ function WhichCard({ it, onChange }: { it: ImportItem; onChange: (patch: Partial
   return (
     <div class="rbt-imp-which">
       <Select title={t('更新哪一张')} value={it.replace} onChange={(v) => onChange({ replace: v })}
-        options={list.map((c) => ({ value: c.avatar, label: c.label || c.avatar }))} />
+        options={list.map((c) => ({ value: c.avatar, label: c.label || c.avatar, lead: thumbnailUrl(c.avatar) }))} />
     </div>
   );
 }

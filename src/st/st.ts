@@ -12,6 +12,7 @@
 import { t } from '../i18n/i18n';
 import { SIDE_EFFECT_MACRO } from '../core/macros';
 import type { CardRecord, ModelChoice, RegexOwner, SourceRecord } from '../core/cards';
+import type { WandLayout } from '../core/wand';
 import { APP_NAME } from '../core/name';
 
 export type Any = any;
@@ -303,6 +304,8 @@ export interface RbtSettings {
   fewFloorsTip?: boolean;
   /** 「可能是同一系列」的提示里点了「不是」的：按种类（preset / world / theme）记下那个词，以后不再提。 */
   seriesNoSuggest?: Record<string, string[]>;
+  /** 魔法棒菜单排好的顺序、分组和放进「更多」的（core/wand.ts）。没有 = 没改过，按酒馆原来的顺序 */
+  wandMenu?: WandLayout;
   /** 收起回复开头的思考过程：只改显示和发给 AI 的那份，消息原文和酒馆设置都不动（见 tools/thinkFold.ts）。 */
   thinkFold: boolean;
   /** 聊天里显示每条回复的花费（信息流 › 在聊天里显示）。没设过 = 开；没有花费数据时开着也什么都不显示。 */

@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { fullLayout, moveWand, ungroupWand, wandRows, wandView, type WandLayout } from './wand';
+import { nudgeRow } from './rows';
+
+const open = () => true;
+const lay: WandLayout = { list: [{ ids: ['a'] }, { g: 'g', name: '记忆', ids: ['b', 'x', 'c'] }, { ids: ['d'] }], off: ['x'] };
+const keys = ['d', 'c', 'b', 'a', 'x'];
+const rowsOf = (l: WandLayout) => wandRows(wandView(l, keys).blocks, open);
+
+describe('fullLayout', () => {
+  it('没排过时和菜单原来的顺序一样', () => {
+    const l = fullLayout(undefined, ['q', 'w']);
+    expect(wandView(l, ['q', 'w'])).toEqual({ blocks: [{ ids: ['q'] }, { ids: ['w'] }], more: [] });
+  });
+  it('新装的扩展排在最后，不会被藏起来', () => expect(fullLayout(lay, [...keys, 'new']).list.at(-1)).toEqual({ ids: ['new'] }));
+  it('坏的、重复的数据不会弄丢条目', () => {
+    const l = fullLayout({ list: [null, { g: 'g', ids: ['a', 'a'] }, { g: 'g', ids: ['b'] }, { ids: 'zz' }, { g: 3, ids: ['c'] }], off: 'x' }, keys);
+    expect(l.list.flatMap((b) => b.ids).sort()).toEqual([...keys].sort());
+    expect(l.off).toEqual([]);
+  });
+});
+
+describe('wandView', () => {
+  it('关掉的在「更多」，停用的扩展不出现但位置还在', () => {
+    expect(wandView(lay, ['a', 'c', 'x'])).toEqual({ blocks: [{ ids: ['a'] }, { g: 'g', name: '记忆', ids: ['c'] }], more: ['x'] });
+    expect(fullLayout(lay, ['a']).list[1].ids).toEqual(['b', 'x', 'c']);
+  });
+});
+
+describe('moveWand', () => {
+  it('拖进组、拖出组，关掉的条目位置不变', () => {
+    const into = moveWand(lay, rowsOf(lay), 0, 3, open)!; // a 放到 c 前面
+    expect(into.list[0]).toEqual({ g: 'g', name: '记忆', ids: ['b', 'x', 'a', 'c'] });
+    const out = moveWand(lay, rowsOf(lay), 3, 4, open, true)!; // c 放到组外面
+    expect(out.list.map((b) => b.ids)).toEqual([['a'], ['b', 'x'], ['c'], ['d']]);
+  });
+  it('空组拖动后还在，也能拖东西进去', () => {
+    const e: WandLayout = { list: [{ ids: ['a'] }, { g: 'n', name: '新', ids: [] }], off: [] };
+    const r = moveWand(e, rowsOf(e), 0, 2, open)!;
+    expect(r.list).toEqual([{ g: 'n', name: '新', ids: ['a'] }]);
+    expect(moveWand(e, rowsOf(e), 1, 0, open)!.list[0].g).toBe('n');
+  });
+  it('方向键挪组：越过整组', () => {
+    const rows = rowsOf(lay); // a, g, b, c, d
+    expect(nudgeRow(rows, 1, 1)).toBe(5);
+    expect(nudgeRow(rows, 1, -1)).toBe(0);
+    expect(nudgeRow(rows, 0, -1)).toBeNull();
+  });
+  it('解散后条目留在原处', () => expect(ungroupWand(lay, 'g').list.map((b) => b.ids[0])).toEqual(['a', 'b', 'x', 'c', 'd']));
+});

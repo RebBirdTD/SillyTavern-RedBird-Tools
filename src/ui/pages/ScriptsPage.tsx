@@ -8,6 +8,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cardGroup, presetGroup, countRunning, countScripts, currentGroups, presetsWithScripts, cardsWithScripts, setGroupAllowed, setNodeEnabled, thInstalled, thTick, type ThGroup, type ThScript } from '../../tools/scripts/th';
+import { thumbnailUrl } from '../../tools/cards/cards';
 import { guessFrontend } from '../../tools/scripts/frontend';
 import { Empty, NavRow, Tag, Toggle } from '../common';
 import { openScriptManager } from './GlobalPage';
@@ -163,7 +164,7 @@ export function ScriptsPage() {
         {curCard && <ScriptGroupSection g={curCard} hint={runHint(curCard)} />}
         <Section title={curCard ? t('其他含脚本的角色卡') : t('含脚本的角色卡')} hint={t('和对应的角色聊天时运行')}>
           {otherCards.map((c) => (
-            <NavRow key={c.avatar} title={c.name} sub={t('{n} 个脚本', { n: c.count })} trailing={!c.allowed ? <Tag tone="bad">{t('未允许运行')}</Tag> : undefined}
+            <NavRow key={c.avatar} img={thumbnailUrl(c.avatar)} title={c.name} sub={t('{n} 个脚本', { n: c.count })} trailing={!c.allowed ? <Tag tone="bad">{t('未允许运行')}</Tag> : undefined}
               onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('脚本'))} />
           ))}
           {!otherCards.length && <small class="rbt-muted">{curCard ? t('没有其他含脚本的角色卡。') : t('暂无含脚本的角色卡。')}</small>}

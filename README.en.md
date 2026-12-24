@@ -162,6 +162,8 @@ Themes made by others still work. They are designed for the Classic UI, so some 
 - **Home**: browse your characters, with filters, sort and bulk actions. In the list view, tap a card's tags to show all of them. When you come back from a chat, Home keeps your filter and scroll position.
 - On phones, the columns become full-screen pages, and menus open from the bottom.
 
+To tidy a long magic wand menu, open it and click **Edit wand menu** at the bottom. Drag to reorder, group items, or turn off the ones you rarely use: they move to **More** at the bottom of the menu.
+
 To go back to SillyTavern's own layout, turn off **Three-column layout** in the extension settings. To come back, click the magic wand next to the message box, then **Open RedBird three-column layout**.
 
 ## Data and backups

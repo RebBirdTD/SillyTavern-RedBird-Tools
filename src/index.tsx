@@ -45,6 +45,8 @@ import { installPersonaPanel } from './persona/mount';
 import { installExtPanel } from './ext/mount';
 import { installPresetPanel } from './preset/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
+import { installWand } from './shell/wand';
+import { WandEditorHost } from './shell/WandEditor';
 import { installToLatest } from './shell/toLatest';
 import { installOlder } from './shell/older';
 import { installThWatch } from './tools/scripts/th';
@@ -487,9 +489,10 @@ async function init(): Promise<void> {
   const shellRoot = document.createElement('div');
   shellRoot.id = 'rbt-shell-root';
   document.body.appendChild(shellRoot);
-  render(<><Shell /><SheetHost /><ImportDialog /></>, shellRoot);
+  render(<><Shell /><SheetHost /><ImportDialog /><WandEditorHost /></>, shellRoot);
 
   addMenuButton();
+  installWand();
   addSettingsDrawer();
   addSlashCommand();
   // 有新版本时提醒（每天最多一次）
