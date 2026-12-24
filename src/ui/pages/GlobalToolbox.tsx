@@ -27,14 +27,13 @@ import { bookActions, wiTick } from '../../wi/bridge';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, pickedModel, stModelList, type ModelChoice } from '../../tools/model';
 import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail } from '../views';
-import { isChatApi, psTick } from '../../preset/bridge';
+import { isChatApi, presetActs, psTick, unsaved } from '../../preset/bridge';
 import { setCardPreset } from '../../preset/leave';
-import { PresetPage, presetPromptCount } from '../../preset/Panel';
-import { presetRegexList } from '../../ext/Regex';
+import { PresetPage } from '../../preset/Panel';
 import { rxTick } from '../../ext/regex';
 import { ExtensionsPanel } from '../../ext/Extensions';
 import { RegexPanel } from '../../ext/Regex';
-import { SideBar, SideFilter, SideGroup, SideRow, SideRows } from '../SidePanel';
+import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
 import { AddGlobalWorld, GlobalWorldList, ItemRow, PresetPicker } from './GlobalPage';
@@ -45,7 +44,7 @@ import { personaStatus } from '../../shell/StatusBar';
 import { CardsTablePage } from './CardsTable';
 import { LOOK_COPY } from '../copy';
 import { compact, isTempChat } from '../../shell/Shell';
-import { presetScriptCount, ScriptsPage } from './ScriptsPage';
+import { ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, type Opt } from './setupParts';
 import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
@@ -196,7 +195,7 @@ function Folder({ kind, name, count, managing, children }: { kind: SourceKind & 
  * 新建文件夹：起好名字后直接进管理，选好放进去的（文件夹存在每一项身上，空文件夹存不下来）。
  * 正在用的（`locked` 返回原因）可以选、可以移，只是不能删。
  */
-function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, filters, defaultFilter = 0, locked, deleteNote, embed, news, counted }: {
+function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, mark, first, filters, defaultFilter = 0, locked, deleteNote, embed, news, counted }: {
   kind: SourceKind & TrashKind;
   names: string[];
   title: string;
@@ -212,6 +211,10 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   back: string;
   sub: (n: string) => preact.ComponentChildren;
   trail?: (n: string) => preact.ComponentChildren;
+  /** 名字后面的小标记（「正在用」「全局」） */
+  mark?: (n: string) => preact.ComponentChildren;
+  /** 排在最前面的那一个（正在用的）；在文件夹里的不动 */
+  first?: string;
   /** 给了就用「筛选一行、数量和按钮一行」的排法（和扩展·正则一样），「新建」点开是这几项加「新建文件夹」 */
   news?: MenuItem[];
   /** 这种排法里左边的数量：「12 本世界书」 */
@@ -236,7 +239,8 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   // 搜索时在整个库里按名字找：不分文件夹，也不受上面的筛选限制
   const names = searching ? allNames.filter((n) => matchText(q, n)) : filters ? allNames.filter(filters[fi]?.test ?? (() => true)) : allNames;
   const groups = useMemo(() => (searching ? [] : groupBySeries(kind, names)), [kind, searching, searching ? '' : names.join('\n'), sourcesTick.value]);
-  const loose = groups.find((g) => !g.series)?.names ?? [];
+  const rest = groups.find((g) => !g.series)?.names ?? [];
+  const loose = first && rest.includes(first) ? [first, ...rest.filter((n) => n !== first)] : rest;
   const deletable = picked.filter((n) => !locked?.(n));
   const toggle = (n: string) => setPicked((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
   const allOn = names.length > 0 && names.every((n) => picked.includes(n));
@@ -267,7 +271,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   };
   const row = (n: string) => {
     // 记了链接的，名字后面有个链接图标：一眼看出点进去有发布帖、教程
-    if (!managing) return <NavRow key={n} title={sourceFor(kind, n).links.length || /https?:\/\//.test(sourceFor(kind, n).notes) ? <>{n}<i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} /></> : n} sub={sub(n) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)} />;
+    if (!managing) return <NavRow key={n} title={<>{n}{(sourceFor(kind, n).links.length > 0 || /https?:\/\//.test(sourceFor(kind, n).notes)) && <i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} />}{mark?.(n)}</>} sub={sub(n) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)} />;
     const why = locked?.(n);
     return (
       <label key={n} class={`rbt-pickrow ${picked.includes(n) ? 'on' : ''}`}>
@@ -290,12 +294,13 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
         <button type="button" class={`rbt-btn rbt-btn-small ${managing ? 'active' : ''}`} onClick={managing ? done : org.start}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} /> {managing ? t('退出管理') : t('管理')}</button>
       </>
     }>
-      <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />
+      {!news && <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />}
       {news && (
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
+          <SideTop q={q} setQ={setQ} placeholder={search} label={search} />
           {filters && !searching && <SideFilter value={String(fi)} onChange={(v) => setFi(Number(v))} options={filters.map((f, i) => ({ value: String(i), label: f.label }))} />}
           <SideBar count={counted?.(names.length) ?? ''} managing={managing} onManage={managing ? done : org.start}>
-            <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+            {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
           </SideBar>
         </div>
       )}
@@ -409,27 +414,6 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
 /** Up to three overlapping card avatars, then +N. */
 // ----------------------------------------------------------- presets ---
 
-/** 全局预设里有什么：每样一行，点进去就是预设页面的那个标签 */
-function PresetParts({ name, back }: { name: string; back: string }) {
-  if (!presetNames().includes(name)) return null;
-  const rx = presetRegexList(name);
-  const scripts = isChatApi() ? presetScriptCount(name) : 0;
-  const cards = presetCards(name).length;
-  const model = modelsApply() ? presetModel(name)?.model : undefined;
-  const p = isChatApi() ? presetPromptCount(name) : null;
-  const go = (tab: string) => openDetail({ kind: 'preset', name }, back, `tab:${tab}`);
-  const row = (tab: string, title: string, sub: string) => <NavRow key={tab} title={title} sub={sub} onClick={() => go(tab)} />;
-  const some = (on: number, n: number) => (n ? t('已开启 {on} / {n} 条', { on, n }) : t('没有'));
-  return (
-    <div class="rbt-ps-parts">
-      {p && row('prompts', t('提示词'), some(p.on, p.n))}
-      {row('regex', t('正则'), some(rx.filter((s) => !s.disabled).length, rx.length))}
-      {scripts > 0 && row('scripts', t('脚本'), t('{n} 个脚本', { n: scripts }))}
-      {row('more', modelsApply() ? t('模型和角色卡') : t('角色卡'), [model, cards ? t('{n} 张卡专用', { n: cards }) : t('没有卡专用')].filter(Boolean).join(' · '))}
-    </div>
-  );
-}
-
 function PresetsPage() {
   void archiveVersion.value;
   void sourcesTick.value;
@@ -445,13 +429,17 @@ function PresetsPage() {
   const org = organizing.value === 'preset';
   return (
     <div class="rbt-page">
-      <div class={`rbt-page-cols ${org ? 'one' : ''}`}>
+      <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <Section title={t('全局预设')} hint={t('没设专用预设的卡都用它')}>
-              <PresetPicker />
-              <PresetParts name={global} back={back} />
-            </Section>
+            <section class="rbt-card-section rbt-gline-card">
+              <div class="rbt-gline">
+                <b>{t('全局预设')}</b>
+                <PresetPicker />
+                {names.includes(global) && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => openDetail({ kind: 'preset', name: global }, back)}>{t('编辑')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+              </div>
+              <small>{t('没设专用预设的卡都用它')}</small>
+            </section>
           </div>
         )}
         <div class="rbt-page-group">
@@ -461,18 +449,35 @@ function PresetsPage() {
             title={t('预设库')}
             search={t('搜索预设')}
             back={back}
+            first={cur}
+            news={isChatApi() ? [
+              { icon: 'fa-plus', text: t('新建预设'), sub: t('内容先和正在用的「{name}」一样', { name: cur }), next: true, onClick: presetActs.saveAs },
+              { icon: 'fa-file-import', text: t('导入预设'), next: true, onClick: async () => {
+                // 酒馆导入完会马上换过去
+                if (unsaved() && !(await confirmText(t('导入预设？'), t('导入后会换到新预设，「{name}」没保存的改动就没了。', { name: cur }), t('不保存，继续导入')))) return;
+                presetActs.import();
+              } },
+            ] : []}
+            counted={(n) => t('{n} 个预设', { n })}
+            filters={[
+              { label: t('全部'), test: () => true },
+              { label: t('已关联'), test: (n) => !!ov.byPreset.get(n)?.length },
+              { label: t('未关联'), test: (n) => !ov.byPreset.get(n)?.length },
+            ]}
+            mark={(n) => <>{n === cur && <Tag tone="now">{t('正在用')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
             sub={(n) => {
               const v = sourceFor('preset', n);
               const rec = ov.byPreset.get(n);
               const rx = presetRegexCount(n);
               const m = modelsApply() ? presetModel(n) : null;
-              const rest = [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), rec?.length && t('{n} 张卡专用', { n: rec.length }), rx && t('{n} 条正则', { n: rx })].filter(Boolean).join(' · ');
-              // 预设专用模型做成标签放在最前面：换到这个预设会换模型，要一眼看得出
-              return m ? <><ModelTag m={m} />{rest}</> : rest;
+              const two = (rec ?? []).slice(0, 2).map((c) => c.name).join(SEP);
+              const linked = !rec?.length ? t('没有关联角色卡') : rec.length > 2 ? t('关联：{names}等 {n} 张卡', { names: two, n: rec.length }) : t('关联：{names}', { names: two });
+              const rest = [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), rx && t('{n} 条正则', { n: rx })].filter(Boolean).join(' · ');
+              // 和世界书库一样：关联的卡（小头像）在前；预设里存的模型前面一个插头图标
+              return <span class="rbt-wi-booksub"><BookFaces cards={rec ?? []} /><span>{linked}{m && <> · <i class="fa-solid fa-plug rbt-sub-ic" aria-hidden="true" title={t('专用模型：{name}', { name: modelLabel(m) })} />{m.model}</>}{rest && ` · ${rest}`}</span></span>;
             }}
-            trail={(n) => (n === cur ? <Tag tone="accent">{t('正在用')}</Tag> : n === global ? <Tag>{t('全局')}</Tag> : null)}
             locked={(n) => (n === cur ? t('正在用') : n === global ? t('全局预设') : null)}
-            deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有卡专用：{names}。删除后这些卡改用全局的预设。', { names: quoteNames(used) }) : ''; }}
+            deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有关联角色卡：{names}。删除后这些卡改用全局预设。', { names: quoteNames(used) }) : ''; }}
           />
         </div>
       </div>
@@ -939,7 +944,7 @@ function LooksPage() {
               }}
               trail={(n) => {
                 const th = list.find((x) => x.name === n);
-                return <>{!builtIn && n === cur && <Tag tone="accent">{t('正在用')}</Tag>}{th && <Swatches t={th} />}</>;
+                return <>{!builtIn && n === cur && <Tag tone="now">{t('正在用')}</Tag>}{th && <Swatches t={th} />}</>;
               }}
               locked={(n) => (n === cur ? t('正在用这套美化') : null)}
             />
@@ -1008,7 +1013,7 @@ function ThemeDetail({ name }: { name: string }) {
   ] : [];
   return (
     <div class="rbt-page rbt-card-page">
-      <DetailHead title={name} tags={inUse ? <Tag tone="accent">{t('正在用')}</Tag> : undefined}
+      <DetailHead title={name} tags={inUse ? <Tag tone="now">{t('正在用')}</Tag> : undefined}
         note={lookOn.value && th ? LOOK_COPY.willTurnOff : undefined}
         actions={th ? <>
           {!inUse && <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await useStTheme(name); } finally { setBusy(false); } }}>{t('设为全局美化')}</button>}

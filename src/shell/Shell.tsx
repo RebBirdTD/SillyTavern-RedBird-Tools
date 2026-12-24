@@ -24,7 +24,7 @@ import { working } from '../st/busy';
 import { activeConnection, apiConnected } from '../tools/model';
 import { DropHint, ImportButton, installWindowDrop, windowDrag } from '../ui/pages/GlobalToolbox';
 import { HomeGallery, IconPicker } from './Home';
-import { charsTick, isCurrent as isCurrentChar, listCharacters, openCharacter, sortCharacters, type CharItem } from './characters';
+import { charsTick, isCurrent as isCurrentChar, listCharacters, openCharacter, type CharItem } from './characters';
 import { openFloatMenu } from '../ui/floatMenu';
 import {
   currentChatKey,
@@ -331,57 +331,65 @@ function ChatList({ q }: { q: string }) {
   );
 }
 
-// 左栏「最近」：按最近聊过排（一行一个存档），或按最近导入排（一行一个角色；刚导入、还没聊过的卡在前一种里看不到）
-type LeftMode = 'chats' | 'added';
-const LEFT_MODE_TEXT: Record<LeftMode, string> = { chats: t('最近聊过的存档'), added: t('最近导入的角色') };
+// 左栏的列表有三种看法：一行一个存档（按最近聊过）、一行一个角色（按最近聊过，或按最近添加）。
+// 刚导入、还没聊过的卡只有「最近添加的角色」里看得到。存档没有「最近添加」：酒馆不告诉我们存档是哪天建的。
+type LeftMode = 'chats' | 'chars' | 'added';
+const LEFT_MODE_TEXT: Record<LeftMode, string> = { chats: t('最近聊过的存档'), chars: t('最近聊过的角色'), added: t('最近添加的角色') };
 const LEFT_MODE_KEY = 'rbt-left-mode';
-const leftMode = signal<LeftMode>((() => { try { return localStorage.getItem(LEFT_MODE_KEY) === 'added' ? 'added' : 'chats'; } catch { return 'chats'; } })());
+const leftMode = signal<LeftMode>((() => { try { const v = localStorage.getItem(LEFT_MODE_KEY); return v === 'added' || v === 'chars' ? v : 'chats'; } catch { return 'chats'; } })());
 function setLeftMode(m: LeftMode): void {
   leftMode.value = m;
   try { localStorage.setItem(LEFT_MODE_KEY, m); } catch { /* ignore */ }
 }
 
-function AddedRow({ it }: { it: CharItem }) {
+function CharRow({ it, by }: { it: CharItem; by: 'chars' | 'added' }) {
   const current = isCurrentChar(it);
+  const chatted = it.lastChat ? t('上次聊过 {time}', { time: shortTime(it.lastChat) }) : t('还没聊过');
   return (
     <button type="button" class={`rbt-recent-row ${current ? 'current' : ''}`} onClick={() => { void openCharacter(it); }} title={it.name}>
       <img class="rbt-recent-avatar" src={it.thumb} alt="" loading="lazy" />
       <span class="rbt-recent-main">
         <span class="rbt-recent-line1">
           <span class="rbt-recent-name">{it.name}</span>
-          <span class="rbt-recent-time">{shortTime(it.added)}</span>
+          <span class="rbt-recent-time">{by === 'added' ? shortTime(it.added) : it.lastChat ? shortTime(it.lastChat) : ''}</span>
         </span>
-        <span class="rbt-recent-preview">{it.lastChat ? t('上次聊过 {time}', { time: shortTime(it.lastChat) }) : t('还没聊过')}</span>
+        <span class="rbt-recent-preview">{by === 'added' ? chatted : it.added ? t('{when} 添加', { when: shortTime(it.added) }) : ''}</span>
       </span>
     </button>
   );
 }
 
-/** Characters by when they were imported, newest first, grouped like the chat list. */
-function AddedList({ q }: { q: string }) {
+/** 一行一个角色，按最近聊过或最近添加排，和存档列表一样按时间分组。卡很多时先画一部分。 */
+function CharList({ q, by }: { q: string; by: 'chars' | 'added' }) {
   void charsTick.value;
   void chatTick.value;
+  const [limit, setLimit] = useState(RECENT_PAGE);
+  const query = q.trim().toLowerCase();
+  const matched = useMemo(() => {
+    const at = (i: CharItem) => (by === 'added' ? i.added : i.lastChat);
+    return listCharacters().filter((i) => i.kind === 'character' && matchSearch(query, i.name, i.note)).sort((a, b) => at(b) - at(a));
+  }, [query, by, charsTick.value, chatTick.value]);
+  const more = query ? 0 : Math.max(0, matched.length - limit);
   const groups = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    const items = sortCharacters(listCharacters().filter((i) => i.kind === 'character'), 'added')
-      .filter((i) => matchSearch(query, i.name, i.note));
     const out: { label: string; items: CharItem[] }[] = [];
-    for (const it of items) {
-      const label = it.added ? timeGroup({ time: it.added } as RecentChat) : t('更早');
+    for (const it of more ? matched.slice(0, limit) : matched) {
+      const time = by === 'added' ? it.added : it.lastChat;
+      const label = !time ? (by === 'added' ? t('更早') : t('还没聊过')) : by === 'added' ? t('{when}添加', { when: timeGroup({ time } as RecentChat) }) : timeGroup({ time } as RecentChat);
       const last = out[out.length - 1];
       if (last?.label === label) last.items.push(it);
       else out.push({ label, items: [it] });
     }
     return out;
-  }, [q, charsTick.value, chatTick.value]);
+  }, [matched, limit, more, by]);
   return (
     <div class="rbt-recent">
       {groups.map((g) => (
         <section key={g.label} class="rbt-recent-group">
-          <h4>{t('{when}导入', { when: g.label })}</h4>
-          {g.items.map((it) => <AddedRow key={it.key} it={it} />)}
+          <h4>{g.label}</h4>
+          {g.items.map((it) => <CharRow key={it.key} it={it} by={by} />)}
         </section>
       ))}
+      {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
       {!groups.length && <div class="rbt-recent-empty">{q ? t('没有符合的角色') : t('还没有角色卡')}</div>}
     </div>
   );
@@ -483,19 +491,20 @@ function LeftColumn() {
       <GlobalsGrid />
 
       <div class="rbt-left-actions">
-        <h3 class="rbt-left-title">{t('最近')}</h3>
+        {/* 标题写的就是现在的看法；换看法点搜索框右边的排序 */}
+        <h3 class="rbt-left-title">{LEFT_MODE_TEXT[leftMode.value]}</h3>
         <div class="rbt-left-search">
           <label class="rbt-search">
             <i class="fa-solid fa-magnifying-glass" />
             <input type="search" placeholder={leftMode.value === 'chats' ? t('搜索存档') : t('搜索角色')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
           </label>
-          {/* 只显示图标；按「最近导入」排时亮起来，下面的分组标题也写着「…导入」 */}
-          <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={LEFT_MODE_TEXT[leftMode.value]} title={t('排序方式')} value={leftMode.value} active={leftMode.value === 'added'}
+          {/* 只显示图标；不是默认的看法时亮起来 */}
+          <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={LEFT_MODE_TEXT[leftMode.value]} title={t('排序方式')} value={leftMode.value} active={leftMode.value !== 'chats'}
             options={(Object.keys(LEFT_MODE_TEXT) as LeftMode[]).map((k) => ({ value: k, text: LEFT_MODE_TEXT[k] }))} onChange={(v) => setLeftMode(v as LeftMode)} />
         </div>
       </div>
 
-      {leftMode.value === 'chats' ? <ChatList q={q} /> : <AddedList q={q} />}
+      {leftMode.value === 'chats' ? <ChatList q={q} /> : <CharList key={leftMode.value} q={q} by={leftMode.value} />}
 
       {/* 底部一行：临时聊天、原版界面（离开三栏界面的出口，要一眼看到），其余收进 ⋯ */}
       <div class="rbt-left-foot">

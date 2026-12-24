@@ -150,13 +150,18 @@ body.rbt-shell #top-settings-holder .drawer-content.rbt-ext-drawer {
   --rbt-sheet-w: min(1320px, calc(100dvw - 96px));
   /* 酒馆按 --sheldWidth 算面板里的分栏，要减掉左右内边距 */
   --sheldWidth: calc(var(--rbt-sheet-w) - 2 * var(--rbd-inset));
-  position: fixed !important;
-  /* 屏幕正中：用 dvh / dvw，不用 50%（见下面「工具箱自己的大 overlay」的说明） */
-  top: 50dvh !important;
-  left: 50dvw !important;
+  /* 位置不写在面板自己身上：打开时由它外面那层（.drawer）铺满屏幕、把它放在正中（见下面「面板放在哪」）。
+     面板自己是 static，top / left / transform 对它不起作用，别的扩展往它身上写这些也挪不动它。
+     translate: 0 0 不移动它，只是让面板里 absolute / fixed 的东西继续以面板为准（以前靠 transform 做到）。 */
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
   right: auto !important;
   bottom: auto !important;
-  transform: translate(-50%, -50%) !important;
+  transform: none !important;
+  translate: 0 0 !important;
+  grid-area: 1 / 1 !important;
+  pointer-events: auto !important;
   width: var(--rbt-sheet-w) !important;
   min-width: 0 !important;
   max-width: none !important;
@@ -169,6 +174,37 @@ body.rbt-shell #top-settings-holder .drawer-content.rbt-ext-drawer {
   border-radius: var(--rbd-r-l) !important;
   box-shadow: none !important;
   background: var(--rbd-bg1, var(--SmartThemeBlurTintColor, #17191e)) !important;
+}
+/* ---- 面板放在哪 ----
+   打开的面板外面那层铺满屏幕，用 grid 把面板放在正中；这一层不接点击，点面板外面还是点到压暗的背景上。
+   为什么不用 top / left / transform 给面板自己定位：别的扩展（比如另一套顶栏）会往打开的面板上写行内的
+   top、margin-top、transform，行内 !important 样式表压不过，面板就偏了。位置交给外面这层，那些属性就不起作用。
+   用 dvw / dvh，不用 inset: 0（见下面「工具箱自己的大 overlay」的说明）。
+   这一层一直在（不只是面板打开时）：酒馆收起面板有一小段动画，那时面板已经标成关闭、但还看得见，得留在这一层里。
+   关着的面板是 display: none，这一层又不接点击，平时等于不存在。 */
+body.rbt-shell #top-settings-holder > .drawer:not(#rbt-a):not(#rbt-b):has(> .drawer-content:is(#left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel, #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds, #AdvancedFormatting, .rbt-ext-drawer)) {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100dvw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  display: grid !important;
+  place-items: center !important;
+  pointer-events: none !important;
+  z-index: 3005 !important;
+}
+/* 面板自己「不定位」这几条再写一遍，多加两个 ID 的权重（和下面「骨架以三栏界面为准」同一个做法）：
+   别的扩展的样式表里给面板写 position: fixed !important 时，这里要压得过，不然 top 又会起作用。 */
+body.rbt-shell #top-settings-holder > .drawer > .drawer-content:is(#left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel, #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds, #AdvancedFormatting, .rbt-ext-drawer):not(#rbt-a):not(#rbt-b) {
+  position: static !important;
+  transform: none !important;
+  translate: 0 0 !important;
+  margin: 0 !important;
 }
 /* API：单栏表单，太宽反而难填；高度跟内容走 */
 body.rbt-shell #top-settings-holder #rm_api_block {
@@ -1109,11 +1145,10 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   body.rbt-shell #top-settings-holder #AdvancedFormatting,
   body.rbt-shell #top-settings-holder .drawer-content.rbt-ext-drawer {
     --rbt-sheet-w: 100dvw;
-    top: 0 !important;
-    left: 0 !important;
-    transform: none !important;
     width: 100dvw !important;
     height: 100dvh !important;
+    /* min-height 压得过别人写的 max-height：全屏就是全屏 */
+    min-height: 100dvh !important;
     max-height: 100dvh !important;
     border: 0 !important;
     border-radius: 0 !important;

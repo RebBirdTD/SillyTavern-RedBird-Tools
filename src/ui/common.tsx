@@ -158,8 +158,8 @@ export function NavRow({ title, sub, img, icon, trailing, external, onClick, hin
 }
 
 /** 工具箱唯一的小标签。`tone`：accent 是蓝色；ok / warn / bad 和 `color` 在前面加一个彩色小圆点。 */
-export function Tag({ children, tone, color, title, class: cls }: { children: ComponentChildren; tone?: 'ok' | 'warn' | 'bad' | 'accent'; color?: string; title?: string; class?: string }) {
-  const dot = color || (tone && tone !== 'accent');
+export function Tag({ children, tone, color, title, class: cls }: { children: ComponentChildren; tone?: 'ok' | 'warn' | 'bad' | 'accent' | 'now'; color?: string; title?: string; class?: string }) {
+  const dot = color || (tone && tone !== 'accent' && tone !== 'now');
   return (
     <span class={`rbt-tag ${tone ? `tone-${tone}` : ''} ${dot ? 'dot' : ''} ${cls ?? ''}`} title={title} style={color ? { '--dot': color } : undefined}>
       {children}
