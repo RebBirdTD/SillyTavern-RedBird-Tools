@@ -2124,8 +2124,6 @@
   "跟着 API 走，不存在预设里": "Saved per API, not in the preset",
   "原图": "Original",
   "背景图遮罩": "Background overlay",
-  "雨还没停，再坐一会儿吧。": "It's still raining. Stay a while.",
-  "她把窗推开一条缝，风里有桂花的味道。": "She opens the window a little. The air smells of osmanthus. ",
   "“那就等雨停了再走。”": "“Then I'll go when it stops.”",
   "黑": "Black",
   "白": "White",
@@ -2256,5 +2254,6 @@
   "方形": "Square",
   "圆角": "Rounded",
   "自定义": "Customize",
-  "人设库": "Persona library"
+  "人设库": "Persona library",
+  "窗推开一条缝，风里有桂花的味道。": "The window opens a little. The air smells of osmanthus. "
 }

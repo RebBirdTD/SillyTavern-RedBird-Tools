@@ -1614,6 +1614,8 @@ body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .ch_name > .flex-container 
 body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .ch_name > .mesAvatarWrapper { display: flex; padding: 0; margin: 0; }
 body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .ch_name > .mesAvatarWrapper .avatar { width: 32px; height: 32px; flex: none; }
 body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .ch_name > .mesAvatarWrapper .avatar img { width: 32px; height: 32px; }
+/* 头像形状选了长方形：一样宽，高按酒馆的 2:3 */
+body.rbt-shell.rbt-compact.rbt-mes-layout.big-avatars #chat .mes .ch_name > .mesAvatarWrapper :is(.avatar, .avatar img) { height: 48px; }
 body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .mes_buttons { display: contents; }
 /* 点开「⋯」的按钮另起一整行，从最左边排；一行放不下就从左边接着排下一行。
    名字那一行、最后一条正文下面那一行都这样排；设置里开了「总是展开」时也一样。 */

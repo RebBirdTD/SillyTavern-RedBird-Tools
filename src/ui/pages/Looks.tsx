@@ -12,6 +12,8 @@ import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, look
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
+import { currentCharacter } from '../../st/st';
+import { allCharacters, thumbnailUrl } from '../../tools/cards/cards';
 import { Toggle } from '../common';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { Ruler } from '../Ruler';
@@ -102,8 +104,12 @@ function Dot({ c, label, on, onClick }: { c: string; label: string; on: boolean;
 
 const bgUrl = () => `url("${bgImage.value.replace(/["\\\n]/g, encodeURIComponent)}")`;
 
-/** 预览：现在的底色或背景图加遮罩，一句玩家的话、一句带对白的正文 */
-function Preview({ look }: { look: Look }) {
+/** 手机沉浸阅读开着：头像 32px 宽、在名字旁边，正文占满 */
+const immersive = () => compact.value && shellOn.value && mesLayoutOn.value;
+
+/** 预览：现在的底色或背景图加遮罩，一条带头像的角色消息，排法和聊天里一样 */
+function Preview({ look, avatar }: { look: Look; avatar: string }) {
+  const who = currentCharacter() ?? allCharacters()[0];
   const m = bgMaskNow.value;
   const kind: LookKind = m ? (m.light ? 'dark' : 'light') : (look.id as LookKind);
   const text = m ? (m.light ? ON_IMAGE_TEXT : '#1d1d1f') : look.preview.text;
@@ -111,9 +117,12 @@ function Preview({ look }: { look: Look }) {
     ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${bgUrl()}`, color: text }
     : { backgroundColor: look.preview.canvas, color: text };
   return (
-    <div class="rbt-look-pv" style={style} aria-hidden="true">
-      <span class="rbt-look-pv-me">{t('雨还没停，再坐一会儿吧。')}</span>
-      <span>{t('她把窗推开一条缝，风里有桂花的味道。')}<span style={{ color: quoteColor(quoteId.value, kind) ?? 'inherit' }}>{t('“那就等雨停了再走。”')}</span></span>
+    <div class={`rbt-look-pv av${avatar} ${immersive() ? 'flow' : ''}`} style={style} aria-hidden="true">
+      <img src={who ? thumbnailUrl(who.avatar) : '/img/ai4.png'} alt="" />
+      <div>
+        <b>{who?.name ?? t('角色')}</b>
+        <span>{t('窗推开一条缝，风里有桂花的味道。')}<span style={{ color: quoteColor(quoteId.value, kind) ?? 'inherit' }}>{t('“那就等雨停了再走。”')}</span></span>
+      </div>
     </div>
   );
 }
@@ -184,9 +193,8 @@ function FontScaleRow() {
 
 /** 头像形状：就是酒馆「设置 › UI 主题 › 头像样式」 */
 const AVATARS = [{ id: '0', label: t('圆形') }, { id: '1', label: t('长方形') }, { id: '2', label: t('方形') }, { id: '3', label: t('圆角') }];
-function AvatarRow() {
-  const [v, setV] = useState(stAvatarStyle());
-  return <LookRow k={t('头像形状')}><Seg label={t('头像形状')} value={v} options={AVATARS} onChange={(id) => { setV(id); setStAvatarStyle(id); }} /></LookRow>;
+function AvatarRow({ value, onChange }: { value: string; onChange: () => void }) {
+  return <LookRow k={t('头像形状')}><Seg label={t('头像形状')} value={value} options={AVATARS} onChange={(id) => { setStAvatarStyle(id); onChange(); }} /></LookRow>;
 }
 
 /** 「自定义」开着没有。没点过时：手机上收着，不把美化库推到下面；电脑上美化库在旁边，直接打开。去选背景图再回来还是原样 */
@@ -196,13 +204,15 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;
   const kind = (look?.id ?? 'dark') as LookKind;
   const open = customOpen.value ?? !compact.value;
-  // 酒馆的主题自己带着字号和头像形状：换了美化，这两项重新读一次
+  const [, redraw] = useState(0);
+  const avatar = stAvatarStyle();
+  // 酒馆的主题自己带着字号：换了美化，重新读一次
   const theme = look ? look.id : currentStTheme();
   return (
     <Section title={t('全局美化')} hint={t('默认应用于所有角色卡，单独绑定的美化优先。')}>
       <div class="rbt-look-set">
         <LookPicker list={list} />
-        {look && <Preview look={look} />}
+        {look && <Preview look={look} avatar={avatar} />}
         <button type="button" class="rbt-look-fold" aria-expanded={open} onClick={() => { customOpen.value = !open; }}>
           <i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />{t('自定义')}
           {!open && <small>{look ? t('颜色、背景图、字号、头像') : t('字号、头像')}</small>}
@@ -228,7 +238,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
             </LookRow>}
           </> : shellOn.value && !compact.value && <ChatWidthRow />}
           <FontScaleRow key={`f:${theme}`} />
-          <AvatarRow key={`a:${theme}`} />
+          <AvatarRow value={avatar} onChange={() => redraw((n) => n + 1)} />
           {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}
           {shellOn.value && look && (
             <label class="rbt-look-toggle">
