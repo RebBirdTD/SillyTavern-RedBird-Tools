@@ -5,7 +5,7 @@
  */
 import { t } from '../i18n/i18n';
 import { signal } from '@preact/signals';
-import { ctx, saveSettings, settings, toast, escHtml } from '../st/st';
+import { confirmText, ctx, saveSettings, settings, toast, escHtml } from '../st/st';
 import { LOOK_COPY, LOOK_NAME } from '../ui/copy';
 import { quoteChoice, quoteColor, QUOTE_NONE, type LookKind } from '../core/quote';
 import type { BgMask } from '../core/bgMask';
@@ -282,8 +282,19 @@ export function watchSurface(): void {
   solidSurface();
 }
 
+/** 酒馆「自定义 CSS」旁边的开关（1.20 起才有）：只停用，不动内容。没有这个开关时返回 false。 */
+function setStCssEnabled(on: boolean): boolean {
+  const box = document.querySelector<HTMLInputElement>('#customCSSEnabled');
+  const $ = window.jQuery;
+  if (!box || !$) return false;
+  if (box.checked !== on) $(box).prop('checked', on).trigger('input');
+  return true;
+}
+
 export function setLook(on: boolean): void {
   settings().look = on;
+  // 开红鸟美化时停用的自定义 CSS，关掉时恢复
+  if (!on && settings().cssPaused) { delete settings().cssPaused; setStCssEnabled(true); }
   saveSettings();
   applyLook();
 }
@@ -391,15 +402,25 @@ function plainTheme(): string | null {
   return (list.find((t) => t.name === 'Dark V 1.0' && !themeHasCss(t)) ?? list.find((t) => !themeHasCss(t)))?.name ?? null;
 }
 
-/** Turn the toolbox's own look on (optionally a given one of the three); if the ST theme in use carries its own CSS, switch to a plain one. */
+/**
+ * 开工具箱自带的美化（可以指定三套里的哪一套）。
+ * 正在起作用的自定义 CSS 会和它打架：用酒馆自己的开关停用，主题、CSS 内容和其他显示设置都不动。
+ * 不能靠换主题来去掉 CSS：酒馆换主题会把没存进主题的 CSS、聊天宽度、字号等一起盖掉，找不回来。
+ * 1.20 以前的酒馆没有这个开关，只能换主题，所以先问。
+ */
 export async function useBuiltInLook(id?: string): Promise<void> {
-  if (id) settings().lookId = id;
-  if (stThemeHasCss()) {
+  if (stThemeHasCss() && setStCssEnabled(false)) {
+    settings().cssPaused = true;
+    toast('info', t('酒馆里的自定义 CSS 已停用，内容还在。关掉红鸟美化时会恢复。'), t('美化'));
+  } else if (stThemeHasCss()) {
+    const ok = await confirmText(t('开启红鸟美化？'), t('你的酒馆版本不能单独停用自定义 CSS，所以会先换成一个没有 CSS 的主题。没有存进主题的自定义 CSS 和显示设置会丢失，请先在「用户设置」里存成主题。'), t('开启'));
+    if (!ok) { themeTick.value++; return; }
     if (!stThemes.value.length) await loadThemes();
     const plain = plainTheme();
     const $ = window.jQuery;
     if (plain && $) { switching = true; try { $('#themes').val(plain).trigger('change'); } finally { switching = false; } }
   }
+  if (id) settings().lookId = id;
   setLook(true);
   themeTick.value++;
 }

@@ -341,7 +341,7 @@ function Head({ name, live, using, locked, embedded, onCards, onMoved, onGone }:
     const others = presetNames().filter((x) => x !== name);
     if (!others.length) { toast('info', t('只剩这一个预设，不能删除。')); return; }
     const next = others.includes(global) ? global : others[0];
-    const note = [using ? t('删除后换成「{name}」。', { name: next }) : '', cards.length ? t('有 {n} 张卡专用这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : '', dirty ? t('没保存的改动不会备份，删除后找不回来。') : '', t('删除前自动备份。删除后 15 秒内可撤销。')].filter(Boolean).join('\n\n');
+    const note = [using ? t('删除后换成「{name}」。', { name: next }) : '', cards.length ? t('有 {n} 张角色卡关联了这个预设，删除后这些卡改用全局的预设。', { n: cards.length }) : '', dirty ? t('没保存的改动不会备份，删除后找不回来。') : '', t('删除前自动备份。删除后 15 秒内可撤销。')].filter(Boolean).join('\n\n');
     if (!(await confirmText(t('删除{label}「{name}」？', { label: t('预设'), name }), note, t('删除')))) return;
     // 先换走再删：酒馆删正在用的预设时只换下拉框，参数和提示词还是删掉的那份
     if (using && !(await switchPreset(next))) return;
@@ -379,7 +379,7 @@ function Head({ name, live, using, locked, embedded, onCards, onMoved, onGone }:
           {name === global && <Tag>{t('全局')}</Tag>}
           {embedded && using && <Tag tone="now">{t('正在用')}</Tag>}
           <button type="button" class="rbt-wi-ownerbtn" onClick={onCards}>
-            <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('{n} 张卡专用', { n: cards.length }) : t('没有卡专用')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
+            <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('关联 {n} 张卡', { n: cards.length }) : t('没有关联角色卡')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
           </button>
           {total > 0 && <span class="rbt-wi-owner-n">{t('本轮约 {n} Token', { n: num(total) })}</span>}
         </div>

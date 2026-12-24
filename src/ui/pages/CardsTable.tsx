@@ -132,7 +132,7 @@ async function unbindAll(r: Row): Promise<void> {
   if (!(await mayRevertCard(r.avatar))) return;
   const undo = await revertCard(r.avatar);
   for (const id of personas) unbindPersona(id, r.avatar);
-  toast('success', t('已清除「{name}」的专用设置（含人设关联）。点这里撤销。', { name: r.name }), APP_NAME, {
+  toast('success', t('「{name}」的设置已全部改回全局，人设也已解除关联。点这里撤销。', { name: r.name }), APP_NAME, {
     timeOut: 8000,
     onclick: async () => { await undo(); for (const id of personas) bindPersona(id, r.avatar); },
   });
@@ -145,12 +145,12 @@ const PICK_LABEL: Record<PickKey, string> = { preset: t('选预设'), model: t('
 /** 选择框标题「「卡名」的专用预设」、设好后的通知，每项一句完整的话。 */
 type Vars = Record<string, string>;
 const PICK_TITLE: Record<PickKey, (v: Vars) => string> = {
-  preset: (v) => t('「{name}」的专用预设', v), model: (v) => t('「{name}」的专用模型', v),
-  persona: (v) => t('「{name}」的用户人设', v), theme: (v) => t('「{name}」的专用美化', v),
+  preset: (v) => t('「{name}」关联的预设', v), model: (v) => t('「{name}」关联的模型', v),
+  persona: (v) => t('「{name}」的用户人设', v), theme: (v) => t('「{name}」关联的美化', v),
 };
 const PICK_DONE: Record<PickKey, (v: Vars) => string> = {
-  preset: (v) => t('已把「{name}」的专用预设设为「{label}」。{next}', v), model: (v) => t('已把「{name}」的专用模型设为「{label}」。{next}', v),
-  persona: (v) => t('已把「{name}」的用户人设设为「{label}」。{next}', v), theme: (v) => t('已把「{name}」的专用美化设为「{label}」。{next}', v),
+  preset: (v) => t('已把「{name}」关联的预设设为「{label}」。{next}', v), model: (v) => t('已把「{name}」关联的模型设为「{label}」。{next}', v),
+  persona: (v) => t('已把「{name}」的用户人设设为「{label}」。{next}', v), theme: (v) => t('已把「{name}」关联的美化设为「{label}」。{next}', v),
 };
 
 /** 设好了说一声：不在聊的卡只是记下来，下次进这张卡才换。 */
@@ -199,7 +199,7 @@ function Pill({ text, onRemove, tone, sub, full }: { text: string; onRemove?: ()
     <span class="rbt-ct-cellitem">
       <span class={`rbt-ct-pill ${tone ? `tone-${tone}` : ''}`}>
         <span class="rbt-ct-pill-text" title={full ?? text}>{text}</span>
-        {onRemove && <button type="button" class="rbt-ct-x" title={t('取消专用「{name}」', { name: text })} aria-label={t('取消专用「{name}」', { name: text })} onClick={onRemove}><i class="fa-solid fa-xmark" /></button>}
+        {onRemove && <button type="button" class="rbt-ct-x" title={t('解除关联「{name}」', { name: text })} aria-label={t('解除关联「{name}」', { name: text })} onClick={onRemove}><i class="fa-solid fa-xmark" /></button>}
       </span>
       {sub && <small class={`rbt-ct-sub ${tone ? `tone-${tone}` : ''}`}>{sub}</small>}
     </span>
@@ -235,7 +235,7 @@ function ModelCell({ r }: { r: Row }) {
   if (r.profile?.model) return <Pill text={r.profile.model.model} full={modelLabel(r.profile.model)} onRemove={() => unbindModel(r)} />;
   const add = modelsApply() ? <AddPick r={r} k="model" /> : null;
   // 继承来的模型在上，「＋ 选模型」固定在下一行（并排时有的放得下、有的被挤下去，参差不齐）
-  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model} sub={t('预设专用模型')} />{add}</span>;
+  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model} sub={t('预设关联的模型')} />{add}</span>;
   return add ?? <Dash />;
 }
 
@@ -257,7 +257,7 @@ function RowMenu({ r, children }: { r: Row; children?: preact.ComponentChildren 
   return (
     <MoreMenu title={r.name} img={thumbnailUrl(r.avatar)} items={[
       { icon: 'fa-id-card', text: t('打开角色档案'), onClick: () => openDetail({ kind: 'card', avatar: r.avatar }, GLOBAL_TAB_LABELS.cards) },
-      ...(r.has ? [{ icon: 'fa-rotate-left', text: t('清除专用设置'), danger: true, onClick: () => { void unbindAll(r); } }] : []),
+      ...(r.has ? [{ icon: 'fa-rotate-left', text: t('全部改回全局'), danger: true, onClick: () => { void unbindAll(r); } }] : []),
     ]}>{children}</MoreMenu>
   );
 }
@@ -278,7 +278,7 @@ function useRows(): Row[] {
 }
 
 type Sort = 'custom' | 'recent' | 'name';
-const SORT_TEXT: Record<Sort, string> = { custom: t('有专用设置的在前'), recent: t('最近聊过'), name: t('名称') };
+const SORT_TEXT: Record<Sort, string> = { custom: t('改过设置的在前'), recent: t('最近聊过'), name: t('名称') };
 const SORT_KEY = 'rbt-ct-sort';
 
 /** 正在聊的卡一直排第一；其余按选的方式排。 */

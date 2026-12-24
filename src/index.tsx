@@ -178,7 +178,7 @@ function addSettingsDrawer(): void {
     cb.addEventListener('change', () => set(cb.checked));
     return cb;
   };
-  const lookCb = bind('rbt_look_switch', () => lookOn.value, (v) => { if (v) void useBuiltInLook(); else setLook(false); });
+  const lookCb = bind('rbt_look_switch', () => lookOn.value, (v) => { if (v) void useBuiltInLook().then(() => { lookCb.checked = lookOn.value; }); else setLook(false); });
   lookOn.subscribe((v) => { lookCb.checked = v; });
   const shellCb = bind('rbt_shell_switch', () => shellOn.value, (v) => setShellEnabled(v));
   shellOn.subscribe((v) => { shellCb.checked = v; });

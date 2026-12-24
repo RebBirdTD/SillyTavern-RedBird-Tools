@@ -244,7 +244,7 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
   const def = String(p.default_persona ?? '');
   const note = [
     many && ids.includes(def) ? t('包括全局人设「{name}」。', { name: personaName(def) }) : '',
-    n ? (ids.includes(def) ? t('有 {n} 张卡专用要删的人设。', { n }) : many ? t('有 {n} 张卡专用这些人设，删除后这些卡改用全局人设。', { n }) : t('有 {n} 张卡专用这个人设，删除后这些卡改用全局人设。', { n })) : '',
+    n ? (ids.includes(def) ? t('有 {n} 张角色卡关联了要删的人设。', { n }) : many ? t('有 {n} 张角色卡关联了这些人设，删除后这些卡改用全局人设。', { n }) : t('有 {n} 张角色卡关联了这个人设，删除后这些卡改用全局人设。', { n })) : '',
   ].filter(Boolean).join(uiLang() === 'en' ? ' ' : '');
   const title = many ? t('删除 {n} 个人设？', { n: ids.length }) : t('删除人设「{name}」？', { name: personaName(ids[0]) });
   if (!(await confirmText(title, t('头像、名字和描述都会删掉。{note}', { note }), t('删除')))) return [];

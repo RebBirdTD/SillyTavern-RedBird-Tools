@@ -282,6 +282,8 @@ export interface RbtSettings {
   accent?: string;
   /** Which built-in look: dark / light / warm. */
   lookId?: string;
+  /** 开红鸟美化时把酒馆的「自定义 CSS」开关关掉了：关红鸟美化、换成别的美化时要打开 */
+  cssPaused?: boolean;
   /** 红鸟自带美化里对白（引号里的话）的颜色 id（core/quote.ts）。没有 = 默认的柔橙，none = 不上色。 */
   quoteColor?: string;
   /** 电脑上正文多宽（红鸟适配美化）：适中（默认，一行约 44 字）/ 宽（约 60 字）/ 铺满 */

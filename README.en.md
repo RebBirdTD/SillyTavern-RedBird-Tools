@@ -11,6 +11,7 @@ With it you can:
 - Watch MVU variables: current values, which message changed them, and which prompts use them.
 - Give a character its own preset, model, persona and theme. They switch in when you open the character and switch back when you leave.
 - Keep the creator, source links, version and notes next to each character, preset, lorebook and theme.
+- Edit presets, lorebooks, personas, regex and extensions in one consistent set of panels, and switch back to SillyTavern's own panels at any time.
 - Turn on the Three-column layout and the RedBird theme for a tidier everyday setup, on desktop and phone.
 
 The Chinese README is the full reference. This page covers the main features.
@@ -68,7 +69,7 @@ Click **Import** in the left column (on phones, also next to **New** on the home
 
 - If a PNG and a JSON are the same character, only the PNG is imported.
 - A lorebook that is already inside the card is skipped. Other lorebooks can be linked to the character.
-- A preset or theme imported with a character can be set for that character only.
+- A preset or theme imported with a character can be linked to that character.
 - You can add the creator, links and notes before importing. They are saved with each item.
 - If SillyTavern already has a character with the same name, **Update the existing character** is checked. Chats, tags and favorites are kept.
 
@@ -83,7 +84,7 @@ Open **Chat Toolbox › Profile** to see and change everything this character us
 Each setting is either **Global** or **This character only**:
 
 - **Global**: used by every character. Changes made in SillyTavern's own panels (AI Response Configuration, API Connections, Persona Management, World Info, Regex, User Settings) are always global.
-- **This character only**: pick a value in Character Profile and it is saved for this character. It switches in every time you open the character, and switches back to the global value when you leave.
+- **This character only**: pick a value in Character Profile and it is saved for this character. It switches in every time you open the character, and switches back to the global value when you leave. In the toolbox this is called linking: a preset, persona or theme is *linked* to a character.
 
 Labels next to each setting:
 
@@ -94,7 +95,7 @@ Labels next to each setting:
 | **This chat only** | Used only by this chat, such as a locked persona or background |
 | **This preset only** | Used whenever this preset is in use, such as a preset model |
 
-To go back to the global value for one setting, choose **Global** in its menu. To clear them all, use **Clear character-only settings** at the bottom of the page. You can undo it from the notice.
+To go back to the global value for one setting, choose **Global** in its menu. To clear them all, use **Reset all to global** at the bottom of the page. You can undo it from the notice.
 
 ### What's on the page
 
@@ -128,18 +129,33 @@ Open **Chat Toolbox › Variables** to see MVU variables. Pick a message to see 
 
 Tabs for **Characters**, **Presets**, **Models**, **Personas**, **Lorebooks**, **Regex**, **Scripts**, **Extensions**, **Themes** and **Backup**.
 
-- **Characters** is one table of every character and its character-only settings. Sort by **Custom settings first** to see which characters have their own settings.
-- Each preset, lorebook and theme has a detail page with where it is used and your notes.
-- Deleting makes a backup first, and you can undo from the notice.
+- **Characters** is one table of every character and its own settings. Sort by **Custom settings first** to see which characters have them.
+- **Presets**: the global preset is at the top. Click it to open it, or use **Switch** to choose another. The **Preset library** below has search, **With characters** and **No characters** filters, and **+ New** to create or import presets.
+- **Lorebooks**: each global lorebook has a pencil to open it and a ✕ to stop using it everywhere. The ✕ doesn't delete the book, and you can undo from the notice. **Add global lorebook** opens a searchable list where you can tick several books in a row.
+- **Personas**, **Regex** and **Extensions** open the same editors as the panels in the left column.
+- Presets, lorebooks and themes can go into folders. **Manage** selects several items at once.
+- Deleting a preset, lorebook, theme or global regex makes a backup first, and you can undo from the notice.
+
+## Panels
+
+In the Three-column layout, the shortcuts in the left column open RedBird versions of SillyTavern's panels. They edit the same data. Use **⇄ Classic UI** beside a panel's title to switch to SillyTavern's own panel, and **⇄ RedBird UI** to come back. Each panel remembers your choice.
+
+- **Preset** (Chat Completion only): **Prompts**, **Regex**, **Scripts** and **Model & characters** in one place. Search and filter prompts, edit them in the list, put them in groups, and turn a whole group on or off. Changes affect the chat right away. Click **Save** to write them to the preset file.
+- **Extensions**: two tabs, **Extensions** and **Regex**. Turn extensions on or off, update them, open their settings, and keep notes. For regex, choose where it applies, try it on sample text, and move it between global, a preset and a character card.
+- **Lorebook**: opens the current character's lorebook the first time you open the panel in a chat. Search, sort and filter entries, change an entry's trigger from the list, and edit several entries at once with **Manage**. **Global settings** covers scan depth, budget and recursion for every chat.
+- **Persona**: your personas on the left, the selected one on the right. Edit the name and description in place, then choose where it is used: locked to this chat, linked to characters, or global. When more than one applies, the order is chat, then character, then global.
+- **API**, **Settings** and **Background** keep SillyTavern's own controls, arranged in blocks. The API title bar shows whether you are connected.
 
 ## Themes
 
-The **RedBird theme** is made for the Three-column layout and phones: nothing out of place, no background blur, smoother typing and scrolling. In **Global Toolbox › Themes** you can choose dark, light or eye-care and change the accent color and dialogue color. If you use a background image with it, **Background overlay** sets what goes on top of it: **Auto** darkens it so the text stays readable, **Original** shows it as is, and **Custom** lets you pick a color and opacity. The text turns light or dark to match. Themes made by others still work. They are designed for the Classic UI, so some parts may look off in the Three-column layout.
+The **RedBird theme** is made for the Three-column layout and phones: nothing out of place, no background blur, smoother typing and scrolling. In **Global Toolbox › Themes** you can choose dark, light or eye-care and change the accent color, dialogue color and **Reading width** (desktop only). If you use a background image with it, **Background overlay** sets what goes on top of it: **Auto** darkens it so the text stays readable, **Original** shows it as is, and **Custom** lets you pick a color and opacity. The text turns light or dark to match. While the RedBird theme is on, SillyTavern's custom CSS is turned off but kept, and it comes back when you turn the theme off. On SillyTavern versions before 1.20, the toolbox asks first, because custom CSS and display settings that aren't saved in a theme would be lost.
+
+Themes made by others still work. They are designed for the Classic UI, so some parts may look off in the Three-column layout.
 
 ## Three-column layout
 
-- **Left column**: **Import**, **Global Toolbox**, shortcuts to SillyTavern's panels, and **Recent**, one list of your recent chats. Use the sort button next to the search box to sort by recent chats or recent imports.
-- **Middle**: the chat, with the Chat History name and status in the top bar.
+- **Left column**: **Import**, **Global Toolbox**, shortcuts to the panels, and a list of your chats. The list's title shows the current view. Use the sort button next to the search box to change it: **Recent chats**, **Characters by last chat**, or **Recently added characters**.
+- **Middle**: the chat, with the Chat History name and status in the top bar. Older messages load as you scroll up. Buttons beside the chat jump to the previous or next message, the top or the latest message.
 - **Right**: Chat Toolbox.
 - **Home**: browse your characters, with filters, sort and bulk actions. In the list view, tap a card's tags to show all of them. When you come back from a chat, Home keeps your filter and scroll position.
 - On phones, the columns become full-screen pages, and menus open from the bottom.
@@ -154,7 +170,7 @@ Before deleting a preset, lorebook, theme or global regex, the toolbox backs it 
 
 If SillyTavern fails to load a chat (for example, a dropped connection on a phone), it can save the chat back with only the greeting. The toolbox blocks that save and asks you to reload the page, so the chat history stays as it was.
 
-To report a problem, click ⤓ in the Chat Toolbox title bar to export a diagnostics file. It is saved to `data/<user>/user/files`.
+To report a problem, click **Troubleshooting** in the title bar of Global Toolbox or Chat Toolbox. It lists versions, active regex, scripts, extensions and theme, layout problems and recent errors, ready to copy or save. It contains no chat content, persona descriptions or keys. The **Chat diagnostics file** at the bottom of that window does contain chat content, so send it only when the developer asks for it.
 
 ## License
 

@@ -214,7 +214,7 @@ function LookSetupSection({ info }: { info: CardInfo }) {
     <FoldSection title={t('美化')} summary={shown} defaultOpen action={<PanelBtn label={t('美化库')} onClick={goAll} />}>
       <PickRow k={t('美化')} value={shown} pill={<Pill kind={own ? 'card' : 'global'} img={thumbnailUrl(info.avatar)} />} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: global })} selected={!own} onPick={() => pick(null)} />}
-        head={t('{name}专用', { name: info.name })} options={options}
+        head={t('关联到「{name}」', { name: info.name })} options={options}
         bottom={<>
           {shownTheme && <MenuFoot inside label={t('「{name}」的详情', { name: shownTheme })} onClick={() => { setOpen(false); openGlobal('looks'); openDetail({ kind: 'theme', name: shownTheme }, GLOBAL_TAB_LABELS.looks); }} />}
           <MenuFoot label={t('美化库')} onClick={() => { setOpen(false); goAll(); }} />
@@ -330,7 +330,7 @@ function RevertRow({ info }: { info: CardInfo }) {
       const def = String(ctx().powerUserSettings?.default_persona ?? '');
       if (info.isCurrent && persona.length && def && def !== loaded.personas?.user_avatar) await loaded.personas?.setUserAvatar?.(def);
       if (theme) setCardTheme(info.avatar, info.name, null);
-      toast('success', t('已清除专用设置：{list}。点这里撤销。', { list: lines.map(([, n]) => n).join(t('、')) }), APP_NAME, {
+      toast('success', t('已改回全局：{list}。点这里撤销。', { list: lines.map(([, n]) => n).join(t('、')) }), APP_NAME, {
         timeOut: 9000,
         onclick: async () => {
           await undo();
@@ -344,11 +344,11 @@ function RevertRow({ info }: { info: CardInfo }) {
   };
   return (
     <div class="rbt-revert">
-      <div class="rbt-revert-t">{t('这张卡有 {n} 项本卡专用', { n: lines.length })}</div>
+      <div class="rbt-revert-t">{t('这张卡有 {n} 项设置没用全局', { n: lines.length })}</div>
       <ul class="rbt-revert-list">
         {lines.map(([k, n, a, b]) => <li key={k}><span class="rbt-revert-k">{t('{name}：', { name: n })}</span>{a}<small>{b}</small></li>)}
       </ul>
-      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={go}><i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('清除专用设置')}</button>
+      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={go}><i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('全部改回全局')}</button>
     </div>
   );
 }
@@ -366,10 +366,10 @@ function TagHelp({ info }: { info: CardInfo }) {
       {open && (
         <ul class="rbt-help-list">
           <li><Pill kind="global" /><span>{t('所有卡都用。在酒馆自己的面板（预设设置、API 设置等）里改的，改的就是全局。')}</span></li>
-          <li><Pill kind="card" img={thumbnailUrl(info.avatar)} /><span>{t('只这张卡用。在这一页里改的，会自动记成本卡专用，以后进这张卡都用它。')}</span></li>
+          <li><Pill kind="card" img={thumbnailUrl(info.avatar)} /><span>{t('只这张卡用。在这一页里改的，会自动关联到这张卡，以后进这张卡都用它。')}</span></li>
           <li><Pill kind="chat" /><span>{t('只有现在这段聊天用，比如锁在这段聊天上的背景、人设。')}</span></li>
-          <li><Pill kind="preset" /><span>{t('用这个预设时才用，比如预设专用模型。')}</span></li>
-          <li><span>{t('想让这张卡全部回到全局，点「清除专用设置」。想让所有卡都用这张卡的某一项，在那一项的选择框里点「让所有卡都用」。')}</span></li>
+          <li><Pill kind="preset" /><span>{t('用这个预设时才用，比如预设关联的模型。')}</span></li>
+          <li><span>{t('想让这张卡全部回到全局，点「全部改回全局」。想让所有卡都用这张卡的某一项，在那一项的选择框里点「让所有卡都用」。')}</span></li>
         </ul>
       )}
     </section>

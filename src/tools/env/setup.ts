@@ -470,7 +470,7 @@ export function modelHolder(): 'card' | 'preset' | null {
 export async function setPresetModel(name: string, m: ModelChoice | null): Promise<boolean> {
   const ok = await writePresetModel(name, m);
   archiveVersion.value++;
-  if (!ok) { toast('error', t('没能改「{name}」的预设专用模型。刷新页面后再试一次。', { name }), APP_NAME); return false; }
+  if (!ok) { toast('error', t('没能改预设「{name}」关联的模型。刷新页面后再试一次。', { name }), APP_NAME); return false; }
   // 没开卡（首页）时不换：预设专用模型是进卡时才用的，这时换就成了改全局模型。
   // 酒馆关着「将预设与 API 配置绑定」时也不换：这时预设专用模型不生效（界面上也这么写）
   await inTurn(async () => {
