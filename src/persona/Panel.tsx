@@ -17,7 +17,7 @@ import { SideBar, SideFilter, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
-import { bindPersona, boundPersonas, matchText, personaTick, unbindPersona, watchPersonas } from '../ui/pages/parts';
+import { bindPersona, boundPersonas, matchText, personaTick, Section, unbindPersona, watchPersonas } from '../ui/pages/parts';
 import { setGlobalPersona } from '../ui/pages/GlobalToolbox';
 import { compact, isTempChat, shellOn } from '../shell/Shell';
 import { openDrawer } from '../shell/drawers';
@@ -118,11 +118,10 @@ function GlobalPick({ ids }: { ids: string[] }) {
     try { await setGlobalPersona(id); } finally { setBusy(false); }
   };
   return (
-    <div class="rbt-pe-gpick">
-      <div class="rbt-pe-gline"><b>{t('全局人设')}</b>
-        <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id), lead: personaThumb(id) }))} /></div>
-      <small>{held ? t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: chatTarget()!.name, persona: now.name }) : t('默认用这个人设')}</small>
-    </div>
+    <Section title={t('全局人设')} hint={t('默认应用于所有角色卡，单独绑定的人设优先。')}>
+      <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id), lead: personaThumb(id) }))} />
+      {held && <small class="rbt-muted">{t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: chatTarget()!.name, persona: now.name })}</small>}
+    </Section>
   );
 }
 
@@ -171,6 +170,8 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   return (
     <div class="rbt-pe-list" ref={(el) => { listRef.current = el && (nav ? el.closest<HTMLElement>('.rbt-sheet-body, .rbt-body') ?? scroller() : el); }}>
       {!managing && ids.length > 0 && <GlobalPick ids={ids} />}
+      <Section title={t('人设库')}>
+        <div class="rbt-pe-rows">
       <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
         <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} label={t('搜索人设')} />
         <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}
@@ -220,6 +221,8 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
           <ManageBtn danger icon="fa-trash-can" disabled={busy || !chosen.length} onClick={() => void remove()}>{busy ? t('正在删除…') : chosen.length ? t('删除 ({n})', { n: chosen.length }) : t('删除')}</ManageBtn>
         </ManageBar>
       )}
+        </div>
+      </Section>
     </div>
   );
 }

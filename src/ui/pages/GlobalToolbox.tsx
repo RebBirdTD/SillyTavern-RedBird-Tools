@@ -445,7 +445,7 @@ function PresetsPage() {
       <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <Section title={t('全局预设')} hint={t('默认用这个预设')} actions={<PresetPicker button />}>
+            <Section title={t('全局预设')} hint={t('默认应用于所有角色卡，单独绑定的预设优先。')} actions={<PresetPicker button />}>
               {/* 一条显眼的栏：写着是哪个预设，点进去就是它的页面（提示词、正则、模型和角色卡） */}
               {names.includes(global)
                 ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <Tag tone="now">{t('正在用')}</Tag>}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
@@ -519,7 +519,7 @@ function ModelsPage() {
   ];
   return (
     <div class="rbt-page">
-      <p class="rbt-page-lead">{t('进卡时用哪个模型：角色卡绑定的模型 → 预设绑定的模型 → 全局模型，排在前面的优先。')}</p>
+      <p class="rbt-page-lead">{t('模型优先级：角色卡绑定 > 预设绑定 > 全局设置')}</p>
       <div class="rbt-page-cols">
         <div class="rbt-page-group"><GlobalModelSection /></div>
         <div class="rbt-page-group">
@@ -700,7 +700,7 @@ function WorldsPage() {
       <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议绑定到那张卡。')} actions={<WorldSettingsButton inPage />}>
+            <Section title={t('全局世界书')} hint={t('在所有角色对话中加载。')} actions={<WorldSettingsButton inPage />}>
               <GlobalWorldList onOpen={(n) => openItem('world', n, back)} />
               {personaOn.map((i) => <ItemRow key={i.id} item={i} />)}
             </Section>
@@ -1242,8 +1242,8 @@ function GlobalModelSection() {
   const src = value?.source ?? cur?.source;
   const set = async (m: ModelChoice) => { setOpen(false); setBusy(true); try { await setGlobalModel(m); } finally { setBusy(false); } };
   return (
-    <Section title={t('全局模型')} hint={t('就是「API 设置」里选的模型，没有绑定模型时用它')}>
-      <PickRow k={t('模型')} value={value?.model || t('没选模型')} sub={value?.model ? SOURCE_LABEL[value.source] ?? value.source : undefined}
+    <Section title={t('全局模型')} hint={t('默认应用于所有角色卡，角色卡或预设绑定的模型优先。')}>
+      <PickRow cls="rbt-gpickrow" k={t('模型')} value={value?.model || t('没选模型')} sub={value?.model ? SOURCE_LABEL[value.source] ?? value.source : undefined}
         disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         head={src ? t('{api} 的模型', { api: SOURCE_LABEL[src] ?? src }) : undefined}
         options={src ? stModelList(src).map((o) => ({ key: o.id, title: o.label, selected: !!value && value.source === src && value.model === o.id, onPick: () => { void set(pickedModel(src, o.id)); } })) : []}

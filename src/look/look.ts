@@ -132,6 +132,22 @@ export function setStChatWidth(v: number): void {
   window.jQuery?.('#chat_width_slider').val(v).trigger('input', { forced: true });
 }
 
+/** 酒馆「设置 › UI 主题」的字体比例（百分之几，50–150）。改的时候要 forced：不带的话酒馆只记数字，等松开它自己的滑块才换。 */
+export function stFontScale(): number {
+  return Math.round((Number(ctx().powerUserSettings?.font_scale) || 1) * 100);
+}
+export function setStFontScale(v: number): void {
+  window.jQuery?.('#font_scale').val(v / 100).trigger('input', { forced: true });
+}
+
+/** 酒馆的头像样式：0 圆形、1 长方形、2 方形、3 圆角 */
+export function stAvatarStyle(): string {
+  return String(ctx().powerUserSettings?.avatar_style ?? 0);
+}
+export function setStAvatarStyle(v: string): void {
+  window.jQuery?.('#avatar_style').val(v).trigger('change');
+}
+
 /** "rgb(1, 2, 3)" / "rgba(1, 2, 3, 0.5)" / "color(srgb …)" → [r, g, b, a] (0–255, a 0–1). */
 export function rgba(css: string): [number, number, number, number] | null {
   // 主题里的颜色几乎都写成 rgb() / rgba() / #hex：直接读文字，不用往页面里放东西再量

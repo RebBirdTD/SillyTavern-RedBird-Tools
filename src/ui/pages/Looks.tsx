@@ -2,12 +2,13 @@
  * 全局工具箱 › 美化。两块：全局美化（正在用的那套和它能调的）、美化库（所有能选的：红鸟适配美化在最上面，其他美化在下面）。
  */
 import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow } from '../../look/bgShade';
-import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStChatWidth, stChatWidth, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
@@ -99,13 +100,15 @@ function Dot({ c, label, on, onClick }: { c: string; label: string; on: boolean;
   return <button type="button" class={`rbt-accent-dot ${on ? 'on' : ''}`} title={label} aria-label={label} aria-pressed={on} style={{ '--c': c }} onClick={onClick} />;
 }
 
+const bgUrl = () => `url("${bgImage.value.replace(/["\\\n]/g, encodeURIComponent)}")`;
+
 /** 预览：现在的底色或背景图加遮罩，一句玩家的话、一句带对白的正文 */
 function Preview({ look }: { look: Look }) {
   const m = bgMaskNow.value;
   const kind: LookKind = m ? (m.light ? 'dark' : 'light') : (look.id as LookKind);
   const text = m ? (m.light ? ON_IMAGE_TEXT : '#1d1d1f') : look.preview.text;
   const style = m
-    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), url("${bgImage.value.replace(/["\\\n]/g, encodeURIComponent)}")`, color: text }
+    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${bgUrl()}`, color: text }
     : { backgroundColor: look.preview.canvas, color: text };
   return (
     <div class="rbt-look-pv" style={style} aria-hidden="true">
@@ -117,29 +120,28 @@ function Preview({ look }: { look: Look }) {
 
 const MASK_NAMES = [t('黑'), t('白'), t('米白')];
 
-/** 背景图：没有时说没有、给去选的按钮；有时调盖在图上的颜色和浓度 */
+/** 背景图：点开酒馆的「背景」面板；有图时下面调盖在图上的颜色和浓度 */
 function BackgroundRow() {
   void bgMaskNow.value; // 图的亮度是读完图才算出来的：算好以后再画一次，「自己调」从真的深浅开始
-  if (!bgImage.value) {
-    return (
-      <LookRow k={t('背景图')}>
-        <span class="rbt-look-nobg">{t('没有设')}</span>
-        <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={() => openDrawer('backgrounds')}>{t('选背景图')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
-      </LookRow>
-    );
-  }
+  // 图的名字：酒馆背景的地址最后一段就是文件名
+  let name = '';
+  try { name = decodeURIComponent(bgImage.value.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
+  const row = (
+    <LookRow k={t('背景图')}>
+      <button type="button" class="rbt-look-bg" title={name} onClick={() => openDrawer('backgrounds')}>
+        <span class="im" style={bgImage.value ? { backgroundImage: bgUrl() } : undefined} aria-hidden="true">{!bgImage.value && <i class="fa-regular fa-image" />}</span>
+        <span class="tx"><span>{bgImage.value ? name || t('背景图') : t('没有设')}</span><small>{t('和酒馆「背景」面板是同一张')}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+      </button>
+    </LookRow>
+  );
+  if (!bgImage.value) return row;
   const m = currentMask();
   const custom = !(MASK_COLORS as readonly string[]).includes(m.color);
   // 从自动、原图第一次切过来时，从现在盖的深浅开始调
   const pick = (mode: MaskMode) => setBgMask({ ...m, mode });
-  // 图的名字：酒馆背景的地址最后一段就是文件名
-  let name = '';
-  try { name = decodeURIComponent(bgImage.value.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
   return (<>
-    <LookRow k={t('背景图')}>
-      <span class="rbt-look-bgname" title={name}>{name}</span>
-      <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={() => openDrawer('backgrounds')}>{t('换背景图')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
-    </LookRow>
+    {row}
     <LookRow k={t('背景图遮罩')}>
       <div class="rbt-look-mask">
         <Seg<MaskMode> label={t('背景图遮罩')} value={m.mode} onChange={pick} options={[{ id: 'auto', label: t('自动') }, { id: 'none', label: t('原图') }, { id: 'custom', label: t('自己调') }]} />
@@ -170,44 +172,75 @@ function ChatWidthRow() {
 
 const WIDTH_NAMES = { normal: t('适中'), wide: t('宽'), full: t('铺满'), custom: t('自己调') };
 
+/** 字号：就是酒馆「设置 › UI 主题 › 字体比例」，两边改哪个都一样 */
+function FontScaleRow() {
+  const [v, setV] = useState(stFontScale());
+  return (
+    <LookRow k={t('字号')}>
+      <Ruler label={t('字号')} value={v} min={50} max={150} unit="%" onChange={(n) => { const x = Math.min(150, Math.max(50, Math.round(n))); setV(x); setStFontScale(x); }} />
+    </LookRow>
+  );
+}
+
+/** 头像形状：就是酒馆「设置 › UI 主题 › 头像样式」 */
+const AVATARS = [{ id: '0', label: t('圆形') }, { id: '1', label: t('长方形') }, { id: '2', label: t('方形') }, { id: '3', label: t('圆角') }];
+function AvatarRow() {
+  const [v, setV] = useState(stAvatarStyle());
+  return <LookRow k={t('头像形状')}><Seg label={t('头像形状')} value={v} options={AVATARS} onChange={(id) => { setV(id); setStAvatarStyle(id); }} /></LookRow>;
+}
+
+/** 「自定义」开着没有。没点过时：手机上收着，不把美化库推到下面；电脑上美化库在旁边，直接打开。去选背景图再回来还是原样 */
+const customOpen = signal<boolean | null>(null);
+
 export function GlobalLook({ list }: { list: StTheme[] }) {
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;
   const kind = (look?.id ?? 'dark') as LookKind;
+  const open = customOpen.value ?? !compact.value;
+  // 酒馆的主题自己带着字号和头像形状：换了美化，这两项重新读一次
+  const theme = look ? look.id : currentStTheme();
   return (
-    <Section title={t('全局美化')} hint={t('默认用这个美化')}>
+    <Section title={t('全局美化')} hint={t('默认应用于所有角色卡，单独绑定的美化优先。')}>
       <div class="rbt-look-set">
         <LookPicker list={list} />
-        {look ? <>
-          <Preview look={look} />
-          <LookRow k={t('强调色')}>
-            <div class="rbt-look-dots">{ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentId.value === a.id} onClick={() => setAccent(a.id)} />)}</div>
-          </LookRow>
-          <LookRow k={t('对白颜色')}>
-            <div class="rbt-look-dots">
-              <button type="button" class={`rbt-accent-dot rbt-quote-none ${quoteId.value ? '' : 'on'}`} title={t('不上色')} aria-label={t('不上色')} aria-pressed={!quoteId.value} onClick={() => setQuoteColor(null)} />
-              {QUOTE_COLORS.map((q) => <Dot key={q.id} c={q[kind]} label={q.label} on={quoteId.value === q.id} onClick={() => setQuoteColor(q.id)} />)}
-            </div>
-          </LookRow>
-          <BackgroundRow />
-          {/* 手机屏幕本来就窄，正文总是铺满，这一项只在电脑上有用 */}
-          {!compact.value && <LookRow k={t('阅读宽度')}>
-            <div class="rbt-look-mask">
-              <Seg label={t('阅读宽度')} value={readWidth.value} onChange={setReadWidth} options={READ_WIDTHS.map((w) => ({ id: w.id, label: WIDTH_NAMES[w.id] }))} />
-              {readWidth.value === 'custom' && <Ruler label={t('一行约多少字')} value={readChars.value} min={READ_CHARS.min} max={READ_CHARS.max} unit={t('字')} onChange={setReadChars} />}
-            </div>
-          </LookRow>}
-        </> : shellOn.value && !compact.value && <ChatWidthRow />}
-        {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}
-        {shellOn.value && look && (
-          <label class="rbt-look-toggle">
-            <span>{LOOK_COPY.mesLayoutLabel}<small>{t('头像移到名字旁边，正文铺满屏幕')}</small></span>
-            <Toggle checked={mesLayoutOn.value} onChange={setMesLayout} title={LOOK_COPY.mesLayoutLabel} />
-          </label>
-        )}
-        <button type="button" class="rbt-look-toggle rbt-look-more" onClick={() => openDrawerAt('settings', '#UI-presets-block')}>
-          <span>{t('更多外观设置')}<small>{t('字号、头像形状、聊天样式、自定义 CSS，在酒馆「设置 › UI 主题」里')}</small></span>
-          <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+        {look && <Preview look={look} />}
+        <button type="button" class="rbt-look-fold" aria-expanded={open} onClick={() => { customOpen.value = !open; }}>
+          <i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />{t('自定义')}
+          {!open && <small>{look ? t('颜色、背景图、字号、头像') : t('字号、头像')}</small>}
         </button>
+        {open && <>
+          {look ? <>
+            <LookRow k={t('强调色')}>
+              <div class="rbt-look-dots">{ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentId.value === a.id} onClick={() => setAccent(a.id)} />)}</div>
+            </LookRow>
+            <LookRow k={t('对白颜色')}>
+              <div class="rbt-look-dots">
+                <button type="button" class={`rbt-accent-dot rbt-quote-none ${quoteId.value ? '' : 'on'}`} title={t('不上色')} aria-label={t('不上色')} aria-pressed={!quoteId.value} onClick={() => setQuoteColor(null)} />
+                {QUOTE_COLORS.map((q) => <Dot key={q.id} c={q[kind]} label={q.label} on={quoteId.value === q.id} onClick={() => setQuoteColor(q.id)} />)}
+              </div>
+            </LookRow>
+            <BackgroundRow />
+            {/* 手机屏幕本来就窄，正文总是铺满，这一项只在电脑上有用 */}
+            {!compact.value && <LookRow k={t('阅读宽度')}>
+              <div class="rbt-look-mask">
+                <Seg label={t('阅读宽度')} value={readWidth.value} onChange={setReadWidth} options={READ_WIDTHS.map((w) => ({ id: w.id, label: WIDTH_NAMES[w.id] }))} />
+                {readWidth.value === 'custom' && <Ruler label={t('一行约多少字')} value={readChars.value} min={READ_CHARS.min} max={READ_CHARS.max} unit={t('字')} onChange={setReadChars} />}
+              </div>
+            </LookRow>}
+          </> : shellOn.value && !compact.value && <ChatWidthRow />}
+          <FontScaleRow key={`f:${theme}`} />
+          <AvatarRow key={`a:${theme}`} />
+          {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}
+          {shellOn.value && look && (
+            <label class="rbt-look-toggle">
+              <span>{LOOK_COPY.mesLayoutLabel}<small>{t('头像移到名字旁边，正文铺满屏幕')}</small></span>
+              <Toggle checked={mesLayoutOn.value} onChange={setMesLayout} title={LOOK_COPY.mesLayoutLabel} />
+            </label>
+          )}
+          <button type="button" class="rbt-look-toggle rbt-look-more" onClick={() => openDrawerAt('settings', '#UI-presets-block')}>
+            <span>{t('聊天样式、自定义 CSS')}<small>{t('在酒馆「设置 › UI 主题」里')}</small></span>
+            <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+          </button>
+        </>}
       </div>
     </Section>
   );

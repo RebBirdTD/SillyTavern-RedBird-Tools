@@ -25,15 +25,12 @@ body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:emp
 .rbt-pe.embedded > .rbt-pe-side { min-height: 0; padding: 14px 12px 0; }
 .rbt-pe.embedded > .rbt-pe-side > .rbt-pe-list { position: static; height: 100%; max-height: none; }
 .rbt-pe.embedded > .rbt-pe-main { min-height: 0; overflow-y: auto; padding: 0 20px; }
-/* 列表最上面的全局人设 */
-.rbt-pe-gpick { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; padding: 10px 12px; border-radius: var(--rbd-r-m); background: var(--g2); }
-.rbt-pe-gline { display: flex; align-items: center; gap: 12px; }
-.rbt-pe-gline > b { flex: none; font-size: 13px; font-weight: 600; color: var(--t1); }
-.rbt-pe-gline > .rbt-pick { flex: 1; min-width: 0; }
-.rbt-pe-gpick > small { color: var(--t3); font-size: 12px; opacity: 1; }
 .rbt-pe-none { color: var(--t3); font-size: 13px; padding: 16px 4px; }
 
-.rbt-pe-list { display: flex; flex-direction: column; gap: 4px; padding-bottom: 16px; }
+/* 两块：全局人设、人设库，和预设、世界书那两页一样 */
+.rbt-pe-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+.rbt-pe-list > .rbt-card-section { flex: none; margin: 0; }
+.rbt-pe-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 /* 管理时一行是 label（整行都能勾），平时是 button */
 :is(button, label).rbt-pe-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: 11px; cursor: pointer; }
 :is(button, label).rbt-pe-row:hover { background: var(--g2h); }
