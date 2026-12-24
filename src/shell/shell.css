@@ -190,14 +190,22 @@ body.rbt-shell #top-settings-holder > .drawer:not(#rbt-a):not(#rbt-b):has(> .dra
   bottom: auto !important;
   width: 100dvw !important;
   height: 100dvh !important;
+  /* 别的扩展给这一层写的宽高上限（比如把它收成 0）也不算数，不然面板会以屏幕左边为中心 */
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
   margin: 0 !important;
   padding: 0 !important;
   transform: none !important;
   display: grid !important;
+  /* 只有一格：这一层里别的东西（别的扩展加的角标之类）也叠在这一格，不会多出一行把面板挤偏 */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important;
   place-items: center !important;
   pointer-events: none !important;
   z-index: 3005 !important;
 }
+body.rbt-shell #top-settings-holder > .drawer:not(#rbt-a):not(#rbt-b):has(> .drawer-content:is(#left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel, #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds, #AdvancedFormatting, .rbt-ext-drawer)) > * { grid-area: 1 / 1 !important; }
 /* 面板自己「不定位」这几条再写一遍，多加两个 ID 的权重（和下面「骨架以三栏界面为准」同一个做法）：
    别的扩展的样式表里给面板写 position: fixed !important 时，这里要压得过，不然 top 又会起作用。 */
 body.rbt-shell #top-settings-holder > .drawer > .drawer-content:is(#left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel, #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds, #AdvancedFormatting, .rbt-ext-drawer):not(#rbt-a):not(#rbt-b) {

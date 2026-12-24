@@ -11,6 +11,7 @@ import { APP_NAME, chatId, ctx, saveSettings, settings, stModule, toast } from '
 import { t } from '../i18n/i18n';
 import { compact, shellOn } from './Shell';
 import { autoCount } from '../core/older';
+import { readChars } from '../look/look';
 
 /** 停下多久才算停稳：惯性滑动时不能动滚动位置，iPhone 上会打断滑动或跳一下 */
 const QUIET_MS = 200;
@@ -281,6 +282,8 @@ export function installOlder(): void {
   }, { passive: true });
   new ResizeObserver(widthChanged).observe(chat);
   new MutationObserver(widthChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // 「自己调」的阅读宽度写在 html 的 style 上，上面两个都看不到；等这一帧把新宽度用上再对
+  readChars.subscribe(() => requestAnimationFrame(widthChanged));
   // 玩家自己动了：不再替他补滚动位置
   const mine = () => { moved = true; moves++; release?.(); };
   // 真的在滚：记下的位置也作废，停稳了再记

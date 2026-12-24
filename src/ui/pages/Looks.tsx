@@ -174,7 +174,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;
   const kind = (look?.id ?? 'dark') as LookKind;
   return (
-    <Section title={t('全局美化')} hint={t('没设美化的卡都用它')}>
+    <Section title={t('全局美化')} hint={t('默认用这个美化')}>
       <div class="rbt-look-set">
         <LookPicker list={list} />
         {look ? <>

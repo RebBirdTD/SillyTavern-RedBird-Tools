@@ -418,7 +418,7 @@ function Switcher({ name, dirty, onMoved }: { name: string; dirty: boolean; onMo
     <Popup title={t('切换预设')} placeholder={t('搜索预设')} open={open} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search options={open ? options() : []}
       tools={(n) => (
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
-          <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已关联') }, { value: 'free', label: t('未关联') }]} />
+          <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已关联角色') }, { value: 'free', label: t('未关联角色') }]} />
           <SideBar count={t('{n} 个预设', { n })}>
             <button type="button" class="rbt-btn rbt-side-act" onClick={async () => {
               close();

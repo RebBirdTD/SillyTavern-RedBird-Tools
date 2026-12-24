@@ -462,7 +462,7 @@ function LeftColumn() {
     if (!phone) return;
     const el = (e.target as HTMLElement).closest('button, a');
     // 「更多 / 收起」只是展开图标格，不算选了东西
-    if (!el || el.closest('.rbt-left-head, .rbt-left-search, .rbt-grid-more, .rbt-recent-more')) return;
+    if (!el || el.closest('.rbt-left-head, .rbt-left-search, .rbt-grid-more, .rbt-recent-more, .rbt-recent-showmore')) return;
     setTimeout(() => setNavOpen(false), 0);
   };
 

@@ -7,7 +7,7 @@
  * 没装：我们直接改预设里的，并且让关掉的组真的不发送（offByGroup）。
  */
 import { signal } from '@preact/signals';
-import { ctx, loaded, toast, type Any } from '../st/st';
+import { askText, ctx, loaded, toast, type Any } from '../st/st';
 import { t } from '../i18n/i18n';
 import { currentPresetName } from '../tools/cards/cards';
 import { withoutPresetBinding } from '../tools/model';
@@ -282,8 +282,30 @@ export function unsaved(): boolean {
 }
 
 const click = (sel: string) => document.querySelector<HTMLElement>(sel)?.click();
+/**
+ * 新建一个预设，内容和正在用的一样。自己问名字、自己存，不点酒馆的「另存为」：
+ * 名字和已有的预设一样时，它不问就把那个预设盖掉。
+ */
+async function saveAsNew(): Promise<void> {
+  const o = loaded.openai;
+  const manager = ctx().getPresetManager?.('openai');
+  if (!o?.getChatCompletionPreset || !manager?.savePreset || !manager.getAllPresets) { click('#new_oai_preset'); return; }
+  const name = await askText(t('新预设的名字'), '', t('新建'));
+  if (!name) return;
+  // 不分大小写：Windows 上两个只差大小写的名字是同一个文件
+  const taken = (manager.getAllPresets() as string[]).find((n) => n.toLowerCase() === name.toLowerCase());
+  if (taken) { toast('error', t('已经有预设叫「{name}」。换个名字再建。', { name: taken }), t('预设')); return; }
+  const body = structuredClone(o.getChatCompletionPreset());
+  // 没存上时酒馆会弹通知；存上了它会把新预设加进列表并选中
+  try { await manager.savePreset(name, body); } catch (e) { console.error('[RedBird] could not save the new preset', e); return; }
+  const c = ctx();
+  const ev = (c.eventTypes ?? c.event_types)?.OAI_PRESET_SAVED;
+  if (ev) await c.eventSource?.emit?.(ev, { data: body, presetName: name });
+  bump();
+}
+
 export const presetActs = {
-  saveAs: () => click('#new_oai_preset'),
+  saveAs: () => { void saveAsNew(); },
   import: () => click('#import_oai_preset'),
   export: () => click('#export_oai_preset'),
   rename: () => click('#openai_api-presets [data-preset-manager-rename="openai"]'),

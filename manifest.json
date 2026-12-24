@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.94",
+  "version": "0.6.95",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "世界书、预设、人设的「原版界面」更接近酒馆自己的样子：世界书去掉了顶上的「这个聊天用到」；预设里编辑单条提示词时，「保存」放回最下面。想看这个聊天用了哪些世界书：在世界书面板换到红鸟版界面，点「切换」，再选「这个聊天」。",
-  "rbt_whats_new_en": "The Classic UI of the Lorebook, Preset and Persona panels is now closer to SillyTavern's own. The \"This chat uses\" list at the top of Lorebook is gone, and Save is back at the bottom when you edit a prompt. To see which lorebooks a chat uses, open Lorebook in the RedBird UI, click Switch, then This chat."
+  "rbt_whats_new": "修复：装了会改酒馆顶栏的其他扩展时，预设、扩展·正则、API、世界书等面板偏到屏幕右边被切掉，现在回到正中。左栏的聊天列表多了「最近聊过的角色」，点搜索框右边的排序图标换。全局工具箱的「预设」页重排：预设库可以搜索、按是否关联角色卡筛选，「＋ 新建」里能新建和导入预设。「API」标题栏会写连没连上；「设置」面板分了块，最上面一行分类点了就跳过去。不习惯的话，这三个面板标题后面都有「原版界面」。",
+  "rbt_whats_new_en": "Fixed: with extensions that change SillyTavern's top bar, the Preset, Extensions, API and Lorebook panels opened off to the right and were cut off. They are centred again. The chat list in the left rail has a new view, \"Characters by last chat\": use the sort icon beside the search box. Global Toolbox › Presets is rearranged: search the library, filter by linked characters, and create or import presets from \"+ New\". The API title bar shows whether you are connected, and Settings is split into blocks with a row of categories to jump to. Each of these panels has \"Classic UI\" beside its title if you prefer the original."
 }

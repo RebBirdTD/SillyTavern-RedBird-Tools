@@ -106,8 +106,13 @@ export function openPresetField(field: 'context' | 'reply'): void {
 export function openDrawerAt(key: DrawerKey, selector: string): void {
   openDrawer(key);
   setTimeout(() => {
-    const row = el(drawerByKey[key])?.querySelector<HTMLElement>(selector);
-    if (!row) return;
+    const panel = el(drawerByKey[key]);
+    const row = panel?.querySelector<HTMLElement>(selector);
+    if (!panel || !row) return;
+    // 面板顶上一直留着的标题栏和分类行会盖住滚到的这一块：让出它们的高度
+    let cover = 0;
+    for (const bar of panel.querySelectorAll<HTMLElement>(':scope > .rbt-sheet-head, :scope > .rbt-set-nav')) cover += bar.offsetHeight;
+    row.style.scrollMarginTop = `${cover + 4}px`;
     row.scrollIntoView({ block: 'start', behavior: 'smooth' });
     row.classList.remove('rbt-spot');
     void row.offsetWidth;

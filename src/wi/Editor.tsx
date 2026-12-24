@@ -534,7 +534,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[
             { value: 'all' as BookFilter, label: t('全部') }, ...(homeActive.value ? [] : [{ value: 'chat' as BookFilter, label: t('这个聊天') }]),
-            { value: 'global', label: t('全局') }, { value: 'linked', label: t('已关联') }, { value: 'free', label: t('未关联') }]} />
+            { value: 'global', label: t('全局') }, { value: 'linked', label: t('已关联角色') }, { value: 'free', label: t('未关联角色') }]} />
           <SideBar count={t('{n} 本世界书', { n })}>
             <button type="button" class="rbt-btn rbt-side-act" onClick={act(bookActions.import)}>{t('导入')}</button>
             <button type="button" class="rbt-btn rbt-side-act" onClick={act(bookActions.create)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>

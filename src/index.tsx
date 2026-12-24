@@ -33,7 +33,7 @@ import { installStore } from './st/store';
 import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateCheck } from './tools/update';
 import { activeConnection, apiConnected, installModelGuard } from './tools/model';
 import { installCharactersWatch } from './shell/characters';
-import { closeDrawer, drawerNote, installDrawers, openDrawers } from './shell/drawers';
+import { closeDrawer, drawerNote, installDrawers, openDrawers, openExt } from './shell/drawers';
 import { installTidy, tidyOn } from './shell/tidy';
 import { installWorldNote } from './shell/worldNote';
 import { installTTBackdrop } from './shell/ttBackdrop';
@@ -325,22 +325,28 @@ async function init(): Promise<void> {
 
   // One focus at a time: an ST panel opening closes our overlay.
   // API 面板的标题栏：连没连上、连的是什么。面板里这句状态在最底下，要滚到底才看得到
+  const UNCHECKED = ['Not checked; use Test Message', 'Status check bypassed', 'Invalid endpoint URL. Requests may fail.', 'Invalid Azure endpoint URL. Requests may fail.'];
   const apiNote = () => {
     const note = drawerNote('api');
     if (!note || !openDrawers.value.includes('api')) return;
     const on = apiConnected();
     const { api, model } = activeConnection();
-    const text = on ? [t('已连上'), api, model].filter(Boolean).join(' · ') : t('没连上');
+    // 酒馆没有验证过连接时写的几句状态（绕过了状态检查、端点地址不对）：照它的原话写，不说「已连上」
+    const status = String(ctx().onlineStatus ?? '');
+    const said = (s: string) => { try { return String(ctx().translate?.(s) ?? s); } catch { return s; } };
+    const unchecked = on && UNCHECKED.some((s) => s === status || said(s) === status);
+    const text = !on ? t('没连上') : [unchecked ? status : t('已连上'), api, model].filter(Boolean).join(' · ');
     if (note.dataset.rbtApi === text) return;
     note.dataset.rbtApi = text;
     const span = document.createElement('span');
-    span.className = `rbt-api-state ${on ? 'on' : ''}`;
+    span.className = `rbt-api-state ${on && !unchecked ? 'on' : ''}`;
     span.textContent = text;
     span.title = text;
     note.replaceChildren(span);
   };
   openDrawers.subscribe(apiNote);
-  { const es = ctx().eventSource, ev = ctx().eventTypes?.ONLINE_STATUS_CHANGED; if (es && ev) es.on(ev, apiNote); }
+  // 换了模型、来源或 API 时连接状态不一定变，标题里的名字也要跟着换
+  { const es = ctx().eventSource, evs = ctx().eventTypes; for (const k of ['ONLINE_STATUS_CHANGED', 'CHATCOMPLETION_MODEL_CHANGED', 'CHATCOMPLETION_SOURCE_CHANGED', 'MAIN_API_CHANGED']) if (es && evs?.[k]) es.on(evs[k], apiNote); }
   // API 面板的「取消」：酒馆只在连接结束时才藏它，所以刚打开页面、还没连过时它一直摆着。没在连接就先藏掉，
   // 开始连接时酒馆自己会把它显示出来（startStatusLoading）
   installTidy();
@@ -405,9 +411,13 @@ async function init(): Promise<void> {
       closeSheet();
     } else if (back && (open.length > 1 || (open.length === 1 && open[0] !== back.key))) back = null;
     else if (back && !open.length) {
+      // 等一下再回：酒馆从一个面板换到另一个时，中间有一小段两个都没开（它先收起旧的，等动画，再打开新的）
       const b = back;
-      back = null;
-      if (shellActive.value && !sheetOpen.value && chatNow() === b.chat) { globalTab.value = b.tab; detailStack.value = b.stack; sheetOpen.value = true; }
+      setTimeout(() => {
+        if (back !== b) return;
+        back = null;
+        if (shellActive.value && !sheetOpen.value && !openDrawers.value.length && !openExt.value.length && chatNow() === b.chat) { globalTab.value = b.tab; detailStack.value = b.stack; sheetOpen.value = true; }
+      }, 250);
     }
   });
   // 窄屏 / 关掉三栏时没有 overlay，全局工具箱改在侧边栏的标签里

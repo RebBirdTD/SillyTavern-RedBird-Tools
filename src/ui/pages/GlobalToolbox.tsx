@@ -444,7 +444,7 @@ function PresetsPage() {
       <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <Section title={t('全局预设')} hint={t('没设专用预设的卡都用它')} actions={<PresetPicker button />}>
+            <Section title={t('全局预设')} hint={t('默认用这个预设')} actions={<PresetPicker button />}>
               {/* 一条显眼的栏：写着是哪个预设，点进去就是它的页面（提示词、正则、模型和角色卡） */}
               {names.includes(global)
                 ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <Tag tone="now">{t('正在用')}</Tag>}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
@@ -472,8 +472,8 @@ function PresetsPage() {
             counted={(n) => t('{n} 个预设', { n })}
             filters={[
               { label: t('全部'), test: () => true },
-              { label: t('已关联'), test: (n) => !!ov.byPreset.get(n)?.length },
-              { label: t('未关联'), test: (n) => !ov.byPreset.get(n)?.length },
+              { label: t('已关联角色'), test: (n) => !!ov.byPreset.get(n)?.length },
+              { label: t('未关联角色'), test: (n) => !ov.byPreset.get(n)?.length },
             ]}
             mark={(n) => <>{n === cur && <Tag tone="now">{t('正在用')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
             sub={sub}
@@ -722,8 +722,8 @@ function WorldsPage() {
             filters={[
               { label: t('全部'), test: () => true },
               { label: t('全局'), test: (n) => globals.includes(n) },
-              { label: t('已关联'), test: (n) => ov.byWorld.has(n) },
-              { label: t('未关联'), test: (n) => !ov.byWorld.has(n) },
+              { label: t('已关联角色'), test: (n) => ov.byWorld.has(n) },
+              { label: t('未关联角色'), test: (n) => !ov.byWorld.has(n) },
             ]}
             deleteNote={(list) => { const used = list.filter((n) => ov.byWorld.has(n)); return used.length ? t('这些世界书有关联角色卡：{list}。删除后，这些角色的聊天将无法加载它们。', { list: used.map((n) => t('「{name}」（{cards}）', { name: n, cards: cardsOf(ov.byWorld.get(n)) })).join(SEP) }) : ''; }}
           />
