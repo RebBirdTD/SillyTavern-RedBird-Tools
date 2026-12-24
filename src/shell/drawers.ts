@@ -133,7 +133,7 @@ function injectHeaders(): void {
     const node = el(d);
     if (!node || node.querySelector(':scope > .rbt-sheet-head')) continue;
     const { bar: head } = titleBarElement(d.icon, d.label, () => closeDrawer(d.key), 'rbt-sheet-head');
-    // 标题栏里的一句说明（比如这张卡已经加载了哪些世界书），在标题和 ✕ 之间
+    // 标题栏里的一句说明（现在只有编辑角色的 Token 数），在标题和 ✕ 之间
     const note = document.createElement('span');
     note.className = 'rbt-sheet-note';
     head.insertBefore(note, head.querySelector('.rbt-titlebar-x'));
@@ -401,20 +401,6 @@ function onBackdropDown(e: MouseEvent): void {
   if (!document.body.classList.contains('rbt-shell') || !document.body.classList.contains('rbt-open-modal')) return;
   if (e.target !== document.body && e.target !== document.documentElement) return;
   setTimeout(closeAllOpen, 0);
-}
-
-/** The note slot in a drawer's title bar (for richer content than plain text). */
-export function sheetNoteElement(key: DrawerKey): HTMLElement | null {
-  return el(drawerByKey[key])?.querySelector<HTMLElement>(':scope > .rbt-sheet-head .rbt-sheet-note') ?? null;
-}
-
-/** A short line in a drawer's title bar, e.g. which lorebooks this card already loads. */
-export function setSheetNote(key: DrawerKey, text: string): void {
-  const note = el(drawerByKey[key])?.querySelector<HTMLElement>(':scope > .rbt-sheet-head .rbt-sheet-note');
-  if (note) {
-    note.textContent = text;
-    note.title = text;
-  }
 }
 
 // --------------------------------------------- 存档（酒馆的聊天记录弹窗） ---

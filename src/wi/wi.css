@@ -280,8 +280,6 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
 /* 全局工具箱的标题栏不跟着滚，不用让出它的高度 */
 .rbt-wi-embed .rbt-lb.managing { top: 0; }
 .rbt-wi-tok { color: var(--t3); font-variant-numeric: tabular-nums; }
-/* 红鸟版时不显示标题栏里「这个聊天用到：…」：「切换」列表里已经按「这个聊天用到」分好组，书名下面也写了是哪张卡的 */
-body.rbt-shell #WorldInfo.rbt-wi-own > .rbt-sheet-head .rbt-sheet-note, body.rbt-shell #WorldInfo.rbt-wi-own > .rbt-world-loaded { display: none !important; }
 
 /* ===== 条目卡片里的「更多设置」：原地展开，按用途分组 ===== */
 button.rbt-wi-moretoggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin-top: 10px; padding: 0 2px; border-top: 1px solid var(--hair); cursor: pointer; color: var(--t1); font-size: 13px; font-weight: 600; }
