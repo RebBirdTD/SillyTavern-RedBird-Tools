@@ -131,6 +131,21 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
     m.style.top = `${top + (top - r.top)}px`;
     m.style.left = `${b.left + (b.left - r.left)}px`;
   }, [open]);
+  // 往哪边展开写在各处的样式里。按钮离面板边太近、那一边放不下时，换成和按钮的另一边对齐，不然会被面板裁掉
+  useLayoutEffect(() => {
+    if (!open || fixed || isPhone()) return;
+    const m = sheetRef.current;
+    if (!m) return;
+    const r = m.getBoundingClientRect();
+    let left = 0, right = window.innerWidth;
+    for (let e = m.parentElement; e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).overflowX === 'visible') continue;
+      const b = e.getBoundingClientRect();
+      left = Math.max(left, b.left); right = Math.min(right, b.right);
+    }
+    if (r.left < left) Object.assign(m.style, { left: '0', right: 'auto', width: `${r.width}px` });
+    else if (r.right > right) Object.assign(m.style, { left: 'auto', right: '0', width: `${r.width}px` });
+  }, [open]);
   // 手机上从底部弹出：放到页面最外层（工具箱面板里的 fixed 会被面板裁掉）
   const sheet = (node: ComponentChildren) => (isPhone() ? createPortal(<div class="rbt-scope rbt-menu-portal">{node}</div>, document.body) : node);
   const list = (options ?? []).filter((o) => matchSearch(q, o.title, o.sub));
