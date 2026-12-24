@@ -373,7 +373,7 @@ function DetailHead({ title, tags, note, actions }: { title: string; tags?: prea
  * 「专用它的卡」这类：列出卡，标题右边「添加角色卡」，每张卡的 ⋯ 里去掉。
  * `fixed` 返回原因的卡不能在这里去掉（比如角色卡自己绑的世界书），灰字写原因；`note` 是能去掉的卡的灰字。
  */
-function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeText = t('解除关联'), fixed, note, onProfile }: {
+function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeText = t('解除绑定'), fixed, note, onProfile }: {
   title: string; hint?: string; cards: { avatar: string; name: string }[]; back: string; empty: string;
   onAdd: (c: { avatar: string; name: string }) => unknown; onRemove: (c: { avatar: string; name: string }) => unknown;
   removeText?: string; fixed?: (avatar: string) => string | null; note?: string;
@@ -432,10 +432,10 @@ function PresetsPage() {
     const rx = presetRegexCount(n);
     const m = modelsApply() ? presetModel(n) : null;
     const two = (rec ?? []).slice(0, 2).map((c) => c.name).join(SEP);
-    const linked = !rec?.length ? t('没有关联角色卡') : rec.length > 2 ? t('关联：{names}等 {n} 张卡', { names: two, n: rec.length }) : t('关联：{names}', { names: two });
+    const linked = !rec?.length ? t('没有绑定角色卡') : rec.length > 2 ? t('绑定：{names}等 {n} 张卡', { names: two, n: rec.length }) : t('绑定：{names}', { names: two });
     const rest = [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), rx && t('{n} 条正则', { n: rx })].filter(Boolean).join(' · ');
-    // 和世界书库一样：关联的卡（小头像）在前；预设里存的模型前面一个插头图标
-    return <span class="rbt-wi-booksub"><BookFaces cards={rec ?? []} /><span>{linked}{m && <> · <i class="fa-solid fa-plug rbt-sub-ic" aria-hidden="true" title={t('关联的模型：{name}', { name: modelLabel(m) })} />{m.model}</>}{rest && ` · ${rest}`}</span></span>;
+    // 和世界书库一样：绑定的卡（小头像）在前；预设里存的模型前面一个插头图标
+    return <span class="rbt-wi-booksub"><BookFaces cards={rec ?? []} /><span>{linked}{m && <> · <i class="fa-solid fa-plug rbt-sub-ic" aria-hidden="true" title={t('绑定的模型：{name}', { name: modelLabel(m) })} />{m.model}</>}{rest && ` · ${rest}`}</span></span>;
   };
   // 「管理」时只留下面的列表（useOrganize）
   const org = organizing.value === 'preset';
@@ -472,13 +472,13 @@ function PresetsPage() {
             counted={(n) => t('{n} 个预设', { n })}
             filters={[
               { label: t('全部'), test: () => true },
-              { label: t('已关联角色'), test: (n) => !!ov.byPreset.get(n)?.length },
-              { label: t('未关联角色'), test: (n) => !ov.byPreset.get(n)?.length },
+              { label: t('已绑定角色'), test: (n) => !!ov.byPreset.get(n)?.length },
+              { label: t('未绑定角色'), test: (n) => !ov.byPreset.get(n)?.length },
             ]}
             mark={(n) => <>{n === cur && <Tag tone="now">{t('正在用')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
             sub={sub}
             locked={(n) => (n === cur ? t('正在用') : n === global ? t('全局预设') : null)}
-            deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有关联角色卡：{names}。删除后这些卡改用全局预设。', { names: quoteNames(used) }) : ''; }}
+            deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有绑定角色卡：{names}。删除后这些卡改用全局预设。', { names: quoteNames(used) }) : ''; }}
           />
         </div>
       </div>
@@ -490,7 +490,7 @@ function PresetsPage() {
 
 /** 专用模型的标签（预设库每行、模型页每行）：链接 + 插头图标，蓝色。悬停写全 API 和模型 */
 function ModelTag({ m }: { m: ModelChoice }) {
-  return <span class="rbt-tag rbt-tag-model" title={t('关联的模型：{name}', { name: modelLabel(m) })}><i class="fa-solid fa-link" /><i class="fa-solid fa-plug" /><span>{m.model}</span></span>;
+  return <span class="rbt-tag rbt-tag-model" title={t('绑定的模型：{name}', { name: modelLabel(m) })}><i class="fa-solid fa-link" /><i class="fa-solid fa-plug" /><span>{m.model}</span></span>;
 }
 
 type ModelFilter = 'all' | 'presets' | 'cards';
@@ -518,18 +518,18 @@ function ModelsPage() {
   ];
   return (
     <div class="rbt-page">
-      <p class="rbt-page-lead">{t('进卡时用哪个模型：角色卡关联的模型 → 预设关联的模型 → 全局模型，排在前面的优先。')}</p>
+      <p class="rbt-page-lead">{t('进卡时用哪个模型：角色卡绑定的模型 → 预设绑定的模型 → 全局模型，排在前面的优先。')}</p>
       <div class="rbt-page-cols">
         <div class="rbt-page-group"><GlobalModelSection /></div>
         <div class="rbt-page-group">
-          <Section title={t('关联的模型')} hint={t('换到下面的预设、进下面的角色卡时，换成它关联的模型')}>
+          <Section title={t('绑定的模型')} hint={t('换到下面的预设、进下面的角色卡时，换成它绑定的模型')}>
             <div class="rbt-vseg rbt-list-filter" role="tablist">
               {filters.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={f === id} class={f === id ? 'active' : ''} onClick={() => { modelFilter.value = id; }}>{label} {n}</button>)}
             </div>
             {rows}
-            {!rows.length && f === 'all' && <small class="rbt-muted">{t('还没有关联的模型。在预设详情、角色档案或「角色」标签里可以设。')}</small>}
-            {!rows.length && f === 'cards' && <small class="rbt-muted">{t('还没有角色卡关联模型。在角色档案或「角色」标签里可以设。')}</small>}
-            {!rows.length && f === 'presets' && presetBindsConnection() && <small class="rbt-muted">{t('还没有预设关联模型。在预设详情里可以设。')}</small>}
+            {!rows.length && f === 'all' && <small class="rbt-muted">{t('还没有绑定的模型。在预设详情、角色档案或「角色」标签里可以设。')}</small>}
+            {!rows.length && f === 'cards' && <small class="rbt-muted">{t('还没有角色卡绑定模型。在角色档案或「角色」标签里可以设。')}</small>}
+            {!rows.length && f === 'presets' && presetBindsConnection() && <small class="rbt-muted">{t('还没有预设绑定模型。在预设详情里可以设。')}</small>}
             {f !== 'cards' && !presetBindsConnection() && <small class="rbt-muted">{t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型。')}</small>}
           </Section>
         </div>
@@ -699,7 +699,7 @@ function WorldsPage() {
       <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议关联到那张卡。')} actions={<WorldSettingsButton inPage />}>
+            <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议绑定到那张卡。')} actions={<WorldSettingsButton inPage />}>
               <GlobalWorldList onOpen={(n) => openItem('world', n, back)} />
               {personaOn.map((i) => <ItemRow key={i.id} item={i} />)}
             </Section>
@@ -722,10 +722,10 @@ function WorldsPage() {
             filters={[
               { label: t('全部'), test: () => true },
               { label: t('全局'), test: (n) => globals.includes(n) },
-              { label: t('已关联角色'), test: (n) => ov.byWorld.has(n) },
-              { label: t('未关联角色'), test: (n) => !ov.byWorld.has(n) },
+              { label: t('已绑定角色'), test: (n) => ov.byWorld.has(n) },
+              { label: t('未绑定角色'), test: (n) => !ov.byWorld.has(n) },
             ]}
-            deleteNote={(list) => { const used = list.filter((n) => ov.byWorld.has(n)); return used.length ? t('这些世界书有关联角色卡：{list}。删除后，这些角色的聊天将无法加载它们。', { list: used.map((n) => t('「{name}」（{cards}）', { name: n, cards: cardsOf(ov.byWorld.get(n)) })).join(SEP) }) : ''; }}
+            deleteNote={(list) => { const used = list.filter((n) => ov.byWorld.has(n)); return used.length ? t('这些世界书有绑定角色卡：{list}。删除后，这些角色的聊天将无法加载它们。', { list: used.map((n) => t('「{name}」（{cards}）', { name: n, cards: cardsOf(ov.byWorld.get(n)) })).join(SEP) }) : ''; }}
           />
         </div>
       </div>
@@ -738,7 +738,7 @@ export function PresetSettings({ name, onProfile }: { name: string; onProfile?: 
   void archiveVersion.value;
   return <>
     <PresetModelSection name={name} />
-    <BoundCards title={t('关联角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('还没有关联的角色卡。')} onProfile={onProfile}
+    <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('还没有绑定的角色卡。')} onProfile={onProfile}
       onAdd={async (c) => { await setCardPreset(c.avatar, c.name, name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardPreset(c.avatar, c.name, null); archiveVersion.value++; refreshEnv(); }} />
   </>;
 }
@@ -748,21 +748,21 @@ export function presetCards(name: string): { avatar: string; name: string }[] {
   return (overview().byPreset.get(name) ?? []).filter((c) => c.preset?.api === presetApi());
 }
 
-/** 一本世界书的「我的备注」和「关联角色卡」：全局工具箱的世界书页和世界书面板的 ⋯ 里是同一块 */
+/** 一本世界书的「我的备注」和「绑定角色卡」：全局工具箱的世界书页和世界书面板的 ⋯ 里是同一块 */
 export function WorldAbout({ name, onProfile, onDone }: { name: string; onProfile?: (avatar: string) => void; /** 备注改完（完成或取消） */ onDone?: () => void }) {
   void archiveVersion.value;
   const cards = overview().byWorld.get(name) ?? [];
   return (
     <>
       <NotesSection kind="world" id={name} startEditing={!!onDone} onDone={onDone} />
-      <BoundCards title={t('关联角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('还没有关联的角色卡。')} removeText={t('解除关联')} note={t('手动关联')} onProfile={onProfile}
+      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('还没有绑定的角色卡。')} removeText={t('解除绑定')} note={t('手动绑定')} onProfile={onProfile}
         fixed={(avatar) => (cards.find((c) => c.avatar === avatar)?.world.name === name ? t('角色卡绑定 · 在角色档案中管理') : null)}
         onAdd={(c) => attachBook(c.avatar, name)} onRemove={(c) => detachBook(c.avatar, name)} />
     </>
   );
 }
 
-/** 关联了这本世界书的角色卡（头像、名字），世界书面板书名下面那行用 */
+/** 绑定了这本世界书的角色卡（头像、名字），世界书面板书名下面那行用 */
 export function worldCards(name: string): { avatar: string; name: string }[] {
   return overview().byWorld.get(name) ?? [];
 }
@@ -839,7 +839,7 @@ function BackupPage() {
       <div class="rbt-page-cols">
         <div class="rbt-page-group">
           <Section title={t('导出和导入')}>
-            <small class="rbt-muted">{t('导出工具箱设置，用于备份或换电脑。文件包含角色卡的来源、说明和关联的设置，以及预设、世界书和扩展的备注。')}</small>
+            <small class="rbt-muted">{t('导出工具箱设置，用于备份或换电脑。文件包含角色卡的来源、说明和绑定的设置，以及预设、世界书和扩展的备注。')}</small>
             <div class="rbt-row">
               <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => exportArchive()}>{t('导出')}</button>
               <button type="button" class="rbt-btn" onClick={() => pickFile('merge')}>{t('导入并合并')}</button>
@@ -853,8 +853,8 @@ function BackupPage() {
               {ov.orphans.map((o) => (
                 <div key={o.avatar} class="rbt-link-row">
                   <span>{t('「{name}」', { name: o.cardName })}</span>
-                  {o.candidates.map((c) => <button key={c} type="button" class="rbt-btn rbt-btn-small" onClick={() => relink(o.avatar, c)}>{t('关联至「{name}」', { name: c })}</button>)}
-                  <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={async () => { if (await confirmText(t('删除「{name}」的档案？', { name: o.cardName }), t('这张卡的来源、说明和关联的设置都会删除。'), t('删除'))) dropRecord(o.avatar); }}>{t('删除')}</button>
+                  {o.candidates.map((c) => <button key={c} type="button" class="rbt-btn rbt-btn-small" onClick={() => relink(o.avatar, c)}>{t('绑定至「{name}」', { name: c })}</button>)}
+                  <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={async () => { if (await confirmText(t('删除「{name}」的档案？', { name: o.cardName }), t('这张卡的来源、说明和绑定的设置都会删除。'), t('删除'))) dropRecord(o.avatar); }}>{t('删除')}</button>
                 </div>
               ))}
             </Section>
@@ -941,7 +941,7 @@ function LooksPage() {
               sub={(n) => {
                 const v = sourceFor('theme', n);
                 const used = ov.byTheme.get(n)?.length;
-                return [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('关联 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
+                return [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('绑定 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
               }}
               trail={(n) => {
                 const th = list.find((x) => x.name === n);
@@ -1032,7 +1032,7 @@ function ThemeDetail({ name }: { name: string }) {
         </Section>
       )}
       <PreviewSection name={name} />
-      <BoundCards title={t('关联角色卡')} hint={t('与以下角色聊天时，自动切换至此美化。')} cards={users} back={name} empty={t('还没有关联的角色卡。')}
+      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此美化。')} cards={users} back={name} empty={t('还没有绑定的角色卡。')}
         onAdd={(c) => setCardTheme(c.avatar, c.name, name)} onRemove={(c) => setCardTheme(c.avatar, c.name, null)} />
       {th && <DeleteOne kind="theme" name={name} locked={name === cur ? t('正在用这套美化') : null} note={users.length ? t('有 {n} 张卡用这个美化，删除后和它们聊天时会用全局美化。', { n: users.length }) : undefined} />}
     </div>
@@ -1218,13 +1218,13 @@ function GlobalModelSection() {
   const src = value?.source ?? cur?.source;
   const set = async (m: ModelChoice) => { setOpen(false); setBusy(true); try { await setGlobalModel(m); } finally { setBusy(false); } };
   return (
-    <Section title={t('全局模型')} hint={t('就是「API 设置」里选的模型，没有关联模型时用它')}>
+    <Section title={t('全局模型')} hint={t('就是「API 设置」里选的模型，没有绑定模型时用它')}>
       <PickRow k={t('模型')} value={value?.model || t('没选模型')} sub={value?.model ? SOURCE_LABEL[value.source] ?? value.source : undefined}
         disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         head={src ? t('{api} 的模型', { api: SOURCE_LABEL[src] ?? src }) : undefined}
         options={src ? stModelList(src).map((o) => ({ key: o.id, title: o.label, selected: !!value && value.source === src && value.model === o.id, onPick: () => { void set(pickedModel(src, o.id)); } })) : []}
         bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? cur ?? undefined} onUse={(m) => { void set(m); }} /></>} />
-      {held !== null && cur && <small class="rbt-muted">{modelHolder() === 'card' ? t('「{held}」用自己的「{model}」。在这里换的全局模型，离开这张卡后生效。', { held, model: cur.model }) : t('「{held}」用预设关联的模型「{model}」。在这里换的全局模型，离开这张卡后生效。', { held, model: cur.model })}</small>}
+      {held !== null && cur && <small class="rbt-muted">{modelHolder() === 'card' ? t('「{held}」用自己的「{model}」。在这里换的全局模型，离开这张卡后生效。', { held, model: cur.model }) : t('「{held}」用预设绑定的模型「{model}」。在这里换的全局模型，离开这张卡后生效。', { held, model: cur.model })}</small>}
       {kept !== null && cur && value && !sameModel(cur, value) && <small class="rbt-muted">{t('「API 设置」里现在是「{model}」，是上次聊「{kept}」时换上的。打开别的角色卡时，换回上面这个模型。', { model: cur.model, kept })}</small>}
     </Section>
   );
@@ -1244,7 +1244,7 @@ function PresetModelSection({ name }: { name: string }) {
   const cur = currentModel();
   const set = async (m: ModelChoice | null) => { setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
   return (
-    <Section title={t('预设关联的模型')} hint={t('换到这个预设时换成这个模型。没有关联模型的角色卡也用它')}>
+    <Section title={t('预设绑定的模型')} hint={t('换到这个预设时换成这个模型。没有绑定模型的角色卡也用它')}>
       <PickRow k={t('模型')} value={value ? value.model : t('不指定')} sub={value ? SOURCE_LABEL[value.source] ?? value.source : undefined}
         disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('不指定')} sub={t('换到这个预设时不换模型')} selected={!value} onPick={() => { void set(null); }} />}

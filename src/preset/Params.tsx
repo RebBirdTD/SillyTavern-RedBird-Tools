@@ -1,5 +1,5 @@
 /**
- * 「参数设置」：面板上一行写最常看的四项，点开是全部参数。
+ * 预设的「参数」标签：全部参数。
  * 每一项都是酒馆面板里那个输入框的另一个样子（读它的值、改完发它的事件），现在的 API 没有的不列。
  */
 import type { ComponentChildren } from 'preact';
@@ -8,34 +8,15 @@ import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { Ruler } from '../ui/Ruler';
 import { Select } from '../ui/pages/setupParts';
-import { Sheet } from '../ui/Sheet';
 import { CheckLine, OptNum, Row } from '../wi/Editor';
 import { applies, bump, field, oai, psTick, setField } from './bridge';
 import { psMode } from './mode';
 
-/** 打开着没有；'context' / 'reply'：打开后滚到那一项让它亮一下（花费明细里的「修改 ↗」） */
+/** 从别处要求打开「参数」标签；'context' / 'reply'：滚到那一项让它亮一下（花费明细里的「修改 ↗」）。打开后清空 */
 export const paramsOpen = signal<'' | 'open' | 'context' | 'reply'>('');
 
 const val = (id: string): string => String(field(id)?.value ?? '');
 const nval = (id: string): number => Number(val(id)) || 0;
-const fmt = (n: number) => n.toLocaleString('en-US');
-
-export function ParamsRow({ name }: { name: string }) {
-  void psTick.value;
-  const s = oai();
-  const facts: [string, string][] = [
-    [t('上下文'), fmt(Number(s.openai_max_context) || 0)], [t('最大回复'), fmt(Number(s.openai_max_tokens) || 0)],
-    ...(applies('temp_openai') ? [[t('温度'), Number(s.temp_openai).toFixed(2)] as [string, string]] : []), [t('流式传输'), s.stream_openai ? t('开') : t('关')],
-  ];
-  return <>
-    <button type="button" class="rbt-ps-params" aria-haspopup="dialog" onClick={() => { paramsOpen.value = 'open'; }}>
-      <b>{t('参数设置')}</b>
-      <span class="rbt-ps-facts">{facts.map(([k, v]) => <span key={k}>{k} <em>{v}</em></span>)}</span>
-      <i class="fa-solid fa-chevron-right" aria-hidden="true" />
-    </button>
-    {paramsOpen.value && <Sheet title={t('参数设置')} sub={t('{name} · 点「保存」后写进预设', { name })} wide onClose={() => { paramsOpen.value = ''; }}><Params /></Sheet>}
-  </>;
-}
 
 const CTX_STOPS = [4096, 8192, 16384, 32768, 65536, 131072, 200000, 400000, 1000000];
 const REPLY_STOPS = [256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
@@ -127,15 +108,18 @@ function ExtraParams() {
   );
 }
 
-function Params() {
+/** 「参数」标签 */
+export function Params() {
   void psTick.value;
   const box = useRef<HTMLDivElement>(null);
   const [util, setUtil] = useState(false);
   useEffect(() => {
+    if (!paramsOpen.value) return;
     const id = paramsOpen.peek() === 'context' ? 'openai_max_context' : paramsOpen.peek() === 'reply' ? 'openai_max_tokens' : '';
     const el = id && box.current?.querySelector(`[data-param="${id}"]`);
     if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('rbt-spot'); setTimeout(() => el.classList.remove('rbt-spot'), 2000); }
-  }, []);
+    paramsOpen.value = '';
+  }, [paramsOpen.value]);
   const max = Number((field('openai_max_context') as HTMLInputElement | null)?.max) || 200000;
   const stops = [...CTX_STOPS.filter((x) => x < max), max];
   const seed = nval('seed_openai');
@@ -196,7 +180,7 @@ function Params() {
             </div>
             <ExtraParams />
             <Pick id="openai_logit_bias_preset" label={t('Logit 偏置')} />
-            <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { paramsOpen.value = ''; psMode.value = 'st'; }}><span><b>{t('Logit 偏置的词、别的扩展加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
+            <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { psMode.value = 'st'; }}><span><b>{t('Logit 偏置的词、别的扩展加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
           </div></section>
         </div>
       </div>

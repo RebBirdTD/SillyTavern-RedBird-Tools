@@ -223,7 +223,7 @@ function AddGlobalWorld() {
     setBusy(true);
     try { await setGlobal(`w:${name}`, !global.has(name)); } finally { setBusy(false); refreshEnv(); }
   };
-  const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, selected: global.has(w), sub: scopes.character.has(w) ? t('已关联当前角色卡') : undefined, onPick: () => { void flip(w); } })) : [];
+  const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, selected: global.has(w), sub: scopes.character.has(w) ? t('已绑定当前角色卡') : undefined, onPick: () => { void flip(w); } })) : [];
   return (
     <Popup title={t('全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-gadd">
       <button type="button" class="rbt-gadd-row" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</button>

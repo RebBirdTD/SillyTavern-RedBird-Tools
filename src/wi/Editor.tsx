@@ -59,7 +59,7 @@ function NoBook() {
     <div class="rbt-wi-nobook">
       <i class="fa-solid fa-book-atlas rbt-wi-nobook-ic" aria-hidden="true" />
       <h3>{t('选一本世界书来编辑')}</h3>
-      <p>{home ? t('现在在首页。进入角色的聊天后，这里会直接打开那张卡的世界书。') : t('这个聊天的角色卡和存档都没有关联世界书。')}</p>
+      <p>{home ? t('现在在首页。进入角色的聊天后，这里会直接打开那张卡的世界书。') : t('这个聊天的角色卡和存档都没有绑定世界书。')}</p>
       <BookPicker book="" cta />
       <small class="rbt-wi-nobook-note">{t('在这里打开只是编辑，不会改变哪些聊天用它。')}</small>
       <div class="rbt-wi-nobook-acts">
@@ -394,20 +394,20 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   );
 }
 
-/** 这本书怎么被用到的：书名下面那行小字（全局世界书、关联的卡、这个聊天、用户人设）。列很多本时把 s、globals 先算好传进来 */
+/** 这本书怎么被用到的：书名下面那行小字（全局世界书、绑定的卡、这个聊天、用户人设）。列很多本时把 s、globals 先算好传进来 */
 export function bookOwner(book: string, s = currentBookScopes(), globals = trueGlobalWorlds()): { cards: { avatar: string; name: string }[]; text: string; icon?: string } {
   const cards = worldCards(book);
   const names = cards.slice(0, 2).map((c) => c.name).join(t('、'));
-  // 「关联：卡名」：书不一定是从卡里来的（也可能是手动关联的），所以不写「xx的世界书」「来自」
-  const linked = !cards.length ? '' : cards.length > 2 ? t('关联：{names}等 {n} 张卡', { names, n: cards.length }) : t('关联：{names}', { names });
+  // 「绑定：卡名」：书不一定是从卡里来的（也可能是手动绑定的），所以不写「xx的世界书」「来自」
+  const linked = !cards.length ? '' : cards.length > 2 ? t('绑定：{names}等 {n} 张卡', { names, n: cards.length }) : t('绑定：{names}', { names });
   if (globals.includes(book)) return { cards, text: [t('全局世界书@@一本'), linked].filter(Boolean).join(' · '), icon: cards.length ? undefined : 'fa-globe' };
   if (linked) return { cards, text: linked };
   if (s.chat.has(book)) return { cards, text: t('这个聊天加的'), icon: 'fa-comment' };
   if (s.persona.has(book)) return { cards, text: t('用户人设的世界书'), icon: 'fa-user' };
-  return { cards, text: t('没有关联角色卡') };
+  return { cards, text: t('没有绑定角色卡') };
 }
 
-/** 关联的卡的小头像：只放在小字那一行。角色不是书的封面，不能放大、放到书名前面 */
+/** 绑定的卡的小头像：只放在小字那一行。角色不是书的封面，不能放大、放到书名前面 */
 export function BookFaces({ cards }: { cards: { avatar: string; name: string }[] }) {
   if (!cards.length) return null;
   return (
@@ -418,7 +418,7 @@ export function BookFaces({ cards }: { cards: { avatar: string; name: string }[]
   );
 }
 
-/** 书名下面：关联了谁（点了打开备注和关联的角色卡）、有几条，再下面是备注 */
+/** 书名下面：绑定了谁（点了打开备注和绑定的角色卡）、有几条，再下面是备注 */
 function BookBio({ book, total, onOpen }: { book: string; total: number; onOpen?: (editNotes: boolean) => void }) {
   const o = bookOwner(book);
   const owner = <>
@@ -482,7 +482,7 @@ async function exportBook(name: string): Promise<void> {
 /** 删除：和全局工具箱一样，先问、删前自动备份、15 秒内可撤销。删掉了返回 true。 */
 async function deleteBook(name: string): Promise<boolean> {
   const cards = worldCards(name);
-  const note = cards.length ? t('关联角色卡：{names}。删除后，这些角色的聊天将无法加载它。', { names: cards.map((c) => c.name).join('、') }) : '';
+  const note = cards.length ? t('绑定角色卡：{names}。删除后，这些角色的聊天将无法加载它。', { names: cards.map((c) => c.name).join('、') }) : '';
   const ok = await confirmText(t('删除{label}「{name}」？', { label: t('世界书'), name }), `${note ? `${note}\n\n` : ''}${t('删除前自动备份。删除后 15 秒内可撤销。')}`, t('删除'));
   if (!ok) return false;
   return (await trash('world', [name])) > 0;
@@ -503,7 +503,7 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
         {!locked && !embedded && picker}
         {!locked && <MoreMenu title={book} items={[
           { icon: 'fa-globe', text: global ? t('取消全局') : t('设为全局世界书'), onClick: () => { void toggleGlobal(book, !global); } },
-          { icon: 'fa-note-sticky', text: t('备注和关联的角色卡'), next: true, onClick: () => setAbout({ book, edit: false }) },
+          { icon: 'fa-note-sticky', text: t('备注和绑定的角色卡'), next: true, onClick: () => setAbout({ book, edit: false }) },
           { icon: 'fa-wand-magic-sparkles', text: t('用关键字填空白标题'), onClick: () => onFill?.() },
           { icon: 'fa-arrow-down-9-1', text: t('把当前排序写成顺序'), next: true, onClick: () => onApplyOrder?.() },
           { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportBook(book); } },
@@ -513,7 +513,7 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
         ]} />}
       </div>
       <BookBio book={book} total={total} onOpen={locked ? undefined : (edit) => setAbout({ book, edit })} />
-      {about?.book === book && <Sheet title={book} sub={t('备注和关联的角色卡')} onClose={() => setAbout(null)}><WorldAbout name={book} onDone={about.edit ? () => setAbout(null) : undefined} onProfile={(avatar) => { setAbout(null); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
+      {about?.book === book && <Sheet title={book} sub={t('备注和绑定的角色卡')} onClose={() => setAbout(null)}><WorldAbout name={book} onDone={about.edit ? () => setAbout(null) : undefined} onProfile={(avatar) => { setAbout(null); if (!embedded) openGlobal('worlds'); openDetail({ kind: 'card', avatar }, book); }} /></Sheet>}
     </div>
   );
 }
@@ -534,7 +534,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[
             { value: 'all' as BookFilter, label: t('全部') }, ...(homeActive.value ? [] : [{ value: 'chat' as BookFilter, label: t('这个聊天') }]),
-            { value: 'global', label: t('全局') }, { value: 'linked', label: t('已关联角色') }, { value: 'free', label: t('未关联角色') }]} />
+            { value: 'global', label: t('全局') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
           <SideBar count={t('{n} 本世界书', { n })}>
             <button type="button" class="rbt-btn rbt-side-act" onClick={act(bookActions.import)}>{t('导入')}</button>
             <button type="button" class="rbt-btn rbt-side-act" onClick={act(bookActions.create)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
@@ -872,7 +872,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
             <span class="rbt-wi-numunit"><NumBox label={t('触发概率')} value={chance(e)} min={0} max={100} onChange={(n) => a.edit(e, { probability: n, useProbability: true }, true)} /><span class="rbt-wi-unit">%</span></span></div>
         </div>
         <button type="button" class="rbt-wi-moretoggle" aria-expanded={more} onClick={() => setMore(!more)}>
-          {t('更多设置')}<span class="rbt-wi-moresum">{t('次要关键字、匹配、递归、分组、时间、过滤')}</span>
+          {t('更多设置')}{!more && <span class="rbt-wi-moresum">{moreSummary(e)}</span>}
           <i class={`fa-solid ${more ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
         </button>
         {more && <MoreSettings e={e} a={a} />}
@@ -970,75 +970,113 @@ export function CheckLine({ label, detail, checked, onChange }: { label: string;
   return <div class="rbt-wi-grow-row chk"><CheckRow label={label} detail={detail} checked={checked} onChange={onChange} /></div>;
 }
 
-/** 条目的「更多设置」：在卡片里原地展开。和全局设置一样：分组的底板，每行左边名字、右边控件。
+/** 「更多设置」的七项现在是什么（空的 = 没改过）。收起时、每一行右边都写它 */
+type MoreKey = 'keys' | 'match' | 'recur' | 'group' | 'time' | 'filter' | 'other';
+const MORE: [MoreKey, string, string][] = [
+  ['keys', t('次要关键字'), t('没有')],
+  ['match', t('匹配'), t('跟随全局')],
+  ['recur', t('递归'), t('默认')],
+  ['group', t('分组'), t('没有')],
+  ['time', t('时间（条消息）'), t('不用')],
+  ['filter', t('过滤'), t('不过滤')],
+  ['other', t('其他'), t('默认')],
+];
+function moreValues(e: WiEntry): Record<MoreKey, string> {
+  const sep = t('、');
+  const yes = (label: string, v: unknown) => (v === true ? t('{name}：是', { name: label }) : v === false ? t('{name}：否', { name: label }) : '');
+  const has = (v: unknown) => v !== null && v !== undefined && v !== '';
+  const join = (...x: unknown[]) => x.filter(Boolean).join(' · ');
+  const keys = e.keysecondary ?? [];
+  const trig: string[] = Array.isArray(e.triggers) ? e.triggers : [];
+  return {
+    keys: keys.length ? `${LOGIC.find((x) => x.value === String(e.selectiveLogic ?? 0))?.label ?? ''} · ${keys.join(sep)}` : '',
+    match: join(has(e.scanDepth) && `${t('扫描深度')} ${e.scanDepth}`, yes(t('区分大小写'), e.caseSensitive), yes(t('匹配整个单词'), e.matchWholeWords), SOURCES.filter(([k]) => e[k]).map(([, x]) => x).join(sep)),
+    recur: [e.excludeRecursion && t('不会被别的条目触发'), e.preventRecursion && t('不会触发别的条目'), e.delayUntilRecursion && t('只在递归时触发')].filter(Boolean).join(sep),
+    group: join(String(e.group ?? '').trim(), Number(e.groupWeight ?? 100) !== 100 && `${t('权重')} ${e.groupWeight}`, yes(t('使用群组评分'), e.useGroupScoring), e.groupOverride && t('组内优先')),
+    time: join(e.sticky && `${t('黏性')} ${e.sticky}`, e.cooldown && `${t('冷却')} ${e.cooldown}`, e.delay && `${t('延迟')} ${e.delay}`),
+    filter: join(GEN_TYPES.filter(([k]) => trig.includes(k)).map(([, x]) => x).join(sep), filterSummary(e.characterFilter)),
+    other: join(e.ignoreBudget && t('不受预算限制'), String(e.automationId ?? '').trim() && `${t('自动化 ID')} ${e.automationId}`),
+  };
+}
+/** 收起时那一行：改过哪几项，改成了什么 */
+function moreSummary(e: WiEntry): string {
+  const v = moreValues(e);
+  return MORE.filter(([k]) => v[k]).map(([k, name]) => (k === 'keys' || k === 'group' ? t('{name}：{value}', { name, value: v[k] }) : v[k])).join(' · ') || t('都是默认');
+}
+
+/** 条目的「更多设置」：在卡片里原地展开。一项一行，右边写现在的值（改过的更亮），点哪行开哪行。
  *  只有角色过滤要去酒馆原版里改（格式复杂，改坏了会悄悄丢掉别人的设置）。 */
 function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
+  const [open, setOpen] = useState<ReadonlySet<MoreKey>>(new Set());
+  const flip = (k: MoreKey) => { const x = new Set(open); if (!x.delete(k)) x.add(k); setOpen(x); };
+  const values = moreValues(e);
   const set = (patch: Partial<WiEntry>) => a.edit(e, patch, true);
   const trig: string[] = Array.isArray(e.triggers) ? e.triggers : [];
   const delayOn = !!e.delayUntilRecursion;
   const filter = filterSummary(e.characterFilter);
   const unit = (n: ComponentChildren) => <span class="rbt-wi-numunit">{n}<span class="rbt-wi-unit">{t('条消息')}</span></span>;
+  const body: Record<MoreKey, () => ComponentChildren> = {
+    keys: () => <>
+      <div class="rbt-wi-grow-row keys"><KeyInput keys={e.keysecondary ?? []} onChange={(keysecondary) => set(keysecondary.length ? { keysecondary, selective: true } : { keysecondary })} /></div>
+      <Row label={t('和主要关键字的关系')}><Select title={t('和主要关键字的关系')} value={String(e.selectiveLogic ?? 0)} options={LOGIC} onChange={(v) => set({ selectiveLogic: Number(v), selective: true })} /></Row>
+    </>,
+    match: () => <>
+      <Row label={t('扫描深度')}>{unit(<OptNum label={t('扫描深度')} value={e.scanDepth} empty={t('跟随全局')} max={1000} onChange={(n) => set({ scanDepth: n })} />)}</Row>
+      <Row label={t('区分大小写')}><TriSeg label={t('区分大小写')} value={e.caseSensitive} onChange={(v) => set({ caseSensitive: v })} /></Row>
+      <Row label={t('匹配整个单词')}><TriSeg label={t('匹配整个单词')} value={e.matchWholeWords} onChange={(v) => set({ matchWholeWords: v })} /></Row>
+      <div class="rbt-wi-grow-row stack">
+        <span class="rbt-wi-gl">{t('也在这些地方找关键字')}</span>
+        <Pills label={t('也在这些地方找关键字')} options={SOURCES as [string, string][]} isOn={(k) => !!e[k]} onToggle={(k, on) => set({ [k]: on } as Partial<WiEntry>)} />
+      </div>
+    </>,
+    recur: () => <>
+      <CheckLine label={t('不会被别的条目触发')} checked={!!e.excludeRecursion} onChange={(v) => set({ excludeRecursion: v })} />
+      <CheckLine label={t('不会触发别的条目')} checked={!!e.preventRecursion} onChange={(v) => set({ preventRecursion: v })} />
+      <CheckLine label={t('只在递归时触发')} checked={delayOn} onChange={(v) => set({ delayUntilRecursion: v ? (e.delayUntilRecursion || true) : false })} />
+      {delayOn && <Row label={t('递归层级')}><OptNum label={t('递归层级')} value={typeof e.delayUntilRecursion === 'number' ? e.delayUntilRecursion : null} empty="1" min={1} max={100} onChange={(n) => set({ delayUntilRecursion: n ?? true })} /></Row>}
+    </>,
+    group: () => <>
+      <Row label={t('组名')}><input key={String(e.group ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
+      <Row label={t('权重')}><NumBox label={t('权重')} value={Number(e.groupWeight ?? 100)} min={1} max={10000} onChange={(n) => set({ groupWeight: n })} /></Row>
+      <Row label={t('使用群组评分')}><TriSeg label={t('使用群组评分')} value={e.useGroupScoring} onChange={(v) => set({ useGroupScoring: v })} /></Row>
+      <CheckLine label={t('组内优先')} detail={t('同组好几条都触发时，按顺序挑（大的优先），不按权重随机抽')} checked={!!e.groupOverride} onChange={(v) => set({ groupOverride: v })} />
+    </>,
+    time: () => <>
+      <div class="rbt-wi-grow-row rbt-wi-trio">
+        <label><span>{t('黏性')}</span><OptNum label={t('黏性')} value={e.sticky || null} empty={t('不用')} onChange={(n) => set({ sticky: n ?? 0 })} /></label>
+        <label><span>{t('冷却')}</span><OptNum label={t('冷却')} value={e.cooldown || null} empty={t('不用')} onChange={(n) => set({ cooldown: n ?? 0 })} /></label>
+        <label><span>{t('延迟')}</span><OptNum label={t('延迟')} value={e.delay || null} empty={t('不用')} onChange={(n) => set({ delay: n ?? 0 })} /></label>
+      </div>
+    </>,
+    filter: () => <>
+      <div class="rbt-wi-grow-row stack">
+        <span class="rbt-wi-gl">{t('只在这些生成时触发')}<small>{t('（都不选 = 都触发）')}</small></span>
+        <Pills label={t('只在这些生成时触发')} options={GEN_TYPES} isOn={(v) => trig.includes(v)} onToggle={(v, on) => set({ triggers: on ? [...trig, v] : trig.filter((x) => x !== v) })} />
+      </div>
+      <div class="rbt-wi-grow-row filter">
+        <span class="rbt-wi-gl">{t('角色过滤')}</span>
+        <span class="rbt-wi-ctl rbt-wi-filtersum">{filter || t('不过滤，所有角色都生效')}</span>
+        <button type="button" class="rbt-linkbtn rbt-wi-filterlink" onClick={() => { openWorldInST(a.book); setWiMode('st', String(e.comment ?? '').trim() || (e.key ?? [])[0] || String(e.content ?? '').trim().slice(0, 30)); }}>{t('在原版界面里改')} <i class="fa-solid fa-arrow-right" aria-hidden="true" /></button>
+      </div>
+    </>,
+    other: () => <>
+      <CheckLine label={t('不受预算限制')} detail={t('超出世界书预算时也照样放进去')} checked={!!e.ignoreBudget} onChange={(v) => set({ ignoreBudget: v })} />
+      <Row label={t('自动化 ID')}><input key={String(e.automationId ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.automationId ?? '')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ automationId: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
+    </>,
+  };
   return (
     <div class="rbt-wi-gs rbt-wi-more">
-      <div class="rbt-wi-gcols">
-        <div>
-          <h4>{t('次要关键字')}</h4>
-          <div class="rbt-wi-grp">
-            <div class="rbt-wi-grow-row keys"><KeyInput keys={e.keysecondary ?? []} onChange={(keysecondary) => set(keysecondary.length ? { keysecondary, selective: true } : { keysecondary })} /></div>
-            <Row label={t('和主要关键字的关系')}><Select title={t('和主要关键字的关系')} value={String(e.selectiveLogic ?? 0)} options={LOGIC} onChange={(v) => set({ selectiveLogic: Number(v), selective: true })} /></Row>
+      <div class="rbt-wi-grp">
+        {MORE.map(([k, name, none]) => (
+          <div key={k} class="rbt-wi-sec">
+            <button type="button" class="rbt-wi-sechead" aria-expanded={open.has(k)} onClick={() => flip(k)}>
+              <span class="rbt-wi-gl">{name}</span>
+              <span class={`rbt-wi-secval ${values[k] ? 'set' : ''}`} title={values[k] || undefined}>{values[k] || none}</span>
+              <i class={`fa-solid ${open.has(k) ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
+            </button>
+            {open.has(k) && <div class="rbt-wi-secbody">{body[k]()}</div>}
           </div>
-          <h4>{t('匹配')}</h4>
-          <div class="rbt-wi-grp">
-            <Row label={t('扫描深度')}>{unit(<OptNum label={t('扫描深度')} value={e.scanDepth} empty={t('跟随全局')} max={1000} onChange={(n) => set({ scanDepth: n })} />)}</Row>
-            <Row label={t('区分大小写')}><TriSeg label={t('区分大小写')} value={e.caseSensitive} onChange={(v) => set({ caseSensitive: v })} /></Row>
-            <Row label={t('匹配整个单词')}><TriSeg label={t('匹配整个单词')} value={e.matchWholeWords} onChange={(v) => set({ matchWholeWords: v })} /></Row>
-            <div class="rbt-wi-grow-row stack">
-              <span class="rbt-wi-gl">{t('也在这些地方找关键字')}</span>
-              <Pills label={t('也在这些地方找关键字')} options={SOURCES as [string, string][]} isOn={(k) => !!e[k]} onToggle={(k, on) => set({ [k]: on } as Partial<WiEntry>)} />
-            </div>
-          </div>
-          <h4>{t('递归')}</h4>
-          <div class="rbt-wi-grp">
-            <CheckLine label={t('不会被别的条目触发')} checked={!!e.excludeRecursion} onChange={(v) => set({ excludeRecursion: v })} />
-            <CheckLine label={t('不会触发别的条目')} checked={!!e.preventRecursion} onChange={(v) => set({ preventRecursion: v })} />
-            <CheckLine label={t('只在递归时触发')} checked={delayOn} onChange={(v) => set({ delayUntilRecursion: v ? (e.delayUntilRecursion || true) : false })} />
-            {delayOn && <Row label={t('递归层级')}><OptNum label={t('递归层级')} value={typeof e.delayUntilRecursion === 'number' ? e.delayUntilRecursion : null} empty="1" min={1} max={100} onChange={(n) => set({ delayUntilRecursion: n ?? true })} /></Row>}
-          </div>
-        </div>
-        <div>
-          <h4>{t('分组')}</h4>
-          <div class="rbt-wi-grp">
-            <Row label={t('组名')}><input key={String(e.group ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
-            <Row label={t('权重')}><NumBox label={t('权重')} value={Number(e.groupWeight ?? 100)} min={1} max={10000} onChange={(n) => set({ groupWeight: n })} /></Row>
-            <Row label={t('使用群组评分')}><TriSeg label={t('使用群组评分')} value={e.useGroupScoring} onChange={(v) => set({ useGroupScoring: v })} /></Row>
-            <CheckLine label={t('组内优先')} detail={t('同组好几条都触发时，按顺序挑（大的优先），不按权重随机抽')} checked={!!e.groupOverride} onChange={(v) => set({ groupOverride: v })} />
-          </div>
-          <h4>{t('时间（条消息）')}</h4>
-          <div class="rbt-wi-grp">
-            <div class="rbt-wi-grow-row rbt-wi-trio">
-              <label><span>{t('黏性')}</span><OptNum label={t('黏性')} value={e.sticky || null} empty={t('不用')} onChange={(n) => set({ sticky: n ?? 0 })} /></label>
-              <label><span>{t('冷却')}</span><OptNum label={t('冷却')} value={e.cooldown || null} empty={t('不用')} onChange={(n) => set({ cooldown: n ?? 0 })} /></label>
-              <label><span>{t('延迟')}</span><OptNum label={t('延迟')} value={e.delay || null} empty={t('不用')} onChange={(n) => set({ delay: n ?? 0 })} /></label>
-            </div>
-          </div>
-          <h4>{t('过滤')}</h4>
-          <div class="rbt-wi-grp">
-            <div class="rbt-wi-grow-row stack">
-              <span class="rbt-wi-gl">{t('只在这些生成时触发')}<small>{t('（都不选 = 都触发）')}</small></span>
-              <Pills label={t('只在这些生成时触发')} options={GEN_TYPES} isOn={(v) => trig.includes(v)} onToggle={(v, on) => set({ triggers: on ? [...trig, v] : trig.filter((x) => x !== v) })} />
-            </div>
-            <div class="rbt-wi-grow-row filter">
-              <span class="rbt-wi-gl">{t('角色过滤')}</span>
-              <span class="rbt-wi-ctl rbt-wi-filtersum">{filter || t('不过滤，所有角色都生效')}</span>
-              <button type="button" class="rbt-linkbtn rbt-wi-filterlink" onClick={() => { openWorldInST(a.book); setWiMode('st', String(e.comment ?? '').trim() || (e.key ?? [])[0] || String(e.content ?? '').trim().slice(0, 30)); }}>{t('在原版界面里改')} <i class="fa-solid fa-arrow-right" aria-hidden="true" /></button>
-            </div>
-          </div>
-          <h4>{t('其他')}</h4>
-          <div class="rbt-wi-grp">
-            <CheckLine label={t('不受预算限制')} detail={t('超出世界书预算时也照样放进去')} checked={!!e.ignoreBudget} onChange={(v) => set({ ignoreBudget: v })} />
-            <Row label={t('自动化 ID')}><input key={String(e.automationId ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.automationId ?? '')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ automationId: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );

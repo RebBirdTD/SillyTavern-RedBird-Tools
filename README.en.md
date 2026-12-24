@@ -23,7 +23,7 @@ The Chinese README is the full reference. This page covers the main features.
 3. If SillyTavern asks “Install a third-party extension?”, select **Yes, install it**. Then reload the page.
 4. Open the toolbox from the magic wand menu next to the message box, or type `/rbt`.
 
-The Three-column layout is off when you first install. To turn it on, click the magic wand, then **Open RedBird three-column layout**. You can also turn it on in **Extensions › RedBird Toolbox**, or type `/rbt shell`.
+After the first install, RedBird asks once whether to turn on the Three-column layout. If you choose **Not now**, SillyTavern keeps its own layout. To turn it on later, click the magic wand, then **Open RedBird three-column layout**. You can also turn it on in **Extensions › RedBird Toolbox**, or type `/rbt shell`.
 
 ### Requirements
 

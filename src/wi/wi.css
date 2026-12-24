@@ -175,7 +175,7 @@ button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-wi-owner-n { flex: none; }
 .rbt-wi-ownerbtn + .rbt-wi-owner-n { margin-left: 5px; color: var(--t3); }
 .rbt-wi-gs .rbt-wi-grow-row.chk > .rbt-check-row:has(.rbt-check-text > small) { align-items: flex-start; }
-/* 「关联：卡名 ›」点了打开备注和角色卡；按钮看着就是一行字，上下留出手指点的地方，不撑高这一行 */
+/* 「绑定：卡名 ›」点了打开备注和角色卡；按钮看着就是一行字，上下留出手指点的地方，不撑高这一行 */
 .rbt-wi-ownerbtn { display: flex; align-items: center; gap: 7px; min-width: 0; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .rbt-wi-ownerbtn > .fa-chevron-right { flex: none; color: var(--t3); font-size: 10px; }
 @media (hover: hover) { .rbt-wi-ownerbtn:hover { color: var(--t1); } }
@@ -187,7 +187,7 @@ button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-wi-avs > .more { display: inline-grid; place-items: center; background: var(--g3); color: var(--t2); font-size: 9px; }
 .rbt-wi-bookpop .rbt-menu { min-width: 340px; }
 
-/* 选书的列表：书名最显眼，关联的卡只在小字那一行 */
+/* 选书的列表：书名最显眼，绑定的卡只在小字那一行 */
 .rbt-wi-booksub { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rbt-wi-booksub > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rbt-wi-booksub .rbt-wi-avs > img, .rbt-wi-booksub .rbt-wi-avs > .more { width: 16px; height: 16px; }
@@ -216,7 +216,7 @@ button.rbt-wi-globalbtn > i { color: var(--t2); font-size: 12px; }
 button.rbt-wi-globalbtn:hover { background: var(--g2h); }
 button.rbt-wi-globalbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* ===== 浮在最上面的面板（全局设置、备注和关联的角色卡）：电脑上在中间，手机上从底部弹出 ===== */
+/* ===== 浮在最上面的面板（全局设置、备注和绑定的角色卡）：电脑上在中间，手机上从底部弹出 ===== */
 .rbt-sheet2-wrap { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 10050; display: flex; align-items: flex-start; justify-content: center; }
 .rbt-sheet2-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
 .rbt-sheet2 { position: relative; margin-top: 7vh; width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text1, #ececf1); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); border: 1px solid var(--rbd-line, rgba(255, 255, 255, 0.08)); }
@@ -290,12 +290,21 @@ button.rbt-wi-moretoggle > .rbt-wi-moresum { flex: 1; min-width: 0; overflow: hi
 button.rbt-wi-moretoggle > i { color: var(--t2); font-size: 11px; }
 button.rbt-wi-moretoggle:hover { color: var(--accent-ink, var(--t1)); }
 button.rbt-wi-moretoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-button.rbt-wi-moretoggle[aria-expanded='true'] > .rbt-wi-moresum { visibility: hidden; }
 /* 里面和全局设置同一套：分组的底板，每行左边名字、右边控件。卡片本身是浅一层的底色，所以底板用面板的深色，看得出一块块 */
 .rbt-wi-more { padding: 2px 0 4px; }
 .rbt-wi-card .rbt-wi-more .rbt-wi-grp { background: var(--rbd-bg1, #1e1e21); }
 .rbt-wi-ctl { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .rbt-wi-ctl .rbt-pick { min-width: 150px; }
+/* 一项一行：左边名字，右边现在的值，点开是它的设置 */
+.rbt-wi-sec + .rbt-wi-sec { border-top: 1px solid var(--hair); }
+button.rbt-wi-sechead { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; cursor: pointer; font-size: 13px; }
+button.rbt-wi-sechead:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+button.rbt-wi-sechead > .rbt-wi-gl { flex: none; white-space: nowrap; }
+.rbt-wi-secval { flex: 1; min-width: 0; text-align: right; color: var(--t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-wi-secval.set { color: var(--t1); }
+button.rbt-wi-sechead > i { flex: none; color: var(--t3); font-size: 11px; }
+button.rbt-wi-sechead:hover > i { color: var(--t1); }
+.rbt-wi-secbody { padding: 0 0 8px 16px; }
 .rbt-wi-grow-row.keys { padding: 8px 0; }
 .rbt-wi-grow-row.keys > .rbt-wi-keys { flex: 1; min-width: 0; }
 input.rbt-wi-textin { width: 220px !important; max-width: 100%; margin: 0 !important; }

@@ -23,7 +23,7 @@ import { boundPersonas, CardHeader, DiffList, ExtSection, openWorldInST, persona
 import { FoldSection, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
 import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
-import { GLOBAL_TAB_LABELS, openDetail, openGlobal } from '../views';
+import { GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } from '../views';
 import { extStatus, installedExtensions, requiredExtensions } from '../../tools/cards/cards';
 import { t } from '../../i18n/i18n';
 
@@ -214,7 +214,7 @@ function LookSetupSection({ info }: { info: CardInfo }) {
     <FoldSection title={t('美化')} summary={shown} defaultOpen action={<PanelBtn label={t('美化库')} onClick={goAll} />}>
       <PickRow k={t('美化')} value={shown} pill={<Pill kind={own ? 'card' : 'global'} img={thumbnailUrl(info.avatar)} />} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: global })} selected={!own} onPick={() => pick(null)} />}
-        head={t('关联到「{name}」', { name: info.name })} options={options}
+        head={t('绑定到「{name}」', { name: info.name })} options={options}
         bottom={<>
           {shownTheme && <MenuFoot inside label={t('「{name}」的详情', { name: shownTheme })} onClick={() => { setOpen(false); openGlobal('looks'); openDetail({ kind: 'theme', name: shownTheme }, GLOBAL_TAB_LABELS.looks); }} />}
           <MenuFoot label={t('美化库')} onClick={() => { setOpen(false); goAll(); }} />
@@ -362,9 +362,9 @@ function TagHelp({ info }: { info: CardInfo }) {
       {open && (
         <ul class="rbt-help-list">
           <li><Pill kind="global" /><span>{t('所有卡都用。在酒馆自己的面板（预设设置、API 设置等）里改的，改的就是全局。')}</span></li>
-          <li><Pill kind="card" img={thumbnailUrl(info.avatar)} /><span>{t('只这张卡用。在这一页里改的，会自动关联到这张卡，以后进这张卡都用它。')}</span></li>
+          <li><Pill kind="card" img={thumbnailUrl(info.avatar)} /><span>{t('只这张卡用。在这一页里改的，会自动绑定到这张卡，以后进这张卡都用它。')}</span></li>
           <li><Pill kind="chat" /><span>{t('只有现在这段聊天用，比如锁在这段聊天上的背景、人设。')}</span></li>
-          <li><Pill kind="preset" /><span>{t('用这个预设时才用，比如预设关联的模型。')}</span></li>
+          <li><Pill kind="preset" /><span>{t('用这个预设时才用，比如预设绑定的模型。')}</span></li>
           <li><span>{t('想让这张卡全部回到全局，点「全部改回全局」。想让所有卡都用这张卡的某一项，在那一项的选择框里点「让所有卡都用」。')}</span></li>
         </ul>
       )}
@@ -389,10 +389,17 @@ export function CardPage({ avatar: forced, embedded }: { avatar?: string; embedd
         <p>{t('先打开一张角色卡，这里会显示它的档案。')}</p>
         <div class="rbt-empty-actions">
           <button type="button" class="rbt-btn" onClick={() => {
+            panelOpen.value = false;
+            // 原版界面没有角色首页：打开酒馆的角色列表
+            if (!shellActive.value) {
+              const icon = document.getElementById('rightNavDrawerIcon');
+              if (icon?.classList.contains('closedIcon')) icon.click();
+              document.getElementById('rm_button_characters')?.click();
+              return;
+            }
             // 回到首页（关掉现在的聊天），收起工具箱，首页就是角色库
             (document.querySelector('#option_close_chat') as HTMLElement | null)?.click();
-            panelOpen.value = false;
-          }}>{t('去首页选卡')}</button>
+          }}>{shellActive.value ? t('去首页选卡') : t('打开角色列表')}</button>
         </div>
       </Empty>
     );

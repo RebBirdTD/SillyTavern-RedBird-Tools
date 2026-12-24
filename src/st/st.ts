@@ -250,6 +250,8 @@ export interface RbtSettings {
   toastOnCardSwitch: boolean;
   /** 三栏外壳（左栏 + 导航条）是否开启。只在宽于 1000px 的屏幕上生效。 */
   shellEnabled: boolean;
+  /** 刚装好，还没问过要不要打开三栏界面（见 shell/welcome.ts）。以前装的没有这一项，不问 */
+  firstRun?: boolean;
   /** 手机上重排消息（头像到名字旁边、按钮到正文下面）。没设过 = 开。 */
   phoneMesLayout?: boolean;
   /** 已经提醒过「这个美化改了消息排版」的主题名（每个主题只提醒一次） */
@@ -366,7 +368,7 @@ export interface Baseline {
 
 export function settings(): RbtSettings {
   const es = ctx().extensionSettings;
-  if (!es[SETTINGS_KEY]) es[SETTINGS_KEY] = {};
+  if (!es[SETTINGS_KEY]) es[SETTINGS_KEY] = { firstRun: true };
   const s = es[SETTINGS_KEY];
   s.toastOnCardSwitch ??= true;
   // 新装的人先用酒馆原来的界面 + 工具箱；三栏界面在设置里或 /rbt shell 打开

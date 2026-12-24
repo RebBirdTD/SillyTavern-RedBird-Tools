@@ -303,7 +303,7 @@ function Item({ it, onChange, cardName, nested, children }: {
           {update && <CheckRow label={t('更新原来的卡')} detail={t('聊天记录会保留，你在酒馆里改过的卡内容会被覆盖。不勾选就另存一张。')} checked={!!it.replace} onChange={(v) => onChange({ replace: v ? it.sameName![0].avatar : '' })} />}
           {update && <WhichCard it={it} onChange={onChange} />}
           {bindWorld && <CheckRow label={t('绑到「{name}」上', { name: cardName })} detail={it.note || undefined} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
-          {bindPreset && <CheckRow label={t('把预设关联到「{name}」', { name: cardName })} detail={t('进这张卡时换成它')} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
+          {bindPreset && <CheckRow label={t('把预设绑定到「{name}」', { name: cardName })} detail={t('进这张卡时换成它')} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
           {bindTheme && <CheckRow label={t('设为「{name}」的美化', { name: cardName })} detail={t('和这张卡聊天时，整个界面换成它')} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
           {act && <CheckRow label={act.label} detail={act.detail} checked={it.activate} onChange={(v) => onChange({ activate: v })} />}
         </div>

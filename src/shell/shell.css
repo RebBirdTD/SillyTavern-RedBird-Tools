@@ -826,6 +826,8 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-manage { display: inline-flex; align-items: center; gap: 6px; font: inherit; }
 .rbt-home-manage i { font-size: 12px; }
 .rbt-home-manage.active { color: color-mix(in srgb, var(--rbd-accent, #0a84ff) 40%, var(--rbd-text1, #dcdcd2)) !important; background: var(--rbd-accent-soft, rgba(10, 132, 255, 0.18)) !important; }
+.rbt-home-api { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-radius: var(--rbd-r-m); background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1) 5%, transparent)); color: var(--rbd-text1, inherit); margin-top: 0 !important; }
+.rbt-home-api > .rbt-btn { flex: none; }
 .rbt-home-note { margin: -8px 0 20px; font-size: 13px; color: var(--rbd-text2, #9ca1aa); line-height: 1.6; }
 .rbt-linkbtn { padding: 0 2px; border: 0; background: none; color: var(--rbd-accent, #e2725b); font: inherit; cursor: pointer; }
 .rbt-home-empty { padding: 80px 0; text-align: center; color: var(--rbd-text3, #6b707a); }
@@ -1037,7 +1039,11 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-foot-menu a:hover { background: var(--rbd-bg2-hover, color-mix(in srgb, var(--rbd-text1) 12%, transparent)); }
 .rbt-foot-menu a i { font-size: 12px; opacity: 0.75; }
 .rbt-menu-caption { padding: 6px var(--rbd-s-2) 4px; font-size: 11.5px; color: var(--rbd-text3, #6b707a); }
-.rbt-asheet-items .rbt-menu-caption { padding: 12px 16px; text-align: center; font-size: 13px; }
+.rbt-foot-menu a + .rbt-menu-caption { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--rbd-line, rgba(255, 255, 255, 0.1)); }
+.rbt-asheet-items .rbt-menu-caption { padding: 12px 16px 6px; font-size: 13px; }
+/* 装好后问一次的弹窗 */
+.rbt-welcome-note { display: block; opacity: 0.7; }
+@media (max-width: 1000px) { .popup:has(.rbt-welcome-note) .menu_button { min-height: 40px; } }
 .rbt-asheet-items a {
   display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; padding: 0 16px;
   border-bottom: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.07));

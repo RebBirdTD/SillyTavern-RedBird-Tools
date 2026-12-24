@@ -22,6 +22,7 @@ import { openPersonaPicker, personaStatus, StatusBar, worldStatus } from './Stat
 import { currentPersona, personaForChat, personaName, personaThumb } from '../st/personas';
 import { working } from '../st/busy';
 import { activeConnection, apiConnected } from '../tools/model';
+import { guideUrl } from '../ui/copy';
 import { DropHint, ImportButton, installWindowDrop, windowDrag } from '../ui/pages/GlobalToolbox';
 import { HomeGallery, IconPicker } from './Home';
 import { charsTick, isCurrent as isCurrentChar, listCharacters, openCharacter, type CharItem } from './characters';
@@ -438,15 +439,16 @@ function FootMore({ version }: { version: string }) {
   );
   return (
     <div class="rbt-foot-more" ref={ref}>
-      <button type="button" class={'rbt-foot-btn' + (open ? ' active' : '')} title={t('更多：酒馆的文档、GitHub、Discord')} aria-label={t('更多')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" class={'rbt-foot-btn' + (open ? ' active' : '')} title={t('更多：使用说明、酒馆的文档')} aria-label={t('更多')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <i class="fa-solid fa-ellipsis fa-fw" />
       </button>
       {open && (
-        <Menu title="SillyTavern" cls="rbt-foot-menu" menuRef={menuRef} onClose={() => setOpen(false)}>
+        <Menu title={t('更多')} cls="rbt-foot-menu" menuRef={menuRef} onClose={() => setOpen(false)}>
+          {link(guideUrl(), 'fa-solid fa-book-open', t('红鸟工具箱使用说明'))}
+          <div class="rbt-menu-caption">SillyTavern {version}</div>
           {link('https://docs.sillytavern.app/', 'fa-solid fa-circle-question', t('酒馆文档'))}
           {link('https://github.com/SillyTavern/SillyTavern', 'fa-brands fa-github', 'GitHub')}
           {link('https://discord.gg/sillytavern', 'fa-brands fa-discord', 'Discord')}
-          {version && <div class="rbt-menu-caption">SillyTavern {version}</div>}
         </Menu>
       )}
     </div>

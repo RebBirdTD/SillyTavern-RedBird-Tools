@@ -5,7 +5,7 @@
  * 说法的顺序：先说红鸟适配美化的好处、推荐用它，再说别人的美化可能有什么问题。不劝人去关掉。
  */
 
-import { t } from '../i18n/i18n';
+import { t, uiLang } from '../i18n/i18n';
 
 /** 工具箱自己那三套美化（深色 / 浅色 / 护眼）在界面上的名字。各处都用这一个名字。 */
 export const LOOK_NAME = t('红鸟适配美化');
@@ -69,3 +69,6 @@ export const USAGE_COPY = {
   bill: t('查看 OpenRouter 账单 ↗'),
   since: (d: string) => t('花费记录自 {d} 起。', { d }),
 } as const;
+
+/** 工具箱的使用说明，跟着界面语言 */
+export const guideUrl = (): string => 'https://github.com/RebBirdTD/SillyTavern-RedBird-Tools' + (uiLang() === 'en' ? '/blob/main/README.en.md' : '#readme');

@@ -442,7 +442,7 @@ body.rbt-resizing #sheld { transition: none !important; }
   transform: translateX(-50%); background: var(--rbd-accent);
 }
 @media (max-width: 1000px) { :is(.rbt-tabs, .rbt-sheet-tabs) button { height: 38px; font-size: 14px; } }
-/* 第二排的筛选和切换（全部 / 已关联、数值 / %、适用范围……）：小号分段控件，按内容宽度靠左 */
+/* 第二排的筛选和切换（全部 / 已绑定、数值 / %、适用范围……）：小号分段控件，按内容宽度靠左 */
 :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) {
   display: inline-flex; flex: none; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 9px; background: var(--rbd-bg3);
 }
@@ -707,7 +707,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-detail-actions .rbt-btn i { font-size: 10px; margin-left: 2px; }
 /* 「专用它的卡」：一行一张卡，右边 ⋯ */
 .rbt-cardrows { display: flex; flex-direction: column; }
-/* 专用 / 关联的角色卡：头像、名字，右边「角色档案」「取消专用」两个按钮（整行不可点） */
+/* 专用 / 绑定的角色卡：头像、名字，右边「角色档案」「取消专用」两个按钮（整行不可点） */
 .rbt-cardrow { position: relative; display: flex; align-items: center; gap: var(--rbd-s-2); padding: var(--rbd-row-y) 0; }
 .rbt-cardrow > .rbt-navrow-img { margin-right: 2px; }
 .rbt-cardrow > .rbt-btn { flex: none; }
@@ -2117,7 +2117,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
   background: var(--rbd-menu, #2c2c30);
   box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
-.rbt-mbar > .rbt-mbar-acts { margin-left: auto !important; }
+.rbt-mbar > .rbt-mbar-acts, .rbt-mbar > .rbt-mbar-all:first-child + .rbt-mbar-exit { margin-left: auto !important; }
 .rbt-mbar > .rbt-mbar-acts::before { display: none; }
 /* 三块之间一条细竖线 */
 .rbt-mbar > * + * { position: relative; }

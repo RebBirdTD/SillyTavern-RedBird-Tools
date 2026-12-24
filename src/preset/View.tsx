@@ -6,7 +6,7 @@ import { ListBar } from '../ui/SidePanel';
 import { Chev } from '../wi/Editor';
 import { pm, rawGroups, savedPreset } from './bridge';
 import { buildUnits, filterUnits, flatten, readGroups, sends, type Filter, type Group, type Item, type OneUnit, type Unit } from './model';
-import { Cols, nameOf, placeOf, roleName, SOURCE, special } from './Panel';
+import { nameOf, SOURCE, special } from './Panel';
 
 /** 预设文件里的提示词，排成列表。文件里没有提示词是 null */
 export function savedUnits(name: string): Unit[] | null {
@@ -29,10 +29,10 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
   const nAll = flatten(hits).length;
   const nOn = flatten(filterUnits(units, q, 'on')).length;
   const shown = filterUnits(units, q, filter);
-  const row = (it: Item, g?: Group) => <ViewRow key={it.p.identifier} it={it} g={g} seq={seq.get(it.p.identifier)} phone={phone} open={open.has(it.p.identifier)} onFold={() => flip(it.p.identifier)} />;
+  const row = (it: Item, g?: Group) => <ViewRow key={it.p.identifier} it={it} g={g} seq={seq.get(it.p.identifier)} open={open.has(it.p.identifier)} onFold={() => flip(it.p.identifier)} />;
   return (
     <>
-      <ListBar cls="rbt-ps-tools" phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')}
+      <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')}
         filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${nAll}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: nAll - nOn }) }]} />
       <div class="rbt-ps-list view" role="list">
         {!shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
@@ -42,7 +42,7 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
             if (shown[i - 1]?.kind === 'one') return null;
             const end = shown.findIndex((x, k) => k > i && x.kind !== 'one');
             const run = shown.slice(i, end < 0 ? undefined : end) as OneUnit[];
-            return <div key={u.item.p.identifier} class="rbt-ps-ones" role="presentation">{!phone && shown.findIndex((x) => x.kind === 'one') === i && <Cols view />}{run.map((x) => row(x.item))}</div>;
+            return <div key={u.item.p.identifier} class="rbt-ps-ones" role="presentation">{run.map((x) => row(x.item))}</div>;
           }
           const id = `g:${u.g.id}`; const yes = searching || open.has(id);
           return (
@@ -54,7 +54,7 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
                   <span class="rbt-ps-n">{u.items.filter((x) => x.on).length}/{u.items.length}{u.g.enabled === false && ` · ${t('整组已关闭')}`}</span>
                 </button>
               </div>
-              {yes && u.items.length > 0 && <div class="rbt-ps-inner" role="presentation">{!phone && <Cols view />}{u.items.map((it) => row(it, u.g))}</div>}
+              {yes && u.items.length > 0 && <div class="rbt-ps-inner" role="presentation">{u.items.map((it) => row(it, u.g))}</div>}
             </div>
           );
         })}
@@ -63,9 +63,9 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
   );
 }
 
-function ViewRow({ it, g, seq, phone, open, onFold }: { it: Item; g?: Group; seq?: number; phone: boolean; open: boolean; onFold: () => void }) {
+function ViewRow({ it, g, seq, open, onFold }: { it: Item; g?: Group; seq?: number; open: boolean; onFold: () => void }) {
   const p = it.p;
-  const sub = [phone ? special(p) : '', it.on ? '' : t('已关闭')].filter(Boolean).join(' · ');
+  const sub = [special(p), it.on ? '' : t('已关闭')].filter(Boolean).join(' · ');
   return (
     <div class="rbt-ps-viewitem" role="listitem">
       <div class={`rbt-ps-row ${sends(it, g) ? '' : 'off'}`}>
@@ -74,7 +74,6 @@ function ViewRow({ it, g, seq, phone, open, onFold }: { it: Item; g?: Group; seq
           <span class="rbt-ps-seq">{seq}</span>
           <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{sub && <span class="rbt-ps-sub">{sub}</span>}</span>
         </button>
-        {!phone && <><span class="rbt-ps-c">{roleName(p.role)}</span><span class="rbt-ps-c">{placeOf(p)}</span></>}
       </div>
       {open && <div class="rbt-ps-cardbody">{p.marker ? <small class="rbt-muted">{SOURCE[p.identifier] ?? t('内容由酒馆自动填写。')}</small> : <pre class="rbt-ps-sent">{p.content || t('（空）')}</pre>}</div>}
     </div>

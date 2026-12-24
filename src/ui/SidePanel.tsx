@@ -56,13 +56,14 @@ export function SideTop({ q, setQ, placeholder, label }: { q: string; setQ: (q: 
 /**
  * 占满整个面板的列表（提示词、预设的正则、世界书条目）上面的工具：
  * 第一行 搜索、管理、新建；第二行 排序（有的话，固定在左边）、分隔线、筛选（放不下就左右滑）。条数写在「全部」上。
+ * line：电脑上并成一行：搜索、筛选、管理、新建（筛选少的列表用，比如预设）。
  */
-export function ListBar<T extends string>({ cls = '', phone, q, setQ, placeholder, managing, onManage, noManage, add, sort, filter, filters, onFilter }: {
-  cls?: string; phone: boolean; q: string; setQ: (q: string) => void; placeholder: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; noManage?: boolean;
+export function ListBar<T extends string>({ cls = '', line, phone, q, setQ, placeholder, managing, onManage, noManage, add, sort, filter, filters, onFilter }: {
+  cls?: string; line?: boolean; phone: boolean; q: string; setQ: (q: string) => void; placeholder: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; noManage?: boolean;
   add?: ComponentChildren; sort?: ComponentChildren; filter: T; filters: FilterOption<T>[]; onFilter: (v: T) => void;
 }) {
   return (
-    <div class={`rbt-lb ${phone ? 'phone' : ''} ${managing ? 'managing' : ''} ${cls}`}>
+    <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${managing ? 'managing' : ''} ${cls}`}>
       <div class="rbt-lb-top">
         <label class="rbt-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />

@@ -141,7 +141,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   const def = globalId();
   // 当前人设排在最上面，接着是全局人设
   const rank = (x: string) => (x === now ? 0 : x === def ? 1 : 2);
-  // 绑了角色卡或群组的都算关联
+  // 绑了角色卡或群组的都算绑定
   const linked = (x: string) => personaCards(x).length > 0 || personaGroups(x).length > 0;
   const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x)) && (f === 'all' || linked(x) === (f === 'linked'))).sort((a, b) => rank(a) - rank(b));
   // 只对看得到的这些操作：勾了以后又搜索、筛选掉的不算
@@ -174,7 +174,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
       <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
         <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} label={t('搜索人设')} />
         <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}
-          options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已关联角色') }, { value: 'free', label: t('未关联角色') }]} />
+          options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
         <SideBar count={t('{n} 个人设', { n: shown.length })} managing={managing} onManage={busy ? undefined : () => manage(!managing)}>
           <button type="button" class="rbt-btn rbt-side-act rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
         </SideBar>
@@ -266,8 +266,8 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
     const bound = target ? linkedPersonas(target.key) : [];
     const other = bound.length && !bound.includes(id) ? personaName(bound[0]) : '';
     const why = lockName ? t('这个存档还是用{other}，因为它锁定在这个存档。', { other: lockName })
-      : other && target ? t('和{card}聊天时还是用{other}，因为{card}关联了{other}。', { card: target.name, other }) : '';
-    toast('success', t('「{name}」现在是全局人设：没有关联人设、也没锁定的聊天都用它。', { name }) + why);
+      : other && target ? t('和{card}聊天时还是用{other}，因为{card}绑定了{other}。', { card: target.name, other }) : '';
+    toast('success', t('「{name}」现在是全局人设：没有绑定人设、也没锁定的聊天都用它。', { name }) + why);
   });
   const use = () => runHere(() => loaded.personas?.setUserAvatar?.(id));
   return (
@@ -282,14 +282,14 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
               <div class="rbt-pe-uses">
                 {isNow && <span class="rbt-pe-use now"><i class="fa-solid fa-check" aria-hidden="true" />{t('当前人设')}</span>}
                 {isGlobal && <span class="rbt-pe-use"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局人设')}</span>}
-                {cards.map((c) => <span key={c.avatar} class="rbt-pe-use"><img src={thumbnailUrl(c.avatar)} alt="" />{t('关联：{name}', { name: c.name })}</span>)}
+                {cards.map((c) => <span key={c.avatar} class="rbt-pe-use"><img src={thumbnailUrl(c.avatar)} alt="" />{t('绑定：{name}', { name: c.name })}</span>)}
                 {locked && <span class="rbt-pe-use"><i class="fa-solid fa-lock" aria-hidden="true" />{t('锁定在存档「{name}」', { name: chatName() })}</span>}
               </div>
             )}
             {!isNow && pu().personas?.[now] !== undefined && <div class="rbt-pe-cur"><img src={personaImage(now)} alt="" />{t('当前人设：{name}', { name: personaName(now) })}</div>}
             <div class="rbt-pe-acts">
               {now && !isNow && <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy} onClick={() => void use()}><i class="fa-solid fa-check" aria-hidden="true" /> {t('当前聊天换成这个人设')}</button>}
-              <button type="button" class={`rbt-btn ${isGlobal ? 'rbt-pe-undo' : ''}`} disabled={busy} title={t('没有关联人设、也没锁定的聊天都用它')} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</button>
+              <button type="button" class={`rbt-btn ${isGlobal ? 'rbt-pe-undo' : ''}`} disabled={busy} title={t('没有绑定人设、也没锁定的聊天都用它')} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</button>
               <button type="button" class="rbt-btn" disabled={busy} onClick={() => void copy()}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</button>
             </div>
           </div>
@@ -376,7 +376,7 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
     .sort((a, b) => Number(b.avatar === cur) - Number(a.avatar === cur))
     .map((c) => {
       const other = multi ? '' : boundPersonas(c.avatar).find((x) => x !== id) ?? '';
-      const sub = [c.avatar === cur ? t('正在聊的卡') : '', other ? t('现在关联的是{other}，加上会换成它', { other: personaName(other) }) : ''].filter(Boolean).join(' · ');
+      const sub = [c.avatar === cur ? t('正在聊的卡') : '', other ? t('现在绑定的是{other}，加上会换成它', { other: personaName(other) }) : ''].filter(Boolean).join(' · ');
       return { key: c.avatar, title: c.name, sub: sub || undefined, lead: thumbnailUrl(c.avatar), onPick: () => { setOpen(false); void run(() => bind(c.avatar)); } };
     }) : [];
   // 绑定后，正在聊的就是这张卡、又没锁定别的人设：眼前这段聊天马上换过去（和打开这张卡时一样）
@@ -408,7 +408,7 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
       const several = target && multi ? linkedPersonas(target.key) : [];
       if (target && several.length > 1 && loaded.personas?.askForPersonaSelection) {
         const at = chatId();
-        follow = await loaded.personas.askForPersonaSelection(t('选择人设'), t('「{card}」关联了几个人设，选这个存档用哪个。', { card: target.name }), several, { highlightPersonas: true }) || globalId();
+        follow = await loaded.personas.askForPersonaSelection(t('选择人设'), t('「{card}」绑定了几个人设，选这个存档用哪个。', { card: target.name }), several, { highlightPersonas: true }) || globalId();
         if (chatId() !== at) return; // 选的时候换到别的聊天了
       }
       await lockChatPersona(null, follow);
@@ -449,12 +449,12 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
                 <span key={c.avatar} class="rbt-pe-chip">
                   {onCard ? <button type="button" class="rbt-pe-chip-card" title={t('角色档案')} onClick={() => onCard(c.avatar)}><img src={thumbnailUrl(c.avatar)} alt="" />{c.name}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
                     : <><img src={thumbnailUrl(c.avatar)} alt="" />{c.name}</>}
-                  <button type="button" aria-label={t('解除和「{card}」的关联', { card: c.name })} title={t('解除和「{card}」的关联', { card: c.name })} onClick={() => void run(() => unbind(c.avatar))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+                  <button type="button" aria-label={t('解除和「{card}」的绑定', { card: c.name })} title={t('解除和「{card}」的绑定', { card: c.name })} onClick={() => void run(() => unbind(c.avatar))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
                 </span>
               ))}
               {groups.map((g) => (
                 <span key={g.id} class="rbt-pe-chip"><i class="fa-solid fa-user-group" aria-hidden="true" />{g.name}
-                  <button type="button" aria-label={t('解除和「{card}」的关联', { card: g.name })} title={t('解除和「{card}」的关联', { card: g.name })} onClick={() => void run(() => unbindGroup(g.id))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+                  <button type="button" aria-label={t('解除和「{card}」的绑定', { card: g.name })} title={t('解除和「{card}」的绑定', { card: g.name })} onClick={() => void run(() => unbindGroup(g.id))}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
                 </span>
               ))}
             </div>
@@ -583,9 +583,9 @@ function PersonaSettings() {
     <div class="rbt-pe-gs">
       <div class="rbt-wi-grp">
         <div class="rbt-wi-grow-row chk"><CheckRow checked={!!p.persona_show_notifications} onChange={(v) => stCheck('persona_show_notifications', 'persona_show_notifications', v)}
-          label={t('自动换人设时弹出提示')} detail={t('进入聊天、因为关联或锁定换了人设时，右上角提示一下')} /></div>
+          label={t('自动换人设时弹出提示')} detail={t('进入聊天、因为绑定或锁定换了人设时，右上角提示一下')} /></div>
         <div class="rbt-wi-grow-row chk"><CheckRow checked={!!p.persona_allow_multi_connections} onChange={(v) => stCheck('persona_allow_multi_connections', 'persona_allow_multi_connections', v)}
-          label={t('一张角色卡可以关联几个人设')} detail={t('打开这样的卡时，让你选这次用哪个')} /></div>
+          label={t('一张角色卡可以绑定几个人设')} detail={t('打开这样的卡时，让你选这次用哪个')} /></div>
         <div class="rbt-wi-grow-row chk"><CheckRow checked={!!p.persona_auto_lock} onChange={(v) => stCheck('persona_auto_lock', 'persona_auto_lock', v)}
           label={t('手动换人设时，顺便锁定在这个存档')} detail={t('以后打开这个存档，都用你换上的人设')} /></div>
       </div>

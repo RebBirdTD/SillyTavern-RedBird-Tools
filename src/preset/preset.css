@@ -11,19 +11,33 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { --rbt-sheet-w: 
    上面留 108：标题栏和停住的组名盖着的地方，跳转、Tab 切换时让开 */
 body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { overflow-y: auto; scroll-padding-top: 108px; }
 body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-tools.managing) { scroll-padding-top: 210px; }
+body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty) { scroll-padding-bottom: 64px; }
 body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-titlebar-title { flex: none; }
 
 .rbt-ps { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
 .rbt-ps .rbt-wi-headwrap { gap: 6px; }
-.rbt-ps-dirty { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--rbd-r-m); background: var(--g2); }
-.rbt-ps-dirty > span { flex: 1; min-width: 0; font-size: 13px; color: var(--t1); }
+.rbt-ps-note { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--rbd-r-m); background: var(--g2); }
+/* 没保存的改动：钉在面板最下面，左右铺满（--rbt-ps-edge 是面板两边的留白） */
+.rbt-ps-dirty { position: sticky; bottom: calc(-1 * var(--rbt-ps-foot, 0px)); z-index: 6; display: flex; align-items: center; gap: 8px; margin: auto calc(-1 * var(--rbt-ps-edge, 0px)) calc(-1 * var(--rbt-ps-foot, 0px)); padding: 10px var(--rbt-ps-edge, 12px); background: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1, #1e1e21); }
+.rbt-ps:has(> .rbt-ps-dirty) { padding-bottom: 0; }
+/* 左栏的预设面板：两边留 24（手机 16），下面留 32。内容很短时这一条也在面板最下面 */
+#rbt-ps-root .rbt-ps { --rbt-ps-edge: 24px; --rbt-ps-foot: 32px; }
+#rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(min(90dvh, 1040px) - 112px); }
+@media (max-width: 1000px) {
+  #rbt-ps-root .rbt-ps { --rbt-ps-edge: 16px; }
+  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(100dvh - 106px - env(safe-area-inset-bottom, 0px)); }
+}
+/* 在全局工具箱里：和管理条一样，是浮在底部的一条 */
+.rbt-ps.embedded .rbt-ps-dirty { margin-top: 0; border-radius: var(--rbd-r-l, 14px); box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45); }
+:is(.rbt-panel, .rbt-scope) .rbt-ps-dirty .rbt-btn.rbt-btn-primary.rbt-side-act { background: var(--rbd-accent, #0a84ff); color: #fff; }
+.rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: 64px; }
+:is(.rbt-ps-dirty, .rbt-ps-note) > span { flex: 1; min-width: 0; font-size: 13px; color: var(--t1); }
 
 /* 标签：和上面的名字离得开一点，下面的内容跟着它 */
 .rbt-ps-tabs { align-self: flex-start; margin-top: 4px; }
 .rbt-ps-tabs > button { min-width: 112px; white-space: nowrap; }
 .rbt-ps-tabn { margin-left: 5px; color: var(--t3); font-weight: 400; font-variant-numeric: tabular-nums; }
 .rbt-ps-tabs > button.active > .rbt-ps-tabn { color: inherit; }
-.rbt-wi-headwrap > .rbt-ps-dirty { margin-top: 6px; }
 .rbt-ps-rx .rbt-side-check { border-radius: 50% !important; }
 .rbt-ps > .rbt-card-section { margin: 0; }
 :is(.rbt-scope, .rbt-panel) .rbt-ps h3.rbt-card-section-title { margin: 0; }
@@ -33,42 +47,31 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
 .rbt-ps.embedded .rbt-ps-wrap > .rbt-ps-group.open { top: 0; }
 .rbt-ps.embedded .rbt-ps-wrap { scroll-margin-top: 0; }
 .rbt-ps-parts { display: flex; flex-direction: column; margin-top: 4px; }
-/* 没在用的预设：没有开关，也没有 ⋯ */
-.rbt-ps-list.view :is(.rbt-ps-cols, .rbt-ps-row) { grid-template-columns: 14px minmax(0, 1fr) 70px 170px; }
+/* 没在用的预设：没有开关 */
+.rbt-ps-list.view .rbt-ps-row { grid-template-columns: 14px minmax(0, 1fr); }
 .rbt-ps-list.view .rbt-ps-group { grid-template-columns: 14px minmax(0, 1fr); }
 .rbt-ps-viewitem { position: relative; }
 .rbt-ps-viewitem + .rbt-ps-viewitem::before { content: ''; position: absolute; top: 0; right: 0; left: calc(30px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
 .rbt-ps-inner .rbt-ps-viewitem > .rbt-ps-row { padding-left: calc(8px + var(--rbt-ps-in)); }
 
-button.rbt-ps-params { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px 16px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: var(--rbd-r-m); background: var(--g2); cursor: pointer; font-size: 13px; }
-button.rbt-ps-params:hover { background: var(--g2h); }
-button.rbt-ps-params:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-button.rbt-ps-params > b { font-weight: 600; white-space: nowrap; }
-button.rbt-ps-params > i { margin-left: auto; color: var(--t3); font-size: 11px; }
-.rbt-ps-facts { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--t3); }
-.rbt-ps-facts em { font-style: normal; color: var(--t1); font-variant-numeric: tabular-nums; }
-
 /* 搜索那块和列表挨近一点：它们是一起的 */
 .rbt-ps > .rbt-lb { margin-bottom: -4px; }
 
-/* 每一行：箭头、开关、序号和名字、身份、插入位置、Token、⋯。组的标题也是这个开头，三样上下对齐 */
+/* 每一行：箭头、开关、序号和名字、Token。组的标题也是这个开头，三样上下对齐 */
 .rbt-ps-list { position: relative; display: flex; flex-direction: column; gap: 6px; --rbt-ps-bar-bg: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1, #1e1e21); }
-.rbt-ps-cols, .rbt-ps-row { display: grid; grid-template-columns: 14px 40px minmax(0, 1fr) 70px 170px 60px 32px; align-items: center; gap: 8px; padding: 0 8px; }
-.rbt-ps-cols { padding-top: 8px; padding-bottom: 2px; }
+.rbt-ps-row { display: grid; grid-template-columns: 14px 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 12px 0 8px; }
 .rbt-ps-row { min-height: 42px; }
 .rbt-ps-c.end { text-align: right; }
 /* 序号居中：一位、两位、三位数都对着同一条中线 */
 .rbt-ps-seq { flex: none; width: 26px; text-align: center; color: var(--t3); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
-.rbt-ps-colname { display: flex; gap: 8px; }
-.rbt-ps-colname > .rbt-ps-seq { font-size: inherit; }
 button.rbt-wi-main.rbt-ps-main { flex-direction: row; align-items: center; gap: 8px; align-self: stretch; }
-.rbt-ps-names { min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--t1); font-size: 13px; font-weight: 500; }
+.rbt-ps-names { min-width: 0; display: flex; align-items: baseline; gap: 10px; color: var(--t1); font-size: 13px; font-weight: 500; }
 .rbt-ps-names > .rbt-ps-sub { font-weight: 400; }
 
 /* 一块底板：一组（标题亮一档，条目往里缩），或者没分组的连着几条。条目之间只有细线，不再各套一张卡片 */
 .rbt-ps-wrap, .rbt-ps-ones { border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-ps-wrap { scroll-margin-top: -42px; }
-.rbt-ps-group { display: grid; grid-template-columns: 14px 40px minmax(0, 1fr) 32px; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border-radius: var(--rbd-r-m); background: var(--rbt-ps-bar-bg); }
+.rbt-ps-group { display: grid; grid-template-columns: 14px 40px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border-radius: var(--rbd-r-m); background: var(--rbt-ps-bar-bg); }
 button.rbt-ps-fold { all: unset; box-sizing: border-box; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 button.rbt-ps-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--rbd-r-s); }
 .rbt-ps-gname { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -78,7 +81,7 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }
 .rbt-ps-wrap > .rbt-ps-group:has([role="menu"]) { z-index: 4; }
 .rbt-ps-inner { --rbt-ps-in: 30px; }
-.rbt-ps-inner > .rbt-ps-cols, .rbt-ps-inner > .rbt-ps-row, .rbt-ps-inner .rbt-ps-cardhead { padding-left: calc(8px + var(--rbt-ps-in)); }
+.rbt-ps-inner > .rbt-ps-row, .rbt-ps-inner .rbt-ps-cardhead { padding-left: calc(8px + var(--rbt-ps-in)); }
 .rbt-ps-inner .rbt-ps-cardbody { padding-left: calc(30px + var(--rbt-ps-in)); }
 :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick) { position: relative; }
 :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick) + :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick)::before { content: ''; position: absolute; top: 0; right: 0; left: calc(30px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
@@ -89,9 +92,9 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-n { color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .rbt-ps-sub { min-width: 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-ps-row.off :is(.rbt-ps-main, .rbt-ps-c), .rbt-ps-group.off :is(.rbt-ps-gname, .rbt-ps-n), .rbt-ps-pick.off :is(.rbt-wi-main, .rbt-ps-seq) { opacity: 0.5; }
-.rbt-ps-row .rbt-pick, .rbt-ps-card .rbt-ps-cardhead > .rbt-pick { width: auto; min-width: 0; }
-.rbt-ps :is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-cardhead) .rbt-more-btn { width: 32px; background: transparent; color: var(--t3); }
-.rbt-ps :is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-cardhead) .rbt-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--g3); color: var(--t1); }
+.rbt-ps-card .rbt-ps-cardhead > .rbt-pick { width: auto; min-width: 0; }
+.rbt-ps :is(.rbt-ps-pick, .rbt-ps-cardhead) .rbt-more-btn { width: 32px; background: transparent; color: var(--t3); }
+.rbt-ps :is(.rbt-ps-pick, .rbt-ps-cardhead) .rbt-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--g3); color: var(--t1); }
 .rbt-ps-nomore { width: 32px; }
 
 .rbt-ps-cardhead { display: grid; grid-template-columns: 14px 40px minmax(0, 1fr) 32px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px 0; }
@@ -126,7 +129,7 @@ button.rbt-ps-grip:hover { color: var(--t1); }
 button.rbt-ps-grip:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
 .rbt-ps-dropline { position: absolute; left: 0; right: 0; top: 0; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; z-index: 2; }
 
-/* 参数设置 */
+/* 参数 */
 .rbt-ps-gs section + section { margin-top: 20px; }
 .rbt-ps-gs h4 { margin-top: 0; }
 .rbt-ps-text { border-top: 1px solid var(--hair); padding-bottom: 0; }
@@ -141,14 +144,14 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
 .rbt-ps-util { padding-left: 12px; }
 
 /* 手机，和酒馆原版界面里窄窄的工具箱 */
-.rbt-ps.phone button.rbt-ps-params { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-.rbt-ps.phone button.rbt-ps-params > .rbt-ps-facts { grid-row: 2; grid-column: 1 / -1; }
 .rbt-ps.phone .rbt-ps-tabs { align-self: stretch; }
 .rbt-ps.phone .rbt-ps-tabs > button { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 6px; }
-.rbt-ps.phone .rbt-ps-row { grid-template-columns: 14px 40px minmax(0, 1fr) auto 36px; min-height: 44px; }
-.rbt-ps.phone :is(.rbt-ps-cardhead, .rbt-ps-group) { grid-template-columns: 14px 40px minmax(0, 1fr) 36px; }
+.rbt-ps.phone .rbt-ps-row { min-height: 44px; }
+.rbt-ps.phone .rbt-ps-names { flex-direction: column; align-items: flex-start; gap: 2px; }
+.rbt-ps.phone .rbt-ps-names > * { max-width: 100%; }
+.rbt-ps.phone .rbt-ps-cardhead { grid-template-columns: 14px 40px minmax(0, 1fr) 36px; }
 .rbt-ps.phone .rbt-ps-list.view :is(.rbt-ps-row, .rbt-ps-group) { grid-template-columns: 14px minmax(0, 1fr); }
-.rbt-ps.phone :is(.rbt-ps-row, .rbt-ps-group, .rbt-ps-cardhead) .rbt-more-btn { width: 36px; }
+.rbt-ps.phone :is(.rbt-ps-pick, .rbt-ps-cardhead) .rbt-more-btn { width: 36px; }
 .rbt-ps.phone:not(.embedded) .rbt-ps-wrap > .rbt-ps-group.open { top: 56px; }
 .rbt-ps.phone button.rbt-ps-fold > .rbt-ps-sub { display: none; }
 .rbt-ps.phone .rbt-ps-inner { --rbt-ps-in: 22px; }
@@ -160,3 +163,4 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
   body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { --rbt-sheet-w: 100dvw; }
 }
 button.rbt-ps-textbtn .rbt-ps-count { margin-left: 6px; color: var(--t3); font-style: normal; }
+.rbt-ps-cardhead .rbt-wi-cardname { gap: 4px; }

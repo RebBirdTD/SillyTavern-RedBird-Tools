@@ -101,7 +101,7 @@ export function StatusBar() {
   // 预设
   const preset = currentPresetName();
   const recPreset = info?.preset?.name;
-  const presetWarn = recPreset && recPreset !== preset ? t('这张卡关联了「{name}」', { name: recPreset }) : undefined;
+  const presetWarn = recPreset && recPreset !== preset ? t('这张卡绑定了「{name}」', { name: recPreset }) : undefined;
 
   // 模型
   const model = modelsApply() ? currentModel() : null;
@@ -110,7 +110,7 @@ export function StatusBar() {
   const conn = activeConnection();
   // 正在连 API：模型那一项转圈、写正在连什么；这时不算「没连上」，预设那一项也不转（预设已经换好了）
   const api = connectingApi();
-  const modelWarn = api ? undefined : !apiOnline.value ? t('API 没连上') : wantModel && !sameModel(wantModel, model) ? (cardModel ? t('这张卡关联了 {model}', { model: modelLabel(wantModel) }) : t('预设关联 {model}', { model: modelLabel(wantModel) })) : undefined;
+  const modelWarn = api ? undefined : !apiOnline.value ? t('API 没连上') : wantModel && !sameModel(wantModel, model) ? (cardModel ? t('这张卡绑定了 {model}', { model: modelLabel(wantModel) }) : t('预设绑定 {model}', { model: modelLabel(wantModel) })) : undefined;
   const shortModel = conn.model ? conn.model.split('/').pop()! : t('没选模型');
 
   // 世界书

@@ -345,14 +345,14 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
           <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalPreset || '—' })} selected={!own} onPick={() => run({ k: 'preset', value: globalPreset }, () => setPreset(null))} />
           {live && own && own === currentPresetName() && <MenuAll name={own} onPick={() => { close(); allCards(info, 'preset', own); }} />}
         </>}
-        head={t('关联到「{name}」', { name: info.name })}
+        head={t('绑定到「{name}」', { name: info.name })}
         options={names.map((n) => ({ key: n, title: n, selected: own === n, onPick: () => run({ k: 'preset', value: n }, () => setPreset(n)) }))}
         bottom={<>
           {preset && names.includes(preset) && <MenuFoot inside label={t('「{name}」的详情', { name: preset })} onClick={() => { close(); openGlobal('presets'); openDetail({ kind: 'preset', name: preset }, GLOBAL_TAB_LABELS.presets); }} />}
           <MenuFoot label={t('预设设置')} onClick={() => { close(); openDrawer('preset'); }} />
         </>} />
-      {p?.preset && p.preset.api === api && !names.includes(p.preset.name) && <div class="rbt-pick-hint warn">{t('这张卡关联的「{name}」已经删掉了，现在用全局的。', { name: p.preset.name })}</div>}
-      {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡关联的「{name}」是「{api}」的预设，现在用的是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
+      {p?.preset && p.preset.api === api && !names.includes(p.preset.name) && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」已经删掉了，现在用全局的。', { name: p.preset.name })}</div>}
+      {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」是「{api}」的预设，现在用的是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
 
       {modelsApply() && (
         <PickRow k={t('模型')} value={pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')}
@@ -362,7 +362,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
             <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? SOURCE_LABEL[globalModel.source] ?? globalModel.source : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
             {live && p?.model && sameModel(p.model, currentModel()) && <MenuAll name={modelLabel(p.model)} onPick={() => { close(); allCards(info, 'model', modelLabel(p.model!)); }} />}
           </>}
-          head={t('关联到「{name}」', { name: info.name })}
+          head={t('绑定到「{name}」', { name: info.name })}
           options={stModelList(model?.source ?? '').map((o) => ({ key: o.id, title: o.label, selected: !!p?.model && p.model.source === model?.source && p.model.model === o.id,
             onPick: () => pickModel(pickedModel(model!.source, o.id)) }))}
           bottom={<>
@@ -482,7 +482,7 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
         top={<>
           {/* 把现在用的人设（选择框上写着的那个）设到哪一层 */}
           {setOpt(isGlobal, 'asGlobal', t('设为全局人设'), t('所有没单独设人设的卡都用'))}
-          {setOpt(kind === 'card', 'card', t('关联到本卡'), t('这张卡的所有聊天都用'))}
+          {setOpt(kind === 'card', 'card', t('绑定到本卡'), t('这张卡的所有聊天都用'))}
           {live && setOpt(kind === 'chat', 'chat', t('锁定在本存档'), t('只有这段聊天用'))}
           <MenuLine />
           <MenuAct icon="fa-plus" title={t('新建人设')} onPick={() => goto({ kind: 'persona-new', ...(kind === 'chat' ? { forChat: String(c.getCurrentChatId?.() ?? ''), chatKey: chatId() } : { forCard: info.avatar }) })} />

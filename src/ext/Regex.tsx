@@ -219,8 +219,8 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
           <Toggle checked={ok} onChange={(v) => setAllowed('preset', v)} title={t('允许这个预设的正则运行')} />
         </div>
       )}
-      <ListBar cls="rbt-ps-tools" phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
-        add={using && <button type="button" class="rbt-btn rbt-side-act" onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建正则')}</button>}
+      <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
+        add={using && <button type="button" class="rbt-btn rbt-side-act" title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>}
         filter={f} onFilter={setF} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-rx">
         <SideRows list={shown} render={(s) => {

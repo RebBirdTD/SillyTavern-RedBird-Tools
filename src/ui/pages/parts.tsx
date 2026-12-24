@@ -432,7 +432,7 @@ export function unbindPersona(id: string, avatar: string): void {
 }
 
 /**
- * 解开这张卡关联的所有人设，返回撤销。正在聊这张卡、存档也没锁定人设时，当前人设马上换成全局的；
+ * 解开这张卡绑定的所有人设，返回撤销。正在聊这张卡、存档也没锁定人设时，当前人设马上换成全局的；
  * 存档锁定的人设不动（它不属于这张卡的设置）。
  */
 export async function unlinkCardPersonas(avatar: string): Promise<() => Promise<void>> {

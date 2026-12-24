@@ -4,6 +4,8 @@
  * Views (see ui/views.ts): 信息流 / 变量 live in the right-side dock; 这张卡 / 全局 / 维护 open as
  * large overlays when the three-column shell is active, and as dock tabs otherwise.
  */
+import { askFirstRun } from './shell/welcome';
+import { guideUrl } from './ui/copy';
 import { installChatGuard } from './st/chatGuard';
 import { langChoice, setLangChoice, t, type LangChoice } from './i18n/i18n';
 import { installAvatarRefresh } from './st/avatarRefresh';
@@ -159,7 +161,7 @@ function addSettingsDrawer(): void {
         <div class="rbt-set-foot">
           <span>${t('版本 {v}', { v: '<span id="rbt_version"></span>' })}</span>
           <button type="button" class="rbt-set-link" id="rbt_check_update">${t('检查更新')}</button>
-          <a class="rbt-set-link" href="https://github.com/RebBirdTD/SillyTavern-RedBird-Tools#readme" target="_blank" rel="noopener">${t('使用说明')} ↗</a>
+          <a class="rbt-set-link" href="${guideUrl()}" target="_blank" rel="noopener">${t('使用说明')} ↗</a>
         </div>
       </div>
     </div>`;
@@ -490,6 +492,8 @@ async function init(): Promise<void> {
   addSlashCommand();
   // 有新版本时提醒（每天最多一次）
   installUpdateCheck();
+  // 刚装好的：问一次要不要打开三栏界面
+  askFirstRun();
   // Debug handle for the browser console.
   (window as unknown as { RedBirdTools: unknown }).RedBirdTools = { captures, openPanel, openView, openGlobal, setShellEnabled, reloadChatSafe };
   console.log('[RedBird] 工具箱已加载');
