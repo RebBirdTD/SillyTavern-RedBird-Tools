@@ -8,7 +8,7 @@ import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
 import { updateResult } from '../core/updateResult';
 import { compareVersion } from '../core/version';
-import { APP_NAME, confirmText, ctx, loaded, stModule, toast } from '../st/st';
+import { APP_NAME, confirmText, ctx, escHtml, loaded, stModule, toast } from '../st/st';
 
 const REMOTE = 'https://raw.githubusercontent.com/RebBirdTD/SillyTavern-RedBird-Tools/main/manifest.json';
 const REPO = 'https://github.com/RebBirdTD/SillyTavern-RedBird-Tools';
@@ -221,6 +221,38 @@ export async function deletePlugin(id: string, name: string): Promise<void> {
   }
   if (!(await confirmText(t('删除扩展「{name}」？', { name }), t('将删除扩展文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
   await ext.deleteExtension(`/${id}`);
+}
+
+/**
+ * 一次删除几个。酒馆的 deleteExtension 删完一个，1 秒后就刷新页面，不能一个接一个地调；
+ * 所以没有 delete 钩子的直接请求酒馆的删除接口，有钩子的（要先跑它自己的清理）最后一起交给酒馆。
+ */
+export async function deletePlugins(list: { id: string; name: string }[]): Promise<void> {
+  if (list.length === 1) return deletePlugin(list[0].id, list[0].name);
+  const ext = loaded.extensions;
+  if (!ext?.deleteExtension) { openManager(); return; }
+  const admin = (await stModule('/scripts/user.js'))?.isAdmin?.() !== false;
+  const can = list.filter((x) => admin || !isGlobal(x.id));
+  const kept = list.length - can.length;
+  if (!can.length) { toast('error', t('没能删除。仅管理员可删除为所有用户安装的扩展。'), APP_NAME, { timeOut: 10000 }); return; }
+  const names = can.map((x) => `「${x.name}」`).join('');
+  const note = kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
+  if (!(await confirmText(t('删除 {n} 个扩展？', { n: can.length }), `${names}　${t('将删除扩展文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
+  const hooked = (x: { id: string }): boolean => { try { return !!ext.getExtensionManifest?.(`third-party/${x.id}`)?.hooks?.delete; } catch { return false; } };
+  const failed: string[] = [];
+  let done = 0;
+  for (const x of can.filter((y) => !hooked(y))) {
+    try {
+      const res = await fetch('/api/extensions/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: x.id, global: isGlobal(x.id) }) });
+      if (!res.ok) throw new Error(String(res.status));
+      done++;
+    } catch { failed.push(x.name); }
+  }
+  // 没删掉的先说清楚：刷新后提示就看不到了
+  if (failed.length) await ctx().Popup?.show?.text?.(escHtml(t('没能删除：{names}', { names: failed.join(t('、')) })), escHtml(t('请再试一次，或在酒馆的「管理扩展程序」里删除。')));
+  const last = can.filter(hooked);
+  if (last.length) { await Promise.all(last.map((x) => ext.deleteExtension(`/${x.id}`))); return; }
+  if (done) location.reload();
 }
 
 /** 问一句要不要更新到这个版本，点「更新」就更新。 */

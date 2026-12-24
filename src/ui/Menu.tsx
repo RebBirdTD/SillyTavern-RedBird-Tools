@@ -42,7 +42,7 @@ export interface MoreItem { icon: string; text: string; sub?: string; danger?: b
 /** 用别的内容当按钮、按钮又在屏幕左半边：菜单和按钮左边对齐往右弹。其余的右边对齐往左弹，不然会伸出窗口被切掉 */
 const fromLeft = (children: ComponentChildren, b: DOMRect): boolean => !!children && b.left < window.innerWidth / 2;
 
-export function MoreMenu({ title, img, items, children }: { title: string; img?: string; items: MoreItem[]; children?: ComponentChildren }) {
+export function MoreMenu({ title, img, items, disabled, children }: { title: string; disabled?: boolean; img?: string; items: MoreItem[]; children?: ComponentChildren }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Record<string, string | number> | undefined>();
   const ref = useRef<HTMLDivElement>(null);
@@ -80,7 +80,7 @@ export function MoreMenu({ title, img, items, children }: { title: string; img?:
   }, [open]);
   return (
     <div class="rbt-more" ref={ref}>
-      <button type="button" class={children ? 'rbt-more-trigger' : 'rbt-iconbtn rbt-more-btn'} aria-haspopup="menu" aria-expanded={open} title={children ? title : t('「{name}」的更多操作', { name: title })} aria-label={t('「{name}」的更多操作', { name: title })} onClick={(e) => { e.stopPropagation(); toggle(); }}>
+      <button type="button" disabled={disabled} class={children ? 'rbt-more-trigger' : 'rbt-iconbtn rbt-more-btn'} aria-haspopup="menu" aria-expanded={open} title={children ? title : t('「{name}」的更多操作', { name: title })} aria-label={t('「{name}」的更多操作', { name: title })} onClick={(e) => { e.stopPropagation(); toggle(); }}>
         {children ?? <i class="fa-solid fa-ellipsis" />}
       </button>
       {open && (

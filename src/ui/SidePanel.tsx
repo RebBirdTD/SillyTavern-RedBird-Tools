@@ -126,7 +126,8 @@ export function SideRow({ id, name, sub, lead, end, selected, off, nav, pick, on
     return (
       <label class={`rbt-side-row ${pick.on ? 'on' : ''} ${off ? 'off' : ''}`} data-side={id}>
         <input type="checkbox" class="rbt-side-check" checked={pick.on} disabled={pick.disabled} onChange={pick.toggle} />
-        {text}{end}
+        {/* 开关换成了勾选框：开着还是停着写在右边 */}
+        {text}{end}{off !== undefined && <span class="rbt-side-st">{off ? t('已停用') : t('已启用')}</span>}
       </label>
     );
   }

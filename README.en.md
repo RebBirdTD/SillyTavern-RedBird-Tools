@@ -156,7 +156,7 @@ Themes made by others still work. They are designed for the Classic UI, so some 
 
 ## Three-column layout
 
-- **Left column**: **Import**, **Global Toolbox**, shortcuts to the panels, and a list of your chats. The list's title shows the current view. Use the sort button next to the search box to change it: **Recent chats**, **Characters by last chat**, or **Recently added characters**.
+- **Left column**: **Import**, **Global Toolbox**, shortcuts to the panels, and a list of your chats. The list's title shows the current view. Use the sort button next to the search box to change it: **Recent chats and new cards** (the default, which also lists newly added cards you haven't chatted with), **Recent chats**, **Characters by last chat**, or **Recently added characters**.
 - **Middle**: the chat, with the Chat History name and status in the top bar. Older messages load as you scroll up. Buttons beside the chat jump to the previous or next message, the top or the latest message.
 - **Right**: Chat Toolbox.
 - **Home**: browse your characters, with filters, sort and bulk actions. In the list view, tap a card's tags to show all of them. When you come back from a chat, Home keeps your filter and scroll position.

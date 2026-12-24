@@ -8,7 +8,7 @@ import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { checkPluginUpdates, deletePlugin, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
+import { checkPluginUpdates, deletePlugin, deletePlugins, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
 import { ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
@@ -84,6 +84,8 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const shown = items.filter((x) => matchText(q.value, x.name, x.id, x.own ? sourceFor('plugin', x.id).author : '') && has[filter.value](x));
   const real = shown.filter((x) => !isBlock(x));
   const chosen = real.filter((x) => picked.includes(x.key));
+  // 酒馆自带的删不了：只算自己装的
+  const gone = chosen.filter((x) => x.own);
   const mark = (x: ExtItem) => {
     const st = upState(x);
     if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
@@ -113,6 +115,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
           all={{ state: pickState(chosen.length, real.length), disabled: !real.length, onClick: () => setPicked(chosen.length === real.length ? [] : real.map((x) => x.key)) }}>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), true); managing.value = false; }}>{t('启用')}</ManageBtn>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), false); managing.value = false; }}>{t('停用')}</ManageBtn>
+          <ManageBtn icon="fa-trash-can" danger disabled={!gone.length} onClick={() => { void deletePlugins(gone); }}>{gone.length ? t('删除 ({n})', { n: gone.length }) : t('删除')}</ManageBtn>
         </ManageBar>
       )}
       {adding && <InstallSheet onClose={() => setAdding(false)} onBrowse={() => { setAdding(false); onPick('assets'); }} />}

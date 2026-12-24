@@ -154,12 +154,12 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       {on && (
         <ManageBar label={t('对选中的正则')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
-          <MoreMenu title={t('选中的 {n} 条正则', { n: chosen.length })} items={chosen.length && !busy ? [
-            { icon: 'fa-toggle-on', text: t('启用'), onClick: () => { void flip(true); } },
-            { icon: 'fa-toggle-off', text: t('停用'), onClick: () => { void flip(false); } },
+          <ManageBtn disabled={!chosen.length || busy} onClick={() => { void flip(true); }}>{t('启用')}</ManageBtn>
+          <ManageBtn disabled={!chosen.length || busy} onClick={() => { void flip(false); }}>{t('停用')}</ManageBtn>
+          <MoreMenu disabled={!chosen.length || busy} title={t('选中的 {n} 条正则', { n: chosen.length })} items={[
             { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts(RX_SCOPES.flatMap((s) => byScope(s).map((id) => findScript(s, id)))); } },
             ...(byScope('preset').length + byScope('card').length ? [{ icon: 'fa-globe', text: t('移到全局'), onClick: () => { void run(async () => { if (byScope('preset').length) await moveToGlobal(places.preset, byScope('preset')); if (byScope('card').length) await moveToGlobal(places.card, byScope('card')); setPicked([]); }); } }] : []),
-          ] : [{ icon: 'fa-circle-info', text: t('先选几条正则'), onClick: () => {} }]}><span class="rbt-side-bulk">{t('操作')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
+          ]}><span class="rbt-side-bulk">{t('更多')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
           <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
         </ManageBar>
       )}
@@ -225,7 +225,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
       <div class="rbt-ps-rx">
         <SideRows list={shown} render={(s) => {
           const id = String(s.id);
-          return <SideRow key={id} id={id} name={nameOf(s)} sub={<RxCode s={s} lead={!using && s.disabled ? t('已关闭') : undefined} />} off={!!s.disabled || (using && !ok)} nav
+          return <SideRow key={id} id={id} name={nameOf(s)} sub={<RxCode s={s} lead={!using && !on && s.disabled ? t('已关闭') : undefined} />} off={!!s.disabled || (using && !ok)} nav
             lead={using ? <Toggle checked={ok && !s.disabled} disabled={!ok} onChange={(v) => { void setOn('preset', [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} /> : undefined}
             pick={on ? { on: picked.includes(id), toggle: () => setPicked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])) } : undefined}
             onClick={() => (using ? open(id) : setView(s))} />;

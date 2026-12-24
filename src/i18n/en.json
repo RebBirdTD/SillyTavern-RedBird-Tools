@@ -1867,8 +1867,6 @@
   "酒馆自带的「正则」扩展停用了，下面的正则都不会运行。在「扩展」里启用它。": "SillyTavern's Regex extension is off, so none of these run. Turn it on under Extensions.",
   "选中的 {n} 条正则": "{n} selected regex {n|script|scripts}",
   "移到全局": "Move to global",
-  "先选几条正则": "Select some regex first",
-  "操作": "Actions",
   "删除正则「{name}」？": "Delete regex “{name}”?",
   "删除后 15 秒内可撤销。": "You can undo this for 15 seconds.",
   "往前一位，先运行": "Move up (runs earlier)",
@@ -2239,5 +2237,14 @@
   "放回菜单": "Put back in the menu",
   "把条目拖到这里": "Drag items here",
   "编辑魔法棒菜单": "Edit wand menu",
-  "关掉的会放进菜单底部的「更多」": "Items you turn off move to More at the bottom of the menu"
+  "关掉的会放进菜单底部的「更多」": "Items you turn off move to More at the bottom of the menu",
+  "最近聊过和添加的": "Recent chats and new cards",
+  "搜索存档和角色": "Search chats and characters",
+  "新添加，还没聊过": "New, no chats yet",
+  "还有 {n} 张新添加的": "{n} more new {n|card|cards}",
+  "没能删除。仅管理员可删除为所有用户安装的扩展。": "Couldn't delete. Only an admin can delete extensions installed for all users.",
+  "另外 {n} 个是为所有用户安装的，仅管理员可删除。": " {n} more {n|is|are} installed for all users; only an admin can delete {n|it|them}.",
+  "删除 {n} 个扩展？": "Delete {n} {n|extension|extensions}?",
+  "没能删除：{names}": "Couldn't delete: {names}",
+  "请再试一次，或在酒馆的「管理扩展程序」里删除。": "Try again, or delete from SillyTavern's Manage extensions."
 }
