@@ -21,7 +21,8 @@ import './preset/preset.css';
 import { LOOK_COPY } from './ui/copy';
 import { installLongTaskLog, installStartupLog, mark, slow, withTimeout, READY } from './st/perf';
 import { watchPanelSpot } from './tools/report';
-import { applyLook, lookOn, setLook, useBuiltInLook, watchStThemeSwitch, watchSurface } from './look/look';
+import { applyLook, lookOn, lookShown, setLook, useBuiltInLook, watchStThemeSwitch, watchSurface } from './look/look';
+import { effect } from '@preact/signals';
 import { watchStatusBar } from './look/statusBar';
 import { watchBackground } from './look/bgShade';
 import { installCardLook } from './look/cardLook';
@@ -339,6 +340,26 @@ async function init(): Promise<void> {
   };
   openDrawers.subscribe(apiNote);
   { const es = ctx().eventSource, ev = ctx().eventTypes?.ONLINE_STATUS_CHANGED; if (es && ev) es.on(ev, apiNote); }
+  // API 面板的「取消」：酒馆只在连接结束时才藏它，所以刚打开页面、还没连过时它一直摆着。没在连接就先藏掉，
+  // 开始连接时酒馆自己会把它显示出来（startStatusLoading）
+  if (!document.querySelector('#rm_api_block .api_button.disabled')) for (const b of document.querySelectorAll<HTMLElement>('#rm_api_block .api_loading')) b.style.display = 'none';
+  // 设置面板「UI 主题」顶上：用红鸟适配美化时提一句颜色、阅读宽度在哪调（这一栏里对应的几项这时不起作用）
+  effect(() => {
+    const on = shellOn.value && lookShown();
+    const host = document.getElementById('UI-presets-block');
+    let hint = host?.querySelector<HTMLButtonElement>(':scope > .rbt-uitheme-hint');
+    if (!on || !host) { hint?.remove(); return; }
+    if (hint) return;
+    hint = document.createElement('button');
+    hint.type = 'button';
+    hint.className = 'rbt-uitheme-hint';
+    hint.innerHTML = '<span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';
+    hint.firstElementChild!.textContent = t('正在用红鸟适配美化：颜色、模糊和阅读宽度在「全局工具箱 › 美化」里调');
+    hint.addEventListener('click', () => openGlobal('looks'));
+    // 放在「UI 主题」这行标题下面：放上面的话，电脑上这一栏的标题会比旁边两栏矮一截
+    const head = host.firstElementChild;
+    if (head) head.after(hint); else host.prepend(hint);
+  });
   // 从工具箱里打开的面板（选背景图、UI 主题…）关掉以后，回到工具箱原来那一页；中途换了聊天、又开了别的面板就不回
   const chatNow = () => JSON.stringify(currentChatKey());
   let back: { key: string; tab: typeof globalTab.value; stack: typeof detailStack.value; chat: string } | null = null;

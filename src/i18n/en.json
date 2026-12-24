@@ -2185,5 +2185,6 @@
   "字号、头像形状、聊天样式、自定义 CSS，在酒馆「设置 › UI 主题」里": "Font size, avatar shape, chat style and custom CSS are in SillyTavern's Settings › UI Theme",
   "换背景图": "Change background",
   "已连上": "Connected",
-  "没连上": "Not connected"
+  "没连上": "Not connected",
+  "正在用红鸟适配美化：颜色、模糊和阅读宽度在「全局工具箱 › 美化」里调": "A RedBird look is on: set colors, blur and reading width in Global Toolbox › Looks"
 }
