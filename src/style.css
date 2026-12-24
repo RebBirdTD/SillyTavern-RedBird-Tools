@@ -683,6 +683,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 /* 全局预设那一栏：比库里的行显眼（有底色、名字大一号），点进去是这个预设的页面 */
 .rbt-navrow.rbt-gbar, div.rbt-gbar { padding: 12px 14px; border-radius: var(--rbd-r-m); background: color-mix(in srgb, var(--t1) 7%, transparent); border: 0; }
 .rbt-navrow.rbt-gbar:hover { background: color-mix(in srgb, var(--t1) 11%, transparent); }
+.rbt-navrow.rbt-gbar { width: 100%; margin: 0; box-sizing: border-box; }
 .rbt-gbar .rbt-navrow-title { font-size: 15px; font-weight: 600; }
 .rbt-pick-btn { gap: 6px; }
 .rbt-pick-btn > i { font-size: 10px; opacity: .6; }
