@@ -3,7 +3,7 @@
  */
 import { SideRow } from '../SidePanel';
 import { isPhone } from '../Menu';
-import { useState } from 'preact/hooks';
+import { useState, useRef } from 'preact/hooks';
 import { APP_NAME, toast } from '../../st/st';
 import { archiveVersion, currentPresetName, presetNames, worldNames } from '../../tools/cards/cards';
 import { setGlobalPreset } from '../../preset/leave';
@@ -177,7 +177,12 @@ export function EditButton({ title, onClick }: { title: string; onClick: () => v
  */
 export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */ onOpen: (name: string) => void }) {
   void archiveVersion.value;
-  const books = trueGlobalWorlds().sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
+  const global = new Set(trueGlobalWorlds());
+  // 在这一页关掉的书留在原位（开关是关的），可以马上再打开；离开这一页再回来才不列它
+  const seen = useRef(new Set<string>());
+  for (const w of global) seen.current.add(w);
+  const all = new Set(worldNames());
+  const books = [...seen.current].filter((w) => all.has(w)).sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
   const owners = bookOwners('');
   const [busy, setBusy] = useState(false);
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); refreshEnv(); } };
@@ -185,39 +190,45 @@ export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */
     const undo = await keepForOwner(w);
     toast('success', t('「{w}」不再是全局的，只在「{owner}」里启用。点这里撤销。', { w, owner }), APP_NAME, { onclick: () => { void run(undo); }, timeOut: 8000 });
   });
-  if (!books.length) return <small class="rbt-muted">{t('暂无全局世界书。')}</small>;
   return (
     <div class={`rbt-side-tools rbt-side-rows ${isPhone() ? 'phone' : ''}`}>
+      {!books.length && <small class="rbt-muted">{t('暂无全局世界书。')}</small>}
       {books.map((w) => {
-        const owner = owners.get(w);
+        const on = global.has(w);
+        const owner = on ? owners.get(w) : undefined;
         return (
-          <SideRow key={w} id={w} name={w} nav={!owner} sub={owner && t('角色卡「{owner}」的书', { owner })} onClick={() => onOpen(w)}
-            lead={<Toggle checked onChange={(on) => { void run(() => setGlobal(`w:${w}`, on)); }} title={t('点击开 / 关')} />}
+          <SideRow key={w} id={w} name={w} off={!on} nav={!owner} sub={owner && t('角色卡「{owner}」的书', { owner })} onClick={() => onOpen(w)}
+            lead={<Toggle checked={on} onChange={(v) => { void run(() => setGlobal(`w:${w}`, v)); }} title={t('点击开 / 关')} />}
             end={owner ? <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { void keep(w, owner); }}>{t('只给「{owner}」用', { owner })}</button> : undefined} />
         );
       })}
+      <AddGlobalWorld />
     </div>
   );
 }
 
-/** 「全局世界书」标题右边的「添加全局世界书」：点开是能搜的列表（书多时下拉框太长）。 */
-export function AddGlobalWorld() {
+/**
+ * 全局世界书列表最下面的一行「添加全局世界书」：点开是能搜的列表，列着所有的书，已经是全局的打着勾。
+ * 点一本就加上或拿掉，列表不关，可以接着点。
+ */
+function AddGlobalWorld() {
   void archiveVersion.value;
   const global = new Set(trueGlobalWorlds());
   const scopes = currentBookScopes();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const names = worldNames().filter((w) => !global.has(w)).sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
+  // 先复制再排：worldNames() 给的就是酒馆自己的名单，在原地排会让书和它的序号对不上
+  const names = [...worldNames()].sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
   if (!names.length) return null;
-  const add = async (name: string) => {
-    setOpen(false);
+  const flip = async (name: string) => {
+    if (busy) return;
     setBusy(true);
-    try { await setGlobal(`w:${name}`, true); } finally { setBusy(false); refreshEnv(); }
+    try { await setGlobal(`w:${name}`, !global.has(name)); } finally { setBusy(false); refreshEnv(); }
   };
-  const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, sub: scopes.character.has(w) ? t('已关联当前角色卡') : undefined, onPick: () => { void add(w); } })) : [];
+  const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, selected: global.has(w), sub: scopes.character.has(w) ? t('已关联当前角色卡') : undefined, onPick: () => { void flip(w); } })) : [];
   return (
-    <Popup title={t('添加全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-move">
-      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} aria-label={t('添加全局世界书')} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" /> {t('添加全局世界书@@按钮')}</button>
+    <Popup title={t('全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-gadd">
+      <button type="button" class="rbt-gadd-row" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</button>
     </Popup>
   );
 }

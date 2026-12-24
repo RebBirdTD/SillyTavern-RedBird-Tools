@@ -36,7 +36,7 @@ import { RegexPanel } from '../../ext/Regex';
 import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
-import { AddGlobalWorld, GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
+import { GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
 import { charsTick } from '../../shell/characters';
 import { bindPersona, ListSearch, matchText, NotesSection, organizing, personaTick, Section, useOrganize, watchPersonas } from './parts';
@@ -699,7 +699,7 @@ function WorldsPage() {
       <div class="rbt-page-cols stack">
         {!org && (
           <div class="rbt-page-group">
-            <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议关联到那张卡。')} actions={<><WorldSettingsButton inPage /><AddGlobalWorld /></>}>
+            <Section title={t('全局世界书')} hint={t('所有角色的聊天均会加载全局世界书。只给某张卡用的，建议关联到那张卡。')} actions={<WorldSettingsButton inPage />}>
               <GlobalWorldList onOpen={(n) => openItem('world', n, back)} />
               {personaOn.map((i) => <ItemRow key={i.id} item={i} />)}
             </Section>

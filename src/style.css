@@ -2205,3 +2205,10 @@ button.rbt-mbar-exit:hover { background: var(--rbd-fill, color-mix(in srgb, var(
 .rbt-menu-avs > img:first-child { margin-left: 0; }
 /* 菜单项还有下一步时右边一个「›」（不用「…」：看着像字被截断） */
 .rbt-menu-next { margin-left: auto; padding-left: 12px; font-size: 10px; color: var(--rbd-text3, var(--t3)); }
+
+/* 全局世界书列表最下面的「添加全局世界书」：一整行，和上面的书左边对齐，蓝字 */
+.rbt-gadd { display: block; }
+.rbt-pick.rbt-gadd .rbt-menu { left: 0; right: auto; width: 340px; }
+.rbt-gadd-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--rbd-accent, #0a84ff); font: inherit; font-size: 14px; text-align: start; cursor: pointer; border-radius: var(--rbd-r-s); }
+.rbt-gadd-row:hover { background: var(--g2); }
+.rbt-gadd-row > i { width: 20px; text-align: center; font-size: 13px; }
