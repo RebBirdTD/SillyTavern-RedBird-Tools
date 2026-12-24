@@ -75,7 +75,11 @@ export async function importHooks(replacing: string[], worlds: Map<string, strin
       // 导入世界书要等一会儿，玩家可能已经换到别的卡
       if (!chat || !still()) return;
       // 只重新读一遍，不用 openCharacterChat：它会顺手存一次卡，把新卡自带的世界书换成现在绑着的那本
-      if (!lost.has(cur.avatar) && typeof script.reloadCurrentChat === 'function') await script.reloadCurrentChat();
+      if (typeof script.reloadCurrentChat === 'function') {
+        const live = ctx().characters[ctx().characterId];
+        if (live) live.chat = chat;
+        await script.reloadCurrentChat();
+      }
       else await script.openCharacterChat?.(chat);
     },
     // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶和绑定的世界书换成卡作者的，这几样是玩家自己的

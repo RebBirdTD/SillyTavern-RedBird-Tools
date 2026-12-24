@@ -47,6 +47,7 @@ const prepare = async (files: File[]) => markSameName(await prepareImport(files)
 export async function openImport(files: File[] = []): Promise<void> {
   if (!files.length) { picking.value = true; return; }
   const mine = ++session;
+  reading.value = false;
   const list = await prepare(files);
   if (mine !== session || importing.value) return;
   updating.value = null;
@@ -90,11 +91,11 @@ async function readUpdate(file: File, target: CardTarget): Promise<void> {
  * 同一个文件选两次只算一次。关系变了的文件（比如新加了一张卡）用新的建议。
  */
 let adding: Promise<void> = Promise.resolve();
-const addFiles = (files: File[]): Promise<void> => (adding = adding.then(() => mergeFiles(files)).catch((e) => console.warn('[RedBird] add files', e)));
-async function mergeFiles(files: File[]): Promise<void> {
+const addFiles = (files: File[]): Promise<void> => { const mine = session; return (adding = adding.then(() => mergeFiles(files, mine)).catch((e) => console.warn('[RedBird] add files', e))); };
+async function mergeFiles(files: File[], mine: number): Promise<void> {
   const old = draft.value;
-  const mine = session;
-  if (!old || updating.value) return;
+  // 排队的时候关了窗口又开了新的：不加进新的那批
+  if (mine !== session || !old || updating.value) return;
   const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
   const fresh = files.filter((f) => !old.some((it) => same(it.file, f)));
   if (!fresh.length) return;

@@ -85,6 +85,6 @@ describe('safeCardFile', () => {
     for (const n of ['顾延.png', 'Seven of Nine.png', '100%女友.png', 'a.b.png']) expect(safeCardFile(n), n).toBe(true);
   });
   it('rejects names that would be saved over another card', () => {
-    for (const n of ['A.pngB.png', 'Alice..png', 'Alice .png', 'a:b.png', 'x.webp', '.png', 'con.png']) expect(safeCardFile(n), n).toBe(false);
+    for (const n of ['A.pngB.png', 'Alice..png', 'Alice .png', 'a:b.png', 'x.webp', '.png', 'con.png', '.Alice.png', `${'长'.repeat(90)}.png`]) expect(safeCardFile(n), n).toBe(false);
   });
 });

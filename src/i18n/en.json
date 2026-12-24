@@ -2228,6 +2228,7 @@
   "更新角色卡前自动备份原卡，每张卡保留最近 3 份": "The old card is saved before each update. The latest 3 are kept per character.",
   "更新成「{name}」前": "Before updating to “{name}”",
   "恢复备份前": "Before restoring a backup",
+  "没能恢复「{name}」，因为酒馆不支持它的文件名「{file}」。": "Couldn't restore “{name}” because SillyTavern doesn't support its file name, “{file}”.",
   "没能恢复「{name}」。请刷新页面再试一次。": "Couldn't restore “{name}”. Refresh the page and try again.",
   "没有恢复「{name}」，因为现在的版本没能备份。请刷新页面再试一次。": "“{name}” wasn't restored because the current version couldn't be backed up. Refresh the page and try again.",
   "没有更新「{name}」等 {n} 张卡，因为原来的卡没能备份。请刷新页面再试一次。": "{n} cards, including “{name}”, weren't updated because the old cards couldn't be backed up. Refresh the page and try again.",

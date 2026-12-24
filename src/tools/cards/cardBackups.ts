@@ -120,6 +120,7 @@ let restoring = false;
 
 export async function restoreCardBackup(b: CardBackup): Promise<void> {
   if (restoring) return;
+  if (!safeCardFile(b.avatar)) { toast('error', t('没能恢复「{name}」，因为酒馆不支持它的文件名「{file}」。', { name: b.name, file: b.avatar }), t('角色卡备份')); return; }
   restoring = true;
   const title = t('角色卡备份');
   const fail = () => toast('error', t('没能恢复「{name}」。请刷新页面再试一次。', { name: b.name }), title);
@@ -135,11 +136,13 @@ export async function restoreCardBackup(b: CardBackup): Promise<void> {
     const file = new File([await res.blob()], b.avatar, { type: 'image/png' });
     const old = cardFromPng(new Uint8Array(await file.arrayBuffer())) as Any;
     // 看文件在不在，不看列表：别的标签页可能刚建了一张，坏掉的卡酒馆也不列出来
-    const there = !!now || !!await readCardFile(b.avatar);
+    const disk = now ? null : await readCardFile(b.avatar);
+    const there = !!now || !!disk;
     // 卡已经删掉：没有现在的聊天、置顶可留，用备份里的
     const { worlds, failed } = there ? await backupCards([{ avatar: b.avatar, to: '' }])
       : { worlds: new Map([[b.avatar, String(old?.data?.extensions?.world ?? '')]]), failed: new Set<string>() };
-    const own = now ? undefined : { chat: String(old?.chat ?? ''), fav: !!(old?.data?.extensions?.fav ?? old?.fav) };
+    const mine = disk ? cardFromPng(disk) as Any : old;
+    const own = now ? undefined : { chat: String(mine?.chat ?? ''), fav: !!(mine?.data?.extensions?.fav ?? mine?.fav) };
     if (failed.size) { toast('error', t('没有恢复「{name}」，因为现在的版本没能备份。请刷新页面再试一次。', { name: b.name }), title); return; }
     const [done] = await runImport([{ file, kind: 'character', title: b.name, replace: b.avatar, activate: false, author: '', linkLabel: '', url: '', notes: '' }], await importHooks([b.avatar], worlds, undefined, own));
     if (!done?.name) { if (!done?.failed) fail(); return; }

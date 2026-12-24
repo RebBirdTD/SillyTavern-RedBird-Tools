@@ -118,7 +118,7 @@ export function markSameName(items: ImportItem[], existing: { avatar: string; na
 const TYPES: Record<string, string> = { png: 'image/png', json: 'application/json', yaml: 'application/x-yaml', yml: 'application/x-yaml' };
 const typed = (f: File): File => {
   const type = TYPES[f.name.split('.').pop()!.toLowerCase()];
-  return !type || f.type === type || /yaml/.test(f.type) ? f : new File([f], f.name, { type, lastModified: f.lastModified });
+  return !type || f.type === type ? f : new File([f], f.name, { type, lastModified: f.lastModified });
 };
 
 export async function prepareImport(files: File[]): Promise<ImportItem[]> {
