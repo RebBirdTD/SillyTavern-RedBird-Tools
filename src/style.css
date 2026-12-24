@@ -1434,8 +1434,8 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 .rbt-hint.rbt-tip { margin: 0; }
 .rbt-series-suggest { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
 
-/* 删除一律用垃圾桶，不用骷髅（酒馆的删除角色、删除人设、删除存档按钮用 fa-skull）。只换这几个按钮的图标，卡片消息里画的骷髅不动 */
-:is(#delete_button, #persona_delete_button, .PastChat_cross).fa-skull::before { content: "\f2ed" !important; }
+/* 删除一律用垃圾桶，不用骷髅（酒馆的删除角色、删除存档按钮用 fa-skull）。人设面板的原版界面不改；卡片消息里画的骷髅不动 */
+:is(#delete_button, .PastChat_cross).fa-skull::before { content: "\f2ed" !important; }
 
 /* ============================================================ 角色档案：链接 ===
    整行是一个链接（点了打开），像列表里的一行；右边「⋯」里才有复制、删除。 */
