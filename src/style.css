@@ -814,6 +814,9 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-update-facts > div + div { border-top: 1px solid var(--hair, #8883); }
 .rbt-update [role="alert"] { color: var(--SmartThemeQuoteColor, #eab665); overflow-wrap: anywhere; }
 .rbt-update-source { display: flex; justify-content: space-between; flex-wrap: wrap; overflow-wrap: anywhere; }
+.rbt-update-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.rbt-update-link label { grid-column: 1 / -1; font-weight: 600; }
+.rbt-update-link textarea { resize: vertical; }
 .rbt-update .rbt-imp-foot > .rbt-linkbtn { margin-right: auto; }
 .rbt-update-choices, .rbt-update-world, .rbt-update-vars { display: grid; gap: 6px; border-top: 1px solid var(--rbd-hairline); padding-top: 12px; overflow-wrap: anywhere; }
 .rbt-update .rbt-sheet-body > * { flex-shrink: 0; min-width: 0; }

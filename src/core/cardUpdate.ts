@@ -1,6 +1,6 @@
 import { cardFromPng, summarizeCard } from './cardFile';
 import { detectJson } from './importKind';
-import { cardBookEntries, diffBooks, worldBookEntries } from './cards';
+import { cardBookEntries, diffBooks, isHttpUrl, worldBookEntries } from './cards';
 import { t } from '../i18n/i18n';
 import { compareVersion } from './version';
 import type { ImportItem } from '../tools/importer';
@@ -49,11 +49,36 @@ export async function updateItem(source: PreparedCard, data: CardData, image: bo
   return { ...source.item, file, title: name, card: summarizeCard({ data })! };
 }
 
-/** 只在用户点了检查时请求直链，不带酒馆的登录信息。 */
-export async function fetchCardSource(url: string): Promise<File> {
-  const res = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+function isCardId(value: string): boolean {
+  if (/[:\\?#]/.test(value)) return false;
+  return /^(?:AICC\/)?[^/]+\/[^/]+$/.test(value)
+    || /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?:_character[^/]*)?$/i.test(value)
+    || /^[^/]+~[\da-f]{32}\.gz$/i.test(value);
+}
+
+/** 只取酒馆链接导入的下载结果。直接调用 importFromExternalUrl 会跳过预览并立即安装。 */
+export async function fetchCardSource(input: string, headers: HeadersInit, signal: AbortSignal, saved = false): Promise<File> {
+  const url = input.trim();
+  const link = isHttpUrl(url) ? new URL(url) : null;
+  if (/\s/.test(url) || (link ? link.username || link.password : !isCardId(url))) {
+    throw new Error(t('请一次输入一个完整的角色卡链接或角色 ID。'));
+  }
+  const failed = t('无法读取角色卡。请检查链接或 ID，也可以下载后选择文件。');
+  let res: Response;
+  try {
+    res = await fetch(link ? '/api/content/importURL' : '/api/content/importUUID', {
+      method: 'POST', headers, body: JSON.stringify({ url }), signal,
+    });
+    // 保留浏览器读取直链的能力。酒馆请求头只能发给酒馆。
+    if (res.status === 404 && link && (saved || /\.(png|json)$/i.test(link.pathname))) {
+      res = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
+    }
+  } catch { throw new Error(failed); }
+  if (!res.ok) throw new Error(failed);
+  const kind = res.headers.get('X-Custom-Content-Type');
+  if (kind && kind !== 'character') throw new Error(t('链接返回的不是角色卡，请换一个角色卡链接。'));
   const blob = await res.blob();
-  const png = new DataView(await blob.slice(0, 4).arrayBuffer()).getUint32(0) === 0x89504e47;
+  const png = blob.size >= 8 && new DataView(await blob.slice(0, 4).arrayBuffer()).getUint32(0) === 0x89504e47;
+  if (!png && !/^\s*\{/.test(await blob.slice(0, 512).text())) throw new Error(failed);
   return new File([blob], png ? 'source.png' : 'source.json', { type: blob.type });
 }

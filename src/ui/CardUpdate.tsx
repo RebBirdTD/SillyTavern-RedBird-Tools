@@ -7,7 +7,7 @@ import { summarizeCard } from '../core/cardFile';
 import { cardVersionChange, fetchCardSource, prepareCardUpdate, updateItem } from '../core/cardUpdate';
 import { cardData, type CardData } from '../core/cardParts';
 import { choicesFor, selectedData, selectedWorld, updatesWorld, UpdateChoices, type Choices } from './UpdateChoices';
-import { toast } from '../st/st';
+import { ctx, toast } from '../st/st';
 import { savedWorld } from '../wi/bridge';
 import { exportCharacters, type CharItem } from '../shell/characters';
 import { cardInfo, ensureFullCharacter, findChar, worldNames } from '../tools/cards/cards';
@@ -36,6 +36,9 @@ export function CardUpdate({ target, restore, busy, close, submit, Picture }: Se
   Picture: FunctionComponent<{ it: ImportItem }>;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const linkInput = useRef<HTMLTextAreaElement>(null);
+  const download = useRef<AbortController>();
+  const [link, setLink] = useState('');
   const [original, setOriginal] = useState<ReturnType<typeof findChar>>(null);
   const [choices, setChoices] = useState<Choices>();
   const next = choices?.next;
@@ -50,18 +53,31 @@ export function CardUpdate({ target, restore, busy, close, submit, Picture }: Se
   const locked = reading || busy;
   const title = restore ? t('恢复角色卡') : t('更新角色卡');
 
-  async function read(source: File | string, char: CardData) {
+  async function downloadCard(url: string, saved: boolean) {
+    const controller = new AbortController();
+    download.current = controller;
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      return await fetchCardSource(url, ctx().getRequestHeaders(), controller.signal, saved);
+    } finally {
+      clearTimeout(timer);
+      download.current = undefined;
+    }
+  }
+
+  async function read(source: File | string, char: CardData, saved = false) {
+    if (download.current) return;
     setChoices(undefined);
     setReading(true);
     setError('');
     try {
-      const file = typeof source === 'string' ? await fetchCardSource(source) : source;
+      const file = typeof source === 'string' ? await downloadCard(source, saved) : source;
       const bound = char.data?.extensions?.world;
       const book = bound && worldNames().includes(bound) ? await savedWorld(bound) : null;
       const prepared = await prepareCardUpdate(file, target.ref, book ?? undefined);
       setChoices(await choicesFor(cardData(char), prepared));
     } catch (e) {
-      setError(typeof source === 'string' ? t('无法直接读取此来源，请打开发布页下载角色卡后选择文件。') : (e as Error).message);
+      setError((e as Error).message);
     } finally { setReading(false); }
   }
 
@@ -76,7 +92,7 @@ export function CardUpdate({ target, restore, busy, close, submit, Picture }: Se
       if (restore) await read(restore, found.char);
       else setReading(false);
     })().catch((e) => { setError(e.message); setReading(false); });
-    return () => { gone = true; };
+    return () => { gone = true; download.current?.abort(); };
   }, []);
 
   return <>
@@ -107,9 +123,28 @@ export function CardUpdate({ target, restore, busy, close, submit, Picture }: Se
           if (file && original && !locked) void read(file, original.char);
         }} />
         {error && <div role="alert">{error}</div>}
+        {!restore && (next
+          ? <button type="button" class="rbt-linkbtn" disabled={locked} onClick={() => {
+            setChoices(undefined);
+            requestAnimationFrame(() => linkInput.current?.focus());
+          }}>{t('从链接导入角色卡')}</button>
+          : <form class="rbt-update-link" onSubmit={(e) => {
+            e.preventDefault();
+            if (original && !locked && link.trim()) void read(link, original.char);
+          }}>
+            <label for="rbt-update-link">{t('从链接导入角色卡')}</label>
+            <textarea id="rbt-update-link" class="text_pole rbt-input" ref={linkInput} rows={2} value={link}
+              placeholder={t('粘贴酒馆支持的角色卡链接或角色 ID')} disabled={locked || !original}
+              autoComplete="off" autoCapitalize="off" spellcheck={false}
+              onInput={(e) => { setLink(e.currentTarget.value); setError(''); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
+              }} />
+            <button type="submit" class="rbt-btn" disabled={!original || locked || !link.trim()}>{t('读取并预览')}</button>
+          </form>)}
         {!restore && !next && links.map((url) => <div key={url} class="rbt-update-source">
           <a href={url} target="_blank" rel="noopener noreferrer">{new URL(url).hostname} ↗</a>
-          <button class="rbt-linkbtn" type="button" disabled={locked} onClick={() => original && void read(url, original.char)}>{t('检查来源版本')}</button>
+          <button class="rbt-linkbtn" type="button" disabled={locked} onClick={() => original && void read(url, original.char, true)}>{t('检查来源版本')}</button>
         </div>)}
         {old && choices && next && <>
           {old.name !== next.card.name && <b role="alert">{t('新旧卡名称不同。确认后会替换「{name}」，请核对目标。', { name: old.name })}</b>}

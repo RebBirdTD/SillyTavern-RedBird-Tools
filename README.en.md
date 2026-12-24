@@ -77,7 +77,9 @@ Use **Import character from link** at the bottom of the window to import from a 
 
 ### Update a specific character
 
-On the home page, choose **⋯ › Update character card** on the card you want to replace. Pick or drop one PNG or JSON file. The selected card stays the target even if the name has changed or several characters share a name. Compare versions, creators, greetings, regex scripts and lorebook entries before confirming. **Check source version** reads a direct card link if the site allows it. For a release page or a restricted link, open the link and download the file first.
+On the home page, choose **⋯ › Update character card** on the card you want to replace. Pick or drop one PNG or JSON file. The selected card stays the target even if the name has changed or several characters share a name. Compare versions, creators, greetings, regex scripts and lorebook entries before confirming.
+
+Under **Import character from link**, paste one character URL or ID supported by SillyTavern, such as a Chub `author/card` ID. Click **Preview** or press Enter. Use **Check source version** for a saved link. Previewing does not add or replace a character. Choose the changes you want and confirm to update the selected card. Some direct PNG and JSON links also work through the browser. For restricted sources, download the file first. Lorebook links are rejected.
 
 All card sections start checked. Clear a section to keep the original. To change only the artwork, clear all and select **Artwork**. JSON updates retain the original image. Name and character settings, greetings, creator notes, regex, scripts, embedded lorebook and metadata can be selected separately. The metadata group includes the version. Chats, tag associations, favorites and toolbox settings stay.
 
