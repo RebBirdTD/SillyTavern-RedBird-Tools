@@ -34,6 +34,7 @@ import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateC
 import { activeConnection, apiConnected, installModelGuard } from './tools/model';
 import { installCharactersWatch } from './shell/characters';
 import { closeDrawer, drawerNote, installDrawers, openDrawers } from './shell/drawers';
+import { installTidy, tidyOn } from './shell/tidy';
 import { installWorldNote } from './shell/worldNote';
 import { installTTBackdrop } from './shell/ttBackdrop';
 import { installWorldEditor } from './wi/mount';
@@ -342,7 +343,8 @@ async function init(): Promise<void> {
   { const es = ctx().eventSource, ev = ctx().eventTypes?.ONLINE_STATUS_CHANGED; if (es && ev) es.on(ev, apiNote); }
   // API 面板的「取消」：酒馆只在连接结束时才藏它，所以刚打开页面、还没连过时它一直摆着。没在连接就先藏掉，
   // 开始连接时酒馆自己会把它显示出来（startStatusLoading）
-  if (!document.querySelector('#rm_api_block .api_button.disabled')) for (const b of document.querySelectorAll<HTMLElement>('#rm_api_block .api_loading')) b.style.display = 'none';
+  installTidy();
+  if (tidyOn('api') && !document.querySelector('#rm_api_block .api_button.disabled')) for (const b of document.querySelectorAll<HTMLElement>('#rm_api_block .api_loading')) b.style.display = 'none';
   // 设置面板「UI 主题」顶上：用红鸟适配美化时提一句颜色、阅读宽度在哪调（这一栏里对应的几项这时不起作用）
   effect(() => {
     const on = shellOn.value && lookShown();

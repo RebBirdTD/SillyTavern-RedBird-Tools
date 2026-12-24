@@ -1287,72 +1287,73 @@ body.rbt-shell .popup.wide_dialogue_popup { min-width: min(720px, calc(100dvw - 
 body.rbt-shell .popup.large_dialogue_popup { max-width: min(1200px, 92dvw) !important; }
 
 /* API 面板：「连接」是这一页最该点的按钮，做成实心主按钮；连接中酒馆会给它加 disabled */
-body.rbt-shell #rm_api_block .api_button { background: var(--rbd-accent, #3b82f6) !important; border-color: transparent !important; color: #fff !important; font-weight: 600; padding-left: 16px; padding-right: 16px; }
-body.rbt-shell #rm_api_block .api_button.disabled { opacity: 0.5; }
+body.rbt-shell.rbt-tidy-api #rm_api_block .api_button { background: var(--rbd-accent, #3b82f6) !important; border-color: transparent !important; color: #fff !important; font-weight: 600; padding-left: 16px; padding-right: 16px; }
+body.rbt-shell.rbt-tidy-api #rm_api_block .api_button.disabled { opacity: 0.5; }
 /* 设置面板「UI 主题」顶上的一行提示：用红鸟适配美化时，颜色这些在工具箱里调 */
 button.rbt-uitheme-hint { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--rbd-accent-soft, rgba(59, 130, 246, 0.14)); color: var(--rbd-text1, inherit); font-size: 13px; line-height: 1.4; cursor: pointer; margin: 4px 0; }
 button.rbt-uitheme-hint > i { flex: none; margin-left: auto; font-size: 11px; opacity: 0.6; }
+body:not(.rbt-tidy-settings) .rbt-uitheme-hint { display: none !important; }
 button.rbt-uitheme-hint:focus-visible { outline: 2px solid var(--rbd-accent, #3b82f6); outline-offset: 2px; }
 @media (max-width: 1000px) {
   /* 手机上好点：API 面板的下拉框、输入框、按钮至少 36px 高 */
-  body.rbt-shell #rm_api_block :is(select, input.text_pole, .menu_button) { min-height: 36px; }
-  body.rbt-shell #rm_api_block .menu_button { min-width: 36px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
-  body.rbt-shell #rm_api_block :is(.api_button, .api_loading) { min-height: 40px; }
+  body.rbt-shell.rbt-tidy-api #rm_api_block :is(select, input.text_pole, .menu_button) { min-height: 36px; }
+  body.rbt-shell.rbt-tidy-api #rm_api_block .menu_button { min-width: 36px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
+  body.rbt-shell.rbt-tidy-api #rm_api_block :is(.api_button, .api_loading) { min-height: 40px; }
   /* 背景面板每张图右上角的 ⋮：酒馆给的是 30px */
-  body.rbt-shell #Backgrounds :is(.bg_example, .bg_folder_tile) .mobile-only-menu-toggle { width: 38px; height: 38px; top: 3px; right: 3px; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.bg_example, .bg_folder_tile) .mobile-only-menu-toggle { width: 38px; height: 38px; top: 3px; right: 3px; }
 }
 /* ===== 设置面板：每一类一块底色，标题、行距统一，搜索框下面一行分类（点了滚到那一类）。
    只改样子：选项的名字、顺序、控件都是酒馆的。底色用「正文色掺一点」，换别的美化也分得出块。 ===== */
-body.rbt-shell #user-settings-block-content { gap: 16px !important; align-items: flex-start !important; padding: 0 4px 16px !important; }
-body.rbt-shell #user-settings-block-content > div { gap: 16px !important; min-width: 0; }
-body.rbt-shell #UI-Theme-Block,
-body.rbt-shell #user-settings-block [name="CharacterHandlingToggles"],
-body.rbt-shell #user-settings-block [name="MiscellaneousToggles"],
-body.rbt-shell #power-user-option-checkboxes > * {
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content { gap: 16px !important; align-items: flex-start !important; padding: 0 4px 16px !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content > div { gap: 16px !important; min-width: 0; }
+body.rbt-shell.rbt-tidy-settings #UI-Theme-Block,
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="CharacterHandlingToggles"],
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="MiscellaneousToggles"],
+body.rbt-shell.rbt-tidy-settings #power-user-option-checkboxes > * {
   background: color-mix(in srgb, currentColor 6%, transparent) !important; border: 0 !important; border-radius: 12px !important;
   padding: 14px 16px 16px !important; margin: 0 !important; box-sizing: border-box; gap: 0 !important;
 }
-body.rbt-shell #power-user-options-block { padding: 0 !important; }
-body.rbt-shell #power-user-option-checkboxes { display: flex; flex-direction: column; gap: 16px; }
-body.rbt-shell #UI-presets-block, body.rbt-shell #user-settings-block [name="themeElements"] { padding: 0 !important; margin: 0 !important; background: none !important; }
+body.rbt-shell.rbt-tidy-settings #power-user-options-block { padding: 0 !important; }
+body.rbt-shell.rbt-tidy-settings #power-user-option-checkboxes { display: flex; flex-direction: column; gap: 16px; }
+body.rbt-shell.rbt-tidy-settings #UI-presets-block, body.rbt-shell.rbt-tidy-settings #user-settings-block [name="themeElements"] { padding: 0 !important; margin: 0 !important; background: none !important; }
 /* 酒馆把「杂项」「自定义 CSS」做成 display: contents（没有自己的盒子），这里给回盒子才能成块 */
-body.rbt-shell #user-settings-block [name="MiscellaneousToggles"] { display: flex !important; flex-direction: column; }
-body.rbt-shell #CustomCSS-block, body.rbt-shell #CustomCSS-textAreaBlock { display: block !important; }
-body.rbt-shell #CustomCSS-block { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
-body.rbt-shell #customCSS { width: 100%; min-height: 160px !important; box-sizing: border-box; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="MiscellaneousToggles"] { display: flex !important; flex-direction: column; }
+body.rbt-shell.rbt-tidy-settings #CustomCSS-block, body.rbt-shell.rbt-tidy-settings #CustomCSS-textAreaBlock { display: block !important; }
+body.rbt-shell.rbt-tidy-settings #CustomCSS-block { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+body.rbt-shell.rbt-tidy-settings #customCSS { width: 100%; min-height: 160px !important; box-sizing: border-box; }
 /* 类名：同一种字，不带底色 */
-body.rbt-shell #user-settings-block h4,
-body.rbt-shell #user-settings-block [name="AutoCompleteToggle"] > .inline-drawer-header b {
+body.rbt-shell.rbt-tidy-settings #user-settings-block h4,
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="AutoCompleteToggle"] > .inline-drawer-header b {
   all: unset; display: flex !important; align-items: center; gap: 8px; margin: 0 0 12px !important; padding: 0 !important;
   background: none !important; font-size: 15px !important; font-weight: 700 !important; text-align: left !important;
 }
-body.rbt-shell #user-settings-block [name="AutoCompleteToggle"] > .inline-drawer-header { padding: 0 !important; margin: 0 !important; background: none !important; }
-body.rbt-shell #user-settings-block [name="AutoCompleteToggle"] > .inline-drawer-header b { margin: 0 !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="AutoCompleteToggle"] > .inline-drawer-header { padding: 0 !important; margin: 0 !important; background: none !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="AutoCompleteToggle"] > .inline-drawer-header b { margin: 0 !important; }
 /* 行：统一间距和高度 */
-body.rbt-shell #user-settings-block label.checkbox_label { min-height: 30px; margin: 0 !important; gap: 10px !important; align-items: center; }
-body.rbt-shell #user-settings-block label small { font-size: 13.5px !important; }
-body.rbt-shell #user-settings-block-content .flex-container.alignitemscenter,
-body.rbt-shell #user-settings-block-content [name="AvatarAndChatDisplay"] > div { margin: 0 0 8px !important; gap: 10px !important; }
-body.rbt-shell #user-settings-block hr { margin: 12px 0 !important; opacity: 0.25; }
-body.rbt-shell #user-settings-block #color-picker-block, body.rbt-shell #user-settings-block [name="FontBlurChatWidthBlock"] { margin: 8px 0 !important; }
-body.rbt-shell #user-settings-block .userSettingsInnerExpandable b { font-size: 12.5px !important; font-weight: 600 !important; opacity: 0.75; }
-body.rbt-shell #user-settings-block #settingsSearch { resize: none !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block label.checkbox_label { min-height: 30px; margin: 0 !important; gap: 10px !important; align-items: center; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block label small { font-size: 13.5px !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content .flex-container.alignitemscenter,
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content [name="AvatarAndChatDisplay"] > div { margin: 0 0 8px !important; gap: 10px !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block hr { margin: 12px 0 !important; opacity: 0.25; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block #color-picker-block, body.rbt-shell.rbt-tidy-settings #user-settings-block [name="FontBlurChatWidthBlock"] { margin: 8px 0 !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block .userSettingsInnerExpandable b { font-size: 12.5px !important; font-weight: 600 !important; opacity: 0.75; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block #settingsSearch { resize: none !important; }
 /* 分类那一行：往下滚时停在上面 */
 .rbt-set-nav { display: none; }
-body.rbt-shell .rbt-set-nav { position: sticky; top: 51px; z-index: 3; display: flex; gap: 6px; padding: 8px 4px 12px; overflow-x: auto; scrollbar-width: none; background: var(--rbd-bg1, var(--SmartThemeBlurTintColor, #1c1c1e)); }
-body.rbt-shell .rbt-set-nav::-webkit-scrollbar { display: none; }
+body.rbt-shell.rbt-tidy-settings .rbt-set-nav { position: sticky; top: 51px; z-index: 3; display: flex; gap: 6px; padding: 8px 4px 12px; overflow-x: auto; scrollbar-width: none; background: var(--rbd-bg1, var(--SmartThemeBlurTintColor, #1c1c1e)); }
+body.rbt-shell.rbt-tidy-settings .rbt-set-nav::-webkit-scrollbar { display: none; }
 .rbt-set-nav button { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 13px; white-space: nowrap; cursor: pointer; }
 .rbt-set-nav button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .rbt-set-nav button:focus-visible { outline: 2px solid var(--rbd-accent, #3b82f6); outline-offset: 2px; }
 @media (max-width: 1000px) {
-  body.rbt-shell #user-settings-block-content { flex-direction: column !important; }
-  body.rbt-shell #user-settings-block-content > div { width: 100% !important; }
-  body.rbt-shell #user-settings-block label.checkbox_label { min-height: 36px; }
+  body.rbt-shell.rbt-tidy-settings #user-settings-block-content { flex-direction: column !important; }
+  body.rbt-shell.rbt-tidy-settings #user-settings-block-content > div { width: 100% !important; }
+  body.rbt-shell.rbt-tidy-settings #user-settings-block label.checkbox_label { min-height: 36px; }
   .rbt-set-nav button { height: 36px; }
 }
 /* 设置、背景面板：同样藏掉和标题栏重复的标题 */
-body.rbt-shell #user-settings-block [name="userSettingsRowOne"] h3.margin0,
-body.rbt-shell #Backgrounds .bg-header-row-1 > h3 { display: none !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="userSettingsRowOne"] h3.margin0,
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1 > h3 { display: none !important; }
 /* API 面板标题栏里的连接状态：圆点绿色是连上了 */
 .rbt-api-state { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--t2); }
 .rbt-api-state::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warnc, #e0a040); }
@@ -1360,6 +1361,8 @@ body.rbt-shell #Backgrounds .bg-header-row-1 > h3 { display: none !important; }
 body.rbt-shell .rbt-sheet-note:has(> .rbt-api-state) { display: flex; justify-content: flex-start; padding-left: 4px; }
 @media (min-width: 1001px) { body.rbt-shell .rbt-sheet-head:has(.rbt-api-state) .rbt-titlebar-title { flex: 0 0 auto; } }
 .rbt-api-state.on::before { background: var(--ok, #4cb782); }
+/* 标题后面有「原版界面」切换的面板：标题不撑开，按钮紧跟标题 */
+body.rbt-shell .rbt-sheet-head:has(> .rbt-wi-headslot) > .rbt-titlebar-title { flex: none; }
 /* 世界书面板：标题栏已经写了「世界书」，藏掉酒馆自己重复的标题（和三栏界面里用不到的钉住开关） */
 body.rbt-shell #WorldInfo > .flex-container.gap10px:has(> #WI_panel_pin_div) { display: none !important; }
 
