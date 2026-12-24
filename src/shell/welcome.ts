@@ -11,12 +11,17 @@ import { compact, setShellEnabled } from './Shell';
 const busy = () => !!document.querySelector('dialog[open], .popup[open], #preloader, #load-spinner, .rbt-sheet, .rbt-sheet2, .rbt-asheet, .drawer-content.openDrawer:not(.pinnedOpen)')
   || !!document.getElementById('character_popup')?.offsetWidth || !!document.activeElement?.matches('input, textarea, select');
 
-export function askFirstRun(): void {
+/** 不用问：设置丢了、工具箱的存档还在（是老用户），或者已经打开三栏 */
+function skip(): boolean {
   const s = settings();
-  if (!s.firstRun) return;
-  // 设置丢了、工具箱的存档还在：是老用户。已经打开三栏的也不用问
+  if (!s.firstRun) return true;
   const used = s.shellEnabled || [s.profiles, s.cards, s.presetInfo, s.pluginInfo, s.themeInfo, s.worldSources].some((x) => Object.keys(x ?? {}).length > 0);
-  if (used) { delete s.firstRun; saveSettings(); return; }
+  if (used) { delete s.firstRun; saveSettings(); }
+  return used;
+}
+
+export function askFirstRun(): void {
+  if (skip()) return;
   let tries = 0, calm = 0;
   const timer = setInterval(() => {
     if (++tries > 600) { clearInterval(timer); return; }
@@ -29,9 +34,9 @@ export function askFirstRun(): void {
 }
 
 async function ask(): Promise<void> {
-  const s = settings();
-  if (!s.firstRun || s.shellEnabled) return;
-  delete s.firstRun;
+  // 等的时候可能变了：自己打开了三栏，或者工具箱的存档刚读完
+  if (skip()) return;
+  delete settings().firstRun;
   saveSettings();
   const text = compact.value ? t('要打开三栏界面吗？首页是角色大图，聊天铺满屏幕。聊天列表和各种设置在左上角的 ☰ 里。') : t('要打开三栏界面吗？左边是聊天列表和各种设置，中间是聊天，右边是聊天工具箱。');
   const small = [t('角色和聊天记录都不变。'), lookShown() ? t('颜色已经换成红鸟适配美化，在「全局工具箱 › 美化」里可以改。') : ''].join('');

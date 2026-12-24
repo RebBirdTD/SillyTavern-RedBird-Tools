@@ -445,7 +445,7 @@ function FootMore({ version }: { version: string }) {
       {open && (
         <Menu title={t('更多')} cls="rbt-foot-menu" menuRef={menuRef} onClose={() => setOpen(false)}>
           {link(guideUrl(), 'fa-solid fa-book-open', t('红鸟工具箱使用说明'))}
-          <div class="rbt-menu-caption">SillyTavern {version}</div>
+          <div class="rbt-menu-caption">{['SillyTavern', version].filter(Boolean).join(' ')}</div>
           {link('https://docs.sillytavern.app/', 'fa-solid fa-circle-question', t('酒馆文档'))}
           {link('https://github.com/SillyTavern/SillyTavern', 'fa-brands fa-github', 'GitHub')}
           {link('https://discord.gg/sillytavern', 'fa-brands fa-discord', 'Discord')}
