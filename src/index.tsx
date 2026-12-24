@@ -360,6 +360,40 @@ async function init(): Promise<void> {
     const head = host.firstElementChild;
     if (head) head.after(hint); else host.prepend(hint);
   });
+  // 设置面板搜索框下面的一行分类：点了滚到那一类、亮一下。酒馆这一版没有的类就不放
+  {
+    const block = document.getElementById('user-settings-block');
+    const content = document.getElementById('user-settings-block-content');
+    if (block && content && !block.querySelector('.rbt-set-nav')) {
+      const nav = document.createElement('div');
+      nav.className = 'rbt-set-nav';
+      const head0 = () => block.querySelector<HTMLElement>(':scope > .rbt-sheet-head');
+      const items: [string, string][] = [
+        [t('UI 主题'), '#UI-Theme-Block'], [t('角色处理'), '[name="CharacterHandlingToggles"]'], [t('杂项'), '[name="MiscellaneousToggles"]'],
+        [t('自定义 CSS'), '#CustomCSS-block'], [t('聊天消息'), '[name="ChatMessageHandlingToggles"]'], [t('自动补全'), '[name="AutoCompleteToggle"]'], ['STscript', '[name="STscriptToggles"]'],
+      ];
+      for (const [label, sel] of items) {
+        const target = block.querySelector<HTMLElement>(sel);
+        if (!target) continue;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          const top = target.getBoundingClientRect().top - block.getBoundingClientRect().top + block.scrollTop - nav.offsetHeight - (head0()?.offsetHeight ?? 0) - 4;
+          block.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          target.classList.remove('rbt-spot');
+          void target.offsetWidth;
+          target.classList.add('rbt-spot');
+          setTimeout(() => target.classList.remove('rbt-spot'), 2000);
+        });
+        nav.append(b);
+      }
+      if (nav.childElementCount) content.before(nav);
+      // 往下滚时停在标题栏下面：标题栏也是停在顶上的，高度电脑、手机不一样，量出来再定
+      const head = block.querySelector<HTMLElement>(':scope > .rbt-sheet-head');
+      if (head && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { nav.style.top = `${head.offsetHeight - 1}px`; }).observe(head);
+    }
+  }
   // 从工具箱里打开的面板（选背景图、UI 主题…）关掉以后，回到工具箱原来那一页；中途换了聊天、又开了别的面板就不回
   const chatNow = () => JSON.stringify(currentChatKey());
   let back: { key: string; tab: typeof globalTab.value; stack: typeof detailStack.value; chat: string } | null = null;
