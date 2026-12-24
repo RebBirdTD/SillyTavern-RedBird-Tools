@@ -799,7 +799,7 @@ function PickRowItem({ e, picked, onPick }: { e: WiEntry; picked: boolean; onPic
         <PhoneMeta e={e} />
       </span>
       <RowMeta e={e} />
-      <span />
+      <span class="rbt-side-st">{e.disable ? t('已关闭') : t('已开启')}</span>
     </button>
   );
 }

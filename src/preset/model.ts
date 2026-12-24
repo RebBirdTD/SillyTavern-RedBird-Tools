@@ -41,7 +41,7 @@ export function offByGroup(gs: Groups): Set<string> {
   return new Set(off.size ? Object.entries(gs.prompts).filter(([, m]) => off.has(m.groupId)).map(([id]) => id) : []);
 }
 
-/** 列表：按发送顺序，组放在它第一条的位置，组里的条目收在一起；不在顺序表里的排在最后；空组也列出来 */
+/** 列表：按发送顺序，组放在它第一条的位置，组里的条目收在一起；不在顺序表里的排在最后；空组还没有位置，排在最上面（刚建好就看得到） */
 export function buildUnits(prompts: Prompt[], order: OrderEntry[], gs: Groups): Unit[] {
   const byId = new Map(prompts.filter(Boolean).map((p) => [p.identifier, p]));
   const units: Unit[] = [];
@@ -58,7 +58,7 @@ export function buildUnits(prompts: Prompt[], order: OrderEntry[], gs: Groups): 
     if (!u) { u = { kind: 'group', g, items: [] }; groups.set(g.id, u); units.push(u); }
     u.items.push(item);
   }
-  for (const g of gs.groups) if (!groups.has(g.id)) units.push({ kind: 'group', g, items: [] });
+  units.unshift(...gs.groups.filter((g) => !groups.has(g.id)).map((g): GroupUnit => ({ kind: 'group', g, items: [] })));
   for (const p of prompts) if (p && !inOrder.has(p.identifier)) units.push({ kind: 'one', item: { p, on: false, loose: true } });
   return units;
 }

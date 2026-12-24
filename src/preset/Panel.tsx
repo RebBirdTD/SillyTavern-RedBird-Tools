@@ -215,6 +215,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     const live = ids.filter((id) => order().some((e) => e.identifier === id));
     // 分组里的条目要排在一起：移进去就排到那一组的最后
     const g = to ? (units.find((u) => u.kind === 'group' && u.g.id === to) as GroupUnit | undefined) : undefined;
+    if (g && !g.items.length) { gather(live, to!); return; }
     writeGroups((x) => { for (const id of live) if (to) x.prompts[id] = { groupId: to }; else delete x.prompts[id]; });
     const set = new Set(live);
     if (g) {
@@ -225,14 +226,9 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     // 移出来的排到原来那组后面：留在组中间的话，列表里看到的先后和发送的先后就不一样了
     reorder(units.flatMap((u) => { const ids = (u.kind === 'group' ? u.items : [u.item]).filter((i) => !i.loose).map((i) => i.p.identifier); return [...ids.filter((i) => !set.has(i)), ...ids.filter((i) => set.has(i))]; }));
   };
-  const toNewGroup = async (ids: string[]) => {
-    const v = await askText(t('新建分组'), '', t('新建'));
-    if (!v) return;
-    const id = newGroupId();
-    const live = ids.filter((i) => order().some((e) => e.identifier === i));
-    if (!live.length) { toast('info', t('先开启这条提示词，再放进分组。')); return; }
-    writeGroups((x) => { x.groups.push({ id, name: v, enabled: true }); for (const i of live) x.prompts[i] = { groupId: id }; });
-    // 排到一起：放在选中的第一条那里；它原来在别的组里，就放在那组后面，不把那组拆开
+  /** 放进一个还空着的组：排到一起，放在选中的第一条那里；它原来在别的组里，就放在那组后面，不把那组拆开 */
+  const gather = (live: string[], to: string) => {
+    writeGroups((x) => { for (const i of live) x.prompts[i] = { groupId: to }; });
     const set = new Set(live);
     let put = false;
     reorder(units.flatMap((u) => {
@@ -241,6 +237,24 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
       if (here) put = true;
       return [...own.filter((i) => !set.has(i)), ...(here ? flatten(units).map((i) => i.p.identifier).filter((i) => set.has(i)) : [])];
     }));
+  };
+  /** 「新建 › 分组」：先建一个空的，排在列表最上面，进「管理」挑要放进去的提示词 */
+  const addGroup = async () => {
+    const v = await askText(t('新建分组'), '', t('新建'));
+    if (!v) return;
+    writeGroups((x) => { x.groups.push({ id: newGroupId(), name: v, enabled: true }); });
+    changed();
+    setQ(''); setFilter('all'); setManaging(true);
+    toast('info', t('已新建分组「{name}」。勾选提示词，再点「移到分组」放进去。', { name: v }));
+  };
+  const toNewGroup = async (ids: string[]) => {
+    const v = await askText(t('新建分组'), '', t('新建'));
+    if (!v) return;
+    const id = newGroupId();
+    const live = ids.filter((i) => order().some((e) => e.identifier === i));
+    if (!live.length) { toast('info', t('先开启这条提示词，再放进分组。')); return; }
+    writeGroups((x) => { x.groups.push({ id, name: v, enabled: true }); });
+    gather(live, id);
     openGroups.value = new Set([...openGroups.value, id]);
     setPicked(new Set());
   };
@@ -270,7 +284,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     if (row.kind === 'group') {
       const ids = (u as GroupUnit).items.map((x) => x.p.identifier);
       return managing
-        ? <PickLine key={`g:${row.id}`} i={i} id={`group:${row.id}`} name={g!.name} sub={t('{n} 条', { n: ids.length })} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} menu={<GroupMenu g={g!} />} />
+        ? <PickLine key={`g:${row.id}`} i={i} id={`group:${row.id}`} name={g!.name} sub={t('{n} 条', { n: ids.length })} off={g!.enabled === false} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} menu={<GroupMenu g={g!} />} />
         : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} />;
     }
     const p = item!.p;
@@ -299,7 +313,9 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     <>
       <Squeeze />
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')} managing={managing} onManage={() => (managing ? stop() : setManaging(true))}
-        add={<button type="button" class="rbt-btn rbt-side-act" title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>}
+        add={canEditGroups()
+          ? <MoreMenu title={t('新建')} items={[{ icon: 'fa-file-lines', text: t('新建提示词'), onClick: add }, { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(); } }]}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+          : <button type="button" class="rbt-btn rbt-side-act" title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>}
         filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-list" role="list" ref={list}>
         {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
@@ -462,6 +478,9 @@ function GroupMenu({ g }: { g: Group }) {
   return <MoreMenu title={g.name} items={items} />;
 }
 
+/** 分组名前面的文件夹：一眼和单条提示词分开 */
+const GroupIcon = ({ open }: { open: boolean }) => <i class={`fa-solid ${open ? 'fa-folder-open' : 'fa-folder'} rbt-ps-gicon`} aria-hidden="true" />;
+
 /** u：筛选后的；full：整组。开着几条、共几条按整组算 */
 function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; open: boolean; onFold?: () => void }) {
   const g = u.g;
@@ -480,6 +499,7 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
       <Chev open={open} disabled={!onFold} onClick={fold} />
       {!groupsLive() ? <span /> : <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />}
       <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} onClick={fold}>
+        <GroupIcon open={open} />
         <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
         <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
         {!open && !off && on.length > 0 && <span class="rbt-ps-sub">{on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names })}</span>}
@@ -611,8 +631,10 @@ function PickLine({ i, id, seq, name, sub, group, inner, off, open, state, onPic
       <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
         <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
         {!group && <span class="rbt-ps-seq">{seq}</span>}
-        <span class="rbt-wi-main"><span class="rbt-wi-title"><span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
+        <span class="rbt-wi-main"><span class="rbt-wi-title">{group && <GroupIcon open={!!open} />}<span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
       </button>
+      {/* 开关换成了勾选框：开着还是关着写在右边 */}
+      {(!group || off) && <span class="rbt-side-st">{off ? t('已关闭') : t('已开启')}</span>}
       {menu}
       {onDrop && <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={start}
         onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); onNudge(i, e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>}

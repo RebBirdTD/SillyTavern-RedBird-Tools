@@ -2246,5 +2246,6 @@
   "另外 {n} 个是为所有用户安装的，仅管理员可删除。": " {n} more {n|is|are} installed for all users; only an admin can delete {n|it|them}.",
   "删除 {n} 个扩展？": "Delete {n} {n|extension|extensions}?",
   "没能删除：{names}": "Couldn't delete: {names}",
-  "请再试一次，或在酒馆的「管理扩展程序」里删除。": "Try again, or delete from SillyTavern's Manage extensions."
+  "请再试一次，或在酒馆的「管理扩展程序」里删除。": "Try again, or delete from SillyTavern's Manage extensions.",
+  "已新建分组「{name}」。勾选提示词，再点「移到分组」放进去。": "Created group “{name}”. Select prompts, then choose Move to group."
 }

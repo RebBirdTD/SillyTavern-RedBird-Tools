@@ -25,7 +25,10 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
 #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(min(90dvh, 1040px) - 112px); }
 @media (max-width: 1000px) {
   #rbt-ps-root .rbt-ps { --rbt-ps-edge: 16px; }
-  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(100dvh - 106px - env(safe-area-inset-bottom, 0px)); }
+  /* 手机最下面是圆角和横条：多留一截，按钮不贴边、不被切掉 */
+  #rbt-ps-root .rbt-ps-dirty { padding-bottom: max(18px, 8px + env(safe-area-inset-bottom, 0px)); }
+  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(58px + max(18px, 8px + env(safe-area-inset-bottom, 0px))); }
+  #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(100dvh - 106px); }
 }
 /* 在全局工具箱里：和管理条一样，是浮在底部的一条 */
 .rbt-ps.embedded .rbt-ps-dirty { margin-top: 0; border-radius: var(--rbd-r-l, 14px); box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45); }
@@ -77,6 +80,7 @@ button.rbt-ps-fold:focus-visible { outline: 2px solid var(--accent); outline-off
 .rbt-ps-gname { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.rbt-ps-fold > .rbt-ps-n { flex: none; }
 button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
+.rbt-ps-gicon { flex: none; width: 18px; text-align: center; font-size: 13px; color: var(--t2); }
 .rbt-ps-wrap > :is(.rbt-ps-group, .rbt-ps-pick):not(:last-child) { border-radius: var(--rbd-r-m) var(--rbd-r-m) 0 0; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }
 .rbt-ps-wrap > .rbt-ps-group:has([role="menu"]) { z-index: 4; }
