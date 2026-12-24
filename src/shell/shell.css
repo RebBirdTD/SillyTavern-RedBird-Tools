@@ -179,12 +179,15 @@ body.rbt-shell #top-settings-holder .drawer-content.rbt-ext-drawer {
   background: var(--rbd-bg1, var(--SmartThemeBlurTintColor, #17191e)) !important;
 }
 /* ---- 面板放在哪 ----
-   打开的面板外面那层铺满屏幕，用 grid 把面板放在正中；这一层不接点击，点面板外面还是点到压暗的背景上。
+   打开的面板外面那层贴在屏幕顶上、高度是 0，里面用一格和屏幕一样大的 grid 把面板放在正中；
+   这一层不接点击，点面板外面还是点到压暗的背景上。
+   高度必须是 0，不能铺满屏幕：别的扩展会量这一层（#ai-config-button 这些）来判断酒馆顶栏有多高，
+   铺满时它们以为整个屏幕都是顶栏，自己的窗口就被推到下半屏或屏幕外面。
    为什么不用 top / left / transform 给面板自己定位：别的扩展（比如另一套顶栏）会往打开的面板上写行内的
    top、margin-top、transform，行内 !important 样式表压不过，面板就偏了。位置交给外面这层，那些属性就不起作用。
    用 dvw / dvh，不用 inset: 0（见下面「工具箱自己的大 overlay」的说明）。
    这一层一直在（不只是面板打开时）：酒馆收起面板有一小段动画，那时面板已经标成关闭、但还看得见，得留在这一层里。
-   关着的面板是 display: none，这一层又不接点击，平时等于不存在。 */
+   关着的面板是 display: none，这一层没有高度、又不接点击，平时等于不存在。 */
 body.rbt-shell #top-settings-holder > .drawer:not(#rbt-a):not(#rbt-b):has(> .drawer-content:is(#left-nav-panel, #PersonaManagement, #rm_extensions_block, #right-nav-panel, #WorldInfo, #rm_api_block, #user-settings-block, #Backgrounds, #AdvancedFormatting, .rbt-ext-drawer)) {
   position: fixed !important;
   top: 0 !important;
@@ -192,18 +195,20 @@ body.rbt-shell #top-settings-holder > .drawer:not(#rbt-a):not(#rbt-b):has(> .dra
   right: auto !important;
   bottom: auto !important;
   width: 100dvw !important;
-  height: 100dvh !important;
-  /* 别的扩展给这一层写的宽高上限（比如把它收成 0）也不算数，不然面板会以屏幕左边为中心 */
+  height: 0 !important;
   min-width: 0 !important;
   min-height: 0 !important;
   max-width: none !important;
   max-height: none !important;
+  overflow: visible !important;
   margin: 0 !important;
   padding: 0 !important;
   transform: none !important;
   display: grid !important;
-  /* 只有一格：这一层里别的东西（别的扩展加的角标之类）也叠在这一格，不会多出一行把面板挤偏 */
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important;
+  /* 只有一格，大小写死成整个屏幕，和这一层自己的宽高无关。
+     这一层里别的东西（别的扩展加的角标之类）也叠在这一格，不会多出一行把面板挤偏 */
+  grid-template: 100dvh / 100dvw !important;
+  place-content: start !important;
   place-items: center !important;
   pointer-events: none !important;
   z-index: 3005 !important;
@@ -216,6 +221,13 @@ body.rbt-shell #top-settings-holder > .drawer > .drawer-content:is(#left-nav-pan
   transform: none !important;
   translate: 0 0 !important;
   margin: 0 !important;
+}
+/* 预设、角色面板是上下排的 flex：标题栏在上，内容在下。别的扩展或美化把方向改成横排时，
+   标题栏会被挤到左边、内容被切掉，所以方向也以这里为准。 */
+body.rbt-shell #top-settings-holder > .drawer > .drawer-content:is(#left-nav-panel, #right-nav-panel):not(#rbt-a):not(#rbt-b) {
+  flex-flow: column nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
 }
 /* API：单栏表单，太宽反而难填；高度跟内容走 */
 body.rbt-shell #top-settings-holder #rm_api_block {

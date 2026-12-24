@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.97",
+  "version": "0.6.98",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "预设面板：参数以前要点开弹出窗口，现在是「提示词」旁边的「参数」标签；「改动未保存」固定在面板最下面。世界书条目的「更多设置」一项一行，直接看到改过什么。「关联」改叫「绑定」，和酒馆的叫法一样。修复：在面板的输入框里按 Ctrl+Enter 会触发「重新生成」；首页按「最近添加」排序时，聊过或改过的旧卡会跑到前面；三栏界面里「作者注释」面板只有窄窄一条。",
-  "rbt_whats_new_en": "Presets: settings used to open in a separate window. They are now in a \"Settings\" tab next to \"Prompts\", and the \"Unsaved changes\" bar stays at the bottom of the panel. Lorebook entries: \"More settings\" now has one row per setting and shows what you changed. Fixed: pressing Ctrl+Enter in a panel's text box could regenerate the last reply. Sorting characters by \"Newest\" moved old cards up after you chatted with or edited them. The Author's Note panel was too narrow in the three-column layout."
+  "rbt_whats_new": "修复：手机上用三栏界面时，有些插件自己的窗口只剩下半屏，或者只有一片灰、点什么都没反应；预设面板的标题栏有时跑到左侧中间，内容被切掉。",
+  "rbt_whats_new_en": "Fixed on phones, in the three-column layout: some extensions' windows filled only the lower half of the screen, or showed just a gray screen that ignored taps. Also fixed: the Presets panel's title bar could move to the middle of the left edge and cut off the content."
 }
