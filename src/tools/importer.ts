@@ -326,8 +326,12 @@ export async function runImport(items: ImportItem[], hooks: {
     const pu = ctx().powerUserSettings;
     const before = String(pu?.theme ?? '');
     if (!feed('ui_preset_import_file', [it.file], 'change')) { toast('error', t('美化「{name}」没有导入。请切回原版界面，在「用户设置 › 界面主题」里导入。', { name: name || it.file.name }), t('导入')); break; }
-    const t0 = Date.now();
-    while (!has() && Date.now() - t0 < 15000) await wait(300);
+    let t0 = Date.now();
+    while (!has() && Date.now() - t0 < 15000) {
+      await wait(300);
+      // 主题里有 @import 时酒馆会弹窗确认：玩家还在看，不算时间
+      if (document.querySelector('dialog.popup[open]')) t0 = Date.now();
+    }
     // 酒馆导入主题时只存文件、不套用，却把「现在的主题」记成了新的这个。改回真正套着的那个：
     // 不然选回原来的主题会被当成换主题，把没存进主题的设置盖掉
     if (has() && before && pu && pu.theme === name) {
