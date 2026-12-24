@@ -64,6 +64,14 @@ export function cardBaseName(name: string): string {
   return s.replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+/** 酒馆存卡时会改掉的文件名（中间也有 .png、点或空格结尾、特殊符号）：更新会存到别的卡上。 */
+export const safeCardFile = (file: string): boolean =>
+  file.endsWith('.png') && file.indexOf('.png') === file.length - 4 && file.length > 4
+  // eslint-disable-next-line no-control-regex
+  && !/[/?<>\\:*|"\u0000-\u001f\u0080-\u009f]|^\.+\.png$|[. ]\.png$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(file);
+
+export const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+
 export interface CardSummary {
   name: string;
   /** Name of the lorebook built into the card ('' if none). */

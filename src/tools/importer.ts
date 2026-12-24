@@ -114,9 +114,16 @@ export function markSameName(items: ImportItem[], existing: { avatar: string; na
   return items;
 }
 
+/** 有的手机给不出 JSON、YAML 的文件类型，酒馆更新角色卡时会当成不支持的文件拒收：按后缀补上。 */
+const TYPES: Record<string, string> = { png: 'image/png', json: 'application/json', yaml: 'application/x-yaml', yml: 'application/x-yaml' };
+const typed = (f: File): File => {
+  const type = TYPES[f.name.split('.').pop()!.toLowerCase()];
+  return !type || f.type === type || /yaml/.test(f.type) ? f : new File([f], f.name, { type, lastModified: f.lastModified });
+};
+
 export async function prepareImport(files: File[]): Promise<ImportItem[]> {
   const out: ImportItem[] = [];
-  for (const file of files) {
+  for (const file of files.map(typed)) {
     const it: ImportItem = { file, kind: await detectKind(file), title: baseName(file), activate: false, author: '', linkLabel: '', url: '', notes: '' };
     try {
       if (it.kind === 'character') {
@@ -395,7 +402,7 @@ export async function runImport(items: ImportItem[], hooks: ImportHooks): Promis
       if (avatar && it.replace) try { await hooks.keepOwn(it.replace, send, stop.signal); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
       clearTimeout(timer);
       // 要赶在酒馆打开这张卡之前：更新的正好是在聊的卡时，酒馆一换完就重新打开它
-      if (avatar && it.card?.bookEntries) hooks.skipWorldPrompt?.(avatar);
+      if (avatar && (!it.card || it.card.bookEntries)) hooks.skipWorldPrompt?.(avatar);
       replies.set(it, avatar);
       lastReply = Date.now();
       hooks.onProgress?.(replies.size, cards.length);

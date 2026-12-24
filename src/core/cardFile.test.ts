@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardBaseName, cardFromPng, entryPrints, looksLikeCardBook, pngTextChunks, summarizeCard, worldEntryCount, worldEntryPrints } from './cardFile';
+import { cardBaseName, safeCardFile, cardFromPng, entryPrints, looksLikeCardBook, pngTextChunks, summarizeCard, worldEntryCount, worldEntryPrints } from './cardFile';
 
 /** A minimal PNG: signature + one tEXt chunk per entry + IEND (CRCs are not checked). */
 function png(chunks: Record<string, string>): Uint8Array {
@@ -77,5 +77,14 @@ describe('cardBaseName', () => {
     expect(cardBaseName('小明的妹妹')).not.toBe(cardBaseName('小明'));
     expect(cardBaseName('Nova2')).toBe('nova2');
     expect(cardBaseName('v2')).toBe('');
+  });
+});
+
+describe('safeCardFile', () => {
+  it('accepts names SillyTavern keeps as they are', () => {
+    for (const n of ['顾延.png', 'Seven of Nine.png', '100%女友.png', 'a.b.png']) expect(safeCardFile(n), n).toBe(true);
+  });
+  it('rejects names that would be saved over another card', () => {
+    for (const n of ['A.pngB.png', 'Alice..png', 'Alice .png', 'a:b.png', 'x.webp', '.png', 'con.png']) expect(safeCardFile(n), n).toBe(false);
   });
 });

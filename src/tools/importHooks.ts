@@ -15,16 +15,17 @@ import { updateSource } from './sources';
 
 /**
  * `replacing`：这次要更新的旧卡；`worlds`：它们更新前绑定的世界书（备份时读出来的）。
+ * `fallback`：恢复已经删掉的卡时，用备份里的聊天和置顶。
  * 要在更新开始前调用：先记下玩家自己的聊天和置顶。
  */
-export async function importHooks(replacing: string[], worlds: Map<string, string>, onProgress?: ImportHooks['onProgress']): Promise<ImportHooks> {
+export async function importHooks(replacing: string[], worlds: Map<string, string>, onProgress?: ImportHooks['onProgress'], fallback?: { chat: string; fav: boolean }): Promise<ImportHooks> {
   const script = replacing.length ? await stModule('/script.js') : null;
   /** 卡里属于玩家自己的：上次打开的聊天、置顶 */
   const ownOf = (avatar: string) => {
     const c = (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
     return c && { added: c.date_added, chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav } } };
   };
-  const own = new Map(replacing.map((a) => [a, ownOf(a)]));
+  const own = new Map(replacing.map((a) => [a, ownOf(a) ?? (fallback && { added: undefined, chat: fallback.chat, fav: fallback.fav, data: { extensions: { fav: fallback.fav } } })]));
   /** 没能写回去的 */
   const lost = new Set<string>();
   return {
@@ -35,7 +36,7 @@ export async function importHooks(replacing: string[], worlds: Map<string, strin
     saveSource: (kind, name, rec) => updateSource(kind, name, { author: rec.author, links: rec.links, notes: rec.notes }),
     saveCardRecord: (avatar, rec) => {
       const ch = (ctx().characters ?? []).find((c: { avatar: string }) => c.avatar === avatar);
-      updateRecord(avatar, ch?.name ?? avatar, { links: rec.links, notes: rec.notes });
+      updateRecord(avatar, ch?.name ?? avatar, { ...(rec.links.length ? { links: rec.links } : {}), ...(rec.notes ? { notes: rec.notes } : {}) });
     },
     normalizeUrl,
     bindWorld: async (avatar, world, extra) => {
@@ -59,30 +60,33 @@ export async function importHooks(replacing: string[], worlds: Map<string, strin
     onProgress,
     replaceCharacters: async (list) => {
       if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
-      await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
+      const saved: string[] = await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
       // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天。没能写回去时，TT 列表里是新文件的聊天名，用记下的
       const c = ctx();
-      const cur = c.characters?.[c.characterId];
-      const chat = cur && list.some((x) => x.avatar === cur.avatar) ? (lost.has(cur.avatar) ? own.get(cur.avatar)?.chat : cur.chat) : '';
+      const cur = c.groupId ? undefined : c.characters?.[c.characterId];
+      const still = () => !ctx().groupId && ctx().characters?.[ctx().characterId]?.avatar === cur?.avatar;
+      const chat = cur && list.some((x) => x.avatar === cur.avatar) && (!Array.isArray(saved) || saved.some((a) => a === cur.avatar || `${a}.png` === cur.avatar)) ? (lost.has(cur.avatar) ? own.get(cur.avatar)?.chat : cur.chat) : '';
       // 换卡时的自动导入只在换到另一张卡时跑，正在聊的这张要自己补：没绑世界书、新卡带了一本，就导入
       if (chat && settings().autoImportWorld) {
         await ensureFullCharacter(cur.avatar);
         const w = cardInfo(findChar(cur.avatar)?.char ?? cur).world;
         if (w.embedded && (w.state === 'missing' || w.state === 'unbound')) await importCardWorld(cur.avatar, { quiet: true });
       }
-      if (chat && typeof script.openCharacterChat === 'function') await script.openCharacterChat(chat);
+      // 导入世界书要等一会儿，玩家可能已经换到别的卡
+      if (!chat || !still()) return;
+      // 只重新读一遍，不用 openCharacterChat：它会顺手存一次卡，把新卡自带的世界书换成现在绑着的那本
+      if (!lost.has(cur.avatar) && typeof script.reloadCurrentChat === 'function') await script.reloadCurrentChat();
+      else await script.openCharacterChat?.(chat);
     },
     // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶和绑定的世界书换成卡作者的，这几样是玩家自己的
     keepOwn: async (avatar, send, signal) => {
       // 用现在的；列表已经刷新成新文件（添加日期变了）或找不到这张卡时，用导入前记下的
       const now = ownOf(avatar);
       const was = own.get(avatar);
-      const old = now && now.added === was?.added ? now : was;
+      const old = now && was && now.added === was.added ? now : was;
       if (!old) return;
       own.set(avatar, old);
       lost.add(avatar);
-      // 酒馆写这类文件名（中间也有 .png）会写到别的卡上
-      if (`${avatar.replace('.png', '')}.png` !== avatar) throw new Error('unsafe file name');
       const { added: _, chat, ...mine } = old;
       // 新卡文件写的是作者那本，或者没有。绑着的那本已经删掉时，用新卡的
       const world = worlds.get(avatar);

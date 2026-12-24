@@ -36,6 +36,7 @@ import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe,
 import { refreshEnv, thScripts } from '../env/env';
 import { profileEmpty } from '../env/setup';
 import { markDeleted, syncStore } from '../../st/store';
+import { cleanChatName } from '../../core/chatName';
 import { putBack } from '../../core/regexList';
 import { allowPlace, isPlaceAllowed, moveScripts, newRegexId, presetHome, regexJob, updateGlobalRegex, type Moved, type RegexPlace } from '../../st/regexStore';
 
@@ -459,7 +460,10 @@ export async function importCardWorld(avatar: string, { overwrite = false, quiet
   const info = cardInfo(f.char);
   const name = info.world.importName;
   const exists = worldNames().includes(name);
-  if (exists && !overwrite) return 'exists';
+  // 酒馆存文件时会去掉特殊符号，有的系统不分大小写：「A:B」会盖掉另一本「AB」
+  const plain = (n: string) => cleanChatName(n).toLowerCase();
+  const clash = !exists && worldNames().some((n) => plain(n) === plain(name));
+  if ((exists && !overwrite) || clash) return 'exists';
   try {
     let backup = '';
     if (exists) backup = await backupWorld(name);

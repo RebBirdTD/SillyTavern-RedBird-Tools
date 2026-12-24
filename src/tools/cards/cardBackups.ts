@@ -3,10 +3,10 @@
  * 全局工具箱 › 备份 › 角色卡备份：列出来、恢复。恢复走和更新一样的步骤（importHooks.ts），所以聊天记录也不动。
  */
 import { signal } from '@preact/signals';
-import { cardFromPng } from '../../core/cardFile';
+import { cardFromPng, safeCardFile, sameBytes } from '../../core/cardFile';
 import { backupTime } from '../../core/cards';
 import { t } from '../../i18n/i18n';
-import { confirmText, ctx, saveSettings, settings, toast, type Any } from '../../st/st';
+import { confirmText, ctx, saveSettings, settings, stModule, toast, type Any } from '../../st/st';
 import { refreshEnv } from '../env/env';
 import { importHooks } from '../importHooks';
 import { runImport } from '../importer';
@@ -44,21 +44,45 @@ function fileName(avatar: string, at: Date): string {
   return `rbt-card-backup-${at.toISOString().replace(/\D/g, '')}-${h.toString(36)}.png`;
 }
 
-/** 备份这张卡现在的样子。返回它绑定的世界书名（没有是空的）。存不下来就报错，调用的地方不能再往下更新。 */
-export async function backupCard(avatar: string, to: string): Promise<string> {
-  const got = await fetch(`/characters/${encodeURIComponent(avatar)}`, { cache: 'no-cache' });
+/** 读酒馆里这张卡的文件，没有这个文件返回 null。文件名里有 % 时要多编码一次：酒馆的服务器会解码两次，只编码一次会读到别的卡。 */
+async function readCardFile(avatar: string): Promise<Uint8Array | null> {
+  const once = encodeURIComponent(avatar);
+  const got = await fetch(`/characters/${avatar.includes('%') ? encodeURIComponent(once) : once}`, { cache: 'no-cache' });
+  if (got.status === 404) return null;
   if (!got.ok) throw new Error(String(got.status));
   const bytes = new Uint8Array(await got.arrayBuffer());
+  // 不是 PNG：代理或登录页之类的网页，不能当成备份
+  if (bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) throw new Error('not a PNG');
+  return bytes;
+}
+
+/** 最近一份备份就是现在这个样子时直接用它：连着更新失败几次，也不会把更早的版本挤掉。 */
+async function reuse(avatar: string, bytes: Uint8Array): Promise<boolean> {
+  const list = settings().cardBackups;
+  const last = list.filter((b) => b.avatar === avatar).at(-1);
+  if (!last) return false;
+  try {
+    const res = await fetch(`/user/files/${last.file}`, { cache: 'no-cache' });
+    return res.ok && sameBytes(new Uint8Array(await res.arrayBuffer()), bytes);
+  } catch { return false; }
+}
+
+/** 备份这张卡现在的样子。返回它绑定的世界书名（没有是空的）。存不下来就报错，调用的地方不能再往下更新。 */
+async function backupCard(avatar: string, to: string): Promise<string> {
+  // 这种文件名酒馆存的时候会改掉，存到别的卡上：不能更新
+  if (!safeCardFile(avatar)) throw new Error('unsafe file name');
+  const bytes = await readCardFile(avatar);
+  if (!bytes) throw new Error('404');
   const card = cardFromPng(bytes) as Any;
-  if (!card) throw new Error('not a card');
+  const d = card?.data ?? card ?? findChar(avatar)?.char?.data ?? {};
+  const world = String(d.extensions?.world ?? '');
+  if (await reuse(avatar, bytes)) return world;
   const at = new Date();
   const file = fileName(avatar, at);
   const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: file, data: bytesToBase64(bytes) }) });
   if (!res.ok) throw new Error(String(res.status));
-  const d = card.data ?? card;
   settings().cardBackups.push({ file, avatar, name: String(d.name ?? findChar(avatar)?.char?.name ?? avatar), to, at: at.toISOString() });
-  saveSettings();
-  return String(d.extensions?.world ?? '');
+  return world;
 }
 
 /** 更新前逐张备份（一次只在内存里放一张）。`failed`：没备份成、不能更新的。 */
@@ -68,6 +92,11 @@ export async function backupCards(list: { avatar: string; to: string }[]): Promi
   for (const { avatar, to } of list) {
     if (worlds.has(avatar) || failed.has(avatar)) continue;
     try { worlds.set(avatar, await backupCard(avatar, to)); } catch (e) { failed.add(avatar); console.warn('[RedBird] could not back up', avatar, e); }
+  }
+  // 马上存：等酒馆自己过一秒再存的话，这中间刷新页面，备份文件还在，列表里却没有了
+  if (worlds.size) {
+    saveSettings();
+    try { await (await stModule('/script.js')).saveSettings?.(); } catch { /* 过一会儿还会存 */ }
   }
   return { worlds, failed };
 }
@@ -93,7 +122,7 @@ export async function restoreCardBackup(b: CardBackup): Promise<void> {
   if (restoring) return;
   restoring = true;
   const title = t('角色卡备份');
-  const fail = () => toast('error', t('没能恢复「{name}」。请再试一次。', { name: b.name }), title);
+  const fail = () => toast('error', t('没能恢复「{name}」。请刷新页面再试一次。', { name: b.name }), title);
   try {
     const now = findChar(b.avatar)?.char;
     const time = backupTime(b.at);
@@ -104,9 +133,15 @@ export async function restoreCardBackup(b: CardBackup): Promise<void> {
     if (res.status === 404) { missing.add(b.file); cardBackupTick.value++; toast('error', t('备份文件已不在，没能恢复。'), title); return; }
     if (!res.ok) { fail(); return; }
     const file = new File([await res.blob()], b.avatar, { type: 'image/png' });
-    const { worlds, failed } = now ? await backupCards([{ avatar: b.avatar, to: '' }]) : { worlds: new Map<string, string>(), failed: new Set<string>() };
-    if (failed.size) { toast('error', t('没有恢复「{name}」，因为现在的版本没能备份。请再试一次。', { name: b.name }), title); return; }
-    const [done] = await runImport([{ file, kind: 'character', title: b.name, replace: b.avatar, activate: false, author: '', linkLabel: '', url: '', notes: '' }], await importHooks([b.avatar], worlds));
+    const old = cardFromPng(new Uint8Array(await file.arrayBuffer())) as Any;
+    // 看文件在不在，不看列表：别的标签页可能刚建了一张，坏掉的卡酒馆也不列出来
+    const there = !!now || !!await readCardFile(b.avatar);
+    // 卡已经删掉：没有现在的聊天、置顶可留，用备份里的
+    const { worlds, failed } = there ? await backupCards([{ avatar: b.avatar, to: '' }])
+      : { worlds: new Map([[b.avatar, String(old?.data?.extensions?.world ?? '')]]), failed: new Set<string>() };
+    const own = now ? undefined : { chat: String(old?.chat ?? ''), fav: !!(old?.data?.extensions?.fav ?? old?.fav) };
+    if (failed.size) { toast('error', t('没有恢复「{name}」，因为现在的版本没能备份。请刷新页面再试一次。', { name: b.name }), title); return; }
+    const [done] = await runImport([{ file, kind: 'character', title: b.name, replace: b.avatar, activate: false, author: '', linkLabel: '', url: '', notes: '' }], await importHooks([b.avatar], worlds, undefined, own));
     if (!done?.name) { if (!done?.failed) fail(); return; }
     await pruneCardBackups([b.avatar]);
     refreshEnv();

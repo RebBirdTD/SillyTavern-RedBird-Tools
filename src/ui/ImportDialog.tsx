@@ -46,7 +46,11 @@ const prepare = async (files: File[]) => markSameName(await prepareImport(files)
 /** Open the import window. With no files it starts on the drop area / file picker. */
 export async function openImport(files: File[] = []): Promise<void> {
   if (!files.length) { picking.value = true; return; }
-  draft.value = await prepare(files);
+  const mine = ++session;
+  const list = await prepare(files);
+  if (mine !== session || importing.value) return;
+  updating.value = null;
+  draft.value = oneEach(list);
   picking.value = false;
 }
 
@@ -65,9 +69,16 @@ export function openCardUpdate(card: CharItem): void {
   input.click();
 }
 
+/** 正在读「更新角色卡」选的文件：读完前不能点「更新」，不然更新的是上一个文件 */
+const reading = signal(false);
+let session = 0;
 async function readUpdate(file: File, target: CardTarget): Promise<void> {
-  const [it] = await prepareImport([file]);
-  if (importing.value) return;
+  const mine = ++session;
+  reading.value = true;
+  let it: ImportItem;
+  try { [it] = await prepareImport([file]); } finally { if (mine === session) reading.value = false; }
+  // 读的时候关了窗口，或者又选了别的
+  if (mine !== session || importing.value) return;
   if (it.kind !== 'character') { toast('error', t('「{file}」不是角色卡。请选 PNG 或 JSON 角色卡。', { file: file.name }), t('更新角色卡')); return; }
   draft.value = [{ ...it, replace: target.avatar, target }];
   updating.value = target;
@@ -82,13 +93,14 @@ let adding: Promise<void> = Promise.resolve();
 const addFiles = (files: File[]): Promise<void> => (adding = adding.then(() => mergeFiles(files)).catch((e) => console.warn('[RedBird] add files', e)));
 async function mergeFiles(files: File[]): Promise<void> {
   const old = draft.value;
-  if (!old) return;
+  const mine = session;
+  if (!old || updating.value) return;
   const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
   const fresh = files.filter((f) => !old.some((it) => same(it.file, f)));
   if (!fresh.length) return;
   const all = await prepare([...old.map((it) => it.file), ...fresh]);
   // 认文件的时候可能又改了勾选，或者关了窗口、已经开始导入：按现在的来
-  if (!draft.value || importing.value) return;
+  if (mine !== session || !draft.value || importing.value) return;
   const prev = new Map(draft.value.map((it) => [it.file, it]));
   draft.value = all.map((it) => {
     const p = prev.get(it.file);
@@ -98,8 +110,22 @@ async function mergeFiles(files: File[]): Promise<void> {
       ...(p.forTheme === it.forTheme ? { activate: p.activate } : {}),
       ...(p.dupOf === it.dupOf ? { skip: p.skip } : {}),
       ...(p.toCard !== undefined && it.toCard !== undefined ? { toCard: p.toCard } : {}),
-      ...(p.sameName ? { replace: p.replace } : p.target ? { replace: p.replace, target: p.target } : {}),
+      // 自己选过更新哪张的，照旧；按名字认出来的，那张还在才照旧
+      ...(p.target ? { sameName: undefined, replace: p.replace, target: p.target }
+        : p.sameName && (!p.replace || it.sameName?.some((c) => c.avatar === p.replace)) ? { replace: p.replace } : {}),
     };
+  });
+  draft.value = oneEach(draft.value);
+}
+
+/** 一张旧卡只能由一个文件更新：`keep`（刚改的那个）优先，其次是排在前面的。让出来的另存一张。 */
+function oneEach(list: ImportItem[], keep?: File): ImportItem[] {
+  const used = new Set(list.filter((i) => i.file === keep && !i.skip && i.replace).map((i) => i.replace!));
+  return list.map((i) => {
+    if (!i.replace || i.skip || i.file === keep) return i;
+    if (used.has(i.replace)) return { ...i, replace: '', target: undefined };
+    used.add(i.replace);
+    return i;
   });
 }
 
@@ -110,6 +136,8 @@ const importing = signal(false);
 export const importOpen = (): boolean => picking.value || !!draft.value;
 
 function closeImport(): void {
+  session++;
+  reading.value = false;
   draft.value = null;
   updating.value = null;
   choosing.value = null;
@@ -141,7 +169,8 @@ const dropHandlers = {
     e.stopPropagation();
     over.value = false;
     const files = [...(e.dataTransfer?.files ?? [])];
-    if (importing.value) return;
+    // 「更新角色卡」和「更新哪张卡」里不收拖进来的文件
+    if (importing.value || updating.value || choosing.value) return;
     void (picking.value ? openImport(files) : addFiles(files));
   },
 };
@@ -297,7 +326,7 @@ function Item({ it, onChange, cardName, nested, children }: {
           <div>
             <p>{t('不导入 {name}', { name: it.file.name })}</p>
             <small>{it.note}</small>
-            <CheckRow label={t('仍然导入')} checked={false} onChange={(v) => onChange({ skip: !v, replace: '' })} />
+            <CheckRow label={t('仍然导入')} checked={false} onChange={(v) => onChange({ skip: !v, replace: '', target: undefined })} />
           </div>
         </div>
       </div>
@@ -388,7 +417,8 @@ function CardPicker({ it, taken, onPick }: { it: ImportItem; taken: Set<string>;
   const { near, rest } = useMemo(() => {
     const base = cardBaseName(it.card?.name ?? '');
     const all = existingCards().filter((c) => !taken.has(c.avatar));
-    const near = base ? all.filter((c) => cardBaseName(c.name) === base) : [];
+    // 只排前 30 张，其余照常在下面
+    const near = base ? all.filter((c) => cardBaseName(c.name) === base).slice(0, 30) : [];
     return { near, rest: all.filter((c) => !near.includes(c)) };
   }, [it.file]);
   const key = q.trim().toLowerCase();
@@ -411,8 +441,8 @@ function CardPicker({ it, taken, onPick }: { it: ImportItem; taken: Set<string>;
   );
   return (
     <>
-      <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={back} />
-      <section class="rbt-sheet rbt-scope rbt-imp rbt-imp-choose" role="dialog" aria-label={t('更新哪张卡')}>
+      <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={back} {...dropHandlers} />
+      <section class="rbt-sheet rbt-scope rbt-imp rbt-imp-choose" role="dialog" aria-label={t('更新哪张卡')} {...dropHandlers}>
         <TitleBar class="rbt-sheet-bar" title={t('更新哪张卡')} onBack={back} />
         <div class="rbt-imp-find"><input class="text_pole rbt-input" type="search" placeholder={t('搜索角色')} aria-label={t('搜索角色')} value={q} onInput={(e) => { setQ(e.currentTarget.value); setN(60); }} /></div>
         <div class="rbt-sheet-body" ref={scroller}>
@@ -443,7 +473,7 @@ function UpdateBody({ it, at }: { it: ImportItem; at: CardTarget }) {
       <p class="rbt-imp-say">
         {t('聊天记录、标签、置顶和绑定的世界书都保留。你在酒馆里改过的卡内容会被覆盖。更新前自动备份原卡，可以在「全局工具箱 › 备份」恢复。')}
       </p>
-      {!!it.card?.bookEntries && <p class="rbt-imp-say">{t('要换成新卡自带的世界书，更新后到「角色档案」里换。')}</p>}
+      {!!it.card?.bookEntries && <p class="rbt-imp-say">{t('要用新卡自带的世界书，更新后先到「角色档案」里换。酒馆下次保存这张卡时，会用绑定的世界书覆盖它。')}</p>}
     </>
   );
 }
@@ -543,7 +573,7 @@ export function ImportDialog() {
   const usable = items.filter((i) => i.kind !== 'unknown' && !i.skip);
   const theCard = items.filter((i) => i.kind === 'character' && !i.skip);
   const cardName = theCard.length === 1 ? theCard[0].card?.name : undefined;
-  const set = (it: ImportItem, patch: Partial<ImportItem>) => { draft.value = items.map((x) => (x === it ? { ...x, ...patch } : x)); };
+  const set = (it: ImportItem, patch: Partial<ImportItem>) => { draft.value = oneEach(items.map((x) => (x === it ? { ...x, ...patch } : x)), it.file); };
   // 一起发布的：一张卡 + 和它有关的文件（绑上去的世界书 / 预设、重复的 JSON、卡里自带的那本世界书）
   const main = theCard.length === 1 && theCard[0].card ? theCard[0] : null;
   const related = (it: ImportItem) => it !== main && (it.toCard !== undefined || (!!it.dupOf && (it.kind === 'character' ? it.card?.name === main?.card?.name : true)));
@@ -564,8 +594,8 @@ export function ImportDialog() {
       const { worlds, failed } = await backupCards(ups.map((i) => ({ avatar: i.replace!, to: i.title })));
       const unsafe = ups.filter((i) => failed.has(i.replace!));
       if (unsafe.length) toast('error', unsafe.length > 1
-        ? t('没有更新「{name}」等 {n} 张卡，因为原来的卡没能备份。请再试一次。', { name: unsafe[0].target?.name ?? unsafe[0].title, n: unsafe.length })
-        : t('没有更新「{name}」，因为原来的卡没能备份。请再试一次。', { name: unsafe[0].target?.name ?? unsafe[0].title }), t('更新角色卡'));
+        ? t('没有更新「{name}」等 {n} 张卡，因为原来的卡没能备份。请刷新页面再试一次。', { name: unsafe[0].target?.name ?? unsafe[0].title, n: unsafe.length })
+        : t('没有更新「{name}」，因为原来的卡没能备份。请刷新页面再试一次。', { name: unsafe[0].target?.name ?? unsafe[0].title }), t('更新角色卡'));
       const todo = usable.filter((i) => !unsafe.includes(i));
       if (!todo.length) return;
       const hooks = await importHooks(todo.filter((i) => i.replace).map((i) => i.replace!), worlds, (n, total) => setProgress(total > 1 ? { n, total } : null));
@@ -597,7 +627,7 @@ export function ImportDialog() {
   return (
     <>
       <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={() => { if (!busy) closeImport(); }} {...dropHandlers} />
-      <section class="rbt-sheet rbt-scope rbt-imp" role="dialog" aria-label={up ? t('更新角色卡') : t('导入')} {...(up ? {} : dropHandlers)}>
+      <section class="rbt-sheet rbt-scope rbt-imp" role="dialog" aria-label={up ? t('更新角色卡') : t('导入')} inert={!!forFile} {...dropHandlers}>
         <TitleBar class="rbt-sheet-bar" icon={up ? 'fa-arrows-rotate' : 'fa-file-import'} title={up ? t('更新角色卡') : t('导入 {n} 个文件', { n: items.length })} closeLabel={t('取消')} disabled={busy} onClose={closeImport} />
         <div class="rbt-sheet-body"><fieldset class="rbt-imp-all" disabled={busy}>
           {up ? <UpdateBody it={items[0]} at={up} /> : <>
@@ -622,7 +652,7 @@ export function ImportDialog() {
           {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}
           <small class="rbt-muted">{!up && t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
           <button type="button" class="rbt-btn" disabled={busy} onClick={closeImport}>{t('取消')}</button>
-          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{up ? (busy ? t('正在更新') : t('更新')) : busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
+          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || reading.value || !usable.length} onClick={go}>{up ? (busy ? t('正在更新') : t('更新')) : busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
         </footer>
       </section>
       {forFile && <CardPicker it={forFile} taken={new Set(items.filter((i) => i !== forFile && i.replace).map((i) => i.replace!))} onPick={(c) => set(forFile, { replace: c.avatar, target: c })} />}
