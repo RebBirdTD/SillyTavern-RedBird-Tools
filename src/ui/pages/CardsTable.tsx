@@ -27,7 +27,7 @@ import { LOOK_NAME } from '../copy';
 import { Empty, Tag, useBatch } from '../common';
 import { MoreMenu } from '../Menu';
 import { GLOBAL_TAB_LABELS, openDetail } from '../views';
-import { bindPersona, boundPersonas, personaTick, unbindPersona, watchPersonas } from './parts';
+import { bindPersona, boundPersonas, personaTick, unbindPersona, unlinkCardPersonas, watchPersonas } from './parts';
 import { MenuHead, ModelForm, Popup, type Opt } from './setupParts';
 import { IconPicker } from '../../shell/Home';
 import { t } from '../../i18n/i18n';
@@ -128,13 +128,12 @@ function unbindItem(r: Row, k: ListKey, key: string, text: string): void {
 }
 
 async function unbindAll(r: Row): Promise<void> {
-  const personas = r.personas.map((p) => p.id);
   if (!(await mayRevertCard(r.avatar))) return;
   const undo = await revertCard(r.avatar);
-  for (const id of personas) unbindPersona(id, r.avatar);
+  const relink = await unlinkCardPersonas(r.avatar);
   toast('success', t('「{name}」的设置已全部改回全局，人设也已解除关联。点这里撤销。', { name: r.name }), APP_NAME, {
     timeOut: 8000,
-    onclick: async () => { await undo(); for (const id of personas) bindPersona(id, r.avatar); },
+    onclick: async () => { await undo(); await relink(); },
   });
 }
 

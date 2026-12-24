@@ -10,6 +10,6 @@
   "version": "0.6.96",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复：酒馆里写了自定义 CSS 时开红鸟美化，CSS 会被清空，没存进主题的聊天宽度、字号等也会变回去。现在只停用 CSS，内容和其他设置都不动，关掉红鸟美化时恢复。另外，角色卡「专用」的预设、模型、人设、美化，现在统一叫「关联」；「清除专用设置」改叫「全部改回全局」，作用不变。",
-  "rbt_whats_new_en": "Fixed: turning on the RedBird theme erased your custom CSS in SillyTavern and reset the chat width, font size and other display settings that weren't saved in a theme. Now the CSS is only turned off, nothing else changes, and it comes back when you turn the theme off. Also, \"Clear character-only settings\" is now called \"Reset all to global\". It works the same as before."
+  "rbt_whats_new": "修复：酒馆里写了自定义 CSS 时开红鸟美化，CSS 会被清空，没存进主题的聊天宽度、字号等也会变回去。酒馆 1.20 起只停用 CSS，内容和其他设置都不动，关掉红鸟美化时恢复；更早的酒馆会先问你。另外，角色卡「专用」的预设、模型、人设、美化，现在统一叫「关联」；「清除专用设置」改叫「全部改回全局」。",
+  "rbt_whats_new_en": "Fixed: turning on the RedBird theme erased your custom CSS in SillyTavern and reset the chat width, font size and other display settings that weren't saved in a theme. On SillyTavern 1.20 and later, the CSS is now only turned off, nothing else changes, and it comes back when you turn the theme off. Older versions ask you first. Also, \"Clear character-only settings\" is now called \"Reset all to global\"."
 }

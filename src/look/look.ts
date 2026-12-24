@@ -287,7 +287,10 @@ function setStCssEnabled(on: boolean): boolean {
   const box = document.querySelector<HTMLInputElement>('#customCSSEnabled');
   const $ = window.jQuery;
   if (!box || !$) return false;
-  if (box.checked !== on) $(box).prop('checked', on).trigger('input');
+  if (box.checked !== on) {
+    switching = true;
+    try { $(box).prop('checked', on).trigger('input'); } finally { switching = false; }
+  }
   return true;
 }
 
@@ -333,6 +336,10 @@ async function warnThirdParty(name: string): Promise<boolean> {
 export async function useStTheme(name: string): Promise<void> {
   const $ = window.jQuery;
   if (!$) return;
+  // 开红鸟美化时没换过底下的主题：选回它只要关掉红鸟美化。再套一次会把没存进主题的 CSS、宽度、字号盖掉
+  if (lookOn.value && name === currentStTheme()) { setLook(false); themeTick.value++; return; }
+  // 刚在酒馆里删掉的主题：列表还没跟上，先刷新，不拿不存在的名字去换
+  if (![...document.querySelectorAll<HTMLOptionElement>('#themes option')].some((o) => o.value === name)) { await loadThemes(); return; }
   if (!(await warnThirdParty(name))) return;
   switching = true;
   try { $('#themes').val(name).trigger('change'); } finally { switching = false; }
@@ -409,10 +416,12 @@ function plainTheme(): string | null {
  * 1.20 以前的酒馆没有这个开关，只能换主题，所以先问。
  */
 export async function useBuiltInLook(id?: string): Promise<void> {
-  if (stThemeHasCss() && setStCssEnabled(false)) {
+  // 已经开着、只是换深色 / 浅色：这时还在起作用的 CSS 是玩家自己又打开的，不动它
+  const conflict = !lookOn.value && stThemeHasCss();
+  if (conflict && setStCssEnabled(false)) {
     settings().cssPaused = true;
     toast('info', t('酒馆里的自定义 CSS 已停用，内容还在。关掉红鸟美化时会恢复。'), t('美化'));
-  } else if (stThemeHasCss()) {
+  } else if (conflict) {
     const ok = await confirmText(t('开启红鸟美化？'), t('你的酒馆版本不能单独停用自定义 CSS，所以会先换成一个没有 CSS 的主题。没有存进主题的自定义 CSS 和显示设置会丢失，请先在「用户设置」里存成主题。'), t('开启'));
     if (!ok) { themeTick.value++; return; }
     if (!stThemes.value.length) await loadThemes();
@@ -432,6 +441,12 @@ export async function useBuiltInLook(id?: string): Promise<void> {
 export function watchStThemeSwitch(): void {
   const $ = window.jQuery;
   if (!$) return;
+  // 玩家自己动了「自定义 CSS」的开关：以他的为准，关红鸟美化时不再替他打开
+  $(document).on('input', '#customCSSEnabled', () => {
+    if (switching || !settings().cssPaused) return;
+    delete settings().cssPaused;
+    saveSettings();
+  });
   $(document).on('change', '#themes', () => {
     if (switching) return;
     themeTick.value++;

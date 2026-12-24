@@ -130,8 +130,8 @@ Open **Chat Toolbox › Variables** to see MVU variables. Pick a message to see 
 Tabs for **Characters**, **Presets**, **Models**, **Personas**, **Lorebooks**, **Regex**, **Scripts**, **Extensions**, **Themes** and **Backup**.
 
 - **Characters** is one table of every character and its own settings. Sort by **Custom settings first** to see which characters have them.
-- **Presets**: the global preset is at the top. Click it to open it, or use **Switch** to choose another. The **Preset library** below has search, **With characters** and **No characters** filters, and **+ New** to create or import presets.
-- **Lorebooks**: each global lorebook has a pencil to open it and a ✕ to stop using it everywhere. The ✕ doesn't delete the book, and you can undo from the notice. **Add global lorebook** opens a searchable list where you can tick several books in a row.
+- **Presets**: the global preset is at the top. Click it to open it, or use **Switch** to choose another. The **Preset library** below has search, **With characters** and **No characters** filters, and **+ New** to create or import presets (Chat Completion only).
+- **Lorebooks**: each global lorebook has a pencil to open it and a ✕ to remove it from the global list. The ✕ doesn't delete the book, characters linked to it keep using it, and you can undo from the notice. **Add global lorebook** opens a searchable list where you can tick several books in a row.
 - **Personas**, **Regex** and **Extensions** open the same editors as the panels in the left column.
 - Presets, lorebooks and themes can go into folders. **Manage** selects several items at once.
 - Deleting a preset, lorebook, theme or global regex makes a backup first, and you can undo from the notice.
@@ -148,7 +148,7 @@ In the Three-column layout, the shortcuts in the left column open RedBird versio
 
 ## Themes
 
-The **RedBird theme** is made for the Three-column layout and phones: nothing out of place, no background blur, smoother typing and scrolling. In **Global Toolbox › Themes** you can choose dark, light or eye-care and change the accent color, dialogue color and **Reading width** (desktop only). If you use a background image with it, **Background overlay** sets what goes on top of it: **Auto** darkens it so the text stays readable, **Original** shows it as is, and **Custom** lets you pick a color and opacity. The text turns light or dark to match. While the RedBird theme is on, SillyTavern's custom CSS is turned off but kept, and it comes back when you turn the theme off. On SillyTavern versions before 1.20, the toolbox asks first, because custom CSS and display settings that aren't saved in a theme would be lost.
+The **RedBird theme** is made for the Three-column layout and phones: nothing out of place, no background blur, smoother typing and scrolling. In **Global Toolbox › Themes** you can choose dark, light or eye-care and change the accent color, dialogue color and **Reading width** (desktop only). If you use a background image with it, **Background overlay** sets what goes on top of it: **Auto** darkens it so the text stays readable, **Original** shows it as is, and **Custom** lets you pick a color and opacity. The text turns light or dark to match. When you turn the RedBird theme on, any custom CSS in SillyTavern is turned off but kept, and it comes back when you turn the theme off. To add your own tweaks to the RedBird theme, tick **Custom CSS** again in User Settings. On SillyTavern versions before 1.20, the toolbox asks first, because custom CSS and display settings that aren't saved in a theme would be lost.
 
 Themes made by others still work. They are designed for the Classic UI, so some parts may look off in the Three-column layout.
 

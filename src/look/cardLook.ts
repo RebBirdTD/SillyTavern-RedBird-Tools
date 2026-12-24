@@ -227,6 +227,8 @@ export function installCardLook(): void {
     void stThemes.value;
     void apply().catch((e) => console.warn('[RedBird] 卡的美化没套上', e));
   });
+  // 聊着关联了红鸟自带美化的卡时，开关了全局的红鸟美化：平时的自定义 CSS 跟着停用或留着（见 apply）
+  lookOn.subscribe((on) => { if (lookOverride.value) ownCss(on); });
   const c = ctx();
   c.eventSource?.on(c.eventTypes.CHAT_CHANGED, () => { cardLookTick.value++; });
   // 卡的美化盖着时，酒馆「用户设置」里换主题、改自定义 CSS 都看不到效果：打开那里时说一声（每套只说一次）

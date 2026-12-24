@@ -6,7 +6,7 @@
 import { mayRevertCard } from '../../preset/leave';
 import { LOOK_NAME } from '../copy';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { APP_NAME, confirmBox, confirmText, ctx, currentCharacter, loaded, toast } from '../../st/st';
+import { APP_NAME, confirmBox, confirmText, ctx, currentCharacter, toast } from '../../st/st';
 import { panelOpen } from '../Panel';
 import { bgFiles, chatUploads, currentChatBg, CUSTOM_BG, AVATAR_BG, loadBgFiles, lockedFile, setChatBg, uploadChatBg } from '../../look/chatBg';
 import { apiLabel, archiveTarget, archiveVersion, cardInfo, checkWorld, ensureFullCharacter, findChar, importCardWorld, presetApi, setCardTheme, thumbnailUrl, updateCardBook, worldNames, type CardInfo } from '../../tools/cards/cards';
@@ -19,7 +19,7 @@ import { Empty } from '../common';
 import { countScripts, currentGroups, thInstalled, thTick, cardGroup } from '../../tools/scripts/th';
 import { AllowRow, NodeRows } from './ScriptsPage';
 import { EditButton, openRegexManager, openScriptManager } from './GlobalPage';
-import { bindPersona, boundPersonas, CardHeader, DiffList, ExtSection, openWorldInST, personaTick, SourceSection, unbindPersona, withCardOpen } from './parts';
+import { boundPersonas, CardHeader, DiffList, ExtSection, openWorldInST, personaTick, SourceSection, unlinkCardPersonas, withCardOpen } from './parts';
 import { FoldSection, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
 import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
@@ -323,19 +323,15 @@ function RevertRow({ info }: { info: CardInfo }) {
     if (!await confirmText(t('这张卡改用全局设置？'), text, t('改用全局')) || !await mayRevertCard(info.avatar)) return;
     setBusy(true);
     try {
-      const persona = boundPersonas(info.avatar);
       const theme = cardThemeOf(info.avatar);
       const undo = await revertCard(info.avatar);
-      for (const id of persona) unbindPersona(id, info.avatar);
-      const def = String(ctx().powerUserSettings?.default_persona ?? '');
-      if (info.isCurrent && persona.length && def && def !== loaded.personas?.user_avatar) await loaded.personas?.setUserAvatar?.(def);
+      const relink = await unlinkCardPersonas(info.avatar);
       if (theme) setCardTheme(info.avatar, info.name, null);
       toast('success', t('已改回全局：{list}。点这里撤销。', { list: lines.map(([, n]) => n).join(t('、')) }), APP_NAME, {
         timeOut: 9000,
         onclick: async () => {
           await undo();
-          for (const id of persona) bindPersona(id, info.avatar);
-          if (info.isCurrent && persona[0]) await loaded.personas?.setUserAvatar?.(persona[0]);
+          await relink();
           if (theme) setCardTheme(info.avatar, info.name, theme);
           archiveVersion.value++;
         },
@@ -344,7 +340,7 @@ function RevertRow({ info }: { info: CardInfo }) {
   };
   return (
     <div class="rbt-revert">
-      <div class="rbt-revert-t">{t('这张卡有 {n} 项设置没用全局', { n: lines.length })}</div>
+      <div class="rbt-revert-t">{t('这张卡有 {n} 项自己的设置', { n: lines.length })}</div>
       <ul class="rbt-revert-list">
         {lines.map(([k, n, a, b]) => <li key={k}><span class="rbt-revert-k">{t('{name}：', { name: n })}</span>{a}<small>{b}</small></li>)}
       </ul>
