@@ -1319,13 +1319,8 @@ body.rbt-shell .rbt-sheet-note { align-items: center; }
 }
 
 
-/* ============================================================ 预设：单条提示词编辑器 ===
-   酒馆的编辑器（#completion_prompt_manager_popup）不在预设面板里面，是盖在上面的一层。
-   - 取消 / 重置 / 保存挪到最上面：手机上原来在屏幕最底下，常落在系统手势条和浏览器底栏下面，点不准；
-   - 编辑器开着时，藏掉我们面板标题栏的 ✕（它会关掉整个预设面板），只留酒馆自己的「取消」，免得两个 ✕；
-   - 「编辑」小标题和面板标题重复，藏掉。只改排版，不碰酒馆的显示 / 隐藏。 */
-body.rbt-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer { order: -1; margin: 0 0 var(--rbd-s-3) !important; }
-body.rbt-shell #completion_prompt_manager_popup_edit > h3 { display: none; }
+/* 预设的原版界面：酒馆编辑单条提示词的那一层（#completion_prompt_manager_popup）保持原样。
+   开着时只藏掉我们标题栏的 ✕（它会关掉整个预设面板），留酒馆自己的「取消」，免得两个 ✕ */
 body.rbt-shell:has(#completion_prompt_manager_popup[style*="block"]) #left-nav-panel > .rbt-sheet-head .rbt-titlebar-x { visibility: hidden; }
 
 @keyframes rbt-fade-in { from { opacity: 0; } to { opacity: 1; } }
