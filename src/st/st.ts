@@ -314,6 +314,8 @@ export interface RbtSettings {
   /** Lorebook backups written to data/<user>/user/files before overwriting. */
   /** card = 卡里那份的头像文件名，n = 条目数：备份时记下，列表不用下载整个文件（旧的备份第一次打开时补上） */
   worldBackups: { file: string; world: string; at: string; card?: string; n?: number }[];
+  /** 更新角色卡前存的原卡（PNG）。avatar：哪张卡；name：当时的卡名；to：更新成了什么，恢复前存的那份是空的 */
+  cardBackups: { file: string; avatar: string; name: string; to: string; at: string }[];
   /** 每张卡里自带的几样东西，看到完整的卡时记下（见 cards.ts cardFacts）。不进 redbird-tools.json：丢了下次打开卡再记。 */
   cardFacts?: Record<string, CardFacts>;
 }
@@ -379,6 +381,7 @@ export function settings(): RbtSettings {
   s.autoImportWorld ??= true;
   s.thinkFold ??= true;
   s.worldBackups ??= [];
+  s.cardBackups ??= [];
   s.presetInfo ??= {};
   s.pluginInfo ??= {};
   s.worldSources ??= {};

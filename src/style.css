@@ -920,6 +920,27 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-imp-card > .rbt-imp-which { margin: 8px 0 5px calc(var(--imp-ico) + 12px); }
 .rbt-imp-card .rbt-imp-facts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-imp-update { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--t1); }
+/* 更新已有的卡：没选时一行带箭头，选了以后写着哪一张 */
+.rbt-imp-pickrow, .rbt-imp-target { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--hair, color-mix(in srgb, var(--rbd-text1) 7%, transparent)); font-size: 14px; color: var(--t1); }
+.rbt-imp-pickrow { width: 100%; border-width: 1px 0 0; border-radius: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+:is(.rbt-imp-pickrow, .rbt-imp-target, .rbt-imp-choice) > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+:is(.rbt-imp-pickrow, .rbt-imp-target, .rbt-imp-choice) small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--t2); }
+.rbt-imp-pickrow > i, .rbt-imp-pickbtn > i { flex: none; font-size: 12px; color: var(--t3); }
+.rbt-imp-target > .rbt-imp-thumb, .rbt-imp-choice > .rbt-imp-thumb { width: 33px; height: 44px; }
+.rbt-imp .rbt-btn-small { flex: none; }
+.rbt-imp-clear { flex: none; width: 36px; height: 36px; margin-right: -10px; padding: 0; border: 0; background: none; color: var(--t2); font-size: 14px; cursor: pointer; }
+.rbt-imp-pickbtn { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--t1); font: inherit; font-size: 14px; cursor: pointer; }
+.rbt-imp-sub { flex: none; margin: 0 0 -4px; font-size: 13px; font-weight: 400; color: var(--t3); }
+.rbt-imp-say { margin: 0; font-size: 13px; line-height: 1.6; color: var(--t2); }
+.rbt-sheet.rbt-imp-choose { height: min(86dvh, 820px); }
+.rbt-imp-choose > .rbt-sheet-bar.rbt-titlebar h2.rbt-titlebar-title { flex: 1 1 auto; }
+.rbt-imp-find { flex: none; padding: var(--rbd-s-3) var(--rbd-s-4) 0; }
+.rbt-imp-find > .rbt-input { width: 100%; height: 40px; margin: 0; }
+.rbt-imp-choose .rbt-imp-sub { margin: 0 0 6px; }
+.rbt-imp-choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-top: 1px solid var(--hair, color-mix(in srgb, var(--rbd-text1) 7%, transparent)); border-radius: 0; background: none; color: var(--t1); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.rbt-imp-choice b { font-weight: 600; }
+@media (hover: hover) { .rbt-imp-pickrow:hover, .rbt-imp-choice:hover { background: color-mix(in srgb, var(--rbd-text1) 4%, transparent); } }
+.rbt-imp-none { margin: 24px 0; text-align: center; font-size: 14px; color: var(--t2); }
 .rbt-imp-actions, .rbt-imp-alert, .rbt-imp-group { margin-left: calc(var(--imp-ico) + 12px); }
 .rbt-imp-actions { display: flex; flex-direction: column; }
 .rbt-imp-actions .rbt-check-row { font-size: 13px; padding: 6px 8px; }

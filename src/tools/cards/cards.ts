@@ -327,8 +327,9 @@ export async function checkWorld(info: CardInfo): Promise<BookDiff | null> {
   return diffBooks(cardBookEntries(f.char.data?.character_book), worldBookEntries(data));
 }
 
-function toBase64(text: string): string {
-  const bytes = new TextEncoder().encode(text);
+const toBase64 = (text: string): string => bytesToBase64(new TextEncoder().encode(text));
+
+export function bytesToBase64(bytes: Uint8Array): string {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
@@ -635,6 +636,7 @@ export function relink(oldAvatar: string, newAvatar: string): void {
   const s = settings();
   const f = findChar(newAvatar);
   if (s.cards[oldAvatar]) { s.cards[newAvatar] = { ...s.cards[oldAvatar], cardName: f?.char?.name ?? s.cards[oldAvatar].cardName }; delete s.cards[oldAvatar]; markDeleted('cards', oldAvatar); s.cards[newAvatar].updatedAt = new Date().toISOString(); }
+  for (const b of s.cardBackups) if (b.avatar === oldAvatar) b.avatar = newAvatar;
   if (s.profiles[oldAvatar]) { s.profiles[newAvatar] = { ...s.profiles[oldAvatar], updatedAt: new Date().toISOString() }; delete s.profiles[oldAvatar]; markDeleted('profiles', oldAvatar); }
   saveSettings();
   refreshEnv();

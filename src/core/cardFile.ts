@@ -50,6 +50,20 @@ export function cardFromPng(bytes: Uint8Array): unknown | null {
   return null;
 }
 
+/**
+ * 去掉版本后缀的卡名，用来认「某某」和「某某 v2」「某某（重制版）」「某某 1.5」。
+ * 只在去掉后缀后完全一样时才算像：「小明」和「小明的妹妹」是两张卡。整个名字都是后缀时返回空。
+ */
+export function cardBaseName(name: string): string {
+  const s = name.normalize('NFKC').toLowerCase()
+    .replace(/[([{【〔《「][^)\]}】〕》」]*[)\]}】〕》」]/g, ' ')
+    .replace(/(?:ver(?:sion)?|v)[\s.]*\d+(?:\.\d+)*[a-z]?(?![a-z])/g, ' ')
+    .replace(/第?[\d一二三四五六七八九十]+(?:\.\d+)*版/g, ' ')
+    .replace(/(?:最新|更新|重制|修复|修正|最终|正式|完整|完全|测试|新|旧)版/g, ' ')
+    .replace(/[\s._-]+\d+(?:\.\d+)*\s*$/, ' ');
+  return s.replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
 export interface CardSummary {
   name: string;
   /** Name of the lorebook built into the card ('' if none). */

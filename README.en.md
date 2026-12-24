@@ -71,7 +71,9 @@ Click **Import** in the left column (on phones, also next to **New** on the home
 - A lorebook that is already inside the card is skipped. Other lorebooks can be linked to the character.
 - A preset or theme imported with a character can be linked to that character.
 - You can add the creator, links and notes before importing. They are saved with each item.
-- If SillyTavern already has a character with the same name, **Update the existing character** is checked. Chats, tags and favorites are kept.
+- If SillyTavern already has a character with the same name, **Update the existing card** is checked. Chats, tags, favorites and the linked lorebook are kept.
+- If the new version has a different name, choose **Update an existing card** and pick the character. Or open the character's **⋯** menu on the home page and choose **Update card**.
+- The old card is backed up before every update. Restore it in **Global Toolbox › Backup › Character card backups**. The latest 3 are kept per character.
 
 Use **Import character from link** at the bottom of the window to import from a URL.
 

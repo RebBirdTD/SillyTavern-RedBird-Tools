@@ -34,6 +34,7 @@ import { rxTick } from '../../ext/regex';
 import { ExtensionsPanel } from '../../ext/Extensions';
 import { RegexPanel } from '../../ext/Regex';
 import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
+import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
 import { GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
@@ -826,6 +827,8 @@ function BackupPage() {
   void backupInfoTick.value;
   const backups = worldBackups();
   useEffect(() => { void loadBackupInfos(backups); }, [backups.length]);
+  const cardList = cardBackups();
+  useEffect(() => { void checkCardBackups(cardList); }, [cardList.length]);
   const pickFile = (m: 'merge' | 'overwrite') => { setMode(m); fileRef.current?.click(); };
   const onFile = async (e: Event) => {
     const input = e.currentTarget as HTMLInputElement;
@@ -861,12 +864,33 @@ function BackupPage() {
           )}
         </div>
         <div class="rbt-page-group">
+          <Section title={t('角色卡备份')} hint={t('更新角色卡前自动备份原卡，每张卡保留最近 3 份')}>
+            {cardList.map((b) => <CardBackupRow key={b.file} b={b} />)}
+            {!cardList.length && <small class="rbt-muted">{t('还没有备份。')}</small>}
+          </Section>
           <Section title={t('世界书备份')} hint={t('替换世界书或更新角色卡前，都会自动备份原版本')}>
             {backups.map((b) => <BackupRow key={b.file} b={b} />)}
             {!backups.length && <small class="rbt-muted">{t('还没有备份。')}</small>}
           </Section>
         </div>
       </div>
+    </div>
+  );
+}
+
+function CardBackupRow({ b }: { b: CardBackup }) {
+  void cardBackupTick.value;
+  void archiveVersion.value;
+  const [busy, setBusy] = useState(false);
+  const gone = cardBackupMissing(b.file);
+  const parts = [b.to ? t('更新成「{name}」前', { name: b.to }) : t('恢复备份前'), backupTime(b.at), gone ? t('备份文件已不在') : findChar(b.avatar) ? '' : t('角色卡已删除')];
+  return (
+    <div class="rbt-link-row rbt-backup-row" title={t('酒馆的 user/files 文件夹里：{file}', { file: b.file })}>
+      <span class="rbt-backup-main">
+        <span>{t('「{name}」', { name: b.name })}</span>
+        <small class="rbt-muted">{parts.filter(Boolean).join(' · ')}</small>
+      </span>
+      {!gone && <button type="button" class="rbt-btn rbt-btn-small rbt-push" disabled={busy} onClick={async () => { setBusy(true); try { await restoreCardBackup(b); } finally { setBusy(false); } }}>{t('恢复')}</button>}
     </div>
   );
 }

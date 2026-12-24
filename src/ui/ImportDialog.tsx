@@ -11,34 +11,35 @@
 import { LOOK_COPY } from './copy';
 import { t } from '../i18n/i18n';
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { normalizeUrl } from '../core/cards';
-import { charaFileName, ctx, loaded, settings, setWorldOn, stModule, toast } from '../st/st';
-import { openCard } from '../tools/env/autoapply';
-import { keepPreset } from '../tools/env/setup';
-import { skipWorldPrompt, setCardTheme, setRecommendedPreset, updateRecord, archiveVersion } from '../tools/cards/cards';
+import { toast } from '../st/st';
+import { archiveVersion } from '../tools/cards/cards';
+import { backupCards, pruneCardBackups } from '../tools/cards/cardBackups';
+import { cardBaseName } from '../core/cardFile';
+import { importHooks } from '../tools/importHooks';
 import { Select } from './pages/setupParts';
-import { KIND_LABEL, KIND_TAB, markSameName, prepareImport, runImport, type ImportItem } from '../tools/importer';
-import { updateSource } from '../tools/sources';
+import { KIND_LABEL, KIND_TAB, markSameName, prepareImport, runImport, type CardTarget, type ImportItem } from '../tools/importer';
 import { refreshStatus } from '../shell/EnvStatus';
-import { importCharacterUrl, lastChatText, listCharacters } from '../shell/characters';
-import { CheckMark, CheckRow } from './common';
+import { importCharacterUrl, lastChatText, listCharacters, type CharItem } from '../shell/characters';
+import { CheckMark, CheckRow, useBatch } from './common';
 import { TitleBar } from './TitleBar';
-import { loadThemes, useStTheme } from '../look/look';
+import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
-import { importThScripts } from '../tools/scripts/th';
 
 const draft = signal<ImportItem[] | null>(null);
 /** The window is open on its first step: nothing picked yet. */
 const picking = signal(false);
 /** Files are being dragged over the first step's drop area. */
 const over = signal(false);
+/** 从首页卡片菜单进来的「更新角色卡」：正在更新的那张。空的就是普通导入 */
+const updating = signal<CardTarget | null>(null);
+/** 「更新哪张卡」开着：给哪个文件选。空的是没开 */
+const choosing = signal<File | null>(null);
 
 /** 酒馆里已有的卡，最近聊过的在前。同名的几张用「11/18 添加 · 3 天前聊过」分清。 */
-function existingCards(): { avatar: string; name: string; label: string }[] {
-  return listCharacters().filter((c) => c.kind === 'character').sort((a, b) => b.lastChat - a.lastChat)
-    .map((c) => ({ avatar: c.key.slice(2), name: c.name, label: [c.addedLabel, lastChatText(c.lastChat)].filter(Boolean).join(' · ') }));
-}
+const asTarget = (c: CharItem): CardTarget => ({ avatar: c.ref, name: c.name, thumb: c.thumb, label: [c.addedLabel, lastChatText(c.lastChat)].filter(Boolean).join(' · ') });
+const existingCards = (): CardTarget[] => listCharacters().filter((c) => c.kind === 'character').sort((a, b) => b.lastChat - a.lastChat).map(asTarget);
 
 const prepare = async (files: File[]) => markSameName(await prepareImport(files), existingCards());
 
@@ -46,6 +47,30 @@ const prepare = async (files: File[]) => markSameName(await prepareImport(files)
 export async function openImport(files: File[] = []): Promise<void> {
   if (!files.length) { picking.value = true; return; }
   draft.value = await prepare(files);
+  picking.value = false;
+}
+
+/** 首页卡片菜单的「更新角色卡」：选一个文件，核对以后更新这一张，不看名字。要在点击时直接调用，不然浏览器不给选文件。 */
+export function openCardUpdate(card: CharItem): void {
+  const target = asTarget(card);
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = CARD_ACCEPT;
+  input.style.display = 'none';
+  // 放进页面里再点：有的手机浏览器会回收没放进页面的输入框，选完没反应
+  document.getElementById('rbt-card-file')?.remove();
+  input.id = 'rbt-card-file';
+  input.onchange = () => { const file = input.files?.[0]; input.remove(); if (file) void readUpdate(file, target); };
+  document.body.append(input);
+  input.click();
+}
+
+async function readUpdate(file: File, target: CardTarget): Promise<void> {
+  const [it] = await prepareImport([file]);
+  if (importing.value) return;
+  if (it.kind !== 'character') { toast('error', t('「{file}」不是角色卡。请选 PNG 或 JSON 角色卡。', { file: file.name }), t('更新角色卡')); return; }
+  draft.value = [{ ...it, replace: target.avatar, target }];
+  updating.value = target;
   picking.value = false;
 }
 
@@ -73,7 +98,7 @@ async function mergeFiles(files: File[]): Promise<void> {
       ...(p.forTheme === it.forTheme ? { activate: p.activate } : {}),
       ...(p.dupOf === it.dupOf ? { skip: p.skip } : {}),
       ...(p.toCard !== undefined && it.toCard !== undefined ? { toCard: p.toCard } : {}),
-      ...(p.sameName ? { replace: p.replace } : {}),
+      ...(p.sameName ? { replace: p.replace } : p.target ? { replace: p.replace, target: p.target } : {}),
     };
   });
 }
@@ -86,10 +111,13 @@ export const importOpen = (): boolean => picking.value || !!draft.value;
 
 function closeImport(): void {
   draft.value = null;
+  updating.value = null;
+  choosing.value = null;
   picking.value = false;
   over.value = false;
 }
 
+const CARD_ACCEPT = '.json,.png,.charx,.byaf,.yaml,.yml';
 export const IMPORT_ACCEPT = '.json,.settings,.lorebook,.png,.charx,.byaf,.yaml,.yml';
 const canDrag = (): boolean => !window.matchMedia?.('(pointer: coarse)').matches;
 const hasFiles = (e: DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
@@ -258,6 +286,7 @@ function Item({ it, onChange, cardName, nested, children }: {
   const bindTheme = !it.skip && it.kind === 'theme' && it.toCard !== undefined && !!cardName;
   // 酒馆里已经有同名的卡：默认更新它，聊天记录都保留
   const update = !it.skip && !!it.sameName;
+  const pick = !it.skip && it.kind === 'character' && !it.sameName;
   const off = it.skip || unknown;
   // 被认成重复、默认不导入的：最不需要操作，收成一行提醒
   if (it.dupOf && it.skip) {
@@ -298,10 +327,11 @@ function Item({ it, onChange, cardName, nested, children }: {
         </div>
       )}
 
-      {(update || bindWorld || bindPreset || bindTheme || act) && (
+      {(update || pick || bindWorld || bindPreset || bindTheme || act) && (
         <div class="rbt-imp-actions">
-          {update && <CheckRow label={t('更新原来的卡')} detail={t('聊天记录会保留，你在酒馆里改过的卡内容会被覆盖。不勾选就另存一张。')} checked={!!it.replace} onChange={(v) => onChange({ replace: v ? it.sameName![0].avatar : '' })} />}
+          {update && <CheckRow label={t('更新原来的卡')} detail={t('聊天记录会保留，你在酒馆里改过的卡内容会被覆盖。更新前自动备份原卡。不勾选就另存一张。')} checked={!!it.replace} onChange={(v) => onChange({ replace: v ? it.sameName![0].avatar : '' })} />}
           {update && <WhichCard it={it} onChange={onChange} />}
+          {pick && <PickCard it={it} onChange={onChange} />}
           {bindWorld && <CheckRow label={t('绑到「{name}」上', { name: cardName })} detail={it.note || undefined} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
           {bindPreset && <CheckRow label={t('把预设绑定到「{name}」', { name: cardName })} detail={t('进这张卡时换成它')} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
           {bindTheme && <CheckRow label={t('设为「{name}」的美化', { name: cardName })} detail={t('和这张卡聊天时，整个界面换成它')} checked={!!it.toCard} onChange={(v) => onChange({ toCard: v })} />}
@@ -325,6 +355,109 @@ function WhichCard({ it, onChange }: { it: ImportItem; onChange: (patch: Partial
   );
 }
 
+/** 没有同名的卡：自己选一张更新。没选时是一行「更新已有的卡 ›」，选了以后写着哪一张。 */
+function PickCard({ it, onChange }: { it: ImportItem; onChange: (patch: Partial<ImportItem>) => void }) {
+  const at = it.target;
+  if (!at) {
+    return (
+      <button type="button" class="rbt-imp-pickrow" onClick={() => { choosing.value = it.file; }}>
+        <span>{t('更新已有的卡')}{it.similar && <small>{t('「{name}」名字很像', { name: it.similar })}</small>}</span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <div class="rbt-imp-target">
+      <img class="rbt-imp-thumb" src={at.thumb} alt="" />
+      <span>{t('更新「{name}」', { name: at.name })}<small>{t('聊天记录会保留，你改过的卡内容会被覆盖。更新前自动备份原卡。')}</small></span>
+      <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { choosing.value = it.file; }}>{t('切换')}</button>
+      <ClearTarget onChange={onChange} />
+    </div>
+  );
+}
+
+const ClearTarget = ({ onChange }: { onChange: (patch: Partial<ImportItem>) => void }) => (
+  <button type="button" class="rbt-imp-clear" title={t('不更新，另存一张')} aria-label={t('不更新，另存一张')} onClick={() => onChange({ replace: '', target: undefined })}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+);
+
+/** 「更新哪张卡」：盖在导入窗口上面的一页，能搜索。名字很像的排最前，其余按最近聊过排。 */
+function CardPicker({ it, taken, onPick }: { it: ImportItem; taken: Set<string>; onPick: (c: CardTarget) => void }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [q, setQ] = useState('');
+  // 开着时只读一遍：1000 多张卡，每打一个字都重读会卡
+  const { near, rest } = useMemo(() => {
+    const base = cardBaseName(it.card?.name ?? '');
+    const all = existingCards().filter((c) => !taken.has(c.avatar));
+    const near = base ? all.filter((c) => cardBaseName(c.name) === base) : [];
+    return { near, rest: all.filter((c) => !near.includes(c)) };
+  }, [it.file]);
+  const key = q.trim().toLowerCase();
+  const hit = (l: CardTarget[]) => (key ? l.filter((c) => c.name.toLowerCase().includes(key)) : l);
+  const a = hit(near);
+  const b = hit(rest);
+  const [n, setN, end] = useBatch(scroller, b.length, 60);
+  const back = () => { choosing.value = null; };
+  useEffect(() => {
+    // 先于导入窗口自己的 Esc：只退回上一步
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); back(); } };
+    document.addEventListener('keydown', esc, true);
+    return () => document.removeEventListener('keydown', esc, true);
+  }, []);
+  const row = (c: CardTarget) => (
+    <button key={c.avatar} type="button" class="rbt-imp-choice" onClick={() => { onPick(c); back(); }}>
+      <img class="rbt-imp-thumb" src={c.thumb} alt="" loading="lazy" />
+      <span><b>{c.name}</b><small>{c.label}</small></span>
+    </button>
+  );
+  return (
+    <>
+      <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={back} />
+      <section class="rbt-sheet rbt-scope rbt-imp rbt-imp-choose" role="dialog" aria-label={t('更新哪张卡')}>
+        <TitleBar class="rbt-sheet-bar" title={t('更新哪张卡')} onBack={back} />
+        <div class="rbt-imp-find"><input class="text_pole rbt-input" type="search" placeholder={t('搜索角色')} aria-label={t('搜索角色')} value={q} onInput={(e) => { setQ(e.currentTarget.value); setN(60); }} /></div>
+        <div class="rbt-sheet-body" ref={scroller}>
+          {a.length > 0 && <div><h3 class="rbt-imp-sub">{t('名字很像')}</h3>{a.map(row)}</div>}
+          {b.length > 0 && <div><h3 class="rbt-imp-sub">{key ? t('其他角色') : t('最近聊过')}</h3>{b.slice(0, n).map(row)}{end}</div>}
+          {!a.length && !b.length && <p class="rbt-imp-none">{t('没有找到')}</p>}
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** 从首页来的「更新角色卡」：上面现在的卡，下面换成的文件。 */
+function UpdateBody({ it, at }: { it: ImportItem; at: CardTarget }) {
+  return (
+    <>
+      <h3 class="rbt-imp-sub">{t('现在的卡')}</h3>
+      <div class="rbt-imp-item"><div class="rbt-imp-top">
+        <img class="rbt-imp-thumb" src={at.thumb} alt="" />
+        <div class="rbt-imp-id"><div class="rbt-imp-title">{at.name}</div><div class="rbt-imp-facts">{at.label}</div></div>
+      </div></div>
+      <h3 class="rbt-imp-sub">{t('换成')}</h3>
+      <div class="rbt-imp-item"><div class="rbt-imp-top">
+        <Picture it={it} />
+        <div class="rbt-imp-id"><div class="rbt-imp-title">{it.title}</div><div class="rbt-imp-facts">{facts(it)}</div></div>
+        <ChangeFile at={at} />
+      </div></div>
+      <p class="rbt-imp-say">
+        {t('聊天记录、标签、置顶和绑定的世界书都保留。你在酒馆里改过的卡内容会被覆盖。更新前自动备份原卡，可以在「全局工具箱 › 备份」恢复。')}
+      </p>
+      {!!it.card?.bookEntries && <p class="rbt-imp-say">{t('要换成新卡自带的世界书，更新后到「角色档案」里换。')}</p>}
+    </>
+  );
+}
+
+function ChangeFile({ at }: { at: CardTarget }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" class="rbt-btn rbt-btn-small" onClick={() => ref.current?.click()}>{t('换个文件')}</button>
+      <input ref={ref} type="file" accept={CARD_ACCEPT} style={{ display: 'none' }} onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void readUpdate(f, at); }} />
+    </>
+  );
+}
+
 /** 一次导入好几张卡：一张一行，说明只在上面写一次。酒馆里已经有的排前面，要玩家决定更新还是另存。 */
 function CardList({ cards, set }: { cards: ImportItem[]; set: (it: ImportItem, patch: Partial<ImportItem>) => void }) {
   const had = cards.filter((i) => i.sameName);
@@ -333,7 +466,7 @@ function CardList({ cards, set }: { cards: ImportItem[]; set: (it: ImportItem, p
     <>
       {had.length > 0 && (
         <section class="rbt-imp-cards">
-          <header><b>{t('已有的卡')}</b> <span>{t('{n} 张', { n: had.length })}</span><p>{t('勾选「更新」：替换原来的卡，聊天记录会保留，你在酒馆里改过的卡内容会被覆盖。不勾选：另存一张。')}</p></header>
+          <header><b>{t('已有的卡')}</b> <span>{t('{n} 张', { n: had.length })}</span><p>{t('勾选「更新」：替换原来的卡，聊天记录会保留，你在酒馆里改过的卡内容会被覆盖。更新前自动备份原卡。不勾选：另存一张。')}</p></header>
           {had.map((it) => <CardLine key={it.file.name} it={it} onChange={(p) => set(it, p)} />)}
         </section>
       )}
@@ -355,8 +488,10 @@ function CardLine({ it, onChange }: { it: ImportItem; onChange: (patch: Partial<
         <Picture it={it} />
         <div class="rbt-imp-id">
           <div class="rbt-imp-title">{it.title}</div>
-          <div class="rbt-imp-facts">{facts(it)}</div>
+          <div class="rbt-imp-facts">{it.target ? t('更新「{name}」，改过的内容会被覆盖', { name: it.target.name }) : it.similar && !it.sameName ? t('「{name}」名字很像', { name: it.similar }) : facts(it)}</div>
         </div>
+        {!it.sameName && <button type="button" class="rbt-imp-pickbtn" onClick={() => { choosing.value = it.file; }}>{it.target ? t('切换') : t('更新')} {!it.target && <i class="fa-solid fa-chevron-right" aria-hidden="true" />}</button>}
+        {!it.sameName && it.target && <ClearTarget onChange={onChange} />}
         {it.sameName && <span class="rbt-imp-update"><CheckMark checked={!!it.replace} onChange={(v) => onChange({ replace: v ? it.sameName![0].avatar : '' })} />{t('更新')}</span>}
       </Row>
       <WhichCard it={it} onChange={onChange} />
@@ -403,6 +538,8 @@ export function ImportDialog() {
   }, [open, busy]);
   if (picking.value) return <PickStep />;
   if (!items) return null;
+  const up = updating.value;
+  const forFile = items.find((i) => i.file === choosing.value);
   const usable = items.filter((i) => i.kind !== 'unknown' && !i.skip);
   const theCard = items.filter((i) => i.kind === 'character' && !i.skip);
   const cardName = theCard.length === 1 ? theCard[0].card?.name : undefined;
@@ -417,83 +554,24 @@ export function ImportDialog() {
   const withSource = usable.filter((i) => i.kind === 'preset' || i.kind === 'world' || i.kind === 'character' || i.kind === 'theme').length;
 
   const go = async () => {
+    if (importing.peek()) return;
     importing.value = true;
     try {
-      const script = usable.some((i) => i.replace) ? await stModule('/script.js') : null;
-      /** 卡里属于玩家自己的：上次打开的聊天、置顶 */
-      const ownOf = (avatar: string) => {
-        const c = (ctx().characters ?? []).find((x: { avatar: string }) => x.avatar === avatar);
-        return c && { added: c.date_added, chat: c.chat as string, fav: c.fav, data: { extensions: { fav: c.data?.extensions?.fav ?? c.fav } } };
-      };
-      const own = new Map(usable.filter((i) => i.replace).map((i) => [i.replace!, ownOf(i.replace!)]));
-      /** 没能写回去的 */
-      const lost = new Set<string>();
-      const done = await runImport(usable.map((it) => ({ ...it, ...src, // 好几张卡时没有这些选项，之前勾的也不算
-        ...(theCard.length > 1 ? { ...(it.kind === 'character' ? { activate: false } : {}), ...(it.toCard ? { toCard: false } : {}) } : {}) })), {
-        characterAvatars: () => (ctx().characters ?? []).map((c: { avatar: string }) => c.avatar),
-        keepPreset,
-        setWorldGlobal: (n) => setWorldOn(n, true),
-        openCharacter: async (avatar) => { await openCard(avatar); },
-        saveSource: (kind, name, rec) => updateSource(kind, name, { author: rec.author, links: rec.links, notes: rec.notes }),
-        saveCardRecord: (avatar, rec) => {
-          const ch = (ctx().characters ?? []).find((c: { avatar: string }) => c.avatar === avatar);
-          updateRecord(avatar, ch?.name ?? avatar, { links: rec.links, notes: rec.notes });
-        },
-        normalizeUrl,
-        bindWorld: async (avatar, world, extra) => {
-          const chars = ctx().characters ?? [];
-          const chid = chars.findIndex((c: { avatar: string }) => c.avatar === avatar);
-          if (chid < 0) return;
-          if (!extra && !chars[chid].data?.extensions?.world) { await ctx().writeExtensionField(chid, 'world', world); return; }
-          // 卡已经有主世界书：作为附加世界书绑上（酒馆存在 world_info.charLore 里）
-          const wi = loaded.worldInfo?.world_info;
-          if (!wi) return;
-          const file = charaFileName(avatar);
-          const lore = (wi.charLore ??= []);
-          let e = lore.find((x: { name: string }) => x.name === file);
-          if (!e) { e = { name: file, extraBooks: [] }; lore.push(e); }
-          if (!e.extraBooks.includes(world)) e.extraBooks.push(world);
-          ctx().saveSettingsDebounced();
-        },
-        useTheme: useStTheme,
-        importScript: importThScripts,
-        reloadCharacters: () => ctx().getCharacters(),
-        onProgress: (n, total) => setProgress(total > 1 ? { n, total } : null),
-        replaceCharacters: async (list) => {
-          if (typeof script?.processDroppedFiles !== 'function') throw new Error(t('没找到酒馆的替换角色卡功能'));
-          await script.processDroppedFiles(list.map((x) => x.file), new Map(list.map((x) => [x.file, x.avatar])));
-          // 正在聊的就是其中一张：和酒馆自己替换卡一样，换完重新打开这段聊天。没能写回去时，TT 列表里是新文件的聊天名，用记下的
-          const c = ctx();
-          const cur = c.characters?.[c.characterId];
-          const chat = cur && list.some((x) => x.avatar === cur.avatar) ? (lost.has(cur.avatar) ? own.get(cur.avatar)?.chat : cur.chat) : '';
-          if (chat && typeof script.openCharacterChat === 'function') await script.openCharacterChat(chat);
-        },
-        // 新卡文件会把「上次打开的聊天」换成一段不存在的新聊天、把置顶换成卡作者的，这两样是玩家自己的
-        keepOwn: async (avatar, send, signal) => {
-          // 用现在的；列表已经刷新成新文件（添加日期变了）或找不到这张卡时，用导入前记下的
-          const now = ownOf(avatar);
-          const was = own.get(avatar);
-          const old = now && now.added === was?.added ? now : was;
-          if (!old?.chat) return;
-          own.set(avatar, old);
-          lost.add(avatar);
-          // 酒馆写这类文件名（中间也有 .png）会写到别的卡上
-          if (`${avatar.replace('.png', '')}.png` !== avatar) throw new Error('unsafe file name');
-          const { added: _, ...mine } = old;
-          const res = await send('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, ...mine }), signal });
-          if (!res.ok) throw new Error(String(res.status));
-          lost.delete(avatar);
-        },
-        skipWorldPrompt: settings().autoImportWorld ? skipWorldPrompt : undefined,
-        setCardTheme: (avatar, theme) => {
-          const ch = (ctx().characters ?? []).find((c: { avatar: string }) => c.avatar === avatar);
-          setCardTheme(avatar, ch?.name ?? avatar, theme);
-        },
-        setCardPreset: (avatar, preset) => {
-          const ch = (ctx().characters ?? []).find((c: { avatar: string }) => c.avatar === avatar);
-          setRecommendedPreset(avatar, ch?.name ?? avatar, preset);
-        },
-      });
+      // 更新旧卡前先备份。没备份成的不更新
+      const ups = usable.filter((i) => i.replace);
+      const total = usable.filter((i) => i.kind === 'character').length;
+      if (total > 1) setProgress({ n: 0, total });
+      const { worlds, failed } = await backupCards(ups.map((i) => ({ avatar: i.replace!, to: i.title })));
+      const unsafe = ups.filter((i) => failed.has(i.replace!));
+      if (unsafe.length) toast('error', unsafe.length > 1
+        ? t('没有更新「{name}」等 {n} 张卡，因为原来的卡没能备份。请再试一次。', { name: unsafe[0].target?.name ?? unsafe[0].title, n: unsafe.length })
+        : t('没有更新「{name}」，因为原来的卡没能备份。请再试一次。', { name: unsafe[0].target?.name ?? unsafe[0].title }), t('更新角色卡'));
+      const todo = usable.filter((i) => !unsafe.includes(i));
+      if (!todo.length) return;
+      const hooks = await importHooks(todo.filter((i) => i.replace).map((i) => i.replace!), worlds, (n, total) => setProgress(total > 1 ? { n, total } : null));
+      const done = await runImport(todo.map((it) => ({ ...it, ...src, // 好几张卡时没有这些选项，之前勾的也不算
+        ...(theCard.length > 1 ? { ...(it.kind === 'character' ? { activate: false } : {}), ...(it.toCard ? { toCard: false } : {}) } : {}) })), hooks);
+      void pruneCardBackups(done.filter((d) => d.name && d.item.replace).map((d) => d.item.replace!));
       const missed = done.filter((d) => !d.name && !d.failed && d.item.kind !== 'regex');
       // 等不到卡多半是列表刷新慢或正在回复
       const names = (kind: (k: string) => boolean) => {
@@ -519,9 +597,10 @@ export function ImportDialog() {
   return (
     <>
       <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={() => { if (!busy) closeImport(); }} {...dropHandlers} />
-      <section class="rbt-sheet rbt-scope rbt-imp" role="dialog" aria-label={t('导入')} {...dropHandlers}>
-        <TitleBar class="rbt-sheet-bar" icon="fa-file-import" title={t('导入 {n} 个文件', { n: items.length })} closeLabel={t('取消')} disabled={busy} onClose={closeImport} />
+      <section class="rbt-sheet rbt-scope rbt-imp" role="dialog" aria-label={up ? t('更新角色卡') : t('导入')} {...(up ? {} : dropHandlers)}>
+        <TitleBar class="rbt-sheet-bar" icon={up ? 'fa-arrows-rotate' : 'fa-file-import'} title={up ? t('更新角色卡') : t('导入 {n} 个文件', { n: items.length })} closeLabel={t('取消')} disabled={busy} onClose={closeImport} />
         <div class="rbt-sheet-body"><fieldset class="rbt-imp-all" disabled={busy}>
+          {up ? <UpdateBody it={items[0]} at={up} /> : <>
           {main && (
             <Item it={main} onChange={(p) => set(main, p)}>
               {companions.length > 0 && (
@@ -536,15 +615,17 @@ export function ImportDialog() {
           {others.map((it) => <Item key={it.file.name} it={it} cardName={cardName} onChange={(p) => set(it, p)} />)}
           <AddFiles disabled={busy} />
           {withSource > 0 && <SourceFields src={src} set={setSrc} count={withSource} />}
+          </>}
         </fieldset></div>
         <footer class="rbt-imp-foot">
           {/* 手机切到后台或锁屏，系统会暂停甚至关掉酒馆，导入就断了 */}
           {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}
-          <small class="rbt-muted">{t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
+          <small class="rbt-muted">{!up && t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
           <button type="button" class="rbt-btn" disabled={busy} onClick={closeImport}>{t('取消')}</button>
-          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
+          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !usable.length} onClick={go}>{up ? (busy ? t('正在更新') : t('更新')) : busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
         </footer>
       </section>
+      {forFile && <CardPicker it={forFile} taken={new Set(items.filter((i) => i !== forFile && i.replace).map((i) => i.replace!))} onPick={(c) => set(forFile, { replace: c.avatar, target: c })} />}
     </>
   );
 }

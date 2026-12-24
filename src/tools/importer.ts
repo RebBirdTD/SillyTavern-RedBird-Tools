@@ -9,7 +9,7 @@ import { refreshEnv } from './env/env';
 import type { GlobalTab } from '../ui/views';
 
 import { detectJson, scriptWaitsForTheme, type ImportKind } from '../core/importKind';
-import { cardFromPng, looksLikeCardBook, summarizeCard, worldEntryCount, worldEntryPrints, type CardSummary } from '../core/cardFile';
+import { cardBaseName, cardFromPng, looksLikeCardBook, summarizeCard, worldEntryCount, worldEntryPrints, type CardSummary } from '../core/cardFile';
 export type { ImportKind };
 
 export const KIND_LABEL: Record<ImportKind, string> = {
@@ -85,14 +85,29 @@ export interface ImportItem {
   sameName?: { avatar: string; label: string }[];
   /** Character cards: update this card in ST with the file (ST's own Replace: chats stay). Empty: add a new card. */
   replace?: string;
+  /** 没有同名的卡，但有一张名字很像的（比如「某某」和「某某 v2」）：只提示，不自动选。 */
+  similar?: string;
+  /** 玩家自己选的要更新的卡（名字不一样）。`replace` 是同一张。 */
+  target?: CardTarget;
 }
+
+/** 要更新的那张旧卡：文件名，和窗口里显示的名字、头像、灰字 */
+export interface CardTarget { avatar: string; name: string; thumb: string; label: string }
 
 /** 酒馆里已经有同名的卡：默认更新最近聊过的那张（聊天记录都在它上面）。`existing` 要按最近聊天排好。 */
 export function markSameName(items: ImportItem[], existing: { avatar: string; name: string; label: string }[]): ImportItem[] {
+  let bases: Map<string, string> | undefined;
   for (const it of items) {
     if (it.kind !== 'character' || !it.card) continue;
     const same = existing.filter((e) => e.name === it.card!.name).map(({ avatar, label }) => ({ avatar, label }));
-    if (!same.length) continue;
+    if (!same.length) {
+      if (!bases) {
+        bases = new Map();
+        for (const e of existing) { const b = cardBaseName(e.name); if (b && !bases.has(b)) bases.set(b, e.name); }
+      }
+      it.similar = bases.get(cardBaseName(it.card.name));
+      continue;
+    }
     it.sameName = same;
     it.replace = same[0].avatar;
   }
@@ -251,11 +266,7 @@ const importPreset = (file: File): unknown => handOver('openai_preset_import_fil
 /** 全部存好、角色列表刷新完、标签的弹窗答完才算完。 */
 const importCards = (files: File[]): unknown => handOver('character_import_file', files, 'change');
 
-/**
- * Import with ST's own importers, then apply the extra choices. `hooks` keeps this module free of
- * UI / cards imports (they are passed in by the dialog).
- */
-export async function runImport(items: ImportItem[], hooks: {
+export interface ImportHooks {
   characterAvatars: () => string[];
   /** 做完 job 后换回现在的预设，API 和模型不变 */
   keepPreset: <T>(job: () => Promise<T>) => Promise<T>;
@@ -278,7 +289,7 @@ export async function runImport(items: ImportItem[], hooks: {
   useTheme: (name: string) => Promise<void>;
   /** 用文件更新酒馆里已有的卡（酒馆的替换角色卡），一次全交过去。等酒馆把角色列表也刷新完才返回。 */
   replaceCharacters: (list: { file: File; avatar: string }[]) => Promise<void>;
-  /** 把这张卡上次打开的聊天和置顶写回新的卡文件 */
+  /** 把这张卡上次打开的聊天、置顶和绑定的世界书写回新的卡文件 */
   keepOwn: (avatar: string, send: typeof fetch, signal: AbortSignal) => Promise<void>;
   /** 让酒馆重新读一遍角色列表 */
   reloadCharacters: () => Promise<void>;
@@ -286,7 +297,13 @@ export async function runImport(items: ImportItem[], hooks: {
   onProgress?: (done: number, total: number) => void;
   /** 酒馆助手脚本：放进全局脚本。`run`：导入后马上运行。返回脚本名，没导进去返回 null。 */
   importScript: (data: unknown, run: boolean) => Promise<string | null>;
-}): Promise<ImportDone[]> {
+}
+
+/**
+ * Import with ST's own importers, then apply the extra choices. `hooks` keeps this module free of
+ * UI / cards imports (they are passed in by the dialog).
+ */
+export async function runImport(items: ImportItem[], hooks: ImportHooks): Promise<ImportDone[]> {
   const done: ImportDone[] = [];
   items = items.filter((i) => !i.skip);
   const toCardWorlds: string[] = [];
@@ -360,7 +377,7 @@ export async function runImport(items: ImportItem[], hooks: {
   const replies = new Map<ImportItem, string | null>();
   let lastReply = Date.now();
   const updates = cards.filter((i) => i.replace);
-  /** 更新好了，但聊天和置顶没写回去的 */
+  /** 更新好了，但聊天、置顶和绑定的世界书没写回去的 */
   const lostOwn: ImportItem[] = [];
   const batch = async (list: ImportItem[], start: () => unknown) => {
     if (!list.length) return;
@@ -371,12 +388,14 @@ export async function runImport(items: ImportItem[], hooks: {
       if (at < 0) at = waiting.findIndex(({ file: f, replace }) => (target ? replace === target : f.name === file.name && f.size === file.size && f.lastModified === file.lastModified));
       if (at < 0) return;
       const [it] = waiting.splice(at, 1);
-      // 新卡文件换掉了玩家自己的聊天和置顶：先写回去，再让酒馆导下一张、刷新列表，中途断了也不会丢
+      // 新卡文件换掉了玩家自己的聊天、置顶和绑定的世界书：先写回去，再让酒馆导下一张、刷新列表，中途断了也不会丢
       // 10 秒没写完就取消，免得以后才写进去，盖掉玩家新选的
       const stop = new AbortController();
       const timer = setTimeout(() => stop.abort(), 10000);
       if (avatar && it.replace) try { await hooks.keepOwn(it.replace, send, stop.signal); } catch (e) { lostOwn.push(it); console.warn('[RedBird] could not write back the last chat of', avatar, e); }
       clearTimeout(timer);
+      // 要赶在酒馆打开这张卡之前：更新的正好是在聊的卡时，酒馆一换完就重新打开它
+      if (avatar && it.card?.bookEntries) hooks.skipWorldPrompt?.(avatar);
       replies.set(it, avatar);
       lastReply = Date.now();
       hooks.onProgress?.(replies.size, cards.length);
@@ -406,9 +425,9 @@ export async function runImport(items: ImportItem[], hooks: {
   // 中途出错：只说没更新到的那些
   const notUpdated = updateError ? updates.filter((i) => !avatarOf(i)) : [];
   if (notUpdated.length) toast('error', notUpdated.length > 1
-    ? t('没能更新「{name}」等 {n} 张卡。请刷新页面再试一次。（{msg}）', { name: notUpdated[0].title, n: notUpdated.length, msg: updateError })
-    : t('没能更新「{name}」。请刷新页面再试一次。（{msg}）', { name: notUpdated[0].title, msg: updateError }), t('导入'));
-  if (lostOwn.length) toast('warning', t('卡已经更新，但没能保留置顶和上次打开的聊天：{names}。聊天记录还在，请从聊天列表里打开。', { names: lostOwn.map((i) => t('「{name}」', { name: i.title })).join(t('、')) }), t('导入'));
+    ? t('没能更新「{name}」等 {n} 张卡。请刷新页面再试一次。（{msg}）', { name: notUpdated[0].target?.name ?? notUpdated[0].title, n: notUpdated.length, msg: updateError })
+    : t('没能更新「{name}」。请刷新页面再试一次。（{msg}）', { name: notUpdated[0].target?.name ?? notUpdated[0].title, msg: updateError }), t('导入'));
+  if (lostOwn.length) toast('warning', t('卡已经更新，但没能保留置顶、上次打开的聊天和绑定的世界书：{names}。聊天记录还在，请从聊天列表里打开。', { names: lostOwn.map((i) => t('「{name}」', { name: i.title })).join(t('、')) }), t('导入'));
   for (const it of cards) {
     if (notUpdated.includes(it)) { done.push({ item: it, name: null, failed: true }); continue; }
     const file = avatarOf(it);
@@ -419,7 +438,6 @@ export async function runImport(items: ImportItem[], hooks: {
     if (avatar && it.activate) lastCard = avatar;
     // 一起发布的世界书 / 预设：绑到这张卡上
     if (avatar) {
-      if (it.card?.bookEntries) hooks.skipWorldPrompt?.(avatar);
       for (const w of toCardWorlds) await hooks.bindWorld(avatar, w, !!it.card?.bookEntries);
       if (toCardPreset) hooks.setCardPreset(avatar, toCardPreset);
       if (toCardTheme) hooks.setCardTheme(avatar, toCardTheme);
