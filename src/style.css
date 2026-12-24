@@ -2206,6 +2206,14 @@ button.rbt-mbar-exit:hover { background: var(--rbd-fill, color-mix(in srgb, var(
 /* 菜单项还有下一步时右边一个「›」（不用「…」：看着像字被截断） */
 .rbt-menu-next { margin-left: auto; padding-left: 12px; font-size: 10px; color: var(--rbd-text3, var(--t3)); }
 
+/* 全局世界书：每本书一条有底色的栏（和「全局预设」那条一样），栏和栏之间留缝 */
+.rbt-side-tools.rbt-side-rows.rbt-grows { margin: 0; gap: 6px; }
+.rbt-side-tools.rbt-side-rows.rbt-grows .rbt-side-row { padding: 0 6px 0 14px; border-radius: var(--rbd-r-m); background: color-mix(in srgb, var(--t1) 7%, transparent); }
+.rbt-side-tools.rbt-side-rows.rbt-grows .rbt-side-row:hover { background: color-mix(in srgb, var(--t1) 11%, transparent); }
+.rbt-grows .rbt-gadd-row { padding-left: 14px; }
+/* 全局世界书的一行：右边「编辑」「拿掉」两个图标按钮挨着 */
+.rbt-grows .rbt-side-row > .rbt-row-edit { flex: none; margin: 0; }
+.rbt-grows .rbt-side-row > .rbt-row-edit + .rbt-row-edit { margin-left: 2px; }
 /* 全局世界书列表最下面的「添加全局世界书」：一整行，和上面的书左边对齐，蓝字 */
 .rbt-gadd { display: block; }
 .rbt-pick.rbt-gadd .rbt-menu { left: 0; right: auto; width: 340px; }

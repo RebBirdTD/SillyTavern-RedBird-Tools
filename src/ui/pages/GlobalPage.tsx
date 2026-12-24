@@ -3,7 +3,7 @@
  */
 import { SideRow } from '../SidePanel';
 import { isPhone } from '../Menu';
-import { useState, useRef } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { APP_NAME, toast } from '../../st/st';
 import { archiveVersion, currentPresetName, presetNames, worldNames } from '../../tools/cards/cards';
 import { setGlobalPreset } from '../../preset/leave';
@@ -177,29 +177,27 @@ export function EditButton({ title, onClick }: { title: string; onClick: () => v
  */
 export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */ onOpen: (name: string) => void }) {
   void archiveVersion.value;
-  const global = new Set(trueGlobalWorlds());
-  // 在这一页关掉的书留在原位（开关是关的），可以马上再打开；离开这一页再回来才不列它
-  const seen = useRef(new Set<string>());
-  for (const w of global) seen.current.add(w);
-  const all = new Set(worldNames());
-  const books = [...seen.current].filter((w) => all.has(w)).sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
+  const books = trueGlobalWorlds().sort((x, y) => x.localeCompare(y, 'zh-Hans-CN'));
   const owners = bookOwners('');
   const [busy, setBusy] = useState(false);
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); refreshEnv(); } };
-  const keep = (w: string, owner: string) => run(async () => {
-    const undo = await keepForOwner(w);
-    toast('success', t('「{w}」不再是全局的，只在「{owner}」里启用。点这里撤销。', { w, owner }), APP_NAME, { onclick: () => { void run(undo); }, timeOut: 8000 });
+  // 拿掉：这一行直接没了，所以给一条能撤销的提示。别的卡的书拿掉后只在那张卡里启用（各卡关于它的记录一起清掉）
+  const remove = (w: string, owner?: string) => run(async () => {
+    const undo = owner ? await keepForOwner(w) : (await setGlobal(`w:${w}`, false), () => setGlobal(`w:${w}`, true));
+    const text = owner ? t('「{w}」不再是全局的，只在「{owner}」里启用。点这里撤销。', { w, owner }) : t('「{w}」不再是全局世界书，书还在。点这里撤销。', { w });
+    toast('success', text, APP_NAME, { onclick: () => { void run(undo); }, timeOut: 8000 });
   });
   return (
-    <div class={`rbt-side-tools rbt-side-rows ${isPhone() ? 'phone' : ''}`}>
+    <div class={`rbt-side-tools rbt-side-rows rbt-grows ${isPhone() ? 'phone' : ''}`}>
       {!books.length && <small class="rbt-muted">{t('暂无全局世界书。')}</small>}
       {books.map((w) => {
-        const on = global.has(w);
-        const owner = on ? owners.get(w) : undefined;
+        const owner = owners.get(w);
         return (
-          <SideRow key={w} id={w} name={w} off={!on} nav={!owner} sub={owner && t('角色卡「{owner}」的书', { owner })} onClick={() => onOpen(w)}
-            lead={<Toggle checked={on} onChange={(v) => { void run(() => setGlobal(`w:${w}`, v)); }} title={t('点击开 / 关')} />}
-            end={owner ? <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { void keep(w, owner); }}>{t('只给「{owner}」用', { owner })}</button> : undefined} />
+          <SideRow key={w} id={w} name={w} sub={owner && t('角色卡「{owner}」的书', { owner })} onClick={() => onOpen(w)}
+            end={<>
+              <EditButton title={t('编辑')} onClick={() => onOpen(w)} />
+              <button type="button" class="rbt-row-edit" disabled={busy} title={t('从全局里拿掉（书不会删）')} aria-label={t('从全局里拿掉（书不会删）')} onClick={() => { void remove(w, owner); }}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+            </>} />
         );
       })}
       <AddGlobalWorld />

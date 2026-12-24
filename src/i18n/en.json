@@ -1270,7 +1270,6 @@
   "支持预设、世界书、正则、角色卡、美化和酒馆助手脚本。": "Supported: presets, lorebooks, regex, character cards, themes and JS-Slash-Runner scripts.",
   "只改发给 AI 的": "Prompt only",
   "只改显示": "Display only",
-  "只给「{owner}」用": "Use only for “{owner}”",
   "只给这个存档用": "This chat only",
   "只看变了的": "Changed only",
   "只看开着的": "Show only enabled",
@@ -2196,5 +2195,7 @@
   "默认用这个预设": "The default preset",
   "默认用这个美化": "The default theme",
   "新预设的名字": "Name of the new preset",
-  "已经有预设叫「{name}」。换个名字再建。": "A preset named \"{name}\" already exists. Choose another name."
+  "已经有预设叫「{name}」。换个名字再建。": "A preset named \"{name}\" already exists. Choose another name.",
+  "「{w}」不再是全局世界书，书还在。点这里撤销。": "\"{w}\" is no longer a global lorebook. The lorebook is kept. Click here to undo.",
+  "从全局里拿掉（书不会删）": "Remove from global (the lorebook is kept)"
 }
