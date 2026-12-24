@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.6.93",
+  "version": "0.6.94",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "用红鸟适配美化时，背景图可以自己调了：在「全局工具箱 › 美化」选原图，或者调遮罩的颜色和浓度，字色会自动跟着换。全局工具箱里的预设、人设和左栏的面板变成同一页，正则、专用模型、专用角色卡都在预设里改。另外修好了世界书改名时，可能盖掉或删掉一本书的问题。",
-  "rbt_whats_new_en": "With the RedBird theme, you can now adjust the background image: in Global Toolbox › Themes, show the original or pick an overlay color and opacity. Text color adapts. Presets and personas in the Global Toolbox now open the same page as the left column, with regexes, the model and characters inside the preset. Also fixed: renaming a lorebook could overwrite or delete a lorebook."
+  "rbt_whats_new": "世界书、预设、人设的「原版界面」更接近酒馆自己的样子：世界书去掉了顶上的「这个聊天用到」；预设里编辑单条提示词时，「保存」放回最下面。想看这个聊天用了哪些世界书：在世界书面板换到红鸟版界面，点「切换」，再选「这个聊天」。",
+  "rbt_whats_new_en": "The Classic UI of the Lorebook, Presets and Persona panels is now closer to SillyTavern's own. The \"Used in this chat\" list at the top of Lorebook is gone, and Save is back at the bottom when you edit a prompt. To see which lorebooks a chat uses, open Lorebook in the RedBird UI, click Switch, then This chat."
 }
