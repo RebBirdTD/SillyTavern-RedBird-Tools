@@ -6,6 +6,7 @@
  */
 import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
+import { mergeBranches, type Branch } from '../core/branches';
 import { updateResult } from '../core/updateResult';
 import { compareVersion } from '../core/version';
 import { APP_NAME, confirmText, ctx, escHtml, loaded, stModule, toast } from '../st/st';
@@ -69,7 +70,7 @@ export function openManager(): void {
 }
 
 /** 插件是给所有用户装的（global）还是只给自己装的；更新、查版本时酒馆要知道。 */
-const isGlobal = (id: string): boolean => loaded.extensions?.extensionTypes?.[`third-party/${id}`] === 'global';
+export const isGlobal = (id: string): boolean => loaded.extensions?.extensionTypes?.[`third-party/${id}`] === 'global';
 
 /** 扩展可以在清单里写一个「更新后要运行的函数」：酒馆自己更新时会调用，这里也一样（最多等 5 秒，出错不影响更新） */
 async function runUpdateHook(id: string): Promise<void> {
@@ -210,6 +211,47 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
     if (self && selfPulled !== null && !asked) set(self, undefined);
     if (done && !asked) await askReload();
   } finally { if (own) updating = false; }
+}
+
+// ---------------------------------------------------------- 换分支、移动位置 ---
+// 和「管理扩展程序」里的两个按钮用同样的接口。不去点酒馆的按钮：它做完会再弹出整个「管理扩展程序」。
+
+const post = async (path: string, body: object): Promise<Response> => {
+  const res = await fetch(`/api/extensions/${path}`, { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(body) });
+  if (!res.ok) throw new Error((await res.text().catch(() => '')).trim().slice(0, 160) || t('错误 {status}', { status: res.status }));
+  return res;
+};
+const isAdmin = async (): Promise<boolean> => (await stModule('/scripts/user.js'))?.isAdmin?.() !== false;
+/** 硬盘上的扩展变了：让酒馆重读一遍清单和安装位置（酒馆自己也这么做），这一行标上状态 */
+async function changedOnDisk(id: string, st: PluginState): Promise<void> {
+  try { await loaded.extensions?.loadExtensionSettings?.({}, false, false); } catch (e) { console.warn('[RedBird] reread extensions', e); }
+  pluginStates.value = { ...pluginStates.value, [id]: st };
+}
+
+/** 这个扩展有哪些分支。酒馆要先去 Git 仓库拉一次，会等几秒；读不到就抛出原因。 */
+export async function listBranches(id: string): Promise<Branch[]> {
+  if (isGlobal(id) && !(await isAdmin())) throw new Error(t('仅管理员可更改为所有用户安装的扩展。'));
+  return mergeBranches(await (await post('branches', { extensionName: id, global: isGlobal(id) })).json());
+}
+
+/** 换到这个分支。本地那份落后时只亮出「更新」，不自动接着拉：拉取失败会留下装坏的扩展。 */
+export async function switchBranch(id: string, b: Branch): Promise<void> {
+  await post('switch', { extensionName: id, branch: b.name, global: isGlobal(id) });
+  await changedOnDisk(id, b.behind ? 'new' : 'updated');
+  if (b.behind) toast('info', t('已换到分支 {branch}。这个分支还有更新，请点「更新」。', { branch: b.title }), APP_NAME, { timeOut: 10000 });
+  else toast('success', t('已换到分支 {branch}。刷新页面后生效。', { branch: b.title }), APP_NAME);
+}
+
+/** 在「只给自己用」和「给所有用户用」之间移动。 */
+export async function moveExtension(id: string, name: string): Promise<void> {
+  const all = isGlobal(id);
+  if (!(await isAdmin())) { toast('error', t('没能移动「{name}」。仅管理员可移动扩展。', { name }), APP_NAME, { timeOut: 10000 }); return; }
+  if (!(await confirmText(all ? t('把「{name}」改为仅自己可用？', { name }) : t('把「{name}」改为所有用户可用？', { name }), all ? t('这个酒馆的其他用户将不能再用它。') : t('这个酒馆的所有用户都能用它。'), t('移动')))) return;
+  try {
+    await post('move', { extensionName: id, source: all ? 'global' : 'local', destination: all ? 'local' : 'global' });
+    await changedOnDisk(id, pluginStates.value[id] === 'new' ? 'new' : 'updated');
+    toast('success', all ? t('「{name}」现在仅自己可用。', { name }) : t('「{name}」现在所有用户可用。', { name }), APP_NAME);
+  } catch (e) { toast('error', t('没能移动「{name}」。（{error}）', { name, error: (e as Error).message }), APP_NAME, { timeOut: 12000 }); }
 }
 
 /** 正在删：这时刷新页面会把它打断，所以面板里的更新、删除、保存并刷新都先不能点 */

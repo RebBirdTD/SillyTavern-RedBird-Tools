@@ -161,6 +161,16 @@ textarea.text_pole.rbt-rx-area.code { font-family: ui-monospace, SFMono-Regular,
 .rbt-ext-note small { font-size: 13px; color: var(--t3); }
 h3.rbt-ext-h { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--t2); }
 .rbt-ext-openown { margin-top: 12px; }
+/* 换分支：一行一个，整行可点 */
+.rbt-br-list { background: var(--card, color-mix(in srgb, var(--rbd-text1) 5%, transparent)); border-radius: 12px; overflow: hidden; margin: 0 0 16px; }
+.rbt-br { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; cursor: pointer; }
+.rbt-br + .rbt-br { border-top: 1px solid var(--rbd-hairline); }
+.rbt-br.on { background: color-mix(in srgb, var(--rbd-text1) 7%, transparent); }
+.rbt-br > input[type="radio"] { flex: none; margin: 0; }
+.rbt-br-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rbt-br-t b { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.rbt-br-t small { font-size: 12px; opacity: 1; color: var(--t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-br-tag { flex: none; font-size: 12px; color: var(--t2); }
 .rbt-ext-go { align-self: flex-start; margin-bottom: 18px; }
 /* 借来的设置：只显示这一个扩展的；排版是扩展作者的事，不改；输入框和下拉框的底色跟工具箱一样 */
 .rbt-ext-host { border-radius: 12px; background: var(--g2); padding: 10px 14px; font-size: var(--mainFontSize, 15px); line-height: normal; }
