@@ -14,9 +14,12 @@ export interface FloatMenuItem {
   /** 名字缩短过时，鼠标停上去看完整的 */
   title?: string;
   danger?: boolean;
-  /** 名字下面一行小字；还不知道的可以给 Promise，先写 subWait */
-  sub?: string | Promise<string>;
-  subWait?: string;
+  /** 名字下面一行小字 */
+  sub?: string;
+  /** 右边的数字 */
+  count?: number;
+  /** 别的扩展加的：右边一个拼图图标 */
+  ext?: boolean;
   /** 上面画一条线，和前一组分开 */
   sep?: boolean;
   /** 里面还有一页：点了在同一张菜单里换成这几项，菜单不会越撑越长 */
@@ -58,6 +61,7 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
     b.type = 'button';
     b.setAttribute('role', 'menuitem');
     if (it.danger) b.className = 'danger';
+    else if (it.ext) b.className = 'ext';
     if (it.title) b.title = it.title;
     const i = document.createElement('i');
     i.className = `${it.icon.includes(' ') ? it.icon : `fa-solid ${it.icon}`} fa-fw`;
@@ -71,18 +75,21 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
       name.textContent = it.label;
       two.append(name, small);
       b.append(two);
-      if (typeof it.sub === 'string') small.textContent = it.sub;
-      else { small.textContent = it.subWait ?? ''; void it.sub.then((s) => { if (s) { small.textContent = s; place(); } }, () => { /* 留着 subWait */ }); }
+      small.textContent = it.sub;
     } else b.append(it.label);
     box.append(b);
-    if (it.items) {
+    const count = it.count ?? it.items?.length;
+    if (count !== undefined) {
       const n = document.createElement('small');
       n.className = 'rbt-float-n';
-      n.textContent = String(it.items.length);
+      n.textContent = String(count);
+      b.append(n);
+    }
+    if (it.items) {
       const go = document.createElement('i');
       go.className = 'fa-solid fa-chevron-right rbt-float-go';
       go.setAttribute('aria-hidden', 'true');
-      b.append(n, go);
+      b.append(go);
       b.setAttribute('aria-haspopup', 'menu');
       b.addEventListener('click', (e) => { e.stopPropagation(); show(it.items!, it.label); });
       return;

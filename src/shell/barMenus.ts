@@ -1,0 +1,185 @@
+/**
+ * 输入栏上的两个菜单：魔法棒（酒馆的 #extensionsMenu）和 ☰（#options）。按玩家排的顺序、分组和「更多」显示。只在三栏界面里生效（样式在 shell.css）。
+ * 用的还是酒馆自己的菜单：条目不搬家、不重建，只用 CSS 的 order 换位置，所以酒馆和各扩展绑在条目上的点击照常，
+ * 位置（贴着按钮）、点外面关闭也都是酒馆原来的。每次打开时重排一遍，新装的扩展自动出现。
+ */
+import { wandView } from '../core/wand';
+import { APP_NAME } from '../st/st';
+import { t } from '../i18n/i18n';
+import { sourceOf } from '../tools/buttonSource';
+import { layoutOf, menuEditing, type EditableMenu, type MenuEntry } from './menuLayout';
+import { shellOn } from './Shell';
+
+interface BarEntry extends MenuEntry { el: HTMLElement; /** 现在用得了（酒馆或扩展没把它藏起来） */ live: boolean }
+interface BarMenu extends EditableMenu {
+  box: () => HTMLElement | null;
+  button: string;
+  entries: () => BarEntry[];
+  /** 菜单里展开的组；'' = 更多 */
+  opened: Set<string>;
+  /** 点「编辑」后菜单不会自己关的，在这里关 */
+  close?: () => void;
+}
+
+/** 酒馆自带的扩展在魔法棒菜单里的位置（酒馆的 wandMenu.html）；同一个文件里的其他位置是留给另外安装的官方扩展的 */
+const WAND_NATIVE = new Set(['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'token_counter', 'translate'].map((x) => `${x}_wand_container`));
+/** 酒馆自带里常用的：默认留在外面 */
+const WAND_COMMON = new Set(['attachFile', 'sd_gen']);
+/** ☰ 里酒馆自带的，按默认的顺序；后一半默认在「更多」 */
+const CHAT_COMMON = ['regenerate', 'continue', 'impersonate', 'toggle_AN', 'start_new_chat', 'select_chat', 'back_to_main', 'close_chat'].map((x) => `option_${x}`);
+const CHAT_RARE = ['new_bookmark', 'delete_mes', 'convert_to_group', 'toggle_CFG', 'toggle_logprobs'].map((x) => `option_${x}`);
+
+/** 条目的字。菜单收着时也要读得到，所以不用 innerText；条目里自己藏起来的那几个字不算 */
+function textOf(el: Element): string {
+  let s = '';
+  for (const n of el.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE) s += n.textContent;
+    else if (n instanceof HTMLElement && getComputedStyle(n).display !== 'none') s += ` ${textOf(n)}`;
+  }
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function iconOf(el: Element): string {
+  const ic = el.matches('[class*="fa-"]') ? el : el.querySelector('[class*="fa-"]');
+  return [...(ic?.classList ?? [])].filter((c) => /^fa([srb]|-.+)?$/.test(c) && c !== 'fa-lg').join(' ') || 'fa-solid fa-puzzle-piece';
+}
+
+/** 这个条目是谁加的；认不出返回 ''。只认条目自己的 id：类名常是几家共用的，会认错 */
+async function sourceOfEntry(el: HTMLElement): Promise<string> {
+  if (/^rbt_/.test(el.id)) return APP_NAME;
+  const ids = [el, ...el.querySelectorAll<HTMLElement>('[id]')].flatMap((x) => [x.id, x.dataset.actionId ?? '']).filter((x) => x.length > 4);
+  return ids.length ? sourceOf(ids) : '';
+}
+
+const isLive = (el: Element) => getComputedStyle(el).display !== 'none';
+const ours = (el: Element) => el.classList.contains('rbt-wand-x');
+
+/** 同一个名字出现几次时，后面的加上序号 */
+function uniqueKeys() {
+  const used = new Map<string, number>();
+  return (base: string) => { const n = used.get(base) ?? 0; used.set(base, n + 1); return n ? `${base}#${n}` : base; };
+}
+
+/** 魔法棒菜单里现有的条目，按原来的顺序。扩展自己藏起来的不算 */
+function wandEntries(): BarEntry[] {
+  const out: BarEntry[] = [];
+  const key = uniqueKeys();
+  for (const child of wandMenu.box()?.children ?? []) {
+    // 酒馆的 .extension_container 是 display: contents，里面的每一项才是一行
+    const box = child.classList.contains('extension_container') && getComputedStyle(child).display === 'contents';
+    for (const el of box ? child.children : [child]) {
+      if (!(el instanceof HTMLElement) || ours(el) || !isLive(el)) continue;
+      const name = textOf(el) || el.title;
+      if (!name) continue;
+      const native = WAND_NATIVE.has(child.id);
+      const k = key(el.id || el.dataset.actionId || `${child.id}:${name}`);
+      out.push({ key: k, name, icon: iconOf(el), el, live: true, native, rare: native && !WAND_COMMON.has(k), source: () => sourceOfEntry(el) });
+    }
+  }
+  return out;
+}
+
+/** ☰ 里的条目。酒馆自带的按上面的顺序，这时用不了的（比如「返回主聊天」）也算，编辑时能排；扩展加的跟在后面 */
+function chatEntries(): BarEntry[] {
+  const all = [...(chatMenu.box()?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.tagName !== 'HR' && !ours(el) && !el.classList.contains('displayNone'));
+  const known = [...CHAT_COMMON, ...CHAT_RARE];
+  const rank = (el: Element) => { const i = known.indexOf(el.id); return i < 0 ? known.length : i; };
+  const key = uniqueKeys();
+  return all.sort((a, b) => rank(a) - rank(b)).flatMap((el): BarEntry[] => {
+    const name = textOf(el) || el.title;
+    const native = known.includes(el.id), live = isLive(el);
+    if (!name || (!native && !live)) return [];
+    return [{ key: key(el.id || `:${name}`), name, icon: iconOf(el), el, live, native, rare: CHAT_RARE.includes(el.id), source: () => sourceOfEntry(el) }];
+  });
+}
+
+const wandMenu: BarMenu = {
+  store: 'wandMenu', title: () => t('自定义魔法棒菜单'), button: 'extensionsMenuButton', opened: new Set(),
+  box: () => document.getElementById('extensionsMenu'), entries: wandEntries, apply: () => apply(wandMenu),
+};
+const chatMenu: BarMenu = {
+  store: 'chatMenu', title: () => t('自定义聊天菜单'), button: 'options_button', opened: new Set(),
+  box: () => document.querySelector<HTMLElement>('#options .options-content'), entries: chatEntries, apply: () => apply(chatMenu),
+  // 酒馆只在点了它自己的条目后才关这个菜单
+  close: () => document.getElementById('options_button')?.click(),
+};
+
+function row(cls: string, icon: string, text: string, order: number, click: (e: MouseEvent) => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `rbt-wand-x ${cls}`;
+  b.style.setProperty('--rbt-o', String(order));
+  const i = document.createElement('i');
+  i.className = `fa-solid ${icon}`;
+  i.setAttribute('aria-hidden', 'true');
+  const s = document.createElement('span');
+  s.textContent = text;
+  b.append(i, s);
+  b.addEventListener('click', click);
+  return b;
+}
+
+function apply(menu: BarMenu): void {
+  const box = menu.box();
+  if (!box) return;
+  // 原版界面：把加过的东西都拿掉，菜单和酒馆原来的一样
+  if (!shellOn.value) {
+    box.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
+    box.querySelectorAll<HTMLElement>('.rbt-wand-it').forEach((x) => { x.classList.remove('rbt-wand-it', 'rbt-wand-ext', 'rbt-wand-in', 'rbt-wand-out', 'rbt-wand-hide'); x.style.removeProperty('--rbt-o'); });
+    return;
+  }
+  const active = document.activeElement as HTMLElement | null;
+  const focus = active && box.contains(active) ? active.closest<HTMLElement>('.rbt-wand-x')?.dataset.g : undefined;
+  box.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
+  const all = menu.entries();
+  const byKey = new Map(all.map((e) => [e.key, e]));
+  const lay = layoutOf(menu, all);
+  const { blocks, more } = wandView(lay, all.filter((e) => e.live).map((e) => e.key), true);
+  const hide = new Set(lay.hide);
+  for (const e of all) {
+    e.el.classList.add('rbt-wand-it');
+    e.el.classList.toggle('rbt-wand-ext', !e.native);
+    e.el.classList.toggle('rbt-wand-hide', hide.has(e.key));
+  }
+  let o = 1;
+  const put = (id: string, inner: boolean, shown: boolean) => {
+    const { el } = byKey.get(id)!;
+    el.classList.toggle('rbt-wand-in', inner);
+    el.classList.toggle('rbt-wand-out', !shown);
+    el.style.setProperty('--rbt-o', String(o++));
+  };
+  const group = (g: string, name: string, ids: string[]) => {
+    const open = menu.opened.has(g);
+    const b = row('rbt-wand-g', open ? 'fa-chevron-down' : 'fa-chevron-right', name, o++, (e) => {
+      e.stopPropagation(); // 点别处会关菜单，展开一组不算
+      if (open) menu.opened.delete(g); else menu.opened.add(g);
+      apply(menu);
+    });
+    b.dataset.g = g;
+    b.setAttribute('aria-expanded', String(open));
+    const n = document.createElement('small');
+    n.textContent = String(ids.length);
+    b.append(n);
+    box.append(b);
+    for (const id of ids) put(id, true, open);
+  };
+  for (const b of blocks) {
+    if (b.g === undefined) b.ids.forEach((id) => put(id, false, true));
+    else if (b.ids.length) group(b.g, b.name ?? '', b.ids);
+  }
+  if (more.length) group('', t('更多'), more);
+  box.append(row('rbt-wand-edit', 'fa-pen', menu.title(), o, () => { menu.close?.(); menuEditing.value = menu; }));
+  if (focus !== undefined) box.querySelector<HTMLElement>(`.rbt-wand-x[data-g="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+
+function install(menu: BarMenu): void {
+  const btn = document.getElementById(menu.button);
+  if (!btn || !menu.box()) { setTimeout(() => install(menu), 1000); return; }
+  btn.addEventListener('click', () => {
+    menu.opened.delete(''); // 「更多」每次打开都收着
+    apply(menu);
+  }, true);
+  // 酒馆打开 ☰ 时才决定哪几项用得了：它处理完再排一次
+  btn.addEventListener('click', () => queueMicrotask(() => apply(menu)));
+}
+export function installBarMenus(): void { install(wandMenu); install(chatMenu); }

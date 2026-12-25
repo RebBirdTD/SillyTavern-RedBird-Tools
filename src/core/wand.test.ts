@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultLayout, fullLayout, MORE, moreRows, moveWand, ungroupWand, wandRows, wandView, type WandLayout } from './wand';
+import { defaultLayout, fullLayout, hideWand, MORE, moreRows, moveWand, ungroupWand, wandRows, wandView, type WandLayout } from './wand';
 import { nudgeRow } from './rows';
 
 const open = () => true;
@@ -26,7 +26,19 @@ describe('fullLayout', () => {
 });
 
 describe('wandView', () => {
-  it('关掉的在「更多」，停用的扩展不出现但位置还在', () => {
+  it('隐藏的不进菜单，编辑时还在原处；点回来就恢复', () => {
+    const h = hideWand(hideWand(lay, 'c', true), 'x', true);
+    expect(wandView(h, keys, true)).toEqual({ blocks: [{ ids: ['a'] }, { g: 'g', name: '记忆', ids: ['b'] }, { ids: ['d'] }], more: [] });
+    expect(wandView(h, keys)).toEqual(wandView(lay, keys));
+    expect(hideWand(h, 'c', false).hide).toEqual(['x']);
+    expect(fullLayout(JSON.parse(JSON.stringify(h)), keys).hide).toEqual(['c', 'x']);
+  });
+  it('以前存的排列没有隐藏的：「更多」里的照旧显示', () => expect(wandView(fullLayout(lay, keys), keys, true).more).toEqual(['x']));
+  it('隐藏的条目拖动后还是隐藏的', () => {
+    const h = hideWand(lay, 'a', true);
+    expect(moveWand(h, rowsOf(h), 0, 3, open)!.hide).toEqual(['a']);
+  });
+  it('放进「更多」的在「更多」，停用的扩展不出现但位置还在', () => {
     expect(wandView(lay, ['a', 'c', 'x'])).toEqual({ blocks: [{ ids: ['a'] }, { g: 'g', name: '记忆', ids: ['c'] }], more: ['x'] });
     expect(fullLayout(lay, ['a']).list[1].ids).toEqual(['b', 'x', 'c']);
   });

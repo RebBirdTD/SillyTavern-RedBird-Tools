@@ -133,7 +133,7 @@ function Swipes({ id }: { id: number }) {
   const jump = (v: string) => { const n = Number.parseInt(v, 10); if (n >= 1 && n <= list.length) { jumped.current = true; setAt(n - 1); } };
 
   const last = id === ctx().chat.length - 1;
-  const why = !can && <small class="rbt-swp-why">{last ? t('现在不能换回复，稍后再试') : t('只有最新一楼能换回复。想从这条继续，就开新分支。')}</small>;
+  const why = !can && <small class="rbt-swp-why">{last ? t('现在不能换回复，稍后再试') : t('只有最新一楼能换回复。想从这条继续，就创建分支。')}</small>;
   const listView = (
     <div class="rbt-swp-list">
       {phone && why}
@@ -158,7 +158,7 @@ function Swipes({ id }: { id: number }) {
           </button>
           {phone && <div class="rbt-swp-acts">
             <button type="button" class="rbt-swp-act" onClick={() => void copy(k)}><i class="fa-solid fa-copy" />{t('复制@@文字')}</button>
-            <button type="button" class="rbt-swp-act" onClick={() => branch(k)}><i class="fa-solid fa-code-branch" />{t('开新分支')}</button>
+            <button type="button" class="rbt-swp-act" onClick={() => branch(k)}><i class="fa-solid fa-code-branch" />{t('创建分支')}</button>
             <button type="button" class="rbt-swp-act danger" disabled={!canDelete(k)} onClick={() => void remove(k)}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
             {k === now ? <span class="rbt-tag dot tone-ok">{t('当前')}</span>
               : can && <button type="button" class="rbt-swp-act main" onClick={() => pick(k)}>{t('换成这条')}</button>}
@@ -174,11 +174,11 @@ function Swipes({ id }: { id: number }) {
       {why}
       <div class="rbt-swp-ft">
         <button type="button" class="rbt-swp-btn" onClick={() => void copy()}><i class="fa-solid fa-copy" />{t('复制@@文字')}</button>
-        {can && <button type="button" class="rbt-swp-btn" title={t('从这条回复继续，切换到新存档')} onClick={() => branch()}><i class="fa-solid fa-code-branch" />{t('开新分支')}</button>}
+        {can && <button type="button" class="rbt-swp-btn" title={t('从这条回复继续，切换到新存档')} onClick={() => branch()}><i class="fa-solid fa-code-branch" />{t('创建分支')}</button>}
         <button type="button" class="rbt-swp-btn danger" disabled={!canDelete(i)} onClick={() => void remove()}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
         {can
           ? <button type="button" class="rbt-swp-btn main" disabled={i === now} onClick={() => pick()}>{i === now ? t('当前回复') : t('换成这条')}</button>
-          : <button type="button" class="rbt-swp-btn main" onClick={() => branch()}>{t('开新分支')}</button>}
+          : <button type="button" class="rbt-swp-btn main" onClick={() => branch()}>{t('创建分支')}</button>}
       </div>
     </div>
   );

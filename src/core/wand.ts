@@ -1,12 +1,14 @@
-/** 魔法棒菜单的排列（不碰页面，能单独测）：玩家排好的顺序、分组和「更多」，套到菜单里现有的条目上。 */
+/** 魔法棒、☰、消息「⋯」三个菜单的排列（不碰页面，能单独测）：玩家排好的顺序、分组和「更多」，套到菜单里现有的条目上。 */
 import { moveRow, type Block, type Row } from './rows';
 
 export interface WandBlock extends Block { name?: string }
 export interface WandLayout {
-  /** 顺序和分组。关掉的条目也留着位置，打开就回到原处；现在没有的（扩展停用了）也留着 */
+  /** 顺序和分组。放进「更多」的也留着位置；现在没有的（扩展停用了）也留着 */
   list: WandBlock[];
-  /** 关掉的条目：放进菜单底部的「更多」，按这里的顺序 */
+  /** 放进菜单底部「更多」的条目，按这里的顺序 */
   off: string[];
+  /** 隐藏的条目：菜单里不显示。在哪一组、在不在「更多」照旧，点回来就在原处 */
+  hide?: string[];
 }
 
 /** 没整理过时的排列：顺序照菜单原来的，不常用的放进「更多」 */
@@ -28,12 +30,14 @@ export function fullLayout(raw: unknown, keys: string[]): WandLayout {
     } else list.push(...ids.map((id) => ({ ids: [id] })));
   }
   list.push(...keys.filter(once).map((id) => ({ ids: [id] })));
-  return { list, off: [...new Set((Array.isArray(v?.off) ? v.off : []).filter((x) => typeof x === 'string'))] };
+  const names = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).filter((i): i is string => typeof i === 'string'))];
+  return { list, off: names(v?.off), hide: names(v?.hide) };
 }
 
-/** 菜单里现在该显示的：有这个条目、没关掉。更多 = 关掉的。空组也留着，菜单里不画，编辑时画 */
-export function wandView(l: WandLayout, keys: string[]): { blocks: WandBlock[]; more: string[] } {
+/** 现有的条目排成什么样。空组也留着，菜单里不画，编辑时画。inMenu：菜单里用，去掉隐藏的 */
+export function wandView(l: WandLayout, keys: string[], inMenu = false): { blocks: WandBlock[]; more: string[] } {
   const has = new Set(keys), off = new Set(l.off);
+  if (inMenu) for (const id of l.hide ?? []) has.delete(id);
   const blocks = l.list.map((b) => ({ ...b, ids: b.ids.filter((id) => has.has(id) && !off.has(id)) })).filter((b) => b.g !== undefined || b.ids.length);
   return { blocks, more: [...off].filter((id) => has.has(id)) };
 }
@@ -53,7 +57,7 @@ export function moveWand(l: WandLayout, rows: Row[], from: number, at: number, o
   if (!row || from === m) return null;
   // 组最远放到「更多」前面
   if (m >= 0 && row.kind === 'group') return moveIn(l, rows.slice(0, m), from, Math.min(at, m), open, out);
-  // 放在「更多」的标题后面：进「更多」。在列表里的位置留着，用开关打开时回到原处
+  // 放在「更多」的标题后面：进「更多」。在列表里的位置留着
   if (m >= 0 && at > m) {
     const to = rows[at];
     if (to?.id === row.id) return null;
@@ -69,6 +73,9 @@ function moveIn(l: WandLayout, rows: Row[], from: number, at: number, open: (g: 
   const list = moveRow(l.list, rows, from, at, open, out) as WandBlock[] | null;
   return list && { ...l, list };
 }
+
+/** 隐藏或显示一个条目 */
+export const hideWand = (l: WandLayout, id: string, hide: boolean): WandLayout => ({ ...l, hide: [...(l.hide ?? []).filter((x) => x !== id), ...(hide ? [id] : [])] });
 
 /** 解散一组：里面的条目留在原处 */
 export const ungroupWand = (l: WandLayout, g: string): WandLayout => ({ ...l, list: l.list.flatMap((b) => (b.g === g ? b.ids.map((id) => ({ ids: [id] })) : [b])) });

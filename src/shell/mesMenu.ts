@@ -6,32 +6,35 @@
 import { t } from '../i18n/i18n';
 import { chatBusy, ctx, toast } from '../st/st';
 import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
-import { buttonSource } from '../tools/buttonSource';
+import { wandView } from '../core/wand';
+import { buttonSource, tokens } from '../tools/buttonSource';
+import { layoutOf, menuEditing, type EditableMenu, type MenuEntry } from './menuLayout';
 import { compact, shellOn } from './Shell';
 import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
-/** 酒馆自己的按钮：常用的直接列，其余收进「酒馆自带功能」 */
-const MAIN: [cls: string, label: () => string, icon: string, sub?: () => string][] = [
-  ['mes_copy', () => t('复制@@文字'), 'fa-copy'],
-  ['mes_create_branch', () => t('开新分支'), 'fa-code-branch', () => t('保留到这楼的聊天，切换到新存档')],
-  ['mes_create_bookmark', () => t('存检查点'), 'fa-flag-checkered', () => t('保存到这楼，继续用当前存档')],
-  ['mes_hide', () => t('对 AI 隐藏'), 'fa-eye-slash'],
-  ['mes_unhide', () => t('让 AI 重新看到'), 'fa-eye'],
+/** 酒馆自己的按钮，按默认的顺序。一行可以有两个按钮（隐藏和取消隐藏），同时只有一个用得了 */
+interface Row { key: string; rare?: boolean; buttons: [cls: string, label: () => string, icon: string][]; sub?: () => string }
+const SWIPES = 'mes_swipe_picker';
+const ROWS: Row[] = [
+  { key: 'mes_edit', buttons: [['mes_edit', () => t('编辑'), 'fa-pencil']] },
+  { key: 'mes_copy', buttons: [['mes_copy', () => t('复制@@文字'), 'fa-copy']] },
+  { key: 'mes_create_branch', buttons: [['mes_create_branch', () => t('创建分支'), 'fa-code-branch']], sub: () => t('从这楼另开聊天，原聊天不变') },
+  { key: 'mes_hide', buttons: [['mes_hide', () => t('对 AI 隐藏'), 'fa-eye-slash'], ['mes_unhide', () => t('让 AI 重新看到'), 'fa-eye']] },
+  { key: SWIPES, buttons: [[SWIPES, () => t('重roll列表'), 'fa-layer-group']] },
+  { key: 'mes_create_bookmark', rare: true, buttons: [['mes_create_bookmark', () => t('保存检查点'), 'fa-flag-checkered']], sub: () => t('存一份到这楼，留在当前聊天') },
+  { key: 'mes_translate', rare: true, buttons: [['mes_translate', () => t('翻译'), 'fa-language']] },
+  { key: 'mes_narrate', rare: true, buttons: [['mes_narrate', () => t('朗读'), 'fa-bullhorn']] },
+  { key: 'sd_message_gen', rare: true, buttons: [['sd_message_gen', () => t('生成图片'), 'fa-paintbrush']] },
+  { key: 'mes_embed', rare: true, buttons: [['mes_embed', () => t('添加附件'), 'fa-paperclip']] },
+  { key: 'mes_prompt', rare: true, buttons: [['mes_prompt', () => t('查看提示词'), 'fa-square-poll-horizontal']] },
+  { key: 'mes_media', rare: true, buttons: [['mes_media_gallery', () => t('图片改成全部列出'), 'fa-table-cells-large'], ['mes_media_list', () => t('图片改成一张张看'), 'fa-photo-film']] },
 ];
-const MORE: [cls: string, label: () => string, icon: string][] = [
-  ['mes_translate', () => t('翻译'), 'fa-language'],
-  ['mes_narrate', () => t('朗读'), 'fa-bullhorn'],
-  ['sd_message_gen', () => t('生成图片'), 'fa-paintbrush'],
-  ['mes_embed', () => t('添加附件'), 'fa-paperclip'],
-  ['mes_prompt', () => t('查看提示词'), 'fa-square-poll-horizontal'],
-  ['mes_media_gallery', () => t('图片改成全部列出'), 'fa-table-cells-large'],
-  ['mes_media_list', () => t('图片改成一张张看'), 'fa-photo-film'],
-];
-const NATIVE = new Set([...MAIN.map((x) => x[0]), ...MORE.map((x) => x[0]), 'mes_swipe_picker', 'mes_edit']);
+const NATIVE = new Set(ROWS.flatMap((r) => r.buttons.map((b) => b[0])));
 
 /** 酒馆这两个按钮听的是 pointerup，不是 click */
 const ON_POINTERUP = ['mes_copy', 'mes_prompt'];
 
+/** 没整理过时，别的扩展加的按钮最多留几个在外面，其余进「更多」 */
 const PLUGIN_ROWS = 3;
 
 const usable = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && getComputedStyle(el).display !== 'none' && !el.classList.contains('disabled');
@@ -47,6 +50,31 @@ const nameOf = (el: HTMLElement) => (el.title || el.dataset.tooltip || el.getAtt
 /** 有的扩展把用法也写在按钮名字后面的括号里：菜单里只写名字，完整的鼠标停上去能看到 */
 const shortName = (s: string) => s.replace(/\s*(（[^（）]{8,}）|\([^()]{8,}\))$/, '') || s;
 
+/** 这条消息上别的扩展加的按钮 */
+function pluginButtons(extra: Element): { key: string; el: HTMLElement }[] {
+  const used = new Map<string, number>();
+  return [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c))).map((el) => {
+    const base = tokens(el).filter((x) => x !== el.id)[0] ?? `:${nameOf(el)}`;
+    const n = used.get(base) ?? 0;
+    used.set(base, n + 1);
+    return { key: n ? `${base}#${n}` : base, el };
+  });
+}
+
+/** 编辑窗口：酒馆自带的全列（这条消息上用不了的也能排），加上这条消息上别的扩展的按钮 */
+const mesMenu = (extra: Element): EditableMenu => ({
+  store: 'mesMenu',
+  title: () => t('自定义消息菜单'),
+  entries: () => {
+    const own = ROWS.map((r): MenuEntry => ({ key: r.key, name: r.buttons[0][1](), icon: `fa-solid ${r.buttons[0][2]}`, native: true, rare: r.rare }));
+    const plugins = pluginButtons(extra).map(({ key, el }, i): MenuEntry => ({
+      key, name: shortName(nameOf(el)) || t('没有名字的按钮'), icon: iconOf(el), native: false, rare: i >= PLUGIN_ROWS, source: () => buttonSource(el),
+    }));
+    const cut = own.findIndex((e) => e.rare);
+    return [...own.slice(0, cut), ...plugins, ...own.slice(cut)];
+  },
+});
+
 export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const extra = mes.querySelector('.extraMesButtons');
   if (!extra) return;
@@ -61,30 +89,26 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
     const at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.bottom };
     el.dispatchEvent(ON_POINTERUP.some((c) => el.classList.contains(c)) ? new PointerEvent('pointerup', at) : new MouseEvent('click', at));
   };
-  const item = (cls: string, label: string, icon: string, sub?: string): FloatMenuItem[] => {
-    const el = extra.querySelector(`:scope > .${cls}`);
-    return usable(el) ? [{ label, icon, sub, run: () => click(el) }] : [];
-  };
-  const items: FloatMenuItem[] = [];
-  // 电脑上旁边就有铅笔，也照样列：两边的菜单一样，不用换个设备重新找
-  const edit = mes.querySelector<HTMLElement>('.mes_edit');
-  if (edit) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
-  for (const [cls, label, icon, sub] of MAIN) items.push(...item(cls, label(), icon, sub?.()));
-  const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
-  if (n) items.push({ label: t('重roll列表（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
-  const others = [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c)));
-  const plugins = others.map((el): FloatMenuItem => ({
-    label: shortName(nameOf(el)) || t('没有名字的按钮'), title: nameOf(el), icon: iconOf(el), run: () => click(el),
-    subWait: t('来自其他扩展'), sub: buttonSource(el).then((s) => (s ? t('来自 {name}', { name: s }) : '')),
-  }));
-  // 插件按钮最多占三行：装得再多，菜单也不会跟着变长
-  const open = plugins.length > PLUGIN_ROWS ? plugins.slice(0, PLUGIN_ROWS - 1) : plugins;
-  const rest = plugins.slice(open.length);
-  if (rest.length) open.push({ label: t('更多扩展按钮'), icon: 'fa-puzzle-piece', items: rest });
-  if (open.length) open[0].sep = true;
-  items.push(...open);
-  const more = MORE.flatMap(([cls, label, icon]) => item(cls, label(), icon));
-  if (more.length) items.push({ label: t('酒馆自带功能'), icon: 'fa-toolbox', sep: true, items: more });
+  // 这条消息上用得了的，一项一行
+  const rows = new Map<string, FloatMenuItem>();
+  for (const { key, buttons, sub } of ROWS) {
+    if (key === SWIPES) {
+      if (canPickSwipe(id)) rows.set(key, { label: buttons[0][1](), icon: buttons[0][2], count: m.swipes.length, run: () => openSwipes(id) });
+      continue;
+    }
+    for (const [cls, label, icon] of buttons) {
+      // 电脑上旁边就有铅笔，也照样列：两边的菜单一样，不用换个设备重新找
+      const el = cls === 'mes_edit' ? mes.querySelector<HTMLElement>('.mes_edit') : extra.querySelector(`:scope > .${cls}`);
+      if (el instanceof HTMLElement && (cls === 'mes_edit' || usable(el))) { rows.set(key, { label: label(), icon, sub: sub?.(), run: () => click(el) }); break; }
+    }
+  }
+  for (const { key, el } of pluginButtons(extra)) rows.set(key, { label: shortName(nameOf(el)) || t('没有名字的按钮'), title: nameOf(el), icon: iconOf(el), ext: true, run: () => click(el) });
+  const menu = mesMenu(extra);
+  const { blocks, more } = wandView(layoutOf(menu, menu.entries()), [...rows.keys()], true);
+  const pick = (ids: string[]) => ids.map((k) => rows.get(k)!);
+  const items: FloatMenuItem[] = blocks.flatMap((b) => (b.g === undefined ? pick(b.ids) : b.ids.length ? [{ label: b.name ?? '', icon: 'fa-folder', items: pick(b.ids) }] : []));
+  if (more.length) items.push({ label: t('更多'), icon: 'fa-ellipsis', items: pick(more) });
+  items.push({ label: menu.title(), icon: 'fa-pen', sep: true, run: () => { menuEditing.value = menu; } });
   if (typeof ctx().deleteMessage === 'function') {
     items.push({ label: t('删除这条消息'), icon: 'fa-trash-can', danger: true, sep: true, run: async () => {
       const busy = () => { if (chatBusy()) { toast('info', t('正在生成或编辑消息，完成后再删除')); return true; } return false; };

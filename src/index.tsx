@@ -45,10 +45,10 @@ import { installPersonaPanel } from './persona/mount';
 import { installExtPanel } from './ext/mount';
 import { installPresetPanel } from './preset/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
-import { installWand } from './shell/wand';
+import { installBarMenus } from './shell/barMenus';
 import { installMesMenu } from './shell/mesMenu';
 import { SwipesHost } from './shell/Swipes';
-import { WandEditorHost } from './shell/WandEditor';
+import { MenuEditorHost } from './shell/MenuEditor';
 import { installToLatest } from './shell/toLatest';
 import { installOlder } from './shell/older';
 import { installThWatch } from './tools/scripts/th';
@@ -492,10 +492,10 @@ async function init(): Promise<void> {
   const shellRoot = document.createElement('div');
   shellRoot.id = 'rbt-shell-root';
   document.body.appendChild(shellRoot);
-  render(<><Shell /><SheetHost /><ImportDialog /><WandEditorHost /><SwipesHost /></>, shellRoot);
+  render(<><Shell /><SheetHost /><ImportDialog /><MenuEditorHost /><SwipesHost /></>, shellRoot);
 
   addMenuButton();
-  installWand();
+  installBarMenus();
   addSettingsDrawer();
   addSlashCommand();
   // 有新版本时提醒（每天最多一次）
