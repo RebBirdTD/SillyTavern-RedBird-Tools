@@ -469,9 +469,6 @@ button.rbt-ver.new:hover { background: color-mix(in srgb, var(--rbd-text1, #888)
 /* 竖排列表里正在看的那一项（左栏当前聊天、全局工具箱左边的标签）：同一种中性灰，和按钮的灰底一样深，不用主题色 */
 .rbt-recent-row.current { background: var(--rbd-fill, color-mix(in srgb, var(--rbd-text1, #ececf1) 12%, transparent)); }
 .rbt-recent-avatar { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
-/* 角色头像右下角的小人设头像：打开这个存档时用的人设。外圈一道左栏底色，和角色头像分开 */
-.rbt-recent-avwrap { position: relative; display: inline-flex; flex-shrink: 0; }
-.rbt-recent-persona { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--rbd-bg1, var(--SmartThemeBlurTintColor, #17191e)); }
 .rbt-recent-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .rbt-recent-line1 { display: flex; align-items: baseline; gap: 6px; }
 .rbt-recent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -1195,7 +1192,6 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   .rbt-gtool { height: 42px; font-size: 14px; }
   .rbt-recent-row { padding: var(--rbd-s-3) var(--rbd-s-2); }
   .rbt-recent-avatar { width: 38px; height: 38px; }
-  .rbt-recent-persona { width: 17px; height: 17px; }
   .rbt-search input { height: 38px; font-size: 16px; } /* 16px：iPhone 点进输入框时不会自动放大页面 */
   .rbt-foot-btn { padding: 9px 8px; font-size: 13px; }
 

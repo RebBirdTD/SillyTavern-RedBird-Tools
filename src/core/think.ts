@@ -76,7 +76,8 @@ function headPending(raw: string, tags: readonly string[]): boolean {
 export function streamLengths(raw: string, reasoning: string, tags: readonly string[]): { think: number; body: number } {
   const s = splitThink(raw, tags);
   const own = reasoning.trim();
-  if (!s) return { think: own.length, body: headPending(raw, tags) ? 0 : raw.trim().length };
+  // 开头的注释不算正文：它后面可能才是思考标签
+  if (!s) return { think: own.length, body: headPending(raw, tags) ? 0 : raw.replace(/^(?:\s|<!--[\s\S]*?-->)*/, '').trim().length };
   const tag = s.think.trim();
   // 酒馆「自动解析」会把标签里的同一段挪进思考块，不算两遍；模型自己的思考之外又写了一段的，加在一起
   const head = Math.min(own.length, tag.length, 32);

@@ -19,7 +19,7 @@ import { ToolboxButton } from './EnvStatus';
 import { applyingCard, applyingPreset, arrived, waiting, type Waiting } from '../tools/env/autoapply';
 import { lookApplying } from '../look/cardLook';
 import { openPersonaPicker, personaStatus, StatusBar, worldStatus } from './StatusBar';
-import { currentPersona, personaForChat, personaName, personaThumb } from '../st/personas';
+import { personaThumb } from '../st/personas';
 import { working } from '../st/busy';
 import { activeConnection, apiConnected } from '../tools/model';
 import { guideUrl } from '../ui/copy';
@@ -267,18 +267,10 @@ function recentMenu(r: RecentChat, anchor: HTMLElement): void {
 }
 
 function RecentRow({ r, current }: { r: RecentChat; current: boolean }) {
-  // 换人设、改默认人设、绑卡后跟着重画
-  void personaTick.value;
-  // 正在聊的就是现在用的人设；别的存档是打开时会用的那个
-  const persona = current ? currentPersona() : personaForChat(r.group || r.avatar, r.persona);
-  const pName = persona ? personaName(persona) : '';
   return (
     <div class="rbt-recent-item">
-    <button type="button" class={`rbt-recent-row ${current ? 'current' : ''}`} onClick={() => { void openRecentChat(r); }} title={[r.name, r.chatId, pName && t('人设：{name}', { name: pName })].filter(Boolean).join(' · ')}>
-      <span class="rbt-recent-avwrap">
-        <img class="rbt-recent-avatar" src={r.thumb} alt="" loading="lazy" />
-        {persona && <img class="rbt-recent-persona" src={personaThumb(persona)} alt="" loading="lazy" />}
-      </span>
+    <button type="button" class={`rbt-recent-row ${current ? 'current' : ''}`} onClick={() => { void openRecentChat(r); }} title={`${r.name} · ${r.chatId}`}>
+      <img class="rbt-recent-avatar" src={r.thumb} alt="" loading="lazy" />
       <span class="rbt-recent-main">
         <span class="rbt-recent-line1">
           <span class="rbt-recent-name">{r.name}</span>
