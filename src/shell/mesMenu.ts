@@ -64,7 +64,7 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   if (edit) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
   for (const [cls, label, icon, sub] of MAIN) items.push(...item(cls, label(), icon, sub?.()));
   const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
-  if (n) items.push({ label: t('Swipe 历史（{n}）', { n }), icon: 'fa-layer-group', run: () => openSwipes(id) });
+  if (n) items.push({ label: t('候选回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
   const others = [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c)));
   const plugins = others.map((el): FloatMenuItem => ({
     label: shortName(nameOf(el)) || t('没有名字的按钮'), title: nameOf(el), icon: iconOf(el), run: () => click(el),

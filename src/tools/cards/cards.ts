@@ -358,7 +358,7 @@ export function entryCount(entries: unknown): number {
 
 /** 把卡里自带的世界书存一个备份文件（全局工具箱 › 备份里能恢复）。world = 列表里写的名字（卡绑的世界书名）。 */
 export async function backupCardBook(avatar: string, world: string, book: Any): Promise<void> {
-  const file = backupFileName(`${world}（卡里原来的）`, new Date());
+  const file = backupFileName(t('{world}（卡里原来的）', { world }), new Date());
   const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: file, data: toBase64(JSON.stringify({ character_book: book, rbtBackupOf: avatar }, null, 2)) }) });
   if (!res.ok) throw new Error(t('备份失败：{status}', { status: res.status }));
   settings().worldBackups.push({ file, world, at: new Date().toISOString(), card: avatar, n: entryCount(book.entries) });
@@ -667,7 +667,7 @@ export function exportArchive(): void {
     cards: s.cards, profiles: s.profiles, regexOwners: s.regexOwners,
     presetInfo: s.presetInfo, pluginInfo: s.pluginInfo, worldSources: s.worldSources, themeInfo: s.themeInfo,
   };
-  void saveFiles([new File([JSON.stringify(file, null, 2)], `RedBird-角色档案-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })]);
+  void saveFiles([new File([JSON.stringify(file, null, 2)], `RedBird-${t('角色档案@@文件名')}-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })]);
 }
 
 export async function importArchive(text: string, mode: 'merge' | 'overwrite'): Promise<void> {

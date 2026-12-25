@@ -22,7 +22,7 @@ function installedId(): string | null {
     if (!n.startsWith('third-party/')) continue;
     try {
       const m = loaded.extensions?.getExtensionManifest?.(n);
-      if (m && (m.display_name === APP_NAME || String(m.homePage ?? '').includes('SillyTavern-RedBird-Tools'))) return n;
+      if (m && (String(m.display_name ?? '').startsWith('红鸟工具箱') || String(m.homePage ?? '').includes('SillyTavern-RedBird-Tools'))) return n;
     } catch { /* ignore */ }
   }
   return null;

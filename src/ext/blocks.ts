@@ -3,6 +3,7 @@
  * 这里认出每块是谁的，再把两个容器整个借到我们的详情里显示那一块，看完放回原处。
  * 元素、id 和扩展绑在上面的事件都不变。
  */
+import { APP_NAME } from '../core/name';
 import { loaded, ctx } from '../st/st';
 import { loose } from '../tools/cards/cards';
 
@@ -35,6 +36,7 @@ export function extensionItems(): ExtItem[] {
     let name = id || key;
     let version = '';
     try { const m = loaded.extensions?.getExtensionManifest?.(key); name = m?.display_name || name; version = String(m?.version ?? '').replace(/^v(?=\d)/i, ''); } catch { /* 清单读不到就用文件夹名 */ }
+    if (name.startsWith('红鸟工具箱')) name = APP_NAME; // 清单里中英都写，这里只用当前语言的
     const item: ExtItem = { key, id, name, own, version, enabled: !disabled.includes(key), blocks: [] };
     if (!own) {
       const el = document.getElementById(BUILTIN[key] ?? '');

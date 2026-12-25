@@ -2294,10 +2294,13 @@
   "更多插件按钮": "More extension buttons",
   "跳到第": "Go to",
   "跳到第几条": "Go to candidate number",
-  "Swipe 历史": "Swipe history",
-  "Swipe 历史（{n}）": "Swipe history ({n})",
-  "换回红鸟版的 Swipe 历史窗口": "Back to RedBird’s swipe history",
-  "酒馆原来的 Swipe 历史窗口": "SillyTavern’s own swipe window",
   "全文": "Full text",
-  "/ {n} 条": "/ {n}"
+  "/ {n} 条": "/ {n}",
+  "候选回复": "Swipe candidates",
+  "候选回复（{n}）": "Swipe candidates ({n})",
+  "左右滑能选的回复，点开看全文": "Read every reply you can swipe to",
+  "换回红鸟版的候选回复窗口": "Back to RedBird’s swipe candidates",
+  "酒馆原来的候选回复窗口": "SillyTavern’s own swipe window",
+  "{world}（卡里原来的）": "{world} (from the card)",
+  "角色档案@@文件名": "character-profiles"
 }

@@ -1,5 +1,5 @@
 /**
- * 「Swipe 历史」：一楼的几条回复，左边列表、右边全文；手机上先列表，常用操作在每条下面，点正文进全文。
+ * 「候选回复」：一楼的几条回复，左边列表、右边全文；手机上先列表，常用操作在每条下面，点正文进全文。
  * ← → 换看上一条、下一条，回车就用正在看的这一条。
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -166,8 +166,8 @@ function Swipes({ id }: { id: number }) {
   const inFull = phone && full;
   return (
     <Sheet wide cls="rbt-swp" onClose={close}
-      title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('Swipe 历史')} sub={t('共 {n} 条', { n: list.length })}
-      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的 Swipe 历史窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
+      title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('候选回复')} sub={t('共 {n} 条', { n: list.length })}
+      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的候选回复窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
       onBack={inFull ? () => setFull(false) : undefined}
       tools={!phone ? <small class="rbt-swp-keys">{t('← → 换看，回车就用这条')}</small> : inFull && <>
         <button type="button" class="rbt-iconbtn" aria-label={t('上一条')} disabled={i === 0} onClick={() => go(-1)}><i class="fa-solid fa-arrow-left" /></button>

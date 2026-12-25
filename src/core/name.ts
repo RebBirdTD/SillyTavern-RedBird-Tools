@@ -1,2 +1,4 @@
-/** 工具箱的名字：扩展列表、提示的标题都用它（魔法棒菜单里短一点，写「红鸟工具箱」）。 */
-export const APP_NAME = '红鸟工具箱';
+import { t } from '../i18n/i18n';
+
+/** 工具箱的名字，跟着界面语言。酒馆的扩展列表不分语言，用 manifest.json 里中英都写的那个。 */
+export const APP_NAME = t('红鸟工具箱');

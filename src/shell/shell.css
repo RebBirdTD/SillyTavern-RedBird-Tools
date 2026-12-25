@@ -1790,7 +1790,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-float-menu.tight .rbt-menu-two > small { font-size: 11.5px; }
 .rbt-float-menu.tight .rbt-float-sep { margin-block: 3px; }
 
-/* 「Swipe 历史」窗口：电脑上左边列表、右边全文；手机上一次一屏 */
+/* 「候选回复」窗口：电脑上左边列表、右边全文；手机上一次一屏 */
 .rbt-sheet2.rbt-swp { height: min(680px, 86vh); }
 .rbt-swp .rbt-sheet2-head { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.08)); }
 .rbt-swp .rbt-sheet2-t { flex-direction: row; align-items: baseline; gap: 8px; }
