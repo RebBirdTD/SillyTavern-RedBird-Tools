@@ -134,6 +134,19 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
 
 let opener: Element | null = null;
 
+/** 用酒馆原来的消息菜单时：最后一条的按钮在正文下面，展开后落在屏幕外。滚到刚好看得到（酒馆展开有动画，等它真的出现） */
+function showOpened(hint: Element): void {
+  const extra = hint.parentElement?.querySelector('.extraMesButtons');
+  if (!extra) return;
+  const mo = new MutationObserver(() => {
+    if (!extra.classList.contains('visible')) return;
+    mo.disconnect();
+    requestAnimationFrame(() => extra.scrollIntoView({ block: 'nearest' }));
+  });
+  mo.observe(extra, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(() => mo.disconnect(), 2000);
+}
+
 export function installMesMenu(): void {
   void loadSwipePicker();
   const toggle = (e: Event, hint: HTMLElement, mes: HTMLElement) => {
@@ -157,6 +170,8 @@ export function installMesMenu(): void {
     const el = e.target instanceof Element ? e.target : null;
     const at = hintOf(el);
     if (at) { toggle(e, at.hint, at.mes); return; }
+    const hint = menuOn('mesMenu') ? null : el?.closest('#chat .last_mes .extraMesButtonsHint');
+    if (hint) showOpened(hint);
     // 回复数字「1/3」和酒馆的「回复历史」按钮：都打开同一个窗口
     const swipes = el?.closest<HTMLElement>('#chat .swipes-counter.swipe-picker-enabled, #chat .mes_swipe_picker')?.closest('.mes');
     const id = Number(swipes?.getAttribute('mesid'));
