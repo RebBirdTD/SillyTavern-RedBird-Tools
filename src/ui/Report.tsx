@@ -9,6 +9,7 @@ import { loadStVersion, stVersion } from '../st/stVersion';
 import { exportDiagnostics, stamp } from '../tools/diag';
 import { collectReport } from '../tools/report';
 import { CheckRow } from './common';
+import { LongField } from './LongField';
 import { Sheet } from './Sheet';
 
 function ReportSheet({ onClose }: { onClose: () => void }) {
@@ -31,8 +32,7 @@ function ReportSheet({ onClose }: { onClose: () => void }) {
   };
   return (
     <Sheet title={t('排查信息')} sub={t('遇到问题时，把这段发给帮你排查的人或 AI。不含聊天内容、人设描述和密钥。')} onClose={onClose}>
-      <textarea class="rbt-report-ask text_pole" rows={2} value={problem} aria-label={t('问题')} placeholder={t('出了什么问题？怎么触发的？')} onInput={(e) => setProblem(e.currentTarget.value)}
-        onKeyDown={(e) => { if (e.key === 'Escape' && !e.isComposing) onClose(); }} />
+      <LongField title={t('问题')} head={<span class="rbt-field-label">{t('问题')}</span>} cls="rbt-report-ask" rows={2} value={problem} placeholder={t('出了什么问题？怎么触发的？')} onInput={setProblem} onEsc={onClose} />
       <pre class="rbt-report" tabIndex={0} aria-label={t('排查信息')}><div>{`${problemText(problem)}\n\n`}</div>{bodyView}</pre>
       <div>
         <CheckRow label={t('隐藏预设和世界书的名字')} checked={hideNames} onChange={setHideNames} />

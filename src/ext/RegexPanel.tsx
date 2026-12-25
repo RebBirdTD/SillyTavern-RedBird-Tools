@@ -408,7 +408,7 @@ function TryIt({ script }: { script: Any }) {
   const out = previewRegex(script, text, { user: String(ctx().name1 ?? ''), char: String(ctx().name2 ?? '') });
   return (
     <div class="rbt-rx-try">
-      <textarea class="text_pole rbt-rx-area" rows={4} aria-label={t('要试的文字')} placeholder={t('粘一段文字')} value={text} onInput={(e) => setText((e.currentTarget as HTMLTextAreaElement).value)} />
+      <div class="rbt-rx-f"><LongField title={t('要试的文字')} head={<span>{t('要试的文字')}</span>} cls="rbt-rx-area" rows={4} placeholder={t('粘一段文字')} value={text} onInput={setText} /></div>
       {text && <div class="rbt-rx-out"><small>{out === text ? t('没有找到要替换的内容') : t('替换后')}</small><pre>{out || t('（空）')}</pre>{/{{(?!(?:user|char|match)}})/i.test(`${script.findRegex}${script.replaceString}`) && <small>{t('这里只替换 {{user}} 和 {{char}}，其他宏原样显示。')}</small>}</div>}
     </div>
   );

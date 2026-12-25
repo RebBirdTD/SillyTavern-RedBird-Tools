@@ -7,12 +7,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { Sheet } from './Sheet';
 
-export function LongField({ title, sub, head, value, onInput, onBlur, rows = 5, placeholder, cls = '', macros, disabled, spellcheck, grow }: {
+export function LongField({ title, sub, head, value, onInput, onBlur, rows = 5, placeholder, cls = '', macros, disabled, spellcheck, grow, onEsc }: {
   /** 放大后的标题，也是输入框读出来的名字 */ title: string;
   /** 放大后标题下面的小字：是谁的、多少 Token */ sub?: string;
   /** 输入框上面的标题 */ head: ComponentChildren;
   value: string; onInput: (v: string) => void; /** 离开输入框时才存的，放大窗口关掉时也会调 */ onBlur?: () => void;
   rows?: number; placeholder?: string; cls?: string; /** 酒馆的宏提示。放大后不开：提示会被窗口盖住，按回车却照样选中 */ macros?: boolean; disabled?: boolean; spellcheck?: boolean; /** 跟着内容长高，最高这么多像素 */ grow?: number;
+  /** 在小框里按 Esc（放大时按 Esc 只关放大窗口） */ onEsc?: () => void;
 }) {
   const [big, setBig] = useState(false);
   const small = useRef<HTMLTextAreaElement>(null);
@@ -31,7 +32,7 @@ export function LongField({ title, sub, head, value, onInput, onBlur, rows = 5, 
         <div class="rbt-long-label">{head}</div>
         <button type="button" class="rbt-iconbtn" disabled={disabled} title={t('放大编辑')} aria-label={t('放大编辑')} onClick={() => setBig(true)}><i class="fa-solid fa-maximize" aria-hidden="true" /></button>
       </div>
-      <textarea ref={small} class={`text_pole ${cls}`} rows={rows} onFocus={() => { touched.current = true; }} {...(macros ? { 'data-macros': true } : {})} {...field} />
+      <textarea ref={small} class={`text_pole ${cls}`} rows={rows} onFocus={() => { touched.current = true; }} onKeyDown={onEsc && ((e) => { if (e.key === 'Escape' && !e.isComposing) onEsc(); })} {...(macros ? { 'data-macros': true } : {})} {...field} />
       {big && <BigEditor title={title} sub={sub} cls={cls} field={field} at={touched.current ? small.current?.selectionEnd : 0} onClose={() => { onBlur?.(); setBig(false); }} />}
     </>
   );
