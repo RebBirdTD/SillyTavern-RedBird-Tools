@@ -3,13 +3,12 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import type { Branch } from '../core/branches';
 import { ctx, loaded, toast } from '../st/st';
 import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, isGlobal, listBranches, moveExtension, needReload, pluginRemotes, pluginStates, switchBranch, updatePlugins, type PluginState } from '../tools/update';
+import { beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
 import { ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
@@ -136,7 +135,7 @@ function ReloadBar({ items }: { items: ExtItem[] }) {
   const [saving, setBusy] = useState(false);
   const busy = saving || deletingPlugins.value;
   const changed = changedOf(items);
-  const updated = items.filter((x) => x.own && (pluginStates.value[x.id] === 'updated' || needReload.value[x.id])).length;
+  const updated = items.filter((x) => x.own && pluginStates.value[x.id] === 'updated').length;
   if ((!changed.length && !updated) || managing.value) return null;
   const go = async () => {
     setBusy(true);
@@ -147,7 +146,7 @@ function ReloadBar({ items }: { items: ExtItem[] }) {
   };
   return (
     <div class="rbt-side-reload" role="status">
-      <span>{changed.length ? t('改了 {n} 个扩展的开关，刷新页面后生效', { n: changed.length }) : t('{n} 个扩展有改动，刷新页面后生效', { n: updated })}</span>
+      <span>{changed.length ? t('改了 {n} 个扩展的开关，刷新页面后生效', { n: changed.length }) : t('{n} 个扩展已更新，刷新页面后生效', { n: updated })}</span>
       <div>
         {changed.length > 0 && <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { want.value = {}; }}>{t('撤销')}</button>}
         <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={busy} onClick={() => { void go(); }}>{changed.length ? t('保存并刷新') : t('刷新页面')}</button>
@@ -178,47 +177,6 @@ function InstallSheet({ onClose, onBrowse }: { onClose: () => void; onBrowse: ()
   );
 }
 
-/** 选一个分支换过去。读分支要先去 Git 仓库拉一次，先打开窗口写「正在读取」 */
-function BranchSheet({ x, onClose }: { x: ExtItem; onClose: () => void }) {
-  const [list, setList] = useState<Branch[] | null>(null);
-  const [error, setError] = useState('');
-  const [pick, setPick] = useState('');
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let live = true;
-    listBranches(x.id).then((r) => { if (live) { setList(r); setPick(r.find((b) => b.current)?.name ?? ''); } }, (e: Error) => { if (live) setError(e.message); });
-    return () => { live = false; };
-  }, []);
-  const to = list?.find((b) => b.name === pick && !b.current);
-  const go = async () => {
-    if (!to || busy) return;
-    setBusy(true);
-    try { await switchBranch(x.id, to, list?.find((b) => b.current), isOn(x)); onClose(); } catch (e) { setBusy(false); toast('error', t('没能换分支。（{error}）', { error: (e as Error).message }), x.name, { timeOut: 12000 }); }
-  };
-  return (
-    <Sheet title={t('换分支')} sub={x.name} onClose={onClose}>
-      <div class="rbt-rx">
-        {error ? <div class="rbt-side-none" role="alert">{t('没能读取分支列表。（{error}）', { error })}</div>
-          : !list ? <div class="rbt-side-none" role="status">{t('正在读取分支')}</div>
-          : !list.length ? <div class="rbt-side-none">{t('没有可以换的分支。')}</div>
-          : <>
-            <div class="rbt-br-list" role="radiogroup" aria-label={t('分支')}>
-              {list.map((b) => (
-                <label key={b.name} class={`rbt-br${pick === b.name ? ' on' : ''}`}>
-                  <input type="radio" name="rbt-branch" checked={pick === b.name} disabled={busy} onChange={() => setPick(b.name)} />
-                  <span class="rbt-br-t"><b>{b.title}</b><small>{b.note} · {b.commit}</small></span>
-                  {b.current && <span class="rbt-br-tag">{t('当前')}</span>}
-                  {b.behind > 0 && <span class="rbt-br-tag new">{t('有更新')}</span>}
-                </label>
-              ))}
-            </div>
-            <button type="button" class="rbt-btn rbt-btn-primary rbt-ext-go" disabled={!to || busy} onClick={() => { void go(); }}>{busy ? t('正在切换') : t('切换')}</button>
-          </>}
-      </div>
-    </Sheet>
-  );
-}
-
 const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, '').replace(/(\.git)?\/?$/, '');
 
 function ExtensionDetail({ x }: { x: ExtItem }) {
@@ -226,7 +184,6 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
   useEffect(() => { if (x.key === 'regex') redrawStRegex(); }, []);
   const s = x.own ? sourceFor('plugin', x.id) : null;
   const [editing, setEditing] = useState(false);
-  const [branching, setBranching] = useState(false);
   const st = upState(x);
   const remote = x.own ? pluginRemotes.value[x.id] : '';
   const home = x.own ? s?.autoLinks[0]?.url ?? '' : '';
@@ -246,12 +203,10 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
         {!isBlock(x) && <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
         {x.own && <MoreMenu title={x.name} items={[
           { icon: 'fa-pen', text: t('改作者和备注'), onClick: () => setEditing(true) },
-          { icon: 'fa-code-branch', text: t('换分支'), next: true, onClick: () => setBranching(true) },
-          { icon: 'fa-folder-tree', text: isGlobal(x.id) ? t('改为仅自己可用') : t('改为所有用户可用'), next: true, onClick: () => { void moveExtension(x.id, x.name); } },
+          { icon: 'fa-code-branch', text: t('换分支、移动位置'), next: true, onClick: openManager },
           { icon: 'fa-trash-can', text: t('删除扩展'), danger: true, onClick: () => { void deletePlugin(x.id, x.name, () => saveSwitches(extensionItems().filter((y) => y.key !== x.key))); } },
         ]} />}
       </SideHead>
-      {branching && <BranchSheet x={x} onClose={() => setBranching(false)} />}
       {x.own && (editing
         ? <NotesSection kind="plugin" id={x.id} startEditing onDone={() => setEditing(false)} />
         : (
