@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "三栏界面里，魔法棒菜单可以自己整理：点菜单最下面的「编辑魔法棒菜单」，拖动排序、分组，不常用的收进「更多」。消息的「⋯」改成带文字的菜单，会写明按钮来自哪个扩展（认得出时）；「重roll列表」列出一条消息的所有回复，可以逐条看全文、开新分支，最新一楼还能直接换用。设置面板也重新排版了。",
-  "rbt_whats_new_en": "In the three-column layout, you can now tidy the magic wand menu: choose Edit wand menu at the bottom to reorder items, group them, or move the ones you rarely use into More. A message's ⋯ is now a menu with labels that names the extension behind a button when it can be identified. Swipe candidates lists every reply to a message, so you can read each one in full, branch from it, or, on the latest message, switch to it. The Settings panel has a clearer layout too."
+  "rbt_whats_new": "三栏界面里，聊天菜单（☰）、魔法棒菜单和消息的「⋯」菜单都能自己整理：打开菜单，点带铅笔图标的「自定义」那一项，就能拖动排序、分组，把不常用的放进「更多」，点眼睛图标隐藏用不到的。没整理过的菜单也变短了：不常用的酒馆自带功能收进了「更多」。",
+  "rbt_whats_new_en": "In the three-column layout, you can now arrange the chat menu (☰), the magic wand menu, and each message's ⋯ menu. Open a menu and choose the Customize item with the pencil to drag items into order, group them, move the ones you rarely use into More, or select the eye to hide them. Menus you haven't arranged are shorter too: SillyTavern's less common items are now under More."
 }
