@@ -249,7 +249,12 @@ function onToken(text: unknown): void {
   const raw = typeof text === 'string' ? text : '';
   const i = genIndex(g);
   const m = i >= 0 ? ctx().chat[i] : null;
-  const { think, body: len } = streamLengths(raw, typeof m?.extra?.reasoning === 'string' ? m.extra.reasoning : '', thinkTags());
+  // 「继续」时酒馆只给新写的字：接上原来的一起看，才知道是接着思考还是接着写正文；再减掉原来就有的
+  const own = newPart(typeof m?.extra?.reasoning === 'string' ? m.extra.reasoning : '', g.baseThink);
+  const tags = thinkTags();
+  const all = streamLengths(g.base + raw, own, tags);
+  const had = g.base ? streamLengths(g.base, '', tags) : { think: 0, body: 0 };
+  const think = all.think - had.think, len = all.body - had.body;
   const before = phaseOf(g.clock);
   if (len > g.textLen) { g.textLen = len; g.clock.lastAt = now; if (g.clock.writeAt == null) g.clock.writeAt = now; }
   if (think > g.thinkLen) { g.thinkLen = think; g.clock.lastAt = now; if (g.clock.thinkAt == null && g.clock.writeAt == null) g.clock.thinkAt = now; }

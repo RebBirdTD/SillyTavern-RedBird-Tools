@@ -29,13 +29,18 @@ function applySnapshot(snap: StoreSnapshot): void {
   settings().deleted = snap.deleted as Record<string, Record<string, string>>;
 }
 
+/**
+ * 文件里现在的内容；null = 还没有这个文件，或者内容坏了（可以重写）。
+ * 没读到（断网、超时、服务器出错）时抛错：不能当成没有，不然会拿这一页的旧数据盖掉别的设备刚存的。
+ */
 async function readFile(): Promise<StoreSnapshot | null> {
+  const res = await fetch(`/user/files/${FILE}?t=${Date.now()}`, { cache: 'no-store', signal: deadline() });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${res.status}`);
+  const text = await res.text();
   try {
-    const res = await fetch(`/user/files/${FILE}?t=${Date.now()}`, { cache: 'no-store', signal: deadline() });
-    if (!res.ok) return null;
-    const j = await res.json();
-    if (j?.format !== FORMAT) return null;
-    return { data: j.data ?? {}, deleted: j.deleted ?? {} };
+    const j = JSON.parse(text);
+    return j?.format === FORMAT ? { data: j.data ?? {}, deleted: j.deleted ?? {} } : null;
   } catch {
     return null;
   }
@@ -52,6 +57,8 @@ let running: Promise<boolean> | null = null;
 let next: 'merge' | 'replace' | null = null;
 const takeNext = (): 'merge' | 'replace' | null => { const n = next; next = null; return n; };
 const replaceWaiting = (): boolean => next === 'replace';
+/** 「替换」还没写成功：之后的同步都接着按替换做，不然会把文件里的旧数据合并回来 */
+let mustReplace = false;
 /** What the file held after the last sync; a save that did not touch any of it needs no request. */
 let lastSynced = '';
 
@@ -69,8 +76,9 @@ async function run(): Promise<boolean> {
   await null; // 先让 running 记上，下面再同步出错也不会一直占着
   let changed = false;
   for (let job = takeNext(); job; job = takeNext()) {
+    if (job === 'replace') mustReplace = true;
     try {
-      const remote = job === 'replace' ? null : await readFile();
+      const remote = mustReplace ? null : await readFile();
       // 读文件时来了「替换」：读到的旧数据不要了
       if (replaceWaiting()) continue;
       // 读完再取这一页的数据：读的时候改了、导入了的也算上
@@ -86,6 +94,7 @@ async function run(): Promise<boolean> {
       // 写之前就记下来：写的时候又改了的，不能当成已经写进去了
       const sent = JSON.stringify(localSnapshot());
       if (!remote || !sameStore(merged, remote) || JSON.stringify(merged.deleted) !== JSON.stringify(remote.deleted)) await writeFile(merged);
+      mustReplace = false;
       lastSynced = sent;
       if (JSON.stringify(localSnapshot()) !== sent) scheduleSync();
     } catch (e) {

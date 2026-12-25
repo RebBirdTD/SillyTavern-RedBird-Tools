@@ -1544,7 +1544,7 @@ body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_group_select_count { positi
 /* 酒馆没有翻译的几个词，自己写 */
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_add_folder_button, #bg_group_add_to_folder_button, #bg_back_to_folders, #bg_folder_remove_selected_button) > span { font-size: 0 !important; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_add_folder_button, #bg_group_add_to_folder_button, #bg_back_to_folders, #bg_folder_remove_selected_button) > span::after { font-size: 13px; content: '新建文件夹'; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_group_add_to_folder_button > span::after { content: '移到文件夹'; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_group_add_to_folder_button > span::after { content: '添加到文件夹'; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_back_to_folders > span::after { content: '返回'; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_folder_remove_selected_button > span::after { content: '移出文件夹'; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_selection_mode_button > i::after { content: '管理'; margin-left: 6px; font: 500 13px/1 var(--mainFontFamily, sans-serif); }
@@ -1575,7 +1575,7 @@ body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode .bg_example .
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-2::before { content: 'Sort'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { content: 'Fit'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button > span::after { content: 'New folder'; }
-html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_group_add_to_folder_button > span::after { content: 'Move to folder'; }
+html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_group_add_to_folder_button > span::after { content: 'Add to folder'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_back_to_folders > span::after { content: 'Back'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_folder_remove_selected_button > span::after { content: 'Remove from folder'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_selection_mode_button > i::after { content: 'Manage'; }
@@ -1597,7 +1597,8 @@ html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode #
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-sort, #background_fitting) { height: 36px; }
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-header-fixed, .heading-controls, .bg_folder_breadcrumb) .menu_button { height: 36px; min-width: 38px; }
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_add_folder_button, #add_background_button_top, #bg-sort) { height: 38px !important; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button { height: 36px; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button { height: 36px; flex: none; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tabs_list { flex-wrap: wrap; row-gap: 8px; } /* 放不下时按钮换到下一行 */
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button a { height: 32px; font-size: 13px; }
 }
 /* API 面板标题栏里的连接状态：圆点绿色是连上了 */
@@ -2093,10 +2094,10 @@ body.rbt-shell .rbt-nav-actions .rbt-gbtn > span.rbt-tb-count { display: inline-
 /* 背景面板：手机上每行 3 张（酒馆给手机的默认也是 3）。
    面板里的「−」「+」会把列数存成电脑、手机共用的一个设置，在电脑上调成 5 张，手机上每张就小得没法选。
    手机上固定 3 张，那两个按钮在手机上按了也不会变，就不显示；电脑上照常可以调 */
-body.rbt-shell.rbt-compact #Backgrounds :is(#bg_menu_content, #bg_custom_content, .bg_folder_grid) {
+body.rbt-shell.rbt-compact.rbt-tidy-backgrounds #Backgrounds :is(#bg_menu_content, #bg_custom_content, .bg_folder_grid) {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
-body.rbt-shell.rbt-compact #Backgrounds :is(#bg_thumb_zoom_in, #bg_thumb_zoom_out) { display: none !important; }
+body.rbt-shell.rbt-compact.rbt-tidy-backgrounds #Backgrounds :is(#bg_thumb_zoom_in, #bg_thumb_zoom_out) { display: none !important; }
 /* 手机顶栏的人设头像：和图标按钮一样大，圆形 */
 /* 头像是一整块实心圆，看起来比同样大的线条图标重：比旁边的图标（17px）只大一点 */
 .rbt-nav-persona img { width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; object-fit: cover; display: block; } /* 居中：图片是块元素，不会跟着按钮的文字居中，以前偏左 3px */

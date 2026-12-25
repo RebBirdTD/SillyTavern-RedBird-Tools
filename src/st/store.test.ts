@@ -17,6 +17,7 @@ let writes: any[];
 let holdRead: Promise<void> | null;
 let holdWrite: Promise<void> | null;
 let failWrite: boolean;
+let failRead: boolean;
 const gate = () => { let open!: () => void; const p = new Promise<void>((r) => { open = r; }); return { p, open }; };
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
 let store: typeof import('./store');
@@ -26,12 +27,13 @@ beforeEach(async () => {
   vi.resetModules();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   h.s = { cards: {}, deleted: {} };
-  file = null; writes = []; holdRead = holdWrite = null; failWrite = false;
+  file = null; writes = []; holdRead = holdWrite = null; failWrite = failRead = false;
   vi.stubGlobal('fetch', async (url: string, init?: { body: string }) => {
     if (url.startsWith('/user/files/')) {
       const was = file && structuredClone(file);
       await holdRead;
-      return { ok: !!was, json: async () => was };
+      if (failRead) return { ok: false, status: 500 };
+      return { ok: !!was, status: was ? 200 : 404, text: async () => JSON.stringify(was) };
     }
     const sent = JSON.parse(JSON.parse(init!.body).data);
     writes.push(sent);
@@ -86,6 +88,24 @@ describe('syncStore', () => {
     g.open(); await p; holdWrite = null;
     await vi.advanceTimersByTimeAsync(3100);
     expect(file.data.cards.a.name).toBe('two');
+  });
+  it('leaves the file alone when it cannot be read', async () => {
+    file = old(); failRead = true;
+    h.s.cards = { a: card('mine', 1) };
+    await store.syncStore();
+    expect(writes).toHaveLength(0);
+    failRead = false; await store.syncStore();
+    expect(file.data.cards.a.name).toBe('old');
+  });
+  it('keeps replacing after a replace that failed', async () => {
+    file = old(); failWrite = true;
+    h.s.cards = { a: card('imported', 1) };
+    await store.syncStore(true);
+    failWrite = false; await store.syncStore();
+    expect(file.data.cards).toEqual({ a: card('imported', 1) });
+    file.data.cards.b = card('other device', 3);
+    await store.syncStore();
+    expect(Object.keys(h.s.cards).sort()).toEqual(['a', 'b']);
   });
   it('works again after a sync that failed', async () => {
     failWrite = true; await store.syncStore(true); failWrite = false;

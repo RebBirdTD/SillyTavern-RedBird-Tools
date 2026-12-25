@@ -61,7 +61,8 @@ export async function ensureFullCharacter(avatar: string): Promise<void> {
   const f = findChar(avatar);
   if (f?.char?.shallow && typeof ctx().unshallowCharacter === 'function') {
     await ctx().unshallowCharacter(f.chid);
-    bump();
+    // 没读成功时酒馆不报错，卡还是不完整的：这时不刷新，不然档案页会一直重读
+    if (!findChar(avatar)?.char?.shallow) bump();
   }
 }
 
@@ -388,6 +389,9 @@ function worldToCharacterBook(name: string, entries: Record<string, Any>): Any {
   };
 }
 
+/** 卡没读完整就写，会漏掉备份：写之前都先查，没读完整就说这一句 */
+export const cardUnread = (name: string): string => t('没能更新「{name}」卡里的世界书，因为读不到这张卡的完整内容。请刷新后再试。', { name });
+
 /** 和酒馆服务器的 deepMerge 一样：对象逐层合并，数组和其他值整个换掉。让内存里的卡和磁盘上的一样。 */
 function mergeLikeServer(target: Any, source: Any): Any {
   if (!target || typeof target !== 'object' || Array.isArray(target)) return source;
@@ -398,8 +402,33 @@ function mergeLikeServer(target: Any, source: Any): Any {
   return out;
 }
 
-/** 服务器已经把 book 合并进这张卡：内存里的也改成一样 */
-export function keepCardBook(f: { char: Any; chid: number }, book: Any): void {
+/**
+ * 把一本世界书写进卡里，内存里的也改成一样。world：同时把它设成了这张卡的主要世界书。
+ * 卡里写着 character_book: null 时，服务器第一次合并只会得到空的 {}，再合并一次才写得进去。
+ */
+export async function writeCardBook(f: { char: Any; chid: number }, book: Any, world?: string): Promise<void> {
+  const avatar: string = f.char.avatar;
+  for (let left = f.char.data?.character_book === null ? 2 : 1; left > 0; left--) {
+    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { character_book: book } }) });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  }
+  keepCardBook(f, book, world);
+}
+
+/** 酒馆的角色编辑页正开着这张卡（新建角色时也用这一页，那时不算） */
+function editingCard(avatar: string): boolean {
+  return document.getElementById('form_create')?.getAttribute('actiontype') === 'editcharacter'
+    && (document.getElementById('avatar_url_pole') as HTMLInputElement | null)?.value === avatar;
+}
+
+/** 编辑页里另外存着主要世界书的名字，保存角色时按它写：绑定后不改它，下次保存就把绑定清掉了 */
+function keepBinding(avatar: string, world: string): void {
+  const el = editingCard(avatar) ? document.getElementById('character_world') as HTMLInputElement | null : null;
+  if (el) el.value = world;
+}
+
+function keepCardBook(f: { char: Any; chid: number }, book: Any, world?: string): void {
+  if (world !== undefined) keepBinding(f.char.avatar, world);
   const merged = mergeLikeServer(f.char.data?.character_book, book);
   if (f.char.data) f.char.data.character_book = merged;
   // 酒馆下次保存这张卡时用 json_data 打底（和它自己的 writeExtensionField 一样），不改的话会把旧的写回去
@@ -408,7 +437,7 @@ export function keepCardBook(f: { char: Any; chid: number }, book: Any): void {
     const j = JSON.parse(f.char.json_data);
     j.data = { ...(j.data ?? {}), character_book: merged };
     f.char.json_data = JSON.stringify(j);
-    if (Number(ctx().characterId) === f.chid) {
+    if (editingCard(f.char.avatar)) {
       const el = document.getElementById('character_json_data') as HTMLTextAreaElement | null;
       if (el) el.value = f.char.json_data;
     }
@@ -423,7 +452,7 @@ export async function updateCardBook(avatar: string): Promise<boolean> {
   // 酒馆开了「延迟加载角色」时，没打开过的卡读不到里面的世界书：先读完整，不然会漏掉备份
   try { await ensureFullCharacter(avatar); } catch { /* 下面按没读完整处理 */ }
   const f = findChar(avatar);
-  if (f?.char?.shallow) { toast('error', t('没能更新「{name}」卡里的世界书，因为读不到这张卡的完整内容。请刷新后再试。', { name: f.char.name })); return false; }
+  if (f?.char?.shallow) { toast('error', cardUnread(f.char.name)); return false; }
   const name: string = f?.char?.data?.extensions?.world ?? '';
   const data = name ? await loaded.worldInfo?.loadWorldInfo?.(name) : null;
   if (!f || !data?.entries) { toast('error', name ? t('卡里的世界书没有更新，因为读不到世界书「{name}」。', { name }) : t('卡里的世界书没有更新，因为这张卡没有绑世界书。')); return false; }
@@ -431,9 +460,7 @@ export async function updateCardBook(avatar: string): Promise<boolean> {
     const old = f.char.data?.character_book;
     if (old) await backupCardBook(avatar, name, old);
     const book = worldToCharacterBook(name, data.entries);
-    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { character_book: book } }) });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    keepCardBook(f, book);
+    await writeCardBook(f, book);
     toast('success', t('已更新卡里的世界书。原来的版本已备份。'));
     bump();
     return true;
@@ -448,16 +475,15 @@ export async function updateCardBook(avatar: string): Promise<boolean> {
  * 和在酒馆角色编辑里「链接到世界书」选「主要世界书」一样。只在这张卡还没有自己的世界书时用。
  */
 export async function bindCardWorld(avatar: string, name: string): Promise<boolean> {
-  await ensureFullCharacter(avatar);
+  try { await ensureFullCharacter(avatar); } catch { /* 下面按没读完整处理 */ }
   const f = findChar(avatar);
+  if (f?.char?.shallow) { toast('error', cardUnread(f.char.name), t('角色档案')); return false; }
   const data = await loaded.worldInfo?.loadWorldInfo?.(name);
   if (!f || !data?.entries) { toast('error', t('没能绑定世界书「{name}」，因为读不到它。请刷新后再试。', { name }), t('角色档案')); return false; }
   try {
     await ctx().writeExtensionField(f.chid, 'world', name);
     const book = worldToCharacterBook(name, data.entries);
-    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { character_book: book } }) });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    keepCardBook(f, book);
+    await writeCardBook(f, book, name);
     skipWorldPrompt(avatar);
     toast('success', t('已把世界书「{name}」绑定给「{char}」。', { name, char: f.char.name }), t('角色档案'));
     refreshEnv();
@@ -501,6 +527,7 @@ export async function importCardWorld(avatar: string, { overwrite = false, quiet
     await wi.saveWorldInfo(name, wi.convertCharacterBook(structuredClone(book)), true);
     await wi.updateWorldInfoList();
     if (f.char.data?.extensions?.world !== name) await ctx().writeExtensionField(f.chid, 'world', name);
+    keepBinding(avatar, name);
     skipWorldPrompt(avatar);
     if (!quiet) {
       toast('success', exists

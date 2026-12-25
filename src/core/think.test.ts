@@ -64,7 +64,8 @@ describe('streamLengths', () => {
   it('counts every tag that goes into the box as thinking, not as reply', () => {
     expect(streamLengths('<cot>先构思', '', T)).toEqual({ think: 3, body: 0 });
     expect(streamLengths('<!-- x -->\n<thinking>想完</thinking>\n正文开始', '', T)).toEqual({ think: 2, body: 4 });
-    expect(streamLengths('<thin', '', T)).toEqual({ think: 0, body: 0 });
+    for (const s of ['<thin', '<!', '<!-', '<!-- 注释', '<!-- 注释 -->\n<think', '<thinking type="a'])
+      expect(streamLengths(s, '', T)).toEqual({ think: 0, body: 0 });
     expect(streamLengths('普通正文', '', T)).toEqual({ think: 0, body: 4 });
   });
   it('counts the same thinking once, and adds up two different ones', () => {

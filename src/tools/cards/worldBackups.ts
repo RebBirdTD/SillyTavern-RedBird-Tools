@@ -8,7 +8,7 @@ import { t } from '../../i18n/i18n';
 import { backupTime } from '../../core/cards';
 import { confirmText, ctx, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
 import { refreshEnv } from '../env/env';
-import { archiveVersion, backupCardBook, backupWorld, ensureFullCharacter, entryCount, findChar, keepCardBook, worldNames } from './cards';
+import { archiveVersion, backupCardBook, backupWorld, cardUnread, ensureFullCharacter, entryCount, findChar, writeCardBook, worldNames } from './cards';
 
 export type WorldBackup = { file: string; world: string; at: string; card?: string; n?: number };
 
@@ -143,10 +143,14 @@ async function restoreCard(b: WorldBackup, data: Any): Promise<void> {
   const avatar = String(data.rbtBackupOf ?? '');
   try {
     await ensureFullCharacter(avatar);
-  } catch { /* 读不到完整的卡，下面按找不到处理 */ }
+  } catch { /* 下面按没读完整处理 */ }
   const f = findChar(avatar);
   if (!f) {
     toast('error', t('角色卡已删除，没能恢复。'));
+    return;
+  }
+  if (f.char.shallow) {
+    toast('error', cardUnread(f.char.name));
     return;
   }
   const card = f.char.name;
@@ -165,9 +169,7 @@ async function restoreCard(b: WorldBackup, data: Any): Promise<void> {
   if (!await confirmText(t('恢复「{card}」卡里的世界书？', { card }), body, t('恢复'))) return;
   try {
     if (old) await backupCardBook(avatar, b.world, old);
-    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { character_book: book } }) });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    keepCardBook(f, book);
+    await writeCardBook(f, book);
     refreshEnv();
     archiveVersion.value++;
     toast('success', old ? t('已恢复「{card}」卡里的世界书。恢复前的版本已备份。', { card }) : t('已恢复「{card}」卡里的世界书。', { card }));
