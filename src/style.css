@@ -299,8 +299,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-card-head-main, .rbt-card-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rbt-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; word-break: break-all; }
 .rbt-chips { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
-.rbt-card-section { border: 1px solid var(--rbt-border); border-radius: var(--rbd-r-s); padding: 6px 8px; display: flex; flex-direction: column; gap: var(--rbd-s-2); }
-.rbt-card-section-head { margin-bottom: 1px; }
 .rbt-card-sub { display: flex; flex-direction: column; gap: 3px; }
 .rbt-pre { white-space: pre-wrap; word-break: break-word; padding: 6px 8px; border-radius: var(--rbd-r-xs); background: var(--rbt-soft); max-height: 420px; overflow-y: auto; }
 .rbt-pre-line { white-space: pre-line; word-break: break-all; }
@@ -448,16 +446,17 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-header { gap: 10px; border-bottom: 1px solid var(--hair); }
 
 /* ---- 分区：一块浅一层的圆角底色，没有边框 ---- */
-.rbt-summary, .rbt-card-section, .rbt-section, .rbt-profile, .rbt-card-head, .rbt-stack, .rbt-var-changes {
+/* 卡片只在这里定：工具箱的分区（parts.tsx 的 Section）、花费页的一块、扩展面板详情里的一块。里面留多少边只改 --rbd-card */
+.rbt-card-section, .rbt-sec, .rbt-side-card { border: 0; border-radius: var(--rbd-r-m); background: var(--g2); }
+.rbt-card-section, .rbt-sec { display: flex; flex-direction: column; gap: var(--rbd-s-3); padding: var(--rbd-card); }
+.rbt-card-section { margin-bottom: var(--rbd-s-4); }
+.rbt-summary, .rbt-section, .rbt-profile, .rbt-card-head, .rbt-stack, .rbt-var-changes {
   border: 0;
   border-radius: var(--rbd-r-m);
   background: var(--g2);
   padding: var(--rbd-card);
   margin-bottom: var(--rbd-s-4);
 }
-.rbt-card-section-head { margin-bottom: var(--rbd-s-1); }
-.rbt-card-section-head b { font-size: 13px; font-weight: 600; }
-.rbt-card-section-head small { font-size: 11px; color: var(--t3); }
 .rbt-section > summary { font-weight: 600; }
 
 /* ---- 行：只用极细分隔线 ---- */
@@ -1193,8 +1192,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ================================================================ 层级 ===
    规范见 DESIGN.md「层级」。一页里从大到小只用这几级：
    标题栏 17px 粗 → 分组标题 13px 半粗、次要色 → 分区标题 15px 粗 → 正文 13px → 字段说明 12px 弱色。 */
-.rbt-card-section { gap: var(--rbd-s-3); padding: var(--rbd-s-4); }
-.rbt-card-section-head { margin-bottom: 0; }
 /* 标题下面紧跟列表、或者分区以一行列表结尾时：行自己上下有留白，再加分区间距 / 内边距就空出 24px。拉回来，标题到第一行文字、最后一行文字到卡片底都是 16px */
 .rbt-card-section-head + :is(.rbt-check-row, .rbt-env-item, .rbt-owner-row, .rbt-folder-list, .rbt-navrow:not(.rbt-gbar), .rbt-cardrow, .rbt-card-row) { margin-top: calc(4px - var(--rbd-row-y)); }
 .rbt-card-section:not(.rbt-subsec) > :is(.rbt-check-row, .rbt-env-item, .rbt-owner-row, .rbt-folder-list, .rbt-navrow:not(.rbt-gbar), .rbt-cardrow, .rbt-card-row):last-child { margin-bottom: calc(4px - var(--rbd-row-y)); }
@@ -1218,7 +1215,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-panel .rbt-header-tabs { padding-left: var(--rbd-s-3); padding-right: var(--rbd-s-3); }
 .rbt-panel .rbt-body { padding: var(--rbd-s-3) var(--rbd-s-3) var(--rbd-s-5); }
 :is(.rbt-panel, .rbt-scope) .rbt-page { gap: var(--rbd-s-3); }
-:is(.rbt-panel, .rbt-scope) .rbt-card-section:not(.rbt-subsec) { padding: var(--rbd-card); }
 :is(.rbt-panel, .rbt-scope) .rbt-attn { padding: var(--rbd-s-3); }
 /* 从别处点进来要看的那一块：闪一下强调色的框 */
 .rbt-flash { animation: rbt-flash 1.8s ease-out; }
@@ -1843,7 +1839,6 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-group-head { display: flex; align-items: baseline; gap: 8px; margin-top: var(--rbd-s-3); padding: 4px 0 2px; font-size: 13px; font-weight: 600; color: var(--t2); }
 .rbt-group-head:first-child { margin-top: 0; }
 .rbt-group-head small { font-weight: 400; color: var(--t3); font-size: 12px; }
-.rbt-help { padding-top: 0; padding-bottom: 0; }
 .rbt-help-row { margin-top: 0; padding-top: 0; border-top: 0; }
 .rbt-help-list { margin: 0 0 var(--rbd-s-3); padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--t2); }
 .rbt-help-list li { display: flex; align-items: flex-start; gap: 10px; }
@@ -1925,7 +1920,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-usage-bill { align-self: flex-start; }
 
 /* ---- 信息流「这一轮」：分块（FlowRound.tsx）。一层卡片，里面只用细线；一块一个大数字 ---- */
-.rbt-sec { display: flex; flex-direction: column; gap: var(--rbd-s-3); margin: 0 0 var(--rbd-s-3); padding: var(--rbd-card, 16px); border-radius: var(--rbd-r-m); background: var(--g2); }
+.rbt-sec { margin: 0 0 var(--rbd-s-3); }
 .rbt-sec-h { display: flex; align-items: center; justify-content: space-between; gap: var(--rbd-s-3); min-height: 28px; }
 .rbt-sec-h > b { font-size: 15px; font-weight: 700; color: var(--t1); }
 .rbt-sec-h .rbt-linkbtn { font-size: 13px; }

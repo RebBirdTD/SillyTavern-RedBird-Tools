@@ -2,7 +2,7 @@
    所有东西都对齐名字的第一行（20px 高）：名字换行、灰字再长，图标和开关也不会跑到中间。
    一行字时高 36px = 8 + 20 + 8。 */
 .rbt-lrow { display: flex; align-items: flex-start; gap: var(--rbd-s-2); padding: var(--rbd-s-2) 0; font-size: 14px; line-height: 20px; color: var(--t1); }
-.rbt-lrow.nested { padding-left: 26px; }
+.rbt-lrow.nested { padding-left: calc(18px + var(--rbd-s-2)); }
 button.rbt-lrow { all: unset; box-sizing: border-box; display: flex; gap: var(--rbd-s-2); width: 100%; padding: var(--rbd-s-2) 0; font-size: 14px; line-height: 20px; color: var(--t1); cursor: pointer; }
 button.rbt-lrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--rbd-r-xs); }
 

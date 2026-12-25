@@ -36,5 +36,6 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
+    css: { include: /\.css\?raw$/ }, // styleScale.test.ts 要读样式的原文；默认会清空
   },
 });
