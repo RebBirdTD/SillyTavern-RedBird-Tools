@@ -1,6 +1,6 @@
 /**
  * 正则的读和写：全局的、正在用的预设带的、正在聊的卡带的。都走酒馆自己的正则引擎，
- * 和酒馆「正则」面板改的是同一份。界面在 Regex.tsx。
+ * 和酒馆「正则」面板改的是同一份。界面在 RegexPanel.tsx。
  */
 import { signal } from '@preact/signals';
 import { putBack } from '../core/regexList';

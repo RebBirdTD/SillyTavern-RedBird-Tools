@@ -22,7 +22,7 @@ import { PresetSettings, presetCards } from '../ui/pages/GlobalToolbox';
 import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage';
 import { Sheet } from '../ui/Sheet';
 import { focusSection, openDetail, openGlobal } from '../ui/views';
-import { PresetRegex, presetRegexList } from '../ext/Regex';
+import { PresetRegex, presetRegexList } from '../ext/RegexPanel';
 import { BookFaces, Chev, NumBox, Pills } from '../wi/Editor';
 import { archiveVersion, currentPresetName, presetNames, switchPreset, thumbnailUrl } from '../tools/cards/cards';
 import { globalValue } from '../tools/env/setup';

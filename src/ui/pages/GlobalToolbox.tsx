@@ -32,7 +32,7 @@ import { setCardPreset } from '../../preset/leave';
 import { PresetPage } from '../../preset/Panel';
 import { rxTick } from '../../ext/regex';
 import { ExtensionsPanel } from '../../ext/Extensions';
-import { RegexPanel } from '../../ext/Regex';
+import { RegexPanel } from '../../ext/RegexPanel';
 import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
 import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
