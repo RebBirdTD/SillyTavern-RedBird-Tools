@@ -59,6 +59,7 @@ body.rbt-shell :is(#extensionsMenu, #options .options-content) > button.rbt-wand
 .rbt-we-name > small { margin-left: 8px; color: var(--t3); font-size: 12px; font-weight: 400; }
 .rbt-we .rbt-we-row:not(.group) .rbt-we-name { line-height: 1.35; }
 .rbt-we .rbt-we-row:not(.group) .rbt-we-name > small { display: block; margin-left: 0; overflow: hidden; text-overflow: ellipsis; }
+.rbt-we-name > small > i { margin: 0 2px; font-size: 0.85em; }
 .rbt-we .rbt-ps-pick.group .rbt-we-name { font-weight: 600; }
 .rbt-we .rbt-ps-pick.off :is(.rbt-we-ic, .rbt-we-name) { opacity: 0.55; }
 .rbt-we .rbt-more-btn { background: transparent; color: var(--t3); }

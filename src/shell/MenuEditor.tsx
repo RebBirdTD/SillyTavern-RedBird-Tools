@@ -25,7 +25,7 @@ function MenuEditor({ menu }: { menu: EditableMenu }) {
   const [from, setFrom] = useState<Record<string, string>>({});
   useEffect(() => {
     let stop = false;
-    const show = (key: string, s: string) => { if (!stop) setFrom((x) => ({ ...x, [key]: s || t('来自其他扩展') })); };
+    const show = (key: string, s: string) => { if (!stop) setFrom((x) => ({ ...x, [key]: s || t('其他扩展') })); };
     for (const e of entries) if (!e.native) (e.source?.() ?? Promise.resolve('')).then((s) => show(e.key, s), () => show(e.key, ''));
     return () => { stop = true; };
   }, []);
@@ -74,7 +74,7 @@ function MenuEditor({ menu }: { menu: EditableMenu }) {
       <div key={id} class={`rbt-ps-pick rbt-we-row ${inner ? 'inner' : ''} ${on ? '' : 'off'}`} role="listitem" data-row={i} data-key={`item:${id}`}>
         {grip(i, e.name)}
         <i class={`rbt-we-ic ${e.icon}`} aria-hidden="true" />
-        <span class="rbt-we-name">{e.name}{from[id] && from[id] !== e.name && <small>{from[id]}</small>}</span>
+        <span class="rbt-we-name">{e.name}{/* 拼图图标和菜单里那个一样：在这里看懂它的意思 */}{from[id] && <small>{t('来自@@扩展')} <i class="fa-solid fa-puzzle-piece" aria-hidden="true" /> {from[id]}</small>}</span>
         <button type="button" class="rbt-we-eye" title={tip} aria-label={tip} onClick={() => save(hideWand(lay, id, on))}><i class={`fa-solid ${on ? 'fa-eye' : 'fa-eye-slash'}`} aria-hidden="true" /></button>
       </div>
     );

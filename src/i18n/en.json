@@ -2274,7 +2274,6 @@
   "图片改成全部列出": "Show all images at once",
   "这条消息刚更新过，再点一次「⋯」": "This message just changed. Open ⋯ again.",
   "没有名字的按钮": "Unnamed button",
-  "来自其他扩展": "From another extension",
   "复制@@文字": "Copy",
   "酒馆官方说明：{name}（英文网页）": "SillyTavern docs: {name}",
   "跳到第": "Go to",
@@ -2316,5 +2315,7 @@
   "全部更新 ({n})": "Update all ({n})",
   "重试": "Retry",
   "没能检查更新。请检查网络后再试一次。": "Couldn't check for updates. Check your network and try again.",
-  "没能检查：{names}": "Couldn't check: {names}"
+  "没能检查：{names}": "Couldn't check: {names}",
+  "来自@@扩展": "From",
+  "其他扩展": "another extension"
 }

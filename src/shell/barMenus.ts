@@ -45,11 +45,24 @@ function iconOf(el: Element): string {
   return [...(ic?.classList ?? [])].filter((c) => /^fa([srb]|-.+)?$/.test(c) && c !== 'fa-lg').join(' ') || 'fa-solid fa-puzzle-piece';
 }
 
-/** 这个条目是谁加的；认不出返回 ''。只认条目自己的 id：类名常是几家共用的，会认错 */
-async function sourceOfEntry(el: HTMLElement): Promise<string> {
+/** 名字能不能拿去找：完整的一个中文名，5 个字以上（英文单词在谁的代码里都可能出现，不算） */
+const findable = (name: string) => /^[\p{L}\p{N}_-]{5,}$/u.test(name) && /\p{Script=Han}/u.test(name);
+
+/**
+ * 这个条目是谁加的；认不出返回 ''。先认条目自己的 id：类名常是几家共用的，会认错。
+ * 没有 id 的（酒馆助手的就没有）按名字找；group 是同一个扩展放在一起的几项，一项认出来，其他的也是。
+ */
+async function sourceOfEntry(el: HTMLElement, group: Element[] = [el]): Promise<string> {
   if (/^rbt_/.test(el.id)) return APP_NAME;
   const ids = [el, ...el.querySelectorAll<HTMLElement>('[id]')].flatMap((x) => [x.id, x.dataset.actionId ?? '']).filter((x) => x.length > 4);
-  return ids.length ? sourceOf(ids) : '';
+  const byId = ids.length ? await sourceOf(ids) : '';
+  if (byId) return byId;
+  for (const x of [el, ...group.filter((g) => g !== el)]) {
+    const name = textOf(x);
+    const who = findable(name) ? await sourceOf([name]) : '';
+    if (who) return who;
+  }
+  return '';
 }
 
 const isLive = (el: Element) => getComputedStyle(el).display !== 'none';
@@ -74,7 +87,7 @@ function wandEntries(): BarEntry[] {
       if (!name) continue;
       const native = WAND_NATIVE.has(child.id);
       const k = key(el.id || el.dataset.actionId || `${child.id}:${name}`);
-      out.push({ key: k, name, icon: iconOf(el), el, live: true, native, rare: native && !WAND_COMMON.has(k), source: () => sourceOfEntry(el) });
+      out.push({ key: k, name, icon: iconOf(el), el, live: true, native, rare: native && !WAND_COMMON.has(k), source: () => sourceOfEntry(el, box ? [...child.children] : undefined) });
     }
   }
   return out;
