@@ -158,11 +158,15 @@ export function installMesMenu(): void {
   };
   // 设置里关掉了：点击照酒馆原来的走
   const hintOf = (el: Element | null) => { if (!menuOn('mesMenu')) return null; const hint = el?.closest<HTMLElement>('#chat .extraMesButtonsHint, #chat .rbt-mes-more'), mes = hint?.closest<HTMLElement>('.mes'); return hint && mes ? { hint, mes } : null; };
+  /** 用酒馆原来的菜单时，点的是不是最后一条正文下面的「⋯」 */
+  const nativeHint = (el: Element | null) => (menuOn('mesMenu') ? null : el?.closest('#chat .last_mes .extraMesButtonsHint'));
   // 键盘：酒馆收到回车后是用代码点的，下面那段会当成扩展点的放过去，所以先接住
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !shellOn.value || !e.isTrusted || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
-    const at = hintOf(e.target instanceof Element ? e.target : null);
+    const el = e.target instanceof Element ? e.target : null;
+    const at = hintOf(el), native = nativeHint(el);
     if (at) toggle(e, at.hint, at.mes);
+    else if (native) showOpened(native);
   }, true);
   document.addEventListener('click', (e) => {
     // 只管玩家自己的点击；别的扩展用代码点「⋯」时照酒馆原来的展开
@@ -170,7 +174,7 @@ export function installMesMenu(): void {
     const el = e.target instanceof Element ? e.target : null;
     const at = hintOf(el);
     if (at) { toggle(e, at.hint, at.mes); return; }
-    const hint = menuOn('mesMenu') ? null : el?.closest('#chat .last_mes .extraMesButtonsHint');
+    const hint = nativeHint(el);
     if (hint) showOpened(hint);
     // 回复数字「1/3」和酒馆的「回复历史」按钮：都打开同一个窗口
     const swipes = el?.closest<HTMLElement>('#chat .swipes-counter.swipe-picker-enabled, #chat .mes_swipe_picker')?.closest('.mes');
@@ -180,6 +184,7 @@ export function installMesMenu(): void {
       e.stopImmediatePropagation();
       openSwipes(id);
     } else if (swipes && compact.value && el?.closest('.swipes-counter') && canPickSwipe(id)) {
+      e.stopImmediatePropagation(); // 电脑上的窄窗口里，酒馆自己也会打开一个
       openSwipes(id); // 选了原版窗口：酒馆在手机上要长按数字才打开，这里点一下也打开
     }
   }, true);

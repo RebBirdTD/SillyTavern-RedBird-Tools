@@ -1775,6 +1775,8 @@ body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .mes_buttons { display: con
 /* 点开「⋯」的按钮另起一整行，从最左边排；一行放不下就从左边接着排下一行。
    名字那一行、最后一条正文下面那一行都这样排；设置里开了「总是展开」时也一样。 */
 body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .extraMesButtons { order: 99; flex: 1 1 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0; overflow: visible; padding: 0; }
+/* 酒馆的「总是展开」写的是 inherit !important，会跟着上一层变成 contents，散进名字那一行 */
+body.rbt-shell.rbt-compact.rbt-mes-layout.expandMessageActions #chat .mes .mes_buttons .extraMesButtons { display: flex !important; }
 /* 最后一条右上角的「⋯」（mesActions.ts 加的，和别的消息的「⋯」同一个位置）。
    酒馆那组按钮挪到名字这一行展开时让位；正在生成、换回复、编辑中，设置里开了「总是展开」、或用酒馆原来的消息菜单时不显示。 */
 body.rbt-shell.rbt-compact.rbt-mes-layout:not(.rbt-mesMenu) #chat .mes .rbt-mes-more,

@@ -31,8 +31,11 @@ body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:emp
 .rbt-pe-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
 .rbt-pe-list > .rbt-card-section { flex: none; margin: 0; }
 .rbt-pe-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.rbt-pe-rows > .rbt-side-row { min-height: 60px; padding: 0 8px; }
+/* 平时左右的留白放在按钮上，点边上也能打开 */
+.rbt-pe-rows > .rbt-side-row { min-height: 60px; padding: 0; }
+.rbt-pe-rows > label.rbt-side-row { padding: 0 8px; }
 .rbt-pe-rows .rbt-side-main { min-height: 60px; }
+.rbt-pe-rows button.rbt-side-main { padding: 0 8px; }
 .rbt-pe-rows .rbt-side-rt { padding: 8px 0; }
 .rbt-side-rn > .rbt-pe-live { align-self: center; }
 .rbt-side-rt > small > em { font-style: normal; color: var(--t2); }
@@ -199,5 +202,3 @@ button.rbt-pe-back > i { font-size: 14px; }
 .rbt-pe-chip-card > i { font-size: 10px; color: var(--t3); }
 /* 「添加角色卡」的选择框：按钮在左边，选择框也从左边对齐，不伸出面板 */
 .rbt-pick.rbt-pe-addpick .rbt-menu { left: 0; right: auto; width: 300px; }
-@media (max-width: 1000px) {
-}

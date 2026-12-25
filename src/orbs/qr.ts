@@ -8,8 +8,8 @@ import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { saveSettings, settings } from '../st/st';
 
-/** 开关。没设过 = 关 */
-export const inQr = signal(false);
+/** 开关。没设过 = 开 */
+export const inQr = signal(true);
 export function setInQr(v: boolean): void {
   settings().orbs = { ...settings().orbs, inQr: v };
   saveSettings();

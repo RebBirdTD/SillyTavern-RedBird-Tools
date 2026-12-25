@@ -49,7 +49,7 @@ function menuItem(): HTMLElement {
 export function installOrbs(): void {
   try {
     orbsOn.value = !settings().orbs?.off;
-    inQr.value = !!settings().orbs?.inQr;
+    inQr.value = settings().orbs?.inQr !== false;
     const active = orbsReady;
     let root: HTMLElement | null = null, item: HTMLElement | null = null;
     effect(() => {
