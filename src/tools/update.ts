@@ -108,9 +108,12 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
   }
 }
 
+/** 刷新前要做的事：扩展面板在这里登记，把拨过、还没保存的开关存了，不然刷新后就没了 */
+export const beforeReload: { run?: () => Promise<void> } = {};
+
 /** 刷新页面后新版本才生效：问一句要不要现在刷新。 */
-export async function askReload(before?: () => Promise<void>): Promise<void> {
-  if (await confirmText(t('更新已安装'), t('刷新页面后启用新版本。现在刷新吗？'), t('刷新页面'), t('稍后'))) { try { await before?.(); } catch (e) { console.warn('[RedBird] before reload', e); } location.reload(); }
+export async function askReload(): Promise<void> {
+  if (await confirmText(t('更新已安装'), t('刷新页面后启用新版本。现在刷新吗？'), t('刷新页面'), t('稍后'))) { try { await beforeReload.run?.(); } catch (e) { console.warn('[RedBird] before reload', e); } location.reload(); }
   else toast('info', t('下次刷新页面时会换成新版本。'), APP_NAME);
 }
 
@@ -123,13 +126,13 @@ async function diskVersion(id: string): Promise<string> {
 }
 
 /** 工具箱自己更新完以后：按硬盘上的版本决定提醒刷新、说已经是最新，还是说没更新到。返回有没有问过刷新。 */
-async function afterSelfUpdate(id: string, pulled: boolean, before?: () => Promise<void>): Promise<boolean> {
+async function afterSelfUpdate(id: string, pulled: boolean): Promise<boolean> {
   const now = installedVersion();
   const disk = await diskVersion(id);
   // 硬盘上已经换了版本就不用再上网查
   const latest = disk && disk !== now ? '' : newVersion.value?.version ?? (await fetchLatest())?.version ?? '';
   switch (updateResult({ loaded: now, disk, latest, pulled })) {
-    case 'reload': await askReload(before); return true;
+    case 'reload': await askReload(); return true;
     case 'latest': toast('success', t('已经是最新版本。'), APP_NAME); break;
     case 'unknown': toast('warning', t('没能确认更新结果。请刷新页面，再查看版本号。'), APP_NAME, { timeOut: 12000 }); break;
     case 'behind': toast('warning', t('没有更新到 {v}，现在还是 {disk}。点这里打开「管理扩展程序」，删除红鸟工具箱后重新安装，分支留空，设置会保留。安装地址：{repo}', { v: latest, disk, repo: REPO }), APP_NAME, { onclick: openManager, timeOut: 20000 }); break;
@@ -142,7 +145,7 @@ let updating = false;
 /** 一键更新工具箱自己。更新完问要不要刷新页面；失败时说清原因，并给出手动更新的入口。 */
 export async function updateNow(): Promise<void> {
   if (updating) return;
-  if (changing.value) { toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
+  if (extBusy()) { toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
   const id = installedId();
   if (!id) { openManager(); return; }
   updating = true;
@@ -184,9 +187,9 @@ export function checkPluginUpdates(ids: string[]): void {
   }
 }
 
-/** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。before：刷新前要做的事（存还没生效的开关）。 */
-export async function updatePlugins(list: { id: string; name: string }[], before?: () => Promise<void>): Promise<void> {
-  if (changing.value) { toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
+/** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。 */
+export async function updatePlugins(list: { id: string; name: string }[]): Promise<void> {
+  if (extBusy()) { toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
   const set = (id: string, st: PluginState | undefined) => {
     const next = { ...pluginStates.value };
     if (st) next[id] = st; else delete next[id];
@@ -208,10 +211,10 @@ export async function updatePlugins(list: { id: string; name: string }[], before
       if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', r.denied ? t('没能更新「{name}」。{why}', { name, why: r.why }) : t('没能更新「{name}」。再试还是不行的话，请删除它，再从原链接重新安装。改过它的文件要先备份。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
     }
     // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
-    const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled, before);
+    const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled);
     // 其实没换成新的：那一行不能写「刷新后生效」
     if (self && selfPulled !== null && !asked) set(self, undefined);
-    if (done && !asked) await askReload(before);
+    if (done && !asked) await askReload();
   } finally { if (own) updating = false; }
 }
 
@@ -243,7 +246,8 @@ async function alone<T>(run: () => Promise<T>): Promise<T> {
 /** 让酒馆重读一遍清单和安装位置（换分支、移动后酒馆自己也这么做） */
 async function changedOnDisk(id: string): Promise<void> {
   needReload.value = { ...needReload.value, [id]: true };
-  try { await loaded.extensions?.loadExtensionSettings?.({}, false, false); } catch (e) { console.warn('[RedBird] reread extensions', e); }
+  // 有扩展加载失败过时，酒馆这一步可能一直不结束：最多等 8 秒
+  try { await Promise.race([loaded.extensions?.loadExtensionSettings?.({}, false, false), new Promise((r) => { setTimeout(r, 8000); })]); } catch (e) { console.warn('[RedBird] reread extensions', e); }
 }
 
 const versionOf = async (id: string): Promise<{ currentCommitHash?: string; isUpToDate?: boolean }> => (await post('version', { extensionName: id, global: isGlobal(id) })).json();
@@ -263,7 +267,7 @@ async function hasManifest(id: string): Promise<boolean> {
   try {
     const res = await fetch(`/scripts/extensions/third-party/${id}/manifest.json`, { cache: 'no-store', signal: soon() });
     if (!res.ok) return res.status !== 404;
-    try { return typeof await res.json() === 'object'; } catch { return false; }
+    try { const m = await res.json(); return !!m && typeof m === 'object'; } catch { return false; }
   } catch { return true; }
 }
 
