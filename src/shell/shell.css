@@ -16,10 +16,18 @@ body:not(.rbt-shell) #rbt_shell_button .rbt-wand-close { display: none; }
 #extensionsMenu > button.rbt-wand-x { all: unset; display: none; }
 body.rbt-shell #extensionsMenu > button.rbt-wand-x { box-sizing: border-box; display: flex; align-items: center; column-gap: 10px; min-height: 32px; padding: 5px; cursor: pointer; }
 body.rbt-shell #extensionsMenu :is(.rbt-wand-it, .rbt-wand-x) { order: var(--rbt-o); }
-body.rbt-shell #extensionsMenu :is(.rbt-wand-it, .rbt-wand-x) { opacity: 0.8; color: var(--rbd-text1, var(--SmartThemeBodyColor)); flex-shrink: 0; border-radius: 6px; }
-body.rbt-shell #extensionsMenu :is(.rbt-wand-it, .rbt-wand-x):is(:hover, :focus-visible) { opacity: 1; background: var(--rbd-fill-hover, color-mix(in srgb, currentColor 8%, transparent)); }
+/* 输入栏上的两个菜单（☰ 和魔法棒）和消息的「⋯」菜单（.rbt-float-menu）长得一样：底色、圆角、阴影、字号、悬停 */
+body.rbt-shell :is(#extensionsMenu, #options .options-content) {
+  padding: 4px; border: 0; border-radius: var(--rbd-r-m, 12px); font-size: 14px;
+  background: var(--rbd-menu, var(--SmartThemeBlurTintColor));
+  box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+body.rbt-shell #extensionsMenu :is(.rbt-wand-it, .rbt-wand-x), body.rbt-shell #options .options-content > a { opacity: 1; color: var(--rbd-text1, var(--SmartThemeBodyColor)); flex-shrink: 0; box-sizing: border-box; min-height: 32px; align-items: center; border-radius: var(--rbd-r-s, 8px); font-size: 14px; }
+body.rbt-shell #extensionsMenu :is(.rbt-wand-it, .rbt-wand-x):is(:hover, :focus-visible), body.rbt-shell #options .options-content > a:is(:hover, :focus-visible) { background: var(--rbd-bg2, rgba(255, 255, 255, 0.08)); }
+body.rbt-shell #extensionsMenu .extensionsMenuExtensionButton, body.rbt-shell #options .options-content > a > i { font-size: 14px; }
+body.rbt-shell #options .options-content > hr { margin: 3px 8px; border-color: var(--rbd-hairline, rgba(255, 255, 255, 0.08)); }
 body.rbt-shell #extensionsMenu > button.rbt-wand-x:focus-visible { outline: 2px solid var(--rbd-accent, currentColor); outline-offset: -2px; }
-.rbt-wand-x > i { width: 20px; text-align: center; font-size: 0.8em; }
+.rbt-wand-x > i { width: 20px; text-align: center; font-size: 12px; }
 .rbt-wand-x > span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rbt-wand-x > small { padding: 0 6px; font-size: 0.8em; opacity: 0.6; }
 /* 另外装的扩展加的条目：右边一个拼图图标，和分组的条数对齐。是哪个扩展，在编辑窗口里写 */
