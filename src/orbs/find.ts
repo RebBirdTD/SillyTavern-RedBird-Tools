@@ -11,19 +11,38 @@ const sized = (b: DOMRect): boolean => b.width >= MIN && b.height >= MIN && ((b.
 /** 酒馆运行时才加的、不在它网页文件里的几样 */
 const ST_LATE = ['expression-wrapper', 'expression-holder', 'visual-novel-wrapper', 'loader', 'toast-container', 'ui-datepicker-div'];
 
-let native: Promise<Set<string>> | null = null;
-/** 酒馆自己网页里的所有 id：这些都不是悬浮球 */
-export function nativeIds(): Promise<Set<string>> {
-  return native ??= (async () => {
+let known: Set<string> | null = null;
+let pending: Promise<Set<string>> | null = null;
+/** 网络断了又没报错时，不让它一直挂着 */
+const GIVE_UP_MS = 60_000;
+
+async function readIds(): Promise<Set<string>> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), GIVE_UP_MS);
+  try {
+    const r = await fetch('/', { signal: stop.signal });
+    if (!r.ok) throw new Error(String(r.status));
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    // 可能给的是登录页：拿它当名单，酒馆自己的元素就都成了悬浮球
+    if (!doc.getElementById('send_form')) throw new Error('not the SillyTavern page');
     const ids = new Set(ST_LATE);
-    try {
-      const r = await fetch('/');
-      if (!r.ok) throw new Error(String(r.status));
-      new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('[id]').forEach((e) => { if (e.id) ids.add(e.id); });
-    } catch { native = null; }
-    return ids;
-  })();
+    doc.querySelectorAll('[id]').forEach((e) => { if (e.id) ids.add(e.id); });
+    return known = ids;
+  } finally { clearTimeout(timer); }
 }
+
+/** 酒馆自己网页里的所有 id：这些都不是悬浮球。读不到就报错，不拿不全的名单去找。again：再发一次请求，和还没回来的那次谁先到用谁 */
+export function nativeIds(again = false): Promise<Set<string>> {
+  if (known) return Promise.resolve(known);
+  if (pending && !again) return pending;
+  const p = pending ? Promise.any([pending, readIds()]) : readIds();
+  pending = p;
+  p.catch(() => { if (pending === p) pending = null; });
+  return p;
+}
+
+/** 放在 body 外面的东西不会跟着用酒馆的字体，要抄一份 */
+export const useBodyFont = (el: HTMLElement): void => { el.style.fontFamily = getComputedStyle(document.body).fontFamily; };
 
 /** 影子里的元素也能往外走 */
 export const outer = (el: Element): Element | null => el.parentElement ?? (el.getRootNode() as ShadowRoot).host ?? null;
@@ -42,7 +61,8 @@ const foreign = (ids: Set<string>): Element[] => [...document.body.children, ...
 const onScreen = (b: DOMRect) => b.right > 0 && b.left < innerWidth && b.bottom > 0 && b.top < innerHeight;
 const drawn = (c: CSSStyleDeclaration) => c.visibility !== 'hidden' && Number(c.opacity) > 0.05;
 
-export async function findOrbs(): Promise<Element[]> {
+/** large：连手机、面板这些大块也算（给提示找空位时用） */
+export async function findOrbs(large = false): Promise<Element[]> {
   const out: Element[] = [];
   const walk = (e: Element, depth: number) => {
     if (depth > 6 || SKIP.test(e.tagName)) return;
@@ -53,7 +73,7 @@ export async function findOrbs(): Promise<Element[]> {
     const hit = placed && c.pointerEvents !== 'none' && drawn(c) && b.width >= MIN && b.height >= MIN;
     if (hit) {
       // 大块的是面板：里面的小按钮不是球
-      if (sized(b) && onScreen(b)) out.push(e);
+      if ((large || sized(b)) && onScreen(b)) out.push(e);
       return;
     }
     for (const k of [...(e.shadowRoot?.children ?? []), ...e.children]) walk(k, depth + 1);

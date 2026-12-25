@@ -6,10 +6,19 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-sheet2-wrap:has(> .rbt-orbs) > .rbt-sheet2-scrim { background: none; }
 .rbt-sheet2.rbt-orbs { transition: opacity 0.15s; }
 .rbt-sheet2.rbt-orbs.peek { opacity: 0.12; }
-.rbt-orb-list { border-radius: 12px; background: var(--g2); overflow: hidden; }
+.rbt-orb-list { flex: none; border-radius: 12px; background: var(--g2); overflow: hidden; }
+.rbt-orbs .rbt-sheet2-body:has(> .rbt-orb-list) { min-height: min(var(--rbt-orb-min), 40vh); }
 .rbt-orb-row { display: flex; align-items: center; padding-right: 6px; transition: background 0.15s; }
 .rbt-orb-row + .rbt-orb-row { box-shadow: inset 0 1px 0 var(--hair); }
 .rbt-orb-row.at { background: var(--g3); }
+/* 按下去马上有反应 */
+.rbt-orb-row button { -webkit-tap-highlight-color: transparent; }
+.rbt-orb-main:active { background: var(--rbd-fill-strong, color-mix(in srgb, var(--t1) 14%, transparent)); }
+.rbt-orb-row .rbt-we-eye { width: 44px; height: 44px; transition: transform 0.1s; }
+.rbt-orb-row .rbt-we-eye:active { background: color-mix(in srgb, var(--t1) 18%, transparent); transform: scale(0.9); }
+.rbt-orb-row .rbt-more-btn { width: 44px; height: 44px; background: none; }
+.rbt-orb-row .rbt-more-btn:active { background: color-mix(in srgb, var(--t1) 18%, transparent); }
+@media (hover: hover) { .rbt-orb-row .rbt-more-btn:hover { background: var(--g3); } }
 .rbt-orb-main { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; cursor: pointer; }
 .rbt-orb-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
 .rbt-orb-face { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--g3); color: var(--t1); font-size: 15px; line-height: 1; }
@@ -21,19 +30,51 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-orb-t > small > i { width: 14px; font-size: 0.85em; }
 .rbt-orb-row.off :is(.rbt-orb-face, .rbt-orb-t) { opacity: 0.55; }
 .rbt-orb-row.off .rbt-we-eye { color: var(--t3); }
-.rbt-orb-row .rbt-more { flex: none; width: 36px; display: grid; place-items: center; }
-.rbt-orb-nomore { flex: none; width: 36px; }
-.rbt-orb-none { padding: 24px 0 8px; text-align: center; font-size: 14px; color: var(--t2); }
-.rbt-orb-all { align-self: stretch; justify-content: center; min-height: 40px; }
-.rbt-orb-pick { align-self: center; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+.rbt-orb-row .rbt-more { flex: none; width: 44px; display: grid; place-items: center; }
+.rbt-orb-nomore { flex: none; width: 44px; }
+/* 找的时候、没找到、列表，三种都至少有三行高：列表出来时面板不跳 */
+.rbt-orbs { --rbt-orb-min: 170px; }
+.rbt-orb-none { min-height: var(--rbt-orb-min); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 14px; color: var(--t2); }
+.rbt-orb-none > .rbt-spin { width: 32px; height: 32px; border-width: 3px; }
+.rbt-orbs .rbt-orb-none > .rbt-btn { height: auto; min-height: 44px; padding-inline: 24px; }
+.rbt-orb-wait { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t3); }
+.rbt-orbs .rbt-btn.rbt-orb-all { height: auto; flex: none; align-self: stretch; justify-content: center; min-height: 44px; }
+/* 列表自己滚，底部这块一直在 */
+.rbt-sheet2.rbt-orbs { max-height: 86vh; max-height: 86dvh; }
+.rbt-orbs > .rbt-sheet2-body { flex: 0 1 auto; min-height: 0; padding-bottom: 12px; overscroll-behavior: contain; }
+.rbt-orbs > .rbt-sheet2-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 20px 16px; border-top: 1px solid var(--hair); }
+.rbt-sheet2-foot > .rbt-switch-row { min-height: 44px; }
+.rbt-sheet2-foot > .rbt-switch-row span { font-size: 14px; }
+.rbt-sheet2-foot > .rbt-switch-row small { font-size: 12px; }
+/* 开关周围也点得到 */
+.rbt-sheet2-foot .rbt-switch { box-sizing: content-box; padding: 12px 4px; }
+.rbt-sheet2-foot .rbt-switch > span { inset: 12px 4px; }
+.rbt-orbs .rbt-btn.rbt-orb-pick { width: 100%; height: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+@media (max-width: 1000px) {
+  .rbt-orbs > .rbt-sheet2-foot { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+}
 /* 盖在最上面：比任何悬浮球都高 */
 .rbt-orb-ring { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; border: 3px solid var(--rbd-accent, #0a84ff); animation: rbt-orb-in 0.2s ease-out; }
 @keyframes rbt-orb-in { from { opacity: 0; transform: scale(1.4); } }
 .rbt-orb-cover { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; touch-action: none; cursor: crosshair; transition: opacity 0.15s; }
 .rbt-orb-cover > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: rgba(0, 0, 0, 0.45); }
+/* 点选时的提示：要大，一眼看到。放在哪由 pick.ts 算，不压到球 */
+.rbt-orb-hint { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-radius: 18px; background: var(--rbd-accent, #0a84ff); color: #fff; font-size: 17px; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45); transition: background 0.15s; }
+.rbt-orb-hint > i { flex: none; font-size: 20px; }
+.rbt-orb-hint > span { min-width: 0; }
+.rbt-orb-cover .rbt-orb-hint > .rbt-btn { height: auto; flex: none; min-height: 44px; padding-inline: 16px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: #fff; }
+.rbt-orb-hint.miss { background: #c2410c; animation: rbt-orb-shake 0.35s; }
+@keyframes rbt-orb-shake { 25% { transform: translateX(calc(-50% - 8px)); } 50% { transform: translateX(calc(-50% + 8px)); } 75% { transform: translateX(calc(-50% - 4px)); } }
+.rbt-orb-miss { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #c2410c; color: #fff; font-size: 20px; pointer-events: none; animation: rbt-orb-in 0.2s ease-out; }
+/* 排在最前面：手机上按钮多时，排在后面要滑动才看得到。只改显示顺序，酒馆助手会按元素顺序找它要用的那组 */
+.qr--buttons.rbt-orb-qr, .rbt-orb-qr > .qr--button { order: -1; }
+/* 快速回复关着时自己放的那一排，和酒馆的同一个样子 */
+.rbt-orb-qrrow { order: 1; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 4px; padding: 2px 4px; opacity: 0.7; }
+.rbt-orb-qrrow > .qr--buttons { display: flex; }
+.rbt-orb-qrrow .qr--button { display: flex; align-items: center; justify-content: center; flex: none; margin: 0; padding: 2px 8px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; color: var(--SmartThemeBodyColor); font-size: 12px; line-height: 20px; white-space: nowrap; cursor: pointer; }
 /* 手机上按屏幕底边定位不准：先铺一层和屏幕一样大的，再放在它里面 */
 .rbt-orb-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; pointer-events: none; }
 .rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text1, #ececf1); font-size: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
 .rbt-orb-bar > span { min-width: 0; }
 .rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; min-height: 36px; }
-@media (prefers-reduced-motion: reduce) { .rbt-orb-ring { animation: none; } .rbt-sheet2.rbt-orbs, .rbt-orb-cover { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rbt-orb-ring, .rbt-orb-hint.miss, .rbt-orb-miss { animation: none; } .rbt-sheet2.rbt-orbs, .rbt-orb-cover, .rbt-orb-hint, .rbt-orb-row .rbt-we-eye { transition: none; } .rbt-orb-row .rbt-we-eye:active { transform: none; } }

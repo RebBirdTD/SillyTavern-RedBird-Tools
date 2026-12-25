@@ -8,7 +8,7 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { OverlayHost } from './Menu';
 
-export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, children }: { title: string; sub?: string; onClose: () => void; wide?: boolean; cls?: string; /** 从里面一层回上一层 */ onBack?: () => void; /** 标题后面的按钮 */ lead?: ComponentChildren; /** ✕ 左边的按钮 */ tools?: ComponentChildren; children: ComponentChildren }) {
+export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foot, children }: { /** 固定在底部、不跟内容滚动的一块 */ foot?: ComponentChildren; title: string; sub?: string; onClose: () => void; wide?: boolean; cls?: string; /** 从里面一层回上一层 */ onBack?: () => void; /** 标题后面的按钮 */ lead?: ComponentChildren; /** ✕ 左边的按钮 */ tools?: ComponentChildren; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   const host = useContext(OverlayHost);
   useEffect(() => {
@@ -57,6 +57,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, chi
           <button type="button" class="rbt-iconbtn rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
         </div>
         <div class="rbt-sheet2-body">{children}</div>
+        {foot && <div class="rbt-sheet2-foot">{foot}</div>}
       </div>
     </div>,
     host,

@@ -1,4 +1,4 @@
-/** 「悬浮球」面板：列出屏幕上的悬浮球，看得出是谁加的，可以藏起来、放回来、去它的设置、把它停用。 */
+/** 「悬浮球收纳」面板：列出屏幕上的悬浮球，看得出是谁加的，可以藏起来、放回来、去它的设置、把它停用。 */
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { rxDetail, rxSel, showExtension, showRegexPanel } from '../ext/state';
@@ -6,13 +6,15 @@ import { setOn } from '../ext/regex';
 import { t } from '../i18n/i18n';
 import { confirmText, loaded, toast } from '../st/st';
 import { setNodeEnabled } from '../tools/scripts/th';
+import { Toggle } from '../ui/common';
 import { MoreMenu, OverlayHost, type MoreItem } from '../ui/Menu';
 import { Sheet } from '../ui/Sheet';
 import { openGlobal } from '../ui/views';
-import { findOrbs, live, pathOf, type Orb } from './find';
+import { findOrbs, live, nativeIds, pathOf, type Orb } from './find';
 import { allShown, hiddenNow, hide, isHidden, setAllShown, setGlimpse, show } from './hide';
 import { faceOf, OrbFace } from './OrbFace';
 import { pickOrb } from './pick';
+import { inQr, setInQr } from './qr';
 import { readCode, sourceOfOrb, type Code, type Source } from './source';
 
 export const orbsOpen = signal(false);
@@ -43,17 +45,18 @@ async function turnOff(s: Source): Promise<void> {
   }
   if (s.kind === 'script') await setNodeEnabled(s.group, s.id, false);
   else await setOn(s.scope, [s.id], false);
-  toast('success', t('已停用「{name}」。如果悬浮球还在，请刷新页面。', { name: s.name }), t('悬浮球'));
+  toast('success', t('已停用「{name}」。如果悬浮球还在，请刷新页面。', { name: s.name }), t('悬浮球收纳'));
 }
 
 const offLabel = { ext: t('停用这个扩展'), script: t('停用这个脚本'), regex: t('停用这条正则') };
 
 /** 屏幕上的 + 藏着的 + 点出来的，去掉重复的 */
 async function collect(): Promise<Orb[]> {
+  const found = await findOrbs();
   const out: Orb[] = hiddenNow();
   const add = (el: Element) => { if (!out.some((o) => o.el === el || o.el.contains(el))) out.push({ el, path: pathOf(el, () => false) }); };
   picked.filter((e) => e.isConnected).forEach(add);
-  (await findOrbs()).forEach(add);
+  found.forEach(add);
   out.forEach((o) => faceOf(o.el));
   return out;
 }
@@ -65,19 +68,48 @@ const withPaths = (list: Orb[], code: Code | null): Orb[] => (!code ? list : lis
 }));
 
 const RING_MS = 1800;
+/** iPhone 上有人听 touchstart，按下时的样式才会出现 */
+const noop = () => {};
+
+/** 这么久还没找到就说一声；请求不停，晚一点回来照样列出来 */
+const SLOW_MS = 8000;
 
 function Panel() {
   const [orbs, setOrbs] = useState<Orb[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [code, setCode] = useState<Code | null>(null);
   const [at, setAt] = useState<Orb | null>(null);
   const [picking, setPicking] = useState(false);
   const read = useRef<Code | null>(null);
-  const refresh = async () => { const list = withPaths(await collect(), read.current); setOrbs(list); return list; };
+  const run = useRef(0);
+  /** 找一遍。again：重试 */
+  const refresh = async (again = false): Promise<Orb[]> => {
+    const mine = ++run.current;
+    setFailed(false);
+    const slow = setTimeout(() => { if (mine === run.current) setFailed(true); }, SLOW_MS);
+    try {
+      if (again) await nativeIds(true);
+      const list = withPaths(await collect(), read.current);
+      if (mine === run.current) { setOrbs(list); setFailed(false); }
+      return list;
+    } catch (e) {
+      console.warn('[RedBird] 没能找到悬浮球', e);
+      if (mine === run.current) setFailed(true);
+      return [];
+    } finally { clearTimeout(slow); }
+  };
 
+  useEffect(() => { void refresh(); return () => { run.current = -1; }; }, []);
+  // 列表先画出来，再去读代码认来源
+  const listed = !!orbs;
   useEffect(() => {
-    void refresh();
-    void readCode().catch((): Code => []).then((c) => { read.current = c; setCode(c); setOrbs((list) => list && withPaths(list, c)); });
-  }, []);
+    if (!listed) return;
+    let gone = false;
+    const timer = setTimeout(() => {
+      void readCode().catch((): Code => []).then((c) => { if (gone) return; read.current = c; setCode(c); setOrbs((list) => list && withPaths(list, c)); });
+    }, 50);
+    return () => { gone = true; clearTimeout(timer); };
+  }, [listed]);
   useEffect(() => {
     if (!at) return;
     setGlimpse(at);
@@ -89,6 +121,7 @@ function Panel() {
     setAt(null); setPicking(true);
     const known = (orbs ?? []).filter((o) => !isHidden(o)).map(live).filter((e): e is Element => !!e);
     let el: Element | null = null;
+    // 列表还没出来时先不知道球在哪：找到了再告诉它，提示好让开
     try { el = await pickOrb(known); } finally { setPicking(false); }
     if (!el) return;
     if (!picked.includes(el)) picked.push(el);
@@ -99,20 +132,32 @@ function Panel() {
 
   const el = at && live(at);
   const box = el?.getBoundingClientRect();
-  const gone = orbs?.filter(isHidden).length ?? 0;
+  // 藏着的不用等名单，一打开就数得出来：上面那个按钮从一开始就占好位置
+  const gone = (orbs ?? hiddenNow()).filter(isHidden).length;
+  const wait = !orbs && !failed;
   // 球被面板挡着：面板先变透明，让他看得到
   const sheet = box && document.querySelector('.rbt-orbs')?.getBoundingClientRect();
   const under = !!box && !!sheet && box.right > sheet.left && box.left < sheet.right && box.bottom > sheet.top && box.top < sheet.bottom;
 
   return (
     <>
-      <Sheet title={t('悬浮球')} sub={orbs?.length ? t('点眼睛图标隐藏悬浮球，它的功能照常。点一行，查看它的位置。') : undefined} cls={`rbt-orbs ${under ? 'peek' : ''}`} onClose={() => { orbsOpen.value = false; }}>
+      <Sheet title={t('悬浮球收纳')} sub={t('点眼睛图标隐藏悬浮球，它的功能照常。点一行，查看它的位置。')} cls={`rbt-orbs ${under ? 'peek' : ''}`} onClose={() => { orbsOpen.value = false; }}
+        foot={<>
+          <div class="rbt-switch-row">
+            <div class="rbt-switch-text"><span>{t('加到快速回复栏')}</span><small>{t('在输入框上方显示「悬浮球收纳」按钮')}</small></div>
+            <Toggle checked={inQr.value} onChange={setInQr} label={t('加到快速回复栏')} />
+          </div>
+          <button type="button" class="rbt-btn rbt-orb-pick" onClick={() => { void pick(); }}><i class="fa-solid fa-hand-pointer" aria-hidden="true" /> {orbs && !orbs.length ? t('在屏幕上点它') : t('没列出来？在屏幕上点它')}</button>
+        </>}>
+        {gone > 0 && <button type="button" class="rbt-btn rbt-orb-all" onClick={() => { setAllShown(true); orbsOpen.value = false; }}>{t('暂时显示隐藏的 {n} 个', { n: gone })}</button>}
+        {wait && <div class="rbt-orb-none" role="status"><span class="rbt-spin" aria-hidden="true" />{t('正在找屏幕上的悬浮球…')}</div>}
+        {!orbs && failed && <div class="rbt-orb-none" role="alert">{t('没能找到悬浮球')}<button type="button" class="rbt-btn" onClick={() => { void refresh(true); }}>{t('重试')}</button></div>}
         {orbs?.length === 0 && <div class="rbt-orb-none">{t('屏幕上没有找到悬浮球')}</div>}
         {!!orbs?.length && (
-          <div class="rbt-orb-list" role="list">
+          <div class="rbt-orb-list" role="list" onTouchStart={noop}>
             {orbs.map((o, i) => {
               const src = code ? sourceOfOrb(o.el, code) : undefined;
-              const off = isHidden(o), name = src?.name || (code ? t('来源未知') : t('正在识别来源')), kind = src && kindOf(src);
+              const off = isHidden(o), name = src?.name || (code ? t('来源未知') : t('悬浮球')), kind = src && kindOf(src);
               const tip = off ? t('显示「{name}」', { name }) : t('隐藏「{name}」', { name });
               const items: MoreItem[] = src ? [
                 { icon: 'fa-gear', text: t('打开它的设置'), next: true, onClick: () => openSettings(src) },
@@ -123,7 +168,7 @@ function Panel() {
                   <button type="button" class="rbt-orb-main" title={t('查看它的位置')} onClick={() => setAt({ ...o })}>
                     <OrbFace el={o.el} />
                     <span class="rbt-orb-t">
-                      <b>{name}</b>
+                      {code ? <b>{name}</b> : <span class="rbt-orb-wait"><span class="rbt-spin" aria-hidden="true" />{t('正在识别来源')}</span>}
                       {kind && <small><i class={`fa-solid ${kind.icon}`} aria-hidden="true" /> {kind.text}</small>}
                       {off && code && !o.path && <small>{t('刷新后会重新出现')}</small>}
                     </span>
@@ -135,16 +180,14 @@ function Panel() {
             })}
           </div>
         )}
-        {gone > 0 && <button type="button" class="rbt-btn rbt-orb-all" onClick={() => { setAllShown(true); orbsOpen.value = false; }}>{t('暂时显示隐藏的 {n} 个', { n: gone })}</button>}
-        {orbs && <button type="button" class="rbt-linkbtn rbt-orb-pick" onClick={() => { void pick(); }}><i class="fa-solid fa-hand-pointer" aria-hidden="true" /> {orbs.length ? t('没列出来？在屏幕上点它') : t('在屏幕上点它')}</button>}
       </Sheet>
       {box && <div class="rbt-orb-ring" style={{ left: `${box.left - 5}px`, top: `${box.top - 5}px`, width: `${box.width + 10}px`, height: `${box.height + 10}px`, borderRadius: getComputedStyle(el!).borderRadius === '0px' ? '12px' : `calc(${getComputedStyle(el!).borderTopLeftRadius} + 5px)` }} />}
     </>
   );
 }
 
-export function Orbs() {
-  if (orbsOpen.value) return <OverlayHost.Provider value={document.documentElement}><Panel /></OverlayHost.Provider>;
+export function Orbs({ host }: { host: HTMLElement }) {
+  if (orbsOpen.value) return <OverlayHost.Provider value={host}><Panel /></OverlayHost.Provider>;
   if (!allShown.value) return null;
   return (
     <div class="rbt-orb-stage">

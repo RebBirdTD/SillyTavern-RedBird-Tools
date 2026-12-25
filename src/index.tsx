@@ -137,7 +137,7 @@ function addSettingsDrawer(): void {
           ${row('rbt_shell_switch', t('三栏界面'), t('左栏入口、中间聊天、右边工具箱；左栏底部可以切回原版'))}
           ${row('rbt_look_switch', LOOK_COPY.lookLabel, LOOK_COPY.lookDesc)}
           ${row('rbt_mes_layout', LOOK_COPY.mesLayoutLabel, LOOK_COPY.mesLayoutDesc)}
-          ${row('rbt_orbs_switch', t('悬浮球管理'), t('在魔法棒菜单里显示「悬浮球」，用来隐藏挡住聊天的悬浮球。关掉后，隐藏的悬浮球会重新显示'))}
+          ${row('rbt_orbs_switch', t('悬浮球收纳'), t('在魔法棒菜单里显示「悬浮球收纳」，用来隐藏挡住聊天的悬浮球。关掉后，隐藏的悬浮球会重新显示'))}
           <div class="rbt-set-item">
             <span class="rbt-set-text"><span>${t('语言')}</span><small>${t('换了以后页面会刷新')}</small></span>
             <select class="text_pole rbt-set-select" id="rbt_lang">

@@ -2319,12 +2319,12 @@
   "其他扩展": "another extension",
   "推荐设置、这一版改了什么、怎么用": "Recommended settings, what changed, how to use it",
   "{name} · 约 {n} Token": "{name} · about {n} tokens",
-  "悬浮球管理": "Floating button manager",
-  "在魔法棒菜单里显示「悬浮球」，用来隐藏挡住聊天的悬浮球。关掉后，隐藏的悬浮球会重新显示": "Adds “Floating buttons” to the wand menu, where you can hide buttons that cover the chat. Turning this off shows hidden buttons again",
+  "悬浮球收纳": "Floating button manager",
+  "在魔法棒菜单里显示「悬浮球收纳」，用来隐藏挡住聊天的悬浮球。关掉后，隐藏的悬浮球会重新显示": "Adds “Floating button manager” to the wand menu, where you can hide buttons that cover the chat. Turning this off shows hidden buttons again",
   "停用「{name}」？": "Turn off “{name}”?",
   "这个扩展的所有功能都会关闭，页面会刷新。可以在扩展面板里重新启用。": "Everything this extension does will stop, and the page will reload. You can turn it back on in the Extensions panel.",
   "已停用「{name}」。如果悬浮球还在，请刷新页面。": "“{name}” is off. If its button is still there, refresh the page.",
-  "悬浮球": "Floating buttons",
+  "悬浮球": "Floating button",
   "停用这个扩展": "Turn off this extension",
   "停用这个脚本": "Turn off this script",
   "停用这条正则": "Turn off this regex",
@@ -2341,5 +2341,11 @@
   "已显示隐藏的 {n} 个悬浮球": "Showing hidden buttons ({n})",
   "重新隐藏": "Hide again",
   "点一下屏幕上的悬浮球": "Tap a floating button",
-  "这里没有悬浮球，请再点一次": "No floating button here. Try again"
+  "这里没有悬浮球，请再点一次": "No floating button here. Try again",
+  "加到快速回复栏": "Add to the Quick Reply bar",
+  "在输入框上方显示「悬浮球收纳」按钮": "Shows a “Floating button manager” button above the message box",
+  "正在找屏幕上的悬浮球…": "Looking for floating buttons…",
+  "没能找到悬浮球": "Couldn’t look for floating buttons",
+  "正在识别，请稍等": "Checking. One moment",
+  "没能识别，请再点一次": "Couldn’t check that. Try again"
 }
