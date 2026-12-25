@@ -8,19 +8,21 @@ import { pluginName } from './flow/usage';
 import { currentGroups, type ThNode } from './scripts/th';
 
 const BASE = '/scripts/extensions/third-party/';
-const MAX_FILES = 150;
+const MAX_FILES = 60;
 
-let reading: Promise<Map<string, string>> | null = null;
+let reading: Promise<Map<string, Set<string>>> | null = null;
 const known = new Map<string, string>();
 
-/** 一个扩展的全部代码：从清单里的入口文件开始，顺着 import 往下读 */
-async function codeOf(id: string): Promise<string> {
+const addWords = (to: Set<string>, text: string) => { for (const m of text.matchAll(/[\p{L}\p{N}_-]{5,}/gu)) to.add(m[0]); };
+
+/** 一个扩展的代码里出现过的名字：从清单里的入口文件开始，顺着 import 往下读 */
+async function codeOf(id: string): Promise<Set<string>> {
   const js = loaded.extensions?.getExtensionManifest?.(`third-party/${id}`)?.js;
-  if (!js) return '';
+  const words = new Set<string>();
+  if (!js) return words;
   const root = new URL(`${BASE}${encodeURIComponent(id)}/`, location.href).href;
   const seen = new Set<string>();
   let queue = [new URL(String(js), root).href];
-  let code = '';
   while (queue.length && seen.size < MAX_FILES) {
     const now = [...new Set(queue)].filter((u) => !seen.has(u)).slice(0, MAX_FILES - seen.size);
     queue = [];
@@ -29,34 +31,36 @@ async function codeOf(id: string): Promise<string> {
       try { const r = await fetch(u); return r.ok ? await r.text() : ''; } catch { return ''; }
     }));
     texts.forEach((text, i) => {
-      code += `\n${text}`;
+      // 只留代码里出现过的名字，不把整份代码留在内存里（手机上装几十个扩展时很占地方）
+      addWords(words, text);
       for (const m of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
         const next = new URL(m[1], now[i]).href;
         if (next.startsWith(root)) queue.push(next);
       }
     });
   }
-  return code;
+  return words;
 }
 
-function readAll(): Promise<Map<string, string>> {
+function readAll(): Promise<Map<string, Set<string>>> {
   return reading ??= (async () => {
     const off: string[] = ctx().extensionSettings?.disabledExtensions ?? [];
     const ids = ((loaded.extensions?.extensionNames ?? []) as string[])
       .filter((k) => k.startsWith('third-party/') && !off.includes(k)).map((k) => k.slice(12));
     const own = new URL(import.meta.url).pathname;
-    const out = new Map<string, string>();
-    await Promise.all(ids.map(async (id) => {
-      if (own.startsWith(`${BASE}${encodeURIComponent(id)}/`)) return;
+    const out = new Map<string, Set<string>>();
+    // 一个一个读，不一下子发几百个请求
+    for (const id of ids) {
+      if (own.startsWith(`${BASE}${encodeURIComponent(id)}/`)) continue;
       out.set(pluginName(`third-party/${id}`), await codeOf(id));
-    }));
+    }
     return out;
   })();
 }
 
-function scripts(): [string, string][] {
-  const out: [string, string][] = [];
-  const walk = (nodes: ThNode[]) => { for (const n of nodes) { if (n.type === 'folder') walk(n.scripts); else out.push([n.name, String((n as { content?: string }).content ?? '')]); } };
+function scripts(): [string, Set<string>][] {
+  const out: [string, Set<string>][] = [];
+  const walk = (nodes: ThNode[]) => { for (const n of nodes) { if (n.type === 'folder') walk(n.scripts); else { const w = new Set<string>(); addWords(w, String((n as { content?: string }).content ?? '')); out.push([n.name, w]); } } };
   try { for (const g of currentGroups()) walk(g.nodes); } catch { /* 没装酒馆助手 */ }
   return out;
 }
@@ -70,11 +74,12 @@ export async function buttonSource(el: Element): Promise<string> {
   const key = names.join(' ');
   if (!key) return '';
   const hit = known.get(key);
-  if (hit) return hit;
+  if (hit !== undefined) return hit;
   const all = [...(await readAll()), ...scripts()];
   for (const name of names) {
-    const who = new Set(all.filter(([, code]) => code.includes(name)).map(([n]) => n));
+    const who = new Set(all.filter(([, code]) => code.has(name)).map(([n]) => n));
     if (who.size === 1) { const n = [...who][0]; known.set(key, n); return n; }
   }
+  known.set(key, '');
   return '';
 }

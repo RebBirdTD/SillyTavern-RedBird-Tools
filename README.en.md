@@ -160,7 +160,7 @@ Themes made by others still work. They are designed for the Classic UI, so some 
 - **Middle**: the chat, with the Chat History name and status in the top bar. Older messages load as you scroll up. Buttons beside the chat jump to the previous or next message, the top or the latest message.
 - **Right**: Chat Toolbox.
 - **Home**: browse your characters, with filters, sort and bulk actions. In the list view, tap a card's tags to show all of them. When you come back from a chat, Home keeps your filter and scroll position.
-- On phones, the columns become full-screen pages, and menus open from the bottom.
+- On phones, the columns become full-screen pages, and most menus open from the bottom. A message's menu opens next to its ⋯ button.
 
 To tidy a long magic wand menu, open it and click **Edit wand menu** at the bottom. Drag to reorder, group items, or turn off the ones you rarely use: they move to **More** at the bottom of the menu.
 

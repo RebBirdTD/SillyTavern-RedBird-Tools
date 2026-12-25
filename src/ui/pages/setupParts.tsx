@@ -354,7 +354,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
           <MenuFoot label={t('预设设置')} onClick={() => { close(); openDrawer('preset'); }} />
         </>} />
       {p?.preset && p.preset.api === api && !names.includes(p.preset.name) && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」已经删掉了，现在用全局的。', { name: p.preset.name })}</div>}
-      {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」是「{api}」的预设，现在用的是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
+      {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」是「{api}」的预设，当前 API 是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
 
       {modelsApply() && (
         <PickRow k={t('模型')} value={pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')}

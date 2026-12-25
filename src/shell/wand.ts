@@ -7,6 +7,7 @@ import { signal } from '@preact/signals';
 import { fullLayout, wandView, type WandLayout } from '../core/wand';
 import { saveSettings, settings } from '../st/st';
 import { t } from '../i18n/i18n';
+import { shellOn } from './Shell';
 
 export interface WandEntry { key: string; name: string; /** 图标的 class */ icon: string; el: HTMLElement }
 
@@ -69,6 +70,12 @@ function row(cls: string, icon: string, text: string, order: number, click: (e: 
 export function applyWand(): void {
   const menu = menuEl();
   if (!menu) return;
+  // 原版界面：把加过的东西都拿掉，菜单和酒馆原来的一样
+  if (!shellOn.value) {
+    menu.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
+    menu.querySelectorAll<HTMLElement>('.rbt-wand-it').forEach((x) => { x.classList.remove('rbt-wand-it', 'rbt-wand-in', 'rbt-wand-out'); x.style.removeProperty('--rbt-o'); });
+    return;
+  }
   const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.rbt-wand-x')?.dataset.g;
   menu.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
   const all = wandEntries();

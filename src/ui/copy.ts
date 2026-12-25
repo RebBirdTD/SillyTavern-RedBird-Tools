@@ -28,9 +28,9 @@ export const LOOK_COPY = {
       : t('已换成「{name}」，{look}已关掉。点这里换回{look}。', { name, look: LOOK_NAME }),
   /** 用着别人带样式的美化时，提醒一次（手机、电脑各一句）；点提示换成红鸟适配美化 */
   phoneTip: t('手机上推荐用{look}：专为手机做，正文铺满屏幕，读起来更沉浸。点这里换成{look}。', { look: LOOK_NAME }),
-  deskTip: t('推荐用{look}：专为三栏界面做，不会错位，打字和滚动也更流畅。你现在用的美化改了界面样式，有的地方可能错位。点这里换成{look}。', { look: LOOK_NAME }),
+  deskTip: t('推荐用{look}：专为三栏界面做，不会错位，打字和滚动也更流畅。当前美化改了界面样式，有的地方可能错位。点这里换成{look}。', { look: LOOK_NAME }),
   /** 换成别人美化时的附注 */
-  willTurnOff: t('现在用的是{look}。换成这个会把它关掉。', { look: LOOK_NAME }),
+  willTurnOff: t('当前是{look}。换成这个会把它关掉。', { look: LOOK_NAME }),
   importTurnsOff: t('会关掉{look}', { look: LOOK_NAME }),
 } as const;
 

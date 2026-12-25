@@ -25,7 +25,7 @@ import { activeConnection, apiConnected } from '../tools/model';
 import { guideUrl } from '../ui/copy';
 import { DropHint, ImportButton, installWindowDrop, windowDrag } from '../ui/pages/GlobalToolbox';
 import { HomeGallery, IconPicker } from './Home';
-import { charsTick, isCurrent as isCurrentChar, listCharacters, openCharacter, type CharItem } from './characters';
+import { charsTick, isCurrent as isCurrentChar, listCharacters, newCards, openCharacter, type CharItem, type CharLine } from './characters';
 import { openFloatMenu } from '../ui/floatMenu';
 import {
   currentChatKey,
@@ -311,14 +311,17 @@ function ChatList({ q, auto }: { q: string; auto?: boolean }) {
   const query = q.trim().toLowerCase();
   const matched = useMemo(() => recentChats.value.filter((r) => matchSearch(query, r.name, r.preview, r.chatId)), [recentChats.value, query]);
   const more = query ? 0 : Math.max(0, matched.length - limit);
-  const fresh = useMemo(() => (auto && (recentChats.value.length || !recentLoading.value) ? listCharacters().filter((i) => i.kind === 'character' && !i.lastChat && i.added && matchSearch(query, i.name, i.note)).sort((a, b) => b.added - a.added) : []), [auto, query, charsTick.value, recentChats.value, recentLoading.value]);
+  const ready = auto && (recentChats.value.length > 0 || !recentLoading.value);
+  const fresh = useMemo(() => (ready ? newCards(query) : []), [ready, query, charsTick.value]);
+  // 搜索时多列几张，但也不把几百张一次画出来
+  const perGroup = query ? 20 : NEW_PER_GROUP;
   const groups = useMemo(() => {
-    const out: { label: string; items: (RecentChat | CharItem)[]; news: number }[] = [];
-    const put = (x: RecentChat | CharItem, label: string) => {
+    const out: { label: string; items: (RecentChat | CharLine)[]; news: number }[] = [];
+    const put = (x: RecentChat | CharLine, label: string) => {
       let g = out[out.length - 1];
       if (g?.label !== label) out.push(g = { label, items: [], news: 0 });
       if (!('added' in x)) g.items.push(x);
-      else if (++g.news <= NEW_PER_GROUP || query) g.items.push(x);
+      else if (++g.news <= perGroup) g.items.push(x);
     };
     let n = 0;
     const news = (after: number) => { for (; n < fresh.length && fresh[n].added > after; n++) put(fresh[n], timeGroup({ time: fresh[n].added } as RecentChat)); };
@@ -339,7 +342,7 @@ function ChatList({ q, auto }: { q: string; auto?: boolean }) {
         <section key={g.label} class="rbt-recent-group">
           <h4>{g.label}</h4>
           {g.items.map((r) => ('added' in r ? <CharRow key={r.key} it={r} by="auto" /> : <RecentRow key={r.key} r={r} current={isCurrentChat(r, cur)} />))}
-          {!query && g.news > NEW_PER_GROUP && <button type="button" class="rbt-recent-showmore" onClick={() => setLeftMode('added')}>{t('还有 {n} 张新添加的', { n: g.news - NEW_PER_GROUP })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+          {g.news > perGroup && <button type="button" class="rbt-recent-showmore" onClick={() => setLeftMode('added')}>{t('还有 {n} 张新添加的', { n: g.news - perGroup })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
         </section>
       ))}
       {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
@@ -359,7 +362,7 @@ function setLeftMode(m: LeftMode): void {
   try { localStorage.setItem(LEFT_MODE_KEY, m); } catch { /* ignore */ }
 }
 
-function CharRow({ it, by }: { it: CharItem; by: 'chars' | 'added' | 'auto' }) {
+function CharRow({ it, by }: { it: CharLine; by: 'chars' | 'added' | 'auto' }) {
   const current = isCurrentChar(it);
   const chatted = it.lastChat ? t('上次聊过 {time}', { time: shortTime(it.lastChat) }) : t('还没聊过');
   return (

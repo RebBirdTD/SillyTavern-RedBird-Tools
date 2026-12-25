@@ -4,10 +4,10 @@
  * 按钮用不了时（酒馆或扩展把它藏起来了）不列。
  */
 import { t } from '../i18n/i18n';
-import { ctx, toast } from '../st/st';
+import { chatBusy, ctx, toast } from '../st/st';
 import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { buttonSource } from '../tools/buttonSource';
-import { shellOn } from './Shell';
+import { compact, shellOn } from './Shell';
 import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
 /** 酒馆自己的按钮：常用的直接列，其余收进「酒馆自带功能」 */
@@ -24,10 +24,13 @@ const MORE: [cls: string, label: () => string, icon: string][] = [
   ['sd_message_gen', () => t('生成图片'), 'fa-paintbrush'],
   ['mes_embed', () => t('添加附件'), 'fa-paperclip'],
   ['mes_prompt', () => t('查看提示词'), 'fa-square-poll-horizontal'],
-  ['mes_media_gallery', () => t('图片改成一张张看'), 'fa-photo-film'],
-  ['mes_media_list', () => t('图片改成全部列出'), 'fa-table-cells-large'],
+  ['mes_media_gallery', () => t('图片改成全部列出'), 'fa-table-cells-large'],
+  ['mes_media_list', () => t('图片改成一张张看'), 'fa-photo-film'],
 ];
 const NATIVE = new Set([...MAIN.map((x) => x[0]), ...MORE.map((x) => x[0]), 'mes_swipe_picker', 'mes_edit']);
+
+/** 酒馆这两个按钮听的是 pointerup，不是 click */
+const ON_POINTERUP = ['mes_copy', 'mes_prompt'];
 
 const PLUGIN_ROWS = 3;
 
@@ -48,41 +51,47 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const extra = mes.querySelector('.extraMesButtons');
   if (!extra) return;
   const r = anchor.getBoundingClientRect();
+  const id = Number(mes.getAttribute('mesid'));
+  const m = ctx().chat[id];
+  // 菜单开着时聊天可能变了（前面删了一楼、重画了）：还是同一条消息才动手
+  const same = () => { const ok = mes.isConnected && Number(mes.getAttribute('mesid')) === id && ctx().chat[id] === m; if (!ok) toast('info', t('这条消息刚更新过，再点一次「⋯」')); return ok; };
   // 有的扩展按点击的位置弹出自己的小窗：告诉它点在「⋯」上
   const click = (el: HTMLElement) => {
-    if (!el.isConnected) { toast('info', t('这条消息刚更新过，再点一次「⋯」')); return; }
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.bottom }));
+    if (!same()) return;
+    const at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.bottom };
+    el.dispatchEvent(ON_POINTERUP.some((c) => el.classList.contains(c)) ? new PointerEvent('pointerup', at) : new MouseEvent('click', at));
   };
   const item = (cls: string, label: string, icon: string, sub?: string): FloatMenuItem[] => {
     const el = extra.querySelector(`:scope > .${cls}`);
     return usable(el) ? [{ label, icon, sub, run: () => click(el) }] : [];
   };
-  const id = Number(mes.getAttribute('mesid'));
   const items: FloatMenuItem[] = [];
   // 电脑上旁边就有铅笔，也照样列：两边的菜单一样，不用换个设备重新找
   const edit = mes.querySelector<HTMLElement>('.mes_edit');
   if (edit) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
   for (const [cls, label, icon, sub] of MAIN) items.push(...item(cls, label(), icon, sub?.()));
   const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
-  if (n) items.push({ label: t('候选回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
+  if (n) items.push({ label: t('重roll列表（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
   const others = [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c)));
   const plugins = others.map((el): FloatMenuItem => ({
     label: shortName(nameOf(el)) || t('没有名字的按钮'), title: nameOf(el), icon: iconOf(el), run: () => click(el),
-    subWait: t('来自其他插件'), sub: buttonSource(el).then((s) => (s ? t('来自 {name}', { name: s }) : '')),
+    subWait: t('来自其他扩展'), sub: buttonSource(el).then((s) => (s ? t('来自 {name}', { name: s }) : '')),
   }));
   // 插件按钮最多占三行：装得再多，菜单也不会跟着变长
   const open = plugins.length > PLUGIN_ROWS ? plugins.slice(0, PLUGIN_ROWS - 1) : plugins;
   const rest = plugins.slice(open.length);
-  if (rest.length) open.push({ label: t('更多插件按钮'), icon: 'fa-puzzle-piece', items: rest });
+  if (rest.length) open.push({ label: t('更多扩展按钮'), icon: 'fa-puzzle-piece', items: rest });
   if (open.length) open[0].sep = true;
   items.push(...open);
   const more = MORE.flatMap(([cls, label, icon]) => item(cls, label(), icon));
   if (more.length) items.push({ label: t('酒馆自带功能'), icon: 'fa-toolbox', sep: true, items: more });
   if (typeof ctx().deleteMessage === 'function') {
     items.push({ label: t('删除这条消息'), icon: 'fa-trash-can', danger: true, sep: true, run: () => {
-      // 有好几条回复时，酒馆的确认框会问删这条回复还是整条消息
-      const m = ctx().chat[id];
-      return ctx().deleteMessage(id, !m?.is_user && m?.swipes?.length > 1 ? Number(m.swipe_id ?? 0) : undefined, true);
+      if (!same()) return;
+      // 正在生成或编辑时，删掉前面的一楼会让酒馆记着的楼层号对不上，改错别的消息
+      if (chatBusy()) { toast('info', t('正在生成或编辑消息，完成后再删除')); return; }
+      // 最新一楼有好几条回复时，酒馆的确认框会问删这条回复还是整条消息（酒馆只让最新一楼删回复）
+      return ctx().deleteMessage(id, id === ctx().chat.length - 1 && !m?.is_user && m?.swipes?.length > 1 ? Number(m.swipe_id ?? 0) : undefined, true);
     } });
   }
   openFloatMenu(anchor, t('这条消息'), items, true);
@@ -113,6 +122,8 @@ export function installMesMenu(): void {
       e.preventDefault();
       e.stopImmediatePropagation();
       openSwipes(id);
+    } else if (swipes && compact.value && el?.closest('.swipes-counter') && canPickSwipe(id)) {
+      openSwipes(id); // 选了原版窗口：酒馆在手机上要长按数字才打开，这里点一下也打开
     }
   }, true);
   // 换成原版窗口后：酒馆每次打开它都是新的弹窗，直接放在 body 下

@@ -121,7 +121,7 @@ export function StatusBar() {
   const src = PERSONA_SOURCE[p.source];
 
   return (
-    <div class="rbt-statusbar" aria-label={t('现在用的预设、模型、世界书和人设')}>
+    <div class="rbt-statusbar" aria-label={t('当前的预设、模型、世界书和人设')}>
       <Item kind="preset" drawer="preset" icon="fa-sliders" text={preset || t('无')} title={t('预设：{name}', { name: preset || t('（没有）') })} warn={presetWarn} busy={working.value.has('preset') && !api} />
       <Item kind="model" drawer="api" icon="fa-plug" text={api ? t('正在连接 {api}', { api }) : shortModel} title={t('API：{api}\n模型：{model}', { api: conn.api, model: conn.model || t('（没选）') })} warn={modelWarn} busy={working.value.has('model') || !!api} />
       <Item kind="world" drawer="worldinfo" icon="fa-book-atlas" text={w.count ? String(w.count) : t('无')} title={w.title} warn={w.warn} />

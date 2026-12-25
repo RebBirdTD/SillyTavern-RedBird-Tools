@@ -56,7 +56,7 @@ export const nameOf = (p: Prompt): string => { const b = BUILTIN[p.identifier]; 
 /** 自动填内容的条目，内容从哪来 */
 export const SOURCE: Record<string, string> = {
   charDescription: t('内容来自角色卡，要改请到角色卡里改。'), charPersonality: t('内容来自角色卡，要改请到角色卡里改。'), scenario: t('内容来自角色卡，要改请到角色卡里改。'), dialogueExamples: t('内容来自角色卡，要改请到角色卡里改。'),
-  personaDescription: t('内容来自现在用的人设，要改请到「人设」里改。'), worldInfoBefore: t('内容来自世界书，要改请到「世界书」里改。'), worldInfoAfter: t('内容来自世界书，要改请到「世界书」里改。'), chatHistory: t('内容是这个聊天的消息。'),
+  personaDescription: t('内容来自当前人设，要改请到「人设」里改。'), worldInfoBefore: t('内容来自世界书，要改请到「世界书」里改。'), worldInfoAfter: t('内容来自世界书，要改请到「世界书」里改。'), chatHistory: t('内容是这个聊天的消息。'),
 };
 const inChat = (p: Prompt) => Number(p.injection_position) === 1;
 export const placeOf = (p: Prompt) => (inChat(p) ? t('聊天记录里 · 深度 {n}', { n: p.injection_depth ?? 4 }) : t('按顺序'));
@@ -120,7 +120,7 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
       <Head name={name} live={live} dirty={dirty} using={using} locked={managing} embedded={embedded} onCards={() => setTab('more')} onMoved={onMoved} onGone={onGone} />
       {!using && (
         <div class="rbt-ps-note">
-          <span>{isChatApi() ? t('没在用，提示词和正则只能看。') : t('没在用，正则只能看。')}</span>
+          <span>{isChatApi() ? t('非当前预设，提示词和正则仅可查看。') : t('非当前预设，正则仅可查看。')}</span>
           <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await switchTo(name); } finally { setBusy(false); } }}>{t('换成这个预设')}</button>
         </div>
       )}
@@ -388,7 +388,7 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
       <div class="rbt-wi-bio">
         <div class="rbt-wi-owner">
           {name === global && <Tag>{t('全局')}</Tag>}
-          {embedded && using && <Tag tone="now">{t('正在用')}</Tag>}
+          {embedded && using && <Tag tone="now">{t('当前')}</Tag>}
           <button type="button" class="rbt-wi-ownerbtn" onClick={onCards}>
             <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('绑定 {n} 张卡', { n: cards.length }) : t('没有绑定角色卡')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
           </button>

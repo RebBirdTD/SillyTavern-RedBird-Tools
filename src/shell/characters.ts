@@ -2,6 +2,7 @@
  * 三栏外壳：左栏「角色」列表的数据。全部读写酒馆自己的角色数据（置顶 = 酒馆的收藏，和标签一样与原版互通）。
  * 浏览/切换角色是"导航"，放在左栏；编辑角色是专注任务，用 overlay 打开酒馆原来的编辑页。
  */
+import { matchSearch } from '../core/text';
 import { addedTime } from '../core/time';
 import { saveFiles } from '../st/saveFile';
 import { t, uiLang } from '../i18n/i18n';
@@ -78,6 +79,15 @@ function tagsFor(key: string): TagInfo[] {
   const ids: string[] = c.tagMap?.[key] ?? [];
   const all: Any[] = c.tags ?? [];
   return ids.map((id) => all.find((t) => t.id === id)).filter(Boolean).map((t) => ({ id: t.id, name: t.name, color: t.color || undefined, color2: t.color2 || undefined }));
+}
+
+/** 还没聊过的角色卡，新添加的在前。左栏用：只算画一行要的几样，不像 listCharacters 每张卡都查配套 */
+export type CharLine = Pick<CharItem, 'key' | 'kind' | 'ref' | 'name' | 'thumb' | 'added' | 'lastChat'>;
+export function newCards(q: string): CharLine[] {
+  const c = ctx();
+  return ((c.characters ?? []) as Any[]).filter((ch) => !toTime(ch.date_last_chat) && matchSearch(q, String(ch.name ?? '')))
+    .map((ch) => ({ kind: 'character' as const, ref: String(ch.avatar), key: `c:${ch.avatar}`, name: String(ch.name ?? ''), thumb: c.getThumbnailUrl('avatar', ch.avatar), added: addedTime(ch), lastChat: 0 }))
+    .filter((x) => x.added).sort((a, b) => b.added - a.added);
 }
 
 export function listCharacters(): CharItem[] {
@@ -163,13 +173,13 @@ export function allTags(items: CharItem[]): { tag: TagInfo; count: number }[] {
   return [...m.values()].sort((a, b) => b.count - a.count || a.tag.name.localeCompare(b.tag.name));
 }
 
-export function isCurrent(it: CharItem): boolean {
+export function isCurrent(it: Pick<CharItem, 'kind' | 'ref'>): boolean {
   const c = ctx();
   if (it.kind === 'group') return c.groupId === it.ref;
   return !c.groupId && c.characters?.[c.characterId]?.avatar === it.ref;
 }
 
-export async function openCharacter(it: CharItem): Promise<void> {
+export async function openCharacter(it: Pick<CharItem, 'kind' | 'ref' | 'name'>): Promise<void> {
   const c = ctx();
   try {
     if (isCurrent(it)) return;

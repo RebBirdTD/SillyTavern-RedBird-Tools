@@ -36,7 +36,7 @@ export function extensionItems(): ExtItem[] {
     let name = id || key;
     let version = '';
     try { const m = loaded.extensions?.getExtensionManifest?.(key); name = m?.display_name || name; version = String(m?.version ?? '').replace(/^v(?=\d)/i, ''); } catch { /* 清单读不到就用文件夹名 */ }
-    if (name.startsWith('红鸟工具箱')) name = APP_NAME; // 清单里中英都写，这里只用当前语言的
+    if (name === '红鸟工具箱 RedBird Toolbox') name = APP_NAME; // 清单里中英都写，这里只用当前语言的
     const item: ExtItem = { key, id, name, own, version, enabled: !disabled.includes(key), blocks: [] };
     if (!own) {
       const el = document.getElementById(BUILTIN[key] ?? '');

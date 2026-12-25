@@ -17,7 +17,7 @@ import { ScopePage } from './scope';
 import { GLOBAL_TAB_LABELS, openDetail } from '../views';
 import { t } from '../../i18n/i18n';
 
-const KIND_TITLE = (g: ThGroup) => (g.kind === 'global' ? t('全局脚本') : g.kind === 'preset' ? t('正在用的预设：{name}', { name: g.label }) : t('正在聊的角色卡：{name}', { name: g.label }));
+const KIND_TITLE = (g: ThGroup) => (g.kind === 'global' ? t('全局脚本') : g.kind === 'preset' ? t('当前预设：{name}', { name: g.label }) : t('正在聊的角色卡：{name}', { name: g.label }));
 const KIND_HINT = (g: ThGroup) => (g.kind === 'global' ? t('酒馆助手（JS-Slash-Runner）的脚本，装了酒馆助手才会运行 · 所有聊天都运行') : g.kind === 'preset' ? t('使用此预设时运行') : t('与这个角色聊天时运行'));
 
 /**

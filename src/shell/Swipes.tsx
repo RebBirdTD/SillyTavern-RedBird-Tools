@@ -1,10 +1,11 @@
 /**
- * 「候选回复」：一楼的几条回复，左边列表、右边全文；手机上先列表，常用操作在每条下面，点正文进全文。
+ * 「重roll列表」：一楼的几条回复，左边列表、右边全文；手机上先列表，常用操作在每条下面，点正文进全文。
  * ← → 换看上一条、下一条，回车就用正在看的这一条。
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { confirmText, ctx, toast } from '../st/st';
+import { SIDE_EFFECT_MACRO } from '../core/macros';
+import { chatId, confirmText, ctx, escHtml, toast } from '../st/st';
 import { copyText } from '../st/copy';
 import { Sheet } from '../ui/Sheet';
 import { compact } from './Shell';
@@ -20,8 +21,10 @@ const brief = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/[*_`]/g, '').re
 
 function Swipes({ id }: { id: number }) {
   const [, redraw] = useState(0);
-  const m = ctx().chat[id];
-  const list: string[] = m.swipes.map((s: unknown) => String(s ?? ''));
+  // 酒馆重读聊天时会先清空：拿着打开时的那一条，等「换了聊天」的事件来关窗口
+  const first = useRef(ctx().chat[id]);
+  const m = first.current;
+  const list: string[] = (m.swipes ?? []).map((s: unknown) => String(s ?? ''));
   const now = Math.min(Math.max(Number(m.swipe_id ?? 0), 0), list.length - 1);
   const [at, setAt] = useState(now);
   const i = Math.min(at, list.length - 1);
@@ -33,19 +36,31 @@ function Swipes({ id }: { id: number }) {
   /** 手机上列表平时不标「正在看」的那条；用数字跳过去以后标出来 */
   const jumped = useRef(false);
   const can = canUseSwipe(id);
-  const html = useMemo(() => String(ctx().messageFormatting(list[i], m.name, !!m.is_system, false, id) ?? ''), [i, list[i]]);
+  // 开场白里会改变量的宏：酒馆显示时就会执行。这里只是看看，所以照原文显示
+  const html = useMemo(() => (SIDE_EFFECT_MACRO.test(list[i]) ? `<div class="rbt-swp-raw">${escHtml(list[i])}</div>` : String(ctx().messageFormatting(list[i], m.name, !!m.is_system, false, id) ?? '')), [i, list[i]]);
 
   const close = () => { swipesOf.value = null; };
   const go = (d: number) => setAt((x) => Math.min(Math.max(Math.min(x, list.length - 1) + d, 0), list.length - 1));
-  const pick = (k = i) => { if (!can || k === now) return; close(); void useSwipe(id, k); };
-  const branch = (k = i) => { close(); void branchFrom(id, k); };
+  /** 动手前再对一遍：聊天、消息、这一条回复都还是画面上的那个 */
+  const chat = useRef(chatId());
+  const same = (k: number) => {
+    const ok = chatId() === chat.current && ctx().chat[id] === m && String(m.swipes?.[k] ?? '') === list[k];
+    if (!ok) { toast('info', t('这条消息刚更新过，请重新打开')); close(); }
+    return ok;
+  };
+  const pick = (k = i) => { if (k === now || !same(k)) return; if (!canUseSwipe(id)) { redraw((x) => x + 1); return; } close(); void useSwipe(id, k); };
+  const branch = (k = i) => { if (!same(k)) return; close(); void branchFrom(id, k); };
 
   // 换了聊天，或者这一楼被删了：这个窗口说的就不是同一条消息了
   useEffect(() => {
     const { eventSource, eventTypes } = ctx();
     const names = [eventTypes.CHAT_CHANGED, eventTypes.MESSAGE_DELETED];
+    // 开始、结束生成，或别处换了回复：能不能换要重新算
+    const again = [eventTypes.GENERATION_STARTED, eventTypes.GENERATION_ENDED, eventTypes.GENERATION_STOPPED, eventTypes.MESSAGE_SWIPED].filter(Boolean);
+    const draw = () => redraw((x) => x + 1);
     for (const n of names) eventSource.on(n, close);
-    return () => { for (const n of names) eventSource.removeListener(n, close); };
+    for (const n of again) eventSource.on(n, draw);
+    return () => { for (const n of names) eventSource.removeListener(n, close); for (const n of again) eventSource.removeListener(n, draw); };
   }, []);
   useEffect(() => {
     if (text.current) text.current.scrollTop = 0;
@@ -71,7 +86,9 @@ function Swipes({ id }: { id: number }) {
       // 焦点回到窗口上：接着按回车是「用这条」，不是再点刚才点过的按钮
       text.current?.closest<HTMLElement>('.rbt-sheet2')?.focus({ preventScroll: true });
     }
-    else if (e.key === 'Enter' && !el?.closest?.('.rbt-swp-ft, .rbt-sheet2-head')) pick();
+    // 用 Tab 走到列表里另一行：回车先看那一行，不是用正在看的
+    else if (e.key === 'Enter' && el?.matches?.('.rbt-swp-open:not([aria-current])')) return;
+    else if (e.key === 'Enter' && !el?.closest?.('button:not(.rbt-swp-open), a, .rbt-sheet2-head') && !(phone && el?.closest?.('button'))) pick();
     else return;
     // 酒馆也用左右键换最后一楼的回复，别让它一起动
     e.preventDefault();
@@ -87,6 +104,8 @@ function Swipes({ id }: { id: number }) {
   const canDelete = (k: number) => list.length > 1 && (can || k !== now);
   const remove = async (k = i) => {
     if (!(await confirmText(t('删除第 {n} 条回复？', { n: k + 1 }), t('这一楼的其他回复会保留。删除后不能撤销。'), t('删除')))) return;
+    if (!same(k)) return;
+    if (id === ctx().chat.length - 1 && !canUseSwipe(id)) { toast('info', t('正在生成或编辑消息，完成后再删除')); return; }
     if (!(await removeSwipe(id, k))) return;
     if (k < i) setAt(i - 1); // 前面少了一条，继续看同一条
     if ((ctx().chat[id]?.swipes?.length ?? 0) < 2) close(); else redraw((x) => x + 1);
@@ -122,7 +141,7 @@ function Swipes({ id }: { id: number }) {
         {t('跳到第')}
         <input type="number" inputMode="numeric" enterKeyHint="go" min={1} max={list.length} ref={jumpBox} aria-label={t('跳到第几条')}
           onFocus={(e) => e.currentTarget.select()} onInput={(e) => jump(e.currentTarget.value)} onBlur={(e) => { e.currentTarget.value = String(i + 1); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { jump(e.currentTarget.value); if (phone) e.currentTarget.blur(); } }} />
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur(); } if (e.key === 'Enter') { jump(e.currentTarget.value); if (phone) e.currentTarget.blur(); } }} />
         {t('/ {n} 条', { n: list.length })}
       </label>}
       <div class="rbt-swp-rows" ref={rows}>
@@ -133,7 +152,7 @@ function Swipes({ id }: { id: number }) {
               <b>{t('第 {n} 条', { n: k + 1 })}</b>
               <small class="rbt-swp-facts">{facts(k)}</small>
               {phone ? <span class="rbt-swp-more">{t('全文')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></span>
-                : k === now && <span class="rbt-tag dot tone-ok">{t('正在用')}</span>}
+                : k === now && <span class="rbt-tag dot tone-ok">{t('当前')}</span>}
             </span>
             <span class="rbt-swp-brief">{brief(s) || t('（空的回复）')}</span>
           </button>
@@ -141,7 +160,7 @@ function Swipes({ id }: { id: number }) {
             <button type="button" class="rbt-swp-act" onClick={() => void copy(k)}><i class="fa-solid fa-copy" />{t('复制@@文字')}</button>
             <button type="button" class="rbt-swp-act" onClick={() => branch(k)}><i class="fa-solid fa-code-branch" />{t('开新分支')}</button>
             <button type="button" class="rbt-swp-act danger" disabled={!canDelete(k)} onClick={() => void remove(k)}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
-            {k === now ? <span class="rbt-tag dot tone-ok">{t('正在用')}</span>
+            {k === now ? <span class="rbt-tag dot tone-ok">{t('当前')}</span>
               : can && <button type="button" class="rbt-swp-act main" onClick={() => pick(k)}>{t('换成这条')}</button>}
           </div>}
         </div>
@@ -158,7 +177,7 @@ function Swipes({ id }: { id: number }) {
         {can && <button type="button" class="rbt-swp-btn" title={t('从这条回复继续，切换到新存档')} onClick={() => branch()}><i class="fa-solid fa-code-branch" />{t('开新分支')}</button>}
         <button type="button" class="rbt-swp-btn danger" disabled={!canDelete(i)} onClick={() => void remove()}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
         {can
-          ? <button type="button" class="rbt-swp-btn main" disabled={i === now} onClick={() => pick()}>{i === now ? t('正在用这条') : t('换成这条')}</button>
+          ? <button type="button" class="rbt-swp-btn main" disabled={i === now} onClick={() => pick()}>{i === now ? t('当前回复') : t('换成这条')}</button>
           : <button type="button" class="rbt-swp-btn main" onClick={() => branch()}>{t('开新分支')}</button>}
       </div>
     </div>
@@ -166,8 +185,8 @@ function Swipes({ id }: { id: number }) {
   const inFull = phone && full;
   return (
     <Sheet wide cls="rbt-swp" onClose={close}
-      title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('候选回复')} sub={t('共 {n} 条', { n: list.length })}
-      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的候选回复窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
+      title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('重roll列表')} sub={t('共 {n} 条', { n: list.length })}
+      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的重roll窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
       onBack={inFull ? () => setFull(false) : undefined}
       tools={!phone ? <small class="rbt-swp-keys">{t('← → 换看，回车就用这条')}</small> : inFull && <>
         <button type="button" class="rbt-iconbtn" aria-label={t('上一条')} disabled={i === 0} onClick={() => go(-1)}><i class="fa-solid fa-arrow-left" /></button>

@@ -8,7 +8,7 @@ import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { checkPluginUpdates, deletePlugin, deletePlugins, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
+import { checkPluginUpdates, deletePlugin, deletePlugins, installedId, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
 import { ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
@@ -84,8 +84,8 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const shown = items.filter((x) => matchText(q.value, x.name, x.id, x.own ? sourceFor('plugin', x.id).author : '') && has[filter.value](x));
   const real = shown.filter((x) => !isBlock(x));
   const chosen = real.filter((x) => picked.includes(x.key));
-  // 酒馆自带的删不了：只算自己装的
-  const gone = chosen.filter((x) => x.own);
+  // 酒馆自带的删不了；工具箱自己不跟着一起删，要删就点开它单独删
+  const gone = chosen.filter((x) => x.own && x.key !== installedId());
   const mark = (x: ExtItem) => {
     const st = upState(x);
     if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
@@ -115,12 +115,17 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
           all={{ state: pickState(chosen.length, real.length), disabled: !real.length, onClick: () => setPicked(chosen.length === real.length ? [] : real.map((x) => x.key)) }}>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), true); managing.value = false; }}>{t('启用')}</ManageBtn>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), false); managing.value = false; }}>{t('停用')}</ManageBtn>
-          <ManageBtn icon="fa-trash-can" danger disabled={!gone.length} onClick={() => { void deletePlugins(gone); }}>{gone.length ? t('删除 ({n})', { n: gone.length }) : t('删除')}</ManageBtn>
+          <ManageBtn icon="fa-trash-can" danger disabled={!gone.length || items.some((y) => upState(y) === 'updating')} onClick={() => { void deletePlugins(gone, () => saveSwitches(items.filter((x) => !gone.includes(x)))); }}>{gone.length ? t('删除 ({n})', { n: gone.length }) : t('删除')}</ManageBtn>
         </ManageBar>
       )}
       {adding && <InstallSheet onClose={() => setAdding(false)} onBrowse={() => { setAdding(false); onPick('assets'); }} />}
     </>
   );
+}
+
+/** 把拨过的开关存进酒馆，刷新页面后生效 */
+async function saveSwitches(items: ExtItem[]): Promise<void> {
+  for (const x of changedOf(items)) await (want.value[x.key] ? loaded.extensions.enableExtension(x.key, false) : loaded.extensions.disableExtension(x.key, false));
 }
 
 /** 开关、更新都要刷新页面才生效：列表底部一条，加到桌面的网页没有刷新按钮，只能点这里 */
@@ -132,7 +137,7 @@ function ReloadBar({ items }: { items: ExtItem[] }) {
   const go = async () => {
     setBusy(true);
     try {
-      for (const x of changed) await (want.value[x.key] ? loaded.extensions.enableExtension(x.key, false) : loaded.extensions.disableExtension(x.key, false));
+      await saveSwitches(items);
       location.reload();
     } catch (e) { setBusy(false); toast('error', t('没能保存扩展的开关。请再试一次。（{error}）', { error: (e as Error).message })); }
   };

@@ -448,7 +448,7 @@ function PresetsPage() {
             <Section title={t('全局预设')} hint={t('默认应用于所有角色卡，单独绑定的预设优先。')} actions={<PresetPicker button />}>
               {/* 一条显眼的栏：写着是哪个预设，点进去就是它的页面（提示词、正则、模型和角色卡） */}
               {names.includes(global)
-                ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <Tag tone="now">{t('正在用')}</Tag>}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
+                ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <Tag tone="now">{t('当前')}</Tag>}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
                 : <div class="rbt-gbar rbt-muted">{global}</div>}
               <PresetHeldNote />
             </Section>
@@ -463,7 +463,7 @@ function PresetsPage() {
             back={back}
             first={cur}
             news={isChatApi() ? [
-              { icon: 'fa-plus', text: t('新建预设'), sub: t('内容先和正在用的「{name}」一样', { name: cur }), next: true, onClick: presetActs.saveAs },
+              { icon: 'fa-plus', text: t('新建预设'), sub: t('复制当前预设「{name}」的内容', { name: cur }), next: true, onClick: presetActs.saveAs },
               { icon: 'fa-file-import', text: t('导入预设'), next: true, onClick: async () => {
                 // 酒馆导入完会马上换过去
                 if (unsaved() && !(await confirmText(t('导入预设？'), t('导入后会换到新预设，「{name}」没保存的改动就没了。', { name: cur }), t('不保存，继续导入')))) return;
@@ -476,9 +476,9 @@ function PresetsPage() {
               { label: t('已绑定角色'), test: (n) => !!ov.byPreset.get(n)?.length },
               { label: t('未绑定角色'), test: (n) => !ov.byPreset.get(n)?.length },
             ]}
-            mark={(n) => <>{n === cur && <Tag tone="now">{t('正在用')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
+            mark={(n) => <>{n === cur && <Tag tone="now">{t('当前')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
             sub={sub}
-            locked={(n) => (n === cur ? t('正在用') : n === global ? t('全局预设') : null)}
+            locked={(n) => (n === cur ? t('当前') : n === global ? t('全局预设') : null)}
             deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有绑定角色卡：{names}。删除后这些卡改用全局预设。', { names: quoteNames(used) }) : ''; }}
           />
         </div>
@@ -504,7 +504,7 @@ const modelFilter = signal<ModelFilter>('all');
  */
 function ModelsPage() {
   void archiveVersion.value;
-  if (!modelsApply()) return <div class="rbt-page"><Empty>{t('现在用的不是聊天补全 API，工具箱不换模型。')}</Empty></div>;
+  if (!modelsApply()) return <div class="rbt-page"><Empty>{t('当前 API 不是聊天补全，工具箱不换模型。')}</Empty></div>;
   const back = GLOBAL_TAB_LABELS.models;
   // 只列现在还在的卡（删掉的卡，记录可能还留着）
   const profiles = settings().profiles;
@@ -969,9 +969,9 @@ function LooksPage() {
               }}
               trail={(n) => {
                 const th = list.find((x) => x.name === n);
-                return <>{!builtIn && n === cur && <Tag tone="now">{t('正在用')}</Tag>}{th && <Swatches t={th} />}</>;
+                return <>{!builtIn && n === cur && <Tag tone="now">{t('当前')}</Tag>}{th && <Swatches t={th} />}</>;
               }}
-              locked={(n) => (n === cur ? t('正在用这套美化') : null)}
+              locked={(n) => (n === cur ? t('当前美化') : null)}
             />
             )}
           </Section>
@@ -1038,7 +1038,7 @@ function ThemeDetail({ name }: { name: string }) {
   ] : [];
   return (
     <div class="rbt-page rbt-card-page">
-      <DetailHead title={name} tags={inUse ? <Tag tone="now">{t('正在用')}</Tag> : undefined}
+      <DetailHead title={name} tags={inUse ? <Tag tone="now">{t('当前')}</Tag> : undefined}
         note={lookOn.value && th ? LOOK_COPY.willTurnOff : undefined}
         actions={th ? <>
           {!inUse && <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await useStTheme(name); } finally { setBusy(false); } }}>{t('设为全局美化')}</button>}
@@ -1058,7 +1058,7 @@ function ThemeDetail({ name }: { name: string }) {
       <PreviewSection name={name} />
       <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此美化。')} cards={users} back={name} empty={t('还没有绑定的角色卡。')}
         onAdd={(c) => setCardTheme(c.avatar, c.name, name)} onRemove={(c) => setCardTheme(c.avatar, c.name, null)} />
-      {th && <DeleteOne kind="theme" name={name} locked={name === cur ? t('正在用这套美化') : null} note={users.length ? t('有 {n} 张卡用这个美化，删除后和它们聊天时会用全局美化。', { n: users.length }) : undefined} />}
+      {th && <DeleteOne kind="theme" name={name} locked={name === cur ? t('当前美化') : null} note={users.length ? t('有 {n} 张卡用这个美化，删除后和它们聊天时会用全局美化。', { n: users.length }) : undefined} />}
     </div>
   );
 }

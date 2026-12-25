@@ -16,13 +16,17 @@ const DAY_KEY = 'rbt-update-checked';
 const SKIP_KEY = 'rbt-update-skip';
 
 /** This extension's id as ST loaded it, e.g. 'third-party/SillyTavern-RedBird-Tools' (folder names differ between installs). */
-function installedId(): string | null {
+export function installedId(): string | null {
   const names: string[] = loaded.extensions?.extensionNames ?? [];
+  // 先看这份代码是从哪个文件夹跑起来的，最准
+  const here = new URL(import.meta.url).pathname;
+  const mine = names.find((n) => n.startsWith('third-party/') && here.startsWith(`/scripts/extensions/third-party/${encodeURIComponent(n.slice(12))}/`));
+  if (mine) return mine;
   for (const n of names) {
     if (!n.startsWith('third-party/')) continue;
     try {
       const m = loaded.extensions?.getExtensionManifest?.(n);
-      if (m && (String(m.display_name ?? '').startsWith('红鸟工具箱') || String(m.homePage ?? '').includes('SillyTavern-RedBird-Tools'))) return n;
+      if (m && (m.display_name === '红鸟工具箱 RedBird Toolbox' || String(m.homePage ?? '').includes('SillyTavern-RedBird-Tools'))) return n;
     } catch { /* ignore */ }
   }
   return null;
@@ -225,10 +229,10 @@ export async function deletePlugin(id: string, name: string): Promise<void> {
 
 /**
  * 一次删除几个。酒馆的 deleteExtension 删完一个，1 秒后就刷新页面，不能一个接一个地调；
- * 所以没有 delete 钩子的直接请求酒馆的删除接口，有钩子的（要先跑它自己的清理）最后一起交给酒馆。
+ * 所以照它的步骤自己来：先跑扩展自己的 delete 钩子（最多等 5 秒），再请求删除接口，全部做完存一次设置、刷新。
+ * before：确认之后、开始删之前要做的事（存还没生效的开关，刷新后不会丢）。
  */
-export async function deletePlugins(list: { id: string; name: string }[]): Promise<void> {
-  if (list.length === 1) return deletePlugin(list[0].id, list[0].name);
+export async function deletePlugins(list: { id: string; name: string }[], before?: () => Promise<void>): Promise<void> {
   const ext = loaded.extensions;
   if (!ext?.deleteExtension) { openManager(); return; }
   const admin = (await stModule('/scripts/user.js'))?.isAdmin?.() !== false;
@@ -236,12 +240,22 @@ export async function deletePlugins(list: { id: string; name: string }[]): Promi
   const kept = list.length - can.length;
   if (!can.length) { toast('error', t('没能删除。仅管理员可删除为所有用户安装的扩展。'), APP_NAME, { timeOut: 10000 }); return; }
   const names = can.map((x) => `「${x.name}」`).join('');
-  const note = kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
+  const shared = can.filter((x) => isGlobal(x.id)).length;
+  const note = shared ? t('其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。', { n: shared }) : kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
   if (!(await confirmText(t('删除 {n} 个扩展？', { n: can.length }), `${names}　${t('将删除扩展文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
-  const hooked = (x: { id: string }): boolean => { try { return !!ext.getExtensionManifest?.(`third-party/${x.id}`)?.hooks?.delete; } catch { return false; } };
+  await before?.();
+  const hook = async (id: string): Promise<void> => {
+    try {
+      const dir = `/scripts/extensions/third-party/${id}`;
+      const m = await (await fetch(`${dir}/manifest.json`)).json();
+      const fn = m?.hooks?.delete;
+      if (fn && m.js) await Promise.race([(await import(/* @vite-ignore */ `${dir}/${m.js}`))[fn]?.(), new Promise((r) => { setTimeout(r, 5000); })]);
+    } catch (e) { console.warn('[RedBird] delete hook', id, e); }
+  };
   const failed: string[] = [];
   let done = 0;
-  for (const x of can.filter((y) => !hooked(y))) {
+  for (const x of can) {
+    await hook(x.id);
     try {
       const res = await fetch('/api/extensions/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: x.id, global: isGlobal(x.id) }) });
       if (!res.ok) throw new Error(String(res.status));
@@ -250,9 +264,7 @@ export async function deletePlugins(list: { id: string; name: string }[]): Promi
   }
   // 没删掉的先说清楚：刷新后提示就看不到了
   if (failed.length) await ctx().Popup?.show?.text?.(escHtml(t('没能删除：{names}', { names: failed.join(t('、')) })), escHtml(t('请再试一次，或在酒馆的「管理扩展程序」里删除。')));
-  const last = can.filter(hooked);
-  if (last.length) { await Promise.all(last.map((x) => ext.deleteExtension(`/${x.id}`))); return; }
-  if (done) location.reload();
+  if (done) { await (await stModule('/script.js'))?.saveSettings?.(); location.reload(); }
 }
 
 /** 问一句要不要更新到这个版本，点「更新」就更新。 */

@@ -789,7 +789,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 /* 手机上的菜单：底部弹出的面板（标题 + 选项 + 取消），不在原地弹小框 */
 /* 三栏界面里页面根元素高度是 0，所以用 top/left + 100dvw/100dvh 铺满（和导入窗口一样），不能用 inset/bottom */
 .rbt-asheet-wrap {
-  position: fixed; top: 0; left: 0; width: 100dvw; height: 100dvh; z-index: 3300; box-sizing: border-box;
+  position: fixed; top: 0; left: 0; width: 100dvw; height: 100dvh; z-index: 10060; box-sizing: border-box;
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(0, 0, 0, 0.45);
 }
@@ -1424,12 +1424,47 @@ body.rbt-shell.rbt-tidy-settings #user-settings-block [name="AutoCompleteToggle"
 /* 行：统一间距和高度 */
 body.rbt-shell.rbt-tidy-settings #user-settings-block label.checkbox_label { min-height: 30px; margin: 0 !important; gap: 10px !important; align-items: center; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block label small { font-size: 13.5px !important; }
-body.rbt-shell.rbt-tidy-settings #user-settings-block-content .flex-container.alignitemscenter,
-body.rbt-shell.rbt-tidy-settings #user-settings-block-content [name="AvatarAndChatDisplay"] > div { margin: 0 0 8px !important; gap: 10px !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content .flex-container.alignitemscenter { margin: 0 0 8px !important; gap: 10px !important; }
+/* 带下拉框的行：左边名字一列、右边下拉框一列，每块里都对齐；下拉框和我们自己的一样高（选主题那行带按钮，不分列） */
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content div:has(> select):not(:has(> #themes, > #movingUIPresets)) {
+  display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center !important; gap: 4px 12px !important; margin: 0 0 8px !important; padding: 0 !important;
+}
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content div:has(> select):not(:has(> #themes, > #movingUIPresets)) > :not(select) { margin: 0 !important; font-size: 13.5px !important; line-height: 1.35; text-align: left; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content select { width: 100% !important; min-width: 0; height: 34px !important; min-height: 34px; margin: 0 !important; padding: 0 28px 0 10px !important; box-sizing: border-box; border-radius: 8px !important; font-size: 13.5px !important; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content [name="AvatarAndChatDisplay"] { gap: 0 !important; margin: 0 !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block hr { margin: 12px 0 !important; opacity: 0.25; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block #color-picker-block, body.rbt-shell.rbt-tidy-settings #user-settings-block [name="FontBlurChatWidthBlock"] { margin: 8px 0 !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block .userSettingsInnerExpandable b { font-size: 12.5px !important; font-weight: 600 !important; opacity: 0.75; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block #settingsSearch { resize: none !important; }
+/* 「可移动 UI 预设」：名字在上，下拉框和保存按钮一行 */
+body.rbt-shell.rbt-tidy-settings #MovingUI-presets-block { margin: 4px 0 0 !important; }
+body.rbt-shell.rbt-tidy-settings #MovingUI-presets-block > div { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 8px !important; width: 100%; }
+body.rbt-shell.rbt-tidy-settings #MovingUI-presets-block label { flex: 1; min-width: 0; margin: 0; }
+body.rbt-shell.rbt-tidy-settings #MovingUI-presets-block label > div { margin-top: 4px; }
+/* 能点开的小节标题和上下的行左右对齐 */
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content .userSettingsInnerExpandable { margin: 0 0 8px !important; box-sizing: border-box; min-height: 36px; padding: 0 10px !important; }
+/* 最上面：账户、语言在左，酒馆版本在右；下面一整行搜索 */
+body.rbt-shell.rbt-tidy-settings #user-settings-block > div:has(> [name="userSettingsRowOne"]) { display: flex; flex-flow: row wrap !important; align-items: center; gap: 10px 16px !important; padding: 0 4px; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block :is([name="userSettingsRowOne"], [name="UserSettingsRowTwo"]) { display: contents; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block [name="userSettingsRowOne"] > div:has(h3.margin0) { display: none; }
+body.rbt-shell.rbt-tidy-settings #account_controls { order: 1; flex: none; width: auto; margin: 0; }
+body.rbt-shell.rbt-tidy-settings #UI-language-block { order: 2; flex: none; width: auto; margin: 0; align-items: center !important; gap: 8px; font-size: 13.5px; }
+body.rbt-shell.rbt-tidy-settings #ui_language_select { flex: none; width: 190px; height: 34px; margin: 0 !important; padding: 0 28px 0 10px; box-sizing: border-box; border-radius: 8px; font-size: 13.5px; }
+body.rbt-shell.rbt-tidy-settings #version_display { order: 3; margin: 0 0 0 auto; padding: 0; font-size: 12px; opacity: 0.6; text-align: right; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block #settingsSearch { order: 4; flex: 1 0 100%; min-width: 0; margin: 0; height: 36px; min-height: 36px; padding: 8px 10px; border-radius: 8px; box-sizing: border-box; }
+/* 主题的几个按钮：图标旁边写上名字 */
+body.rbt-shell.rbt-tidy-settings :is(#ui_preset_import_button, #ui_preset_export_button, #ui-preset-delete-button, #ui-preset-update-button, #ui-preset-save-button) { width: auto !important; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px !important; box-sizing: border-box; border-radius: 8px; font-size: 13px; font-weight: 400; white-space: nowrap; }
+body.rbt-shell.rbt-tidy-settings #ui_preset_import_button::after { content: '导入'; }
+body.rbt-shell.rbt-tidy-settings #ui_preset_export_button::after { content: '导出'; }
+body.rbt-shell.rbt-tidy-settings #ui-preset-delete-button::after { content: '删除'; }
+body.rbt-shell.rbt-tidy-settings #ui-preset-update-button::after { content: '保存'; }
+body.rbt-shell.rbt-tidy-settings #ui-preset-save-button::after { content: '另存为'; }
+html.rbt-en body.rbt-shell.rbt-tidy-settings #ui_preset_import_button::after { content: 'Import'; }
+html.rbt-en body.rbt-shell.rbt-tidy-settings #ui_preset_export_button::after { content: 'Export'; }
+html.rbt-en body.rbt-shell.rbt-tidy-settings #ui-preset-delete-button::after { content: 'Delete'; }
+html.rbt-en body.rbt-shell.rbt-tidy-settings #ui-preset-update-button::after { content: 'Save'; }
+html.rbt-en body.rbt-shell.rbt-tidy-settings #ui-preset-save-button::after { content: 'Save as'; }
+body.rbt-shell.rbt-tidy-settings #UI-presets-block h4 > .flex-container { margin-left: auto; flex-wrap: nowrap; gap: 6px; }
 /* 分类那一行：往下滚时停在上面 */
 .rbt-set-nav { display: none; }
 body.rbt-shell.rbt-tidy-settings .rbt-set-nav { position: sticky; top: 51px; z-index: 3; display: flex; gap: 6px; padding: 8px 4px 12px; overflow-x: auto; scrollbar-width: none; background: var(--rbd-bg1, var(--SmartThemeBlurTintColor, #1c1c1e)); }
@@ -1441,6 +1476,12 @@ body.rbt-shell.rbt-tidy-settings .rbt-set-nav::-webkit-scrollbar { display: none
   body.rbt-shell.rbt-tidy-settings #user-settings-block-content { flex-direction: column !important; }
   body.rbt-shell.rbt-tidy-settings #user-settings-block-content > div { width: 100% !important; }
   body.rbt-shell.rbt-tidy-settings #user-settings-block label.checkbox_label { min-height: 36px; }
+  body.rbt-shell.rbt-tidy-settings #user-settings-block-content select,
+  body.rbt-shell.rbt-tidy-settings #ui_language_select { height: 40px !important; }
+  body.rbt-shell.rbt-tidy-settings #version_display { order: 5; width: 100%; margin: 0; text-align: left; }
+  body.rbt-shell.rbt-tidy-settings #ui_language_select { width: 146px; }
+  body.rbt-shell.rbt-tidy-settings :is(#ui_preset_import_button, #ui_preset_export_button, #ui-preset-delete-button, #ui-preset-update-button, #ui-preset-save-button) { height: 40px; gap: 5px; padding: 0 8px !important; }
+  body.rbt-shell.rbt-tidy-settings #UI-presets-block h4 > span { white-space: nowrap; }
   .rbt-set-nav button { height: 36px; }
 }
 /* 设置、背景面板：同样藏掉和标题栏重复的标题 */
@@ -1781,7 +1822,8 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-float-menu.tight .rbt-menu-two > small { font-size: 11.5px; }
 .rbt-float-menu.tight .rbt-float-sep { margin-block: 3px; }
 
-/* 「候选回复」窗口：电脑上左边列表、右边全文；手机上一次一屏 */
+.rbt-swp-raw { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 「重roll列表」窗口：电脑上左边列表、右边全文；手机上一次一屏 */
 .rbt-sheet2.rbt-swp { height: min(680px, 86vh); }
 .rbt-swp .rbt-sheet2-head { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.08)); }
 .rbt-swp .rbt-sheet2-t { flex-direction: row; align-items: baseline; gap: 8px; }

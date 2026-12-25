@@ -369,7 +369,7 @@ async function init(): Promise<void> {
     hint.type = 'button';
     hint.className = 'rbt-uitheme-hint';
     hint.innerHTML = '<span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';
-    hint.firstElementChild!.textContent = t('正在用红鸟适配美化：颜色、模糊和阅读宽度在「全局工具箱 › 美化」里调');
+    hint.firstElementChild!.textContent = t('当前是红鸟适配美化：颜色、模糊和阅读宽度在「全局工具箱 › 美化」里调');
     hint.addEventListener('click', () => openGlobal('looks'));
     // 放在「UI 主题」这行标题下面：放上面的话，电脑上这一栏的标题会比旁边两栏矮一截
     const head = host.firstElementChild;

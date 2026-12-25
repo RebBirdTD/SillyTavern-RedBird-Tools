@@ -148,7 +148,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
             onClick={() => onPick(scope, id)} />
         );
       }} />
-      {total > 0 && !shown.length && <div class="rbt-side-none">{q.value ? t('没有符合的正则') : f === 'preset' ? t('正在用的预设没有带正则。') : f === 'card' ? t('正在聊的卡没有带正则。') : f === 'off' ? t('没有停用的正则。') : t('还没有全局正则。')}</div>}
+      {total > 0 && !shown.length && <div class="rbt-side-none">{q.value ? t('没有符合的正则') : f === 'preset' ? t('当前预设没有带正则。') : f === 'card' ? t('正在聊的卡没有带正则。') : f === 'off' ? t('没有停用的正则。') : t('还没有全局正则。')}</div>}
       {!on && !q.value && (f === 'preset' || f === 'card') && extra?.(f)}
       {!total && phone && <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>}
       {on && (
@@ -244,7 +244,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
         </ManageBar>
       )}
       {view && (
-        <Sheet title={nameOf(view)} sub={t('没在用这个预设，只能看')} wide onClose={() => setView(null)}>
+        <Sheet title={nameOf(view)} sub={t('非当前预设，仅可查看')} wide onClose={() => setView(null)}>
           <div class="rbt-rx insheet">
             <div class="rbt-rx-f"><span>{t('查找（正则）')}</span><pre class="rbt-ps-sent">{view.findRegex || t('（空）')}</pre></div>
             <div class="rbt-rx-f"><span>{t('替换成')}</span><pre class="rbt-ps-sent">{view.replaceString || t('（空）')}</pre></div>
