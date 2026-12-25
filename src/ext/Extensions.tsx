@@ -11,7 +11,7 @@ import { sourceFor, sourcesTick } from '../tools/sources';
 import { autoCheckOn, beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, isGlobal, openManager, pluginCheck, pluginRemotes, pluginStates, skipGlobal, updatePlugins, type PluginState } from '../tools/update';
 import { CheckMark, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
-import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
+import { LinkText, matchText, NotesSection, useClamp } from '../ui/pages/parts';
 import { Sheet } from '../ui/Sheet';
 import { closeSheet } from '../ui/views';
 import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideTop } from '../ui/SidePanel';
@@ -240,12 +240,13 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
   const home = x.own ? s?.autoLinks[0]?.url ?? '' : '';
   const same = !!remote && bare(remote).toLowerCase() === bare(home).toLowerCase();
   const note = s ? [...s.links.map((l) => `${l.label} ${l.url}`), s.notes.trim()].filter(Boolean).join('\n') : '';
+  const clamp = useClamp(note);
   const own = extDrawers.value.find((d) => { const a = loose(d.label); return a.length >= 2 && [loose(x.name), loose(x.id)].some((k) => k && (k === a || k.includes(a) || a.includes(k))); });
   const copy = async (url: string) => {
     try { await navigator.clipboard.writeText(url); toast('success', t('已复制链接。')); } catch { toast('error', t('没能复制。请长按或选中链接再复制。')); }
   };
   const link = (label: string, url: string) => (
-    <div class="rbt-ext-kv"><span>{label}</span><a href={url} target="_blank" rel="noopener noreferrer">{bare(url)}</a><button type="button" class="rbt-iconbtn" title={t('复制链接')} aria-label={t('复制链接')} onClick={() => { void copy(url); }}><i class="fa-regular fa-copy" /></button></div>
+    <div class="rbt-ext-kv"><span>{label}</span><a href={url} title={url} target="_blank" rel="noopener noreferrer">{bare(url)}</a><button type="button" class="rbt-iconbtn" title={t('复制链接')} aria-label={t('复制链接')} onClick={() => { void copy(url); }}><i class="fa-regular fa-copy" /></button></div>
   );
   return (
     <div class="rbt-ext">
@@ -265,7 +266,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
           <div class="rbt-side-card">
             {remote && link(t('原链接'), remote)}
             {home && !same && link(t('主页'), home)}
-            <div class="rbt-ext-kv"><span>{t('我的备注')}</span><div class="rbt-ext-note">{note ? <LinkText text={note} /> : <small>{t('没有备注')}</small>}</div><button type="button" class="rbt-iconbtn" title={t('编辑备注')} aria-label={t('编辑备注')} onClick={() => setEditing(true)}><i class="fa-solid fa-pen" /></button></div>
+            <div class="rbt-ext-kv"><span>{t('我的备注')}</span><div class="rbt-ext-note">{note ? <><div ref={clamp.ref} class={clamp.open ? 'open' : ''}><LinkText text={note} /></div>{clamp.more}</> : <small>{t('没有备注')}</small>}</div><button type="button" class="rbt-iconbtn" title={t('编辑备注')} aria-label={t('编辑备注')} onClick={() => setEditing(true)}><i class="fa-solid fa-pen" /></button></div>
           </div>
         ))}
       {!x.enabled ? <div class="rbt-side-none">{t('这个扩展停用着。启用并刷新页面后，这里会显示它的设置。')}</div>
