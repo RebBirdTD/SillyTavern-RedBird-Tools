@@ -123,6 +123,15 @@ html:not(.rbt-look) body.rbt-shell:not(.rbt-compact) #sheld {
   left: calc(var(--rbt-L) + (var(--rbt-chat-w) - var(--rbt-sheld-w)) / 2) !important;
   width: var(--rbt-sheld-w) !important;
 }
+/* 点聊天里的头像弹出的大图：酒馆放在屏幕左下角、按聊天栏左边的空白算宽度，三栏界面里正好被左栏盖住。
+   改放到聊天区右上角（工具箱开着时在它左边）；至少 220px，窗口宽时跟着正文旁边的空白变大。
+   没用 !important：开着「可移动 UI」时，玩家拖过的位置和大小写在元素上，照旧生效。手机上酒馆自己居中显示，不用改。 */
+body.rbt-shell:not(.rbt-compact):not(.waifuMode) > .zoomed_avatar {
+  --rbt-zoom-w: clamp(220px, calc((var(--rbt-chat-w) - 756px) / 2 - 24px), 420px);
+  top: calc(var(--rbt-nav-h) + 12px); bottom: auto; left: auto; right: calc(var(--rbt-R) + 12px);
+  width: var(--rbt-zoom-w); max-width: 90vw; max-height: calc(100dvh - var(--rbt-nav-h) - 24px);
+  z-index: 31; /* 聊天栏是 30：要在正文上面，在面板和工具箱下面 */
+}
 /* 首页不显示输入框 */
 body.rbt-shell.rbt-home #form_sheld { display: none !important; }
 
