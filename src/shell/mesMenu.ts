@@ -56,9 +56,9 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   };
   const id = Number(mes.getAttribute('mesid'));
   const items: FloatMenuItem[] = [];
-  // 手机沉浸阅读把「编辑」收在这里；最后一条的铅笔在正文下面，从右上角打开时也列出来
+  // 电脑上旁边就有铅笔，也照样列：两边的菜单一样，不用换个设备重新找
   const edit = mes.querySelector<HTMLElement>('.mes_edit');
-  if (edit && (edit.parentElement === extra || anchor.classList.contains('rbt-mes-more'))) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
+  if (edit) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
   for (const [cls, label, icon, sub] of MAIN) items.push(...item(cls, label(), icon, sub?.()));
   const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
   if (n) items.push({ label: t('候选回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
