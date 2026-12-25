@@ -100,7 +100,7 @@ export function installExtPanel(): void {
     if (was && !on) { rxDetail.value = false; extDetail.value = false; flushChat(); }
     was = on;
   });
-  // 「?」跟着标签走：看正则时打开正则的说明
+  // 标题的链接跟着标签走：看正则时打开正则的说明
   effect(() => {
     const regex = extMode.value === 'red' && extTab.value === 'regex';
     setGuide('extensions', regex ? 'extensions/regex/' : 'extensions/', regex ? t('正则') : t('扩展'));

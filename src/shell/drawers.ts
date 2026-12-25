@@ -156,12 +156,12 @@ function injectHeaders(): void {
     const note = document.createElement('span');
     note.className = 'rbt-sheet-note';
     head.insertBefore(note, head.querySelector('.rbt-titlebar-x'));
-    if (GUIDES[d.key]) head.append(helpLink(d));
+    if (GUIDES[d.key]) linkTitle(head, d);
     node.prepend(head);
   }
 }
 
-/** 酒馆官方文档里讲这个面板的那一页。没有对应页面的（预设、背景、角色）不放「?」 */
+/** 酒馆官方文档里讲这个面板的那一页。没有对应页面的（预设、背景、角色）标题不能点 */
 const DOCS = 'https://docs.sillytavern.app/';
 const GUIDES: Partial<Record<DrawerKey, string>> = {
   api: 'usage/api-connections/',
@@ -178,21 +178,25 @@ function pointGuide(a: HTMLAnchorElement, page: string, name: string): void {
   a.setAttribute('aria-label', a.title);
 }
 
-/** 一个面板里有几块内容时，换「?」打开的页面 */
+/** 一个面板里有几块内容时，换标题打开的页面 */
 export function setGuide(key: DrawerKey, page: string, name: string): void {
   GUIDES[key] = page;
-  const a = el(drawerByKey[key])?.querySelector<HTMLAnchorElement>(':scope > .rbt-sheet-head > .rbt-titlebar-help');
+  const a = el(drawerByKey[key])?.querySelector<HTMLAnchorElement>(':scope > .rbt-sheet-head .rbt-titlebar-guide');
   if (a) pointGuide(a, page, name);
 }
 
-function helpLink(d: DrawerDef): HTMLAnchorElement {
+/** 标题变成链接：点「世界书」就打开讲世界书的那一页，后面一个小箭头表示会离开酒馆 */
+function linkTitle(head: HTMLElement, d: DrawerDef): void {
+  const text = head.querySelector('.rbt-titlebar-text');
+  if (!text) return;
   const a = document.createElement('a');
-  a.className = 'rbt-titlebar-btn rbt-titlebar-help';
+  a.className = 'rbt-titlebar-guide';
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
   pointGuide(a, GUIDES[d.key]!, d.label);
-  a.innerHTML = '<i class="fa-regular fa-circle-question" aria-hidden="true"></i>';
-  return a;
+  text.replaceWith(a);
+  a.append(text);
+  a.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>');
 }
 
 /** 某个面板标题栏里的那句说明（标题和 ✕ 之间） */

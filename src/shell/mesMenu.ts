@@ -61,7 +61,7 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   if (edit && (edit.parentElement === extra || anchor.classList.contains('rbt-mes-more'))) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
   for (const [cls, label, icon, sub] of MAIN) items.push(...item(cls, label(), icon, sub?.()));
   const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
-  if (n) items.push({ label: t('切换回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('查看左右滑能选的回复'), run: () => openSwipes(id) });
+  if (n) items.push({ label: t('候选回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
   const others = [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c)));
   const plugins = others.map((el): FloatMenuItem => ({
     label: nameOf(el) || t('没有名字的按钮'), icon: iconOf(el), run: () => click(el),
