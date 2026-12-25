@@ -24,6 +24,7 @@ import './persona/persona.css';
 import './ui/side.css';
 import './preset/preset.css';
 import { LOOK_COPY } from './ui/copy';
+import { installOrbs, orbsOn, setOrbsOn } from './orbs';
 import { installLongTaskLog, installStartupLog, mark, slow, withTimeout, READY } from './st/perf';
 import { watchPanelSpot } from './tools/report';
 import { applyLook, lookOn, lookShown, setLook, useBuiltInLook, watchStThemeSwitch, watchSurface } from './look/look';
@@ -136,6 +137,7 @@ function addSettingsDrawer(): void {
           ${row('rbt_shell_switch', t('三栏界面'), t('左栏入口、中间聊天、右边工具箱；左栏底部可以切回原版'))}
           ${row('rbt_look_switch', LOOK_COPY.lookLabel, LOOK_COPY.lookDesc)}
           ${row('rbt_mes_layout', LOOK_COPY.mesLayoutLabel, LOOK_COPY.mesLayoutDesc)}
+          ${row('rbt_orbs_switch', t('悬浮球管理'), t('在魔法棒菜单里显示「悬浮球」，用来隐藏挡住聊天的悬浮球。关掉后，隐藏的悬浮球会重新显示'))}
           <div class="rbt-set-item">
             <span class="rbt-set-text"><span>${t('语言')}</span><small>${t('换了以后页面会刷新')}</small></span>
             <select class="text_pole rbt-set-select" id="rbt_lang">
@@ -195,6 +197,8 @@ function addSettingsDrawer(): void {
   const mesCb = bind('rbt_mes_layout', () => mesLayoutOn.value, (v) => setMesLayout(v));
   mesLayoutOn.subscribe((v) => { mesCb.checked = v; });
   shellOn.subscribe((v) => { mesCb.closest('label')?.toggleAttribute('hidden', !v); });
+  const orbCb = bind('rbt_orbs_switch', () => orbsOn.value, setOrbsOn);
+  shellOn.subscribe((v) => { orbCb.closest('label')?.toggleAttribute('hidden', !v); });
   // 语言：存在这台设备上（和酒馆自己的语言设置一样），换了就刷新，和酒馆换语言一样
   const langSel = wrap.querySelector<HTMLSelectElement>('#rbt_lang')!;
   langSel.value = langChoice();
@@ -499,6 +503,7 @@ async function init(): Promise<void> {
   render(<><Shell /><SheetHost /><ImportDialog /><MenuEditorHost /><SwipesHost /></>, shellRoot);
 
   addMenuButton();
+  installOrbs();
   installBarMenus();
   addSettingsDrawer();
   addSlashCommand();

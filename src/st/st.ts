@@ -317,6 +317,8 @@ export interface RbtSettings {
   showBird?: boolean;
   /** 打开扩展面板时自动检查扩展有没有新版本。没设过 = 开。 */
   autoCheckPlugins?: boolean;
+  /** 悬浮球管理（src/orbs）。off：在设置里关掉了；hidden：藏起来的球，每个是从外到里的选择器。 */
+  orbs?: { off?: boolean; hidden?: string[][] };
   /** 当作思考的标签名；没有就用默认名单（core/think.ts）。 */
   thinkTags?: string[];
   /** Lorebook backups written to data/<user>/user/files before overwriting. */

@@ -8,12 +8,12 @@ import { pluginName } from './flow/usage';
 import { currentGroups, type ThNode } from './scripts/th';
 
 const BASE = '/scripts/extensions/third-party/';
-const MAX_FILES = 60;
+const MAX_FILES = 150;
 
 let reading: Promise<Map<string, Set<string>>> | null = null;
 const known = new Map<string, string>();
 
-const addWords = (to: Set<string>, text: string) => { for (const m of text.matchAll(/[\p{L}\p{N}_-]{5,}/gu)) to.add(m[0]); };
+export const addWords = (to: Set<string>, text: string) => { for (const m of text.matchAll(/[\p{L}\p{N}_-]{5,}/gu)) to.add(m[0]); };
 
 /** 一个扩展的代码里出现过的名字：从清单里的入口文件开始，顺着 import 往下读 */
 async function codeOf(id: string): Promise<Set<string>> {
@@ -24,9 +24,9 @@ async function codeOf(id: string): Promise<Set<string>> {
   const seen = new Set<string>();
   let queue = [new URL(String(js), root).href];
   while (queue.length && seen.size < MAX_FILES) {
-    const now = [...new Set(queue)].filter((u) => !seen.has(u)).slice(0, MAX_FILES - seen.size);
+    // 同一个文件有时带着不同的 ?v= 被引用几次：只读一次
+    const now = queue.filter((u) => { const at = new URL(u).pathname; return !seen.has(at) && seen.size < MAX_FILES && !!seen.add(at); });
     queue = [];
-    for (const u of now) seen.add(u);
     const texts = await Promise.all(now.map(async (u) => {
       try { const r = await fetch(u); return r.ok ? await r.text() : ''; } catch { return ''; }
     }));
@@ -42,7 +42,8 @@ async function codeOf(id: string): Promise<Set<string>> {
   return words;
 }
 
-function readAll(): Promise<Map<string, Set<string>>> {
+/** 开着的扩展（文件夹名）→ 它的代码里出现过的名字。读一次留在内存里 */
+export function extensionCode(): Promise<Map<string, Set<string>>> {
   return reading ??= (async () => {
     const off: string[] = ctx().extensionSettings?.disabledExtensions ?? [];
     const ids = ((loaded.extensions?.extensionNames ?? []) as string[])
@@ -52,7 +53,7 @@ function readAll(): Promise<Map<string, Set<string>>> {
     // 一个一个读，不一下子发几百个请求
     for (const id of ids) {
       if (own.startsWith(`${BASE}${encodeURIComponent(id)}/`)) continue;
-      out.set(pluginName(`third-party/${id}`), await codeOf(id));
+      out.set(id, await codeOf(id));
     }
     return out;
   })();
@@ -77,7 +78,7 @@ export async function sourceOf(names: string[]): Promise<string> {
   if (!key) return '';
   const hit = known.get(key);
   if (hit !== undefined) return hit;
-  const ext = [...(await readAll())];
+  const ext = [...(await extensionCode())].map(([id, code]): [string, Set<string>] => [pluginName(`third-party/${id}`), code]);
   const mine = scripts();
   for (const name of names) {
     const who = new Set([...ext, ...mine].filter(([, code]) => code.has(name)).map(([n]) => n));

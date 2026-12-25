@@ -1,0 +1,39 @@
+/* 悬浮球面板。只管自己的几样，别处不用这里的类 */
+body:not(.rbt-shell) #rbt_orbs_button { display: none; }
+/* 悬浮球常放在最高一层：管它们的面板要更高，不然关闭按钮会被挡住 */
+.rbt-sheet2-wrap:has(> .rbt-orbs), html:has(.rbt-orbs) .rbt-asheet-wrap { z-index: 2147483647; }
+/* 面板开着时要看得到屏幕上的球：后面不压暗 */
+.rbt-sheet2-wrap:has(> .rbt-orbs) > .rbt-sheet2-scrim { background: none; }
+.rbt-sheet2.rbt-orbs { transition: opacity 0.15s; }
+.rbt-sheet2.rbt-orbs.peek { opacity: 0.12; }
+.rbt-orb-list { border-radius: 12px; background: var(--g2); overflow: hidden; }
+.rbt-orb-row { display: flex; align-items: center; padding-right: 6px; transition: background 0.15s; }
+.rbt-orb-row + .rbt-orb-row { box-shadow: inset 0 1px 0 var(--hair); }
+.rbt-orb-row.at { background: var(--g3); }
+.rbt-orb-main { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; cursor: pointer; }
+.rbt-orb-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+.rbt-orb-face { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--g3); color: var(--t1); font-size: 15px; line-height: 1; }
+.rbt-orb-face > img { width: 100%; height: 100%; object-fit: cover; }
+.rbt-orb-face > img.svg { width: 20px; height: 20px; object-fit: contain; }
+.rbt-orb-t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rbt-orb-t > b { font-size: 14px; font-weight: 500; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-orb-t > small { font-size: 12px; color: var(--t3); }
+.rbt-orb-t > small > i { width: 14px; font-size: 0.85em; }
+.rbt-orb-row.off :is(.rbt-orb-face, .rbt-orb-t) { opacity: 0.55; }
+.rbt-orb-row.off .rbt-we-eye { color: var(--t3); }
+.rbt-orb-row .rbt-more { flex: none; width: 36px; display: grid; place-items: center; }
+.rbt-orb-nomore { flex: none; width: 36px; }
+.rbt-orb-none { padding: 24px 0 8px; text-align: center; font-size: 14px; color: var(--t2); }
+.rbt-orb-all { align-self: stretch; justify-content: center; min-height: 40px; }
+.rbt-orb-pick { align-self: center; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+/* 盖在最上面：比任何悬浮球都高 */
+.rbt-orb-ring { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; border: 3px solid var(--rbd-accent, #0a84ff); animation: rbt-orb-in 0.2s ease-out; }
+@keyframes rbt-orb-in { from { opacity: 0; transform: scale(1.4); } }
+.rbt-orb-cover { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; touch-action: none; cursor: crosshair; transition: opacity 0.15s; }
+.rbt-orb-cover > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: rgba(0, 0, 0, 0.45); }
+/* 手机上按屏幕底边定位不准：先铺一层和屏幕一样大的，再放在它里面 */
+.rbt-orb-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; pointer-events: none; }
+.rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text1, #ececf1); font-size: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+.rbt-orb-bar > span { min-width: 0; }
+.rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; min-height: 36px; }
+@media (prefers-reduced-motion: reduce) { .rbt-orb-ring { animation: none; } .rbt-sheet2.rbt-orbs, .rbt-orb-cover { transition: none; } }

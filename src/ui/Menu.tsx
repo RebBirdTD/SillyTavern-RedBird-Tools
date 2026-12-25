@@ -3,10 +3,13 @@
  * 电脑上贴着按钮弹出；手机上从底部弹出：顶上写这是谁的菜单，最下面一个「取消」。
  * 点菜单外面、按 Esc 关掉，由调用方处理（menuRef 指向菜单本身）。
  */
-import type { ComponentChildren, Ref } from 'preact';
+import { createContext, type ComponentChildren, type Ref } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
+
+/** 弹出的面板放在哪。酒馆的 body 自成一层，里面的东西盖不过和 body 并列的：悬浮球面板要放到 html 里 */
+export const OverlayHost = createContext<Element>(document.body);
 
 /** 手机（窄于 1000px，和三栏界面切换手机布局的宽度一致）上，菜单从底部弹出，不在原地弹小框。 */
 export const isPhone = (): boolean => !!window.matchMedia?.('(max-width: 1000px)').matches;
@@ -16,6 +19,7 @@ export const isPhone = (): boolean => !!window.matchMedia?.('(max-width: 1000px)
  * 点菜单外面、按 Esc 都会关掉（由调用方处理）。
  */
 export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel = t('取消'), style }: { title: string; /** 手机：标题上面放这张图（角色头像），标题写全、不截断 */ img?: string; cls: string; menuRef: Ref<HTMLDivElement>; onClose: () => void; children: ComponentChildren; /** 改了马上生效的菜单写「完成」 */ closeLabel?: string; /** 电脑上：按钮在会滚动、会裁切的容器里时，用 fixed 坐标贴着按钮弹出 */ style?: Record<string, string | number> }) {
+  const host = useContext(OverlayHost);
   if (!isPhone()) return <div class={cls} ref={menuRef} role="menu" style={style}>{children}</div>;
   return createPortal(
     <div class="rbt-asheet-wrap">
@@ -25,7 +29,7 @@ export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel =
         <button type="button" class="rbt-asheet-cancel" onClick={onClose}>{closeLabel}</button>
       </div>
     </div>,
-    document.body,
+    host,
   );
 }
 
