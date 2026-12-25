@@ -22,18 +22,18 @@ const sheets = new Map<Document | ShadowRoot, (css: string) => void>();
 const saved = (): OrbPath[] => settings().orbs?.hidden ?? [];
 const same = (a: OrbPath, b: OrbPath | null) => !!b && a.join('\n') === b.join('\n');
 
-/** 往一个文档里放一份自己的样式，返回改内容的函数 */
+/** 往一个文档里放一份自己的样式，返回改内容的函数。内容没变就不写：写一次，浏览器要把整页的样式重算一遍 */
 function sheetFor(root: Document | ShadowRoot): (css: string) => void {
   const had = sheets.get(root);
   if (had) return had;
-  let put: (css: string) => void;
+  let put: (css: string) => void, now = '';
   if (root !== document && 'adoptedStyleSheets' in root) {
     const s = new CSSStyleSheet();
     // 外壳可能整个换掉自己的样式表：每次都看一眼还在不在
-    put = (css) => { s.replaceSync(css); if (!root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s]; };
+    put = (css) => { if (css !== now) s.replaceSync(now = css); if (!root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s]; };
   } else {
     const s = document.createElement('style');
-    put = (css) => { s.textContent = css; if (!s.isConnected) (root === document ? document.head : root).append(s); };
+    put = (css) => { if (css !== now) s.textContent = now = css; if (!s.isConnected) (root === document ? document.head : root).append(s); };
   }
   sheets.set(root, put);
   return put;
@@ -70,7 +70,7 @@ function store(list: OrbPath[]): void {
 const keep = (path: OrbPath) => { if (!saved().some((p) => same(p, path))) store([...saved(), path]); };
 
 /** 先马上藏起来；代码读完、认得出名字后再存（pathLater） */
-export function hide(o: Orb, pathLater: Promise<OrbPath | null>): void {
+export function hide(o: Orb, pathLater: () => Promise<OrbPath | null>): void {
   if (o.path) { keep(o.path); changed(); return; }
   const el = live(o);
   if (!el) return;
@@ -78,7 +78,7 @@ export function hide(o: Orb, pathLater: Promise<OrbPath | null>): void {
   session.add(el);
   el.setAttribute(MARK, '');
   changed();
-  void pathLater.then((path) => {
+  void pathLater().then((path) => {
     if (!path || !session.has(el)) return;
     o.path = path;
     keep(path);

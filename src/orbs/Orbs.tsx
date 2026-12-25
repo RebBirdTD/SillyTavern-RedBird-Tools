@@ -15,7 +15,7 @@ import { allShown, hiddenNow, hide, isHidden, setAllShown, setGlimpse, show } fr
 import { faceOf, OrbFace } from './OrbFace';
 import { pickOrb } from './pick';
 import { inQr, setInQr } from './qr';
-import { readCode, sourceOfOrb, type Code, type Source } from './source';
+import { labelsOf, readCode, sourceOfOrb, type Code, type Source } from './source';
 
 export const orbsOpen = signal(false);
 /** 玩家在屏幕上点出来的：这次打开页面期间一直列着 */
@@ -23,7 +23,7 @@ const picked: Element[] = [];
 
 const inCodeOf = (code: Code) => (n: string) => code.some(([, w]) => w.has(n));
 /** 名字在不在代码里，要等代码读完才知道 */
-const pathLater = async (el: Element) => pathOf(el, inCodeOf(await readCode()));
+const pathLater = async (el: Element) => pathOf(el, inCodeOf(await readCode([labelsOf(el)])));
 
 function kindOf(s: Source): { icon: string; text: string } {
   if (s.kind === 'ext') return { icon: 'fa-puzzle-piece', text: t('扩展@@类型') };
@@ -62,10 +62,10 @@ async function collect(): Promise<Orb[]> {
 }
 
 /** 代码读完后，算出每个球刷新后还能不能找到 */
-const withPaths = (list: Orb[], code: Code | null): Orb[] => (!code ? list : list.map((o) => {
+const withPaths = (list: Orb[], code: Code): Orb[] => list.map((o) => {
   const el = live(o);
   return o.path || !el ? o : { el, path: pathOf(el, inCodeOf(code)) };
-}));
+});
 
 const RING_MS = 1800;
 /** iPhone 上有人听 touchstart，按下时的样式才会出现 */
@@ -77,11 +77,23 @@ const SLOW_MS = 8000;
 function Panel() {
   const [orbs, setOrbs] = useState<Orb[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [code, setCode] = useState<Code | null>(null);
+  /** 认完了的球 → 来源，认不出是 undefined */
+  const [from, setFrom] = useState(new Map<Element, Source | undefined>());
   const [at, setAt] = useState<Orb | null>(null);
   const [picking, setPicking] = useState(false);
-  const read = useRef<Code | null>(null);
   const run = useRef(0);
+  /** 列表先画出来，再去代码里认来源 */
+  const identify = (list: Orb[]) => {
+    const labels = list.map((o) => labelsOf(o.el));
+    setTimeout(() => {
+      void readCode(labels).catch((): Code => []).then((code) => {
+        if (run.current < 0) return;
+        const src = list.map((o, i): [Orb, Source | undefined] => [o, sourceOfOrb(labels[i], code)]);
+        setFrom((old) => new Map([...old, ...src.flatMap(([o, s]): [Element, Source | undefined][] => [[o.el, s], [live(o) ?? o.el, s]])]));
+        setOrbs((now) => now && withPaths(now, code));
+      });
+    }, 50);
+  };
   /** 找一遍。again：重试 */
   const refresh = async (again = false): Promise<Orb[]> => {
     const mine = ++run.current;
@@ -89,8 +101,8 @@ function Panel() {
     const slow = setTimeout(() => { if (mine === run.current) setFailed(true); }, SLOW_MS);
     try {
       if (again) await nativeIds(true);
-      const list = withPaths(await collect(), read.current);
-      if (mine === run.current) { setOrbs(list); setFailed(false); }
+      const list = await collect();
+      if (mine === run.current) { setOrbs(list); setFailed(false); identify(list); }
       return list;
     } catch (e) {
       console.warn('[RedBird] 没能找到悬浮球', e);
@@ -100,16 +112,6 @@ function Panel() {
   };
 
   useEffect(() => { void refresh(); return () => { run.current = -1; }; }, []);
-  // 列表先画出来，再去读代码认来源
-  const listed = !!orbs;
-  useEffect(() => {
-    if (!listed) return;
-    let gone = false;
-    const timer = setTimeout(() => {
-      void readCode().catch((): Code => []).then((c) => { if (gone) return; read.current = c; setCode(c); setOrbs((list) => list && withPaths(list, c)); });
-    }, 50);
-    return () => { gone = true; clearTimeout(timer); };
-  }, [listed]);
   useEffect(() => {
     if (!at) return;
     setGlimpse(at);
@@ -156,7 +158,7 @@ function Panel() {
         {!!orbs?.length && (
           <div class="rbt-orb-list" role="list" onTouchStart={noop}>
             {orbs.map((o, i) => {
-              const src = code ? sourceOfOrb(o.el, code) : undefined;
+              const src = from.get(o.el), code = from.has(o.el);
               const off = isHidden(o), name = src?.name || (code ? t('来源未知') : t('悬浮球')), kind = src && kindOf(src);
               const tip = off ? t('显示「{name}」', { name }) : t('隐藏「{name}」', { name });
               const items: MoreItem[] = src ? [
@@ -173,7 +175,7 @@ function Panel() {
                       {off && code && !o.path && <small>{t('刷新后会重新出现')}</small>}
                     </span>
                   </button>
-                  <button type="button" class="rbt-we-eye" title={tip} aria-label={tip} onClick={() => { if (off) show(o); else hide(o, pathLater(o.el)); }}><i class={`fa-solid ${off ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true" /></button>
+                  <button type="button" class="rbt-we-eye" title={tip} aria-label={tip} onClick={() => { if (off) show(o); else hide(o, () => pathLater(o.el)); }}><i class={`fa-solid ${off ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true" /></button>
                   {items.length ? <MoreMenu title={name} items={items} /> : <span class="rbt-orb-nomore" />}
                 </div>
               );

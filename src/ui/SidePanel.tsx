@@ -117,11 +117,11 @@ export function SideRows<T>({ list, render }: { list: T[]; render: (x: T) => Com
 }
 
 /** 列表里的一行：左边开关（管理时是勾选），中间名字和小字，右边标记 */
-export function SideRow({ id, name, sub, lead, end, selected, off, nav, pick, onClick }: {
-  id: string; name: string; sub?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; selected?: boolean; /** 停用了：名字变灰 */ off?: boolean;
+export function SideRow({ id, name, pin, sub, lead, end, selected, off, nav, pick, onClick }: {
+  id: string; name: string; /** 置顶了 */ pin?: boolean; sub?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; selected?: boolean; /** 停用了：名字变灰 */ off?: boolean;
   /** 手机：点了进下一页 */ nav?: boolean; /** 管理时：勾没勾 */ pick?: { on: boolean; toggle: () => void; disabled?: boolean }; onClick: () => void;
 }) {
-  const text = <span class="rbt-side-rt"><b>{name}</b>{sub && <small>{sub}</small>}</span>;
+  const text = <span class="rbt-side-rt"><b>{pin && <i class="fa-solid fa-thumbtack rbt-side-pin" role="img" aria-label={t('已置顶')} />}{name}</b>{sub && <small>{sub}</small>}</span>;
   if (pick) {
     return (
       <label class={`rbt-side-row ${pick.on ? 'on' : ''} ${off ? 'off' : ''}`} data-side={id}>

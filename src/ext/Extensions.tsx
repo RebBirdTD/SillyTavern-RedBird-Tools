@@ -39,9 +39,20 @@ function subOf(x: ExtItem): string {
   return note ?? [s.author && `by ${s.author}`, s.version || x.version].filter(Boolean).join(' · ');
 }
 
+/** 置顶的扩展，左栏面板和全局工具箱里的两份一起变 */
+const pinTick = signal(0);
+const pinned = (): string[] => settings().pinnedPlugins ?? [installedId() ?? ''];
+function togglePin(key: string): void {
+  const now = pinned();
+  settings().pinnedPlugins = now.includes(key) ? now.filter((k) => k !== key) : [...now, key];
+  saveSettings();
+  pinTick.value++;
+}
+
 export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: ComponentChildren }) {
   void sourcesTick.value;
   void extDrawers.value;
+  void pinTick.value;
   const [, redraw] = useState(0);
   useEffect(() => {
     void checkPluginUpdates(toCheck(items));
@@ -54,8 +65,9 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
     watch();
     return () => { if (ev) c.eventSource.removeListener(ev, on); mo.disconnect(); managing.value = false; };
   }, []);
-  // 有更新的在最前，然后是自己装的、酒馆自带的，停用的在最后。按刷新页面前的状态排：刚拨的开关不会让那一行跳走
-  const rank = (x: ExtItem): number => (x.enabled && x.own && pluginStates.value[x.id] === 'new' ? 0 : !x.enabled ? 4 : x.own ? 1 : isBlock(x) ? 3 : 2);
+  // 置顶的在最前，再是有更新的，然后是自己装的、酒馆自带的，停用的在最后。按刷新页面前的状态排：刚拨的开关不会让那一行跳走
+  const pins = pinned();
+  const rank = (x: ExtItem): number => (pins.includes(x.key) ? -1 : x.enabled && x.own && pluginStates.value[x.id] === 'new' ? 0 : !x.enabled ? 4 : x.own ? 1 : isBlock(x) ? 3 : 2);
   const items = extensionItems().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'zh'));
   const cur = items.find((x) => x.key === extSel.value) ?? items.find((x) => x.own) ?? items[0];
   const open = (key: string) => { extSel.value = key; extDetail.value = true; };
@@ -137,7 +149,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
         <button type="button" class="rbt-btn rbt-side-act" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</button>
       </SideBar>
       {shown.map((x) => (
-        <SideRow key={x.key} id={x.key} name={x.name} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
+        <SideRow key={x.key} id={x.key} name={x.name} pin={pinned().includes(x.key)} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
           lead={isBlock(x) ? <span class="rbt-side-nolead" /> : <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
           end={mark(x)}
           pick={on && !isBlock(x) ? { on: picked.includes(x.key), toggle: () => setPicked((c) => (c.includes(x.key) ? c.filter((k) => k !== x.key) : [...c, x.key])) } : undefined}
@@ -241,6 +253,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
         {(st === 'new' || st === 'updating') && <button type="button" class="rbt-btn rbt-btn-primary" disabled={st === 'updating' || deletingPlugins.value} onClick={() => { void updatePlugins([x]); }}>{st === 'updating' ? t('正在更新') : t('更新@@按钮')}</button>}
         {!isBlock(x) && <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
         {x.own && <MoreMenu title={x.name} items={[
+          { icon: 'fa-thumbtack', text: pinned().includes(x.key) ? t('取消置顶') : t('置顶'), onClick: () => togglePin(x.key) },
           { icon: 'fa-pen', text: t('改作者和备注'), onClick: () => setEditing(true) },
           { icon: 'fa-code-branch', text: t('换分支、移动位置'), next: true, onClick: openManager },
           { icon: 'fa-trash-can', text: t('删除扩展'), danger: true, onClick: () => { void deletePlugin(x.id, x.name, () => saveSwitches(extensionItems().filter((y) => y.key !== x.key))); } },
@@ -257,7 +270,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
         ))}
       {!x.enabled ? <div class="rbt-side-none">{t('这个扩展停用着。启用并刷新页面后，这里会显示它的设置。')}</div>
         : <>
-          {(x.blocks.length > 0 || !own) && !isBlock(x) && <h3 class="rbt-ext-h">{t('这个扩展自己的设置')}</h3>}
+          {(x.blocks.length > 0 || !own) && !isBlock(x) && x.key !== installedId() && <h3 class="rbt-ext-h">{t('这个扩展自己的设置')}</h3>}
           {x.blocks.length > 0 ? <Settings blocks={x.blocks} /> : !own && <div class="rbt-side-none">{t('这里没有它的设置。有些扩展没有设置，有些放在自己的窗口或聊天框的魔法棒里。')}</div>}
           {own && <button type="button" class="rbt-btn rbt-ext-openown" onPointerDown={() => extButtonHandlers(own).onPointerDown()} onClick={() => { closeSheet(); extButtonHandlers(own).onClick(); }}>{t('打开「{name}」的面板', { name: own.label })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
         </>}

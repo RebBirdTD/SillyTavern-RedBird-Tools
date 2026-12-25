@@ -22,11 +22,11 @@ async function readIds(): Promise<Set<string>> {
   try {
     const r = await fetch('/', { signal: stop.signal });
     if (!r.ok) throw new Error(String(r.status));
-    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-    // 可能给的是登录页：拿它当名单，酒馆自己的元素就都成了悬浮球
-    if (!doc.getElementById('send_form')) throw new Error('not the SillyTavern page');
+    // 只要 id，不解析整个网页：手机上解析一次会卡一下
     const ids = new Set(ST_LATE);
-    doc.querySelectorAll('[id]').forEach((e) => { if (e.id) ids.add(e.id); });
+    for (const m of (await r.text()).matchAll(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi)) ids.add((m[1] ?? m[2] ?? m[3]).trim());
+    // 可能给的是登录页：拿它当名单，酒馆自己的元素就都成了悬浮球
+    if (!ids.has('send_form')) throw new Error('not the SillyTavern page');
     return known = ids;
   } finally { clearTimeout(timer); }
 }

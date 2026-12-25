@@ -93,6 +93,7 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .rbt-side-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rbt-side-rt > b { font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-side-pin { margin-right: 6px; font-size: 11px; color: var(--t3); }
 .rbt-side-rt > small { font-size: 12px; color: var(--t3); opacity: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-side-row.off .rbt-side-rt > b { color: var(--t3); }
 .rbt-side-go { flex: none; font-size: 11px; color: var(--t3); }
@@ -176,8 +177,14 @@ h3.rbt-ext-h { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var
 .rbt-ext-go { align-self: flex-start; margin-bottom: 18px; }
 /* 借来的设置：只显示这一个扩展的；排版是扩展作者的事，不改；输入框和下拉框的底色跟工具箱一样 */
 .rbt-ext-host { border-radius: 12px; background: var(--g2); padding: 10px 14px; font-size: var(--mainFontSize, 15px); line-height: normal; }
+/* 红鸟自己的设置本来就分了几张卡：外面不再套一张。版本在上面已经有了 */
+.rbt-ext-host:has(#rbt_settings.rbt-ext-show) { margin-top: 24px; padding: 0; background: none; }
+.rbt-ext-host #rbt_settings .rbt-set { padding: 0; }
+.rbt-ext-host #rbt_settings .rbt-set-group { background: var(--g2); }
+.rbt-ext-host #rbt_settings .rbt-set-ver { display: none; }
 .rbt-ext-host > :is(#extensions_settings, #extensions_settings2) { width: 100% !important; max-width: none !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
-.rbt-ext-host > :is(#extensions_settings, #extensions_settings2) > :not(.rbt-ext-show) { display: none !important; }
+/* 有的扩展用带 id 的 !important 让某一块总是显示：两个 :not(#…) 只为了让这条比它们强 */
+.rbt-ext-host > :is(#extensions_settings, #extensions_settings2) > :not(.rbt-ext-show):not(#rbt-0):not(#rbt-1) { display: none !important; }
 .rbt-ext-host .rbt-ext-hd:not(.rbt-ext-hdbtn) { display: none !important; }
 .rbt-ext-host .rbt-ext-hdbtn { justify-content: flex-end; pointer-events: none; }
 .rbt-ext-host .rbt-ext-hdbtn :is(b, .inline-drawer-icon) { display: none !important; }

@@ -119,25 +119,25 @@ function addSettingsDrawer(): void {
             <div class="menu_button rbt-set-primary" id="rbt_update_now">${t('更新')}</div>
           </div>
         </div>
+        <div class="rbt-set-title">${t('工具箱')}</div>
         <div class="rbt-set-group">
-          <div class="rbt-set-title">${t('工具箱')}</div>
-          <div class="rbt-set-item rbt-set-nav" id="rbt_open_chat" role="button" tabindex="0">
+          <div class="rbt-set-item rbt-set-go" id="rbt_open_chat" role="button" tabindex="0">
             <span class="rbt-set-ico"><i class="fa-solid fa-toolbox"></i></span>
             <span class="rbt-set-text"><span>${t('聊天工具箱')}</span><small>${t('当前这张卡')}</small></span>
             <i class="fa-solid fa-chevron-right rbt-set-chev"></i>
           </div>
-          <div class="rbt-set-item rbt-set-nav" id="rbt_open_global" role="button" tabindex="0">
+          <div class="rbt-set-item rbt-set-go" id="rbt_open_global" role="button" tabindex="0">
             <span class="rbt-set-ico"><i class="fa-solid fa-globe"></i></span>
             <span class="rbt-set-text"><span>${t('全局工具箱')}</span><small>${t('所有卡共用的预设、世界书、正则等')}</small></span>
             <i class="fa-solid fa-chevron-right rbt-set-chev"></i>
           </div>
         </div>
+        <div class="rbt-set-title">${t('界面')}</div>
         <div class="rbt-set-group">
-          <div class="rbt-set-title">${t('界面')}</div>
-          ${row('rbt_shell_switch', t('三栏界面'), t('左栏入口、中间聊天、右边工具箱；左栏底部可以切回原版'))}
+          ${row('rbt_shell_switch', t('三栏界面'), t('左边导航，中间聊天，右边工具箱'))}
           ${row('rbt_look_switch', LOOK_COPY.lookLabel, LOOK_COPY.lookDesc)}
           ${row('rbt_mes_layout', LOOK_COPY.mesLayoutLabel, LOOK_COPY.mesLayoutDesc)}
-          ${row('rbt_orbs_switch', t('悬浮球收纳'), t('在魔法棒菜单里显示「悬浮球收纳」，用来隐藏挡住聊天的悬浮球。关掉后，隐藏的悬浮球会重新显示'))}
+          ${row('rbt_orbs_switch', t('悬浮球收纳'), t('从魔法棒菜单打开，隐藏挡住聊天的悬浮球。关掉后，隐藏的会重新显示'))}
           <div class="rbt-set-item">
             <span class="rbt-set-text"><span>${t('语言')}</span><small>${t('换了以后页面会刷新')}</small></span>
             <select class="text_pole rbt-set-select" id="rbt_lang">
@@ -147,9 +147,9 @@ function addSettingsDrawer(): void {
             </select>
           </div>
         </div>
+        <div class="rbt-set-title">${t('聊天')}</div>
         <div class="rbt-set-group" id="rbt_chat_group">
-          <div class="rbt-set-title">${t('聊天')}</div>
-          ${row('rbt_think_fold', t('收起回复开头的思考过程'), t('收进可以展开的框里，也不再发给 AI。消息原文不变，关掉就恢复原样'))}
+          ${row('rbt_think_fold', t('收起回复开头的思考过程'), t('收进可以展开的框里，不再发给 AI。消息原文不变'))}
           <div class="rbt-set-item" id="rbt_think_tags_row">
             <span class="rbt-set-text"><span>${t('当作思考的标签')}</span><small class="rbt-set-wrap" id="rbt_think_tags_val"></small><small class="rbt-set-wrap" id="rbt_think_prefix" hidden></small></span>
             <button type="button" class="rbt-set-link" id="rbt_think_tags_edit">${t('修改')}</button>
@@ -162,13 +162,10 @@ function addSettingsDrawer(): void {
               <button type="button" class="menu_button" id="rbt_think_tags_reset">${t('恢复默认')}</button>
             </div>
           </div>
-        </div>
-        <div class="rbt-set-group">
-          <div class="rbt-set-title">${t('换卡时')}</div>
-          ${row('rbt_auto_world', t('自动导入卡里自带的世界书'), t('导入后绑到这张卡上'))}
+          ${row('rbt_auto_world', t('自动导入卡里自带的世界书'), t('打开聊天时导入，并绑到这张卡上'))}
         </div>
         <div class="rbt-set-foot">
-          <span>${t('版本 {v}', { v: '<span id="rbt_version"></span>' })}</span>
+          <span class="rbt-set-ver">${t('版本 {v}', { v: '<span id="rbt_version"></span>' })}</span>
           <button type="button" class="rbt-set-link" id="rbt_check_update">${t('检查更新')}</button>
           <a class="rbt-set-link" href="${guideUrl()}" target="_blank" rel="noopener">${t('使用说明')} ↗</a>
         </div>
@@ -220,7 +217,7 @@ function addSettingsDrawer(): void {
 /** 设置里的「聊天」分组：收起思考过程的开关，和当作思考的标签名单（看得见、改得了、能恢复默认）。 */
 function bindThinkFold(wrap: HTMLElement, bind: (id: string, get: () => boolean, set: (v: boolean) => void) => HTMLInputElement): void {
   const $ = <T extends HTMLElement>(id: string) => wrap.querySelector<T>(`#${id}`)!;
-  if (!thinkFoldSupported()) { $('rbt_chat_group').hidden = true; return; }
+  if (!thinkFoldSupported()) { $('rbt_think_fold').closest<HTMLElement>('.rbt-set-row')!.hidden = true; $('rbt_think_tags_row').hidden = true; return; }
   const row = $('rbt_think_tags_row');
   const form = $('rbt_think_tags_form');
   const input = $<HTMLInputElement>('rbt_think_tags_input');

@@ -2,6 +2,7 @@
  * 「加到快速回复栏」：输入框上方那排多一个按钮，点了打开面板。只在界面上加，不写进玩家的快速回复集。
  * 酒馆切换聊天、改快速回复时会把整排删掉重建，酒馆助手也会换掉它自己造的那排：看着输入框，按钮不在该在的地方就放回去。
  * 按钮从头到尾是同一个元素，只会被挪动，所以不会重复。
+ * 别的收纳脚本把它挪到自己那里时，随它去：抢回来会没完没了地互相挪。它不在页面上了才放回来。
  */
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
@@ -52,7 +53,7 @@ function home(form: Element): Element {
 
 function place(): void {
   const form = document.getElementById('send_form');
-  if (!button || !form) return;
+  if (!button || !form || (button.isConnected && button.parentElement !== ownRow)) return;
   const to = home(form);
   if (button.parentElement !== to) to.append(button);
   if (ownRow && to !== ownRow) { ownRow.remove(); ownRow = null; }
@@ -65,8 +66,9 @@ export function setQrButton(on: boolean, open: () => void): void {
   if (!form) return;
   button ??= make(open);
   place();
-  // 一次改动里删了又加，等它做完再放
-  watch = new MutationObserver(place);
+  // 等这一轮改动做完再放，一轮只放一次
+  let due: ReturnType<typeof setTimeout> | undefined;
+  watch = new MutationObserver(() => { due ??= setTimeout(() => { due = undefined; place(); }, 0); });
   watch.observe(form, { childList: true, subtree: true });
   watch.observe(document.body, { childList: true }); // 弹出窗口直接放在 body 里
 }

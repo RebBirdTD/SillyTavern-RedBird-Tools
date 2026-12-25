@@ -1383,15 +1383,16 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ================================================== 扩展设置里的「红鸟工具箱」 ===
    像系统设置一样的分组列表：每组一块圆角底，组名小字在上；行与行之间一条细线。
    入口行 = 图标 + 名字 + 一句短说明 + ›，整行能点；开关行 = 勾选框 + 名字 + 一句短说明。 */
-#rbt_settings .rbt-set { display: flex; flex-direction: column; gap: 14px; padding: var(--rbd-s-3) 0; max-width: 560px; }
-#rbt_settings .rbt-set-group { display: flex; flex-direction: column; padding: 4px 14px; border-radius: var(--rbd-r-m, 12px); background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1) 5%, transparent)); }
+#rbt_settings .rbt-set { display: flex; flex-direction: column; padding: var(--rbd-s-3) 0; }
+#rbt_settings .rbt-set-group { display: flex; flex-direction: column; padding: 2px 16px; border-radius: var(--rbd-r-m, 12px); background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1) 5%, transparent)); }
 #rbt_settings .rbt-set-group[hidden] { display: none; }
-#rbt_settings .rbt-set-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
+#rbt_settings .rbt-set-title { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--rbd-text2, color-mix(in srgb, var(--rbd-text1) 64%, transparent)); }
+#rbt_settings .rbt-set-title:first-child, #rbt_settings .rbt-set-group[hidden]:first-child + .rbt-set-title { margin-top: 0; }
 #rbt_settings .rbt-set-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; }
 #rbt_settings .rbt-set-group > :is(.rbt-set-item, .rbt-set-row) ~ :is(.rbt-set-item, .rbt-set-row) { border-top: 1px solid var(--rbd-hairline, color-mix(in srgb, var(--rbd-text1) 8%, transparent)); }
-#rbt_settings .rbt-set-nav { cursor: pointer; }
-#rbt_settings .rbt-set-nav:hover .rbt-set-text > span { color: var(--rbd-accent, #0a84ff); }
-#rbt_settings .rbt-set-nav:focus-visible { outline: 2px solid var(--rbd-accent, #0a84ff); outline-offset: 2px; }
+#rbt_settings .rbt-set-go { cursor: pointer; }
+#rbt_settings .rbt-set-go:hover .rbt-set-text > span { color: var(--rbd-accent, #0a84ff); }
+#rbt_settings .rbt-set-go:focus-visible { outline: 2px solid var(--rbd-accent, #0a84ff); outline-offset: 2px; }
 #rbt_settings .rbt-set-ico { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--rbd-text1) 10%, transparent); color: var(--rbd-text1, inherit); font-size: 14px; }
 #rbt_settings .rbt-set-ico.accent { background: var(--rbd-accent, #0a84ff); color: #fff; }
 #rbt_settings .rbt-set-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -1402,7 +1403,9 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 #rbt_settings .rbt-set-chev { flex: none; font-size: 12px; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
 #rbt_settings .rbt-set-primary { flex: none; margin: 0; padding: 6px 16px; border-radius: 999px; background: var(--rbd-accent, #0a84ff); color: #fff; font-weight: 600; }
-#rbt_settings .rbt-set-row { margin: 0; padding: 10px 0; border-radius: 0; }
+#rbt_settings .rbt-set-row { margin: 0; padding: 12px 0; border-radius: 0; }
+#rbt_settings .rbt-set-row:hover { background: none; }
+#rbt_settings .rbt-set-row .rbt-check-text > span { font-size: 14px; }
 #rbt_settings .rbt-set-tip { display: block; margin: -4px 0 8px 28px; font-size: 12px; line-height: 1.5; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
 #rbt_settings .rbt-set-tip[hidden],
 #rbt_settings .rbt-set-row[hidden] { display: none; }
@@ -1472,7 +1475,7 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 #rbt_settings .rbt-set-btns .menu_button { margin: 0; min-height: 34px; }
 #rbt_settings .rbt-set-item[hidden] { display: none; }
 #rbt_settings #rbt_think_tags_edit { flex: none; justify-content: center; min-width: 44px; min-height: 36px; padding: 0 8px; }
-#rbt_settings .rbt-set-foot { display: flex; align-items: center; gap: 14px; padding: 0 4px; font-size: 12px; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
+#rbt_settings .rbt-set-foot { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 0 2px; font-size: 12px; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
 #rbt_settings .rbt-set-link { display: inline-flex; align-items: center; border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--rbd-accent, #0a84ff); text-decoration: none; cursor: pointer; }
 #rbt_settings .rbt-set-link:hover { text-decoration: underline; }
 @media (max-width: 1000px) {
