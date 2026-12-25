@@ -7,7 +7,7 @@ import { createPortal } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 
-export function Sheet({ title, sub, onClose, wide, children }: { title: string; sub?: string; onClose: () => void; wide?: boolean; children: ComponentChildren }) {
+export function Sheet({ title, sub, onClose, wide, cls, onBack, tools, children }: { title: string; sub?: string; onClose: () => void; wide?: boolean; cls?: string; /** 从里面一层回上一层 */ onBack?: () => void; /** ✕ 左边的按钮 */ tools?: ComponentChildren; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // 键盘：打开时焦点进到这一块，Tab 只在里面转，关掉后回到原来的按钮
@@ -33,7 +33,7 @@ export function Sheet({ title, sub, onClose, wide, children }: { title: string; 
       // 面板里开着的下拉菜单、正在输入的数值框先处理这一下 Esc（关菜单、取消输入），面板不关
       const el = e.target as HTMLElement | null;
       if (el?.closest?.('.rbt-sheet2') && el.matches('input:not([type=checkbox]):not([type=radio]), textarea, select')) return;
-      if (document.querySelector('.rbt-sheet2 .rbt-menu, .rbt-menu-portal .rbt-menu')) return;
+      if (document.querySelector('.rbt-sheet2 .rbt-menu, .rbt-menu-portal .rbt-menu, .rbt-float-menu, dialog[open]')) return;
       e.stopPropagation(); onClose();
     };
     document.addEventListener('keydown', esc, true);
@@ -43,10 +43,12 @@ export function Sheet({ title, sub, onClose, wide, children }: { title: string; 
     // 在这一块里按的键不传给下面的酒馆：它有全局快捷键（Ctrl+Enter 发送、Alt+Enter 继续）
     <div class="rbt-scope rbt-sheet2-wrap" onKeyDown={(e) => e.stopPropagation()}>
       <div class="rbt-sheet2-scrim" onClick={onClose} />
-      <div class={`rbt-sheet2 ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
+      <div class={`rbt-sheet2 ${wide ? 'wide' : ''} ${cls ?? ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div class="rbt-sheet2-grab" aria-hidden="true" />
         <div class="rbt-sheet2-head">
+          {onBack && <button type="button" class="rbt-iconbtn" aria-label={t('返回')} onClick={onBack}><i class="fa-solid fa-chevron-left" /></button>}
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>
+          {tools}
           <button type="button" class="rbt-iconbtn rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
         </div>
         <div class="rbt-sheet2-body">{children}</div>

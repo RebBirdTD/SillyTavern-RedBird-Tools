@@ -46,6 +46,8 @@ import { installExtPanel } from './ext/mount';
 import { installPresetPanel } from './preset/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
 import { installWand } from './shell/wand';
+import { installMesMenu } from './shell/mesMenu';
+import { SwipesHost } from './shell/Swipes';
 import { WandEditorHost } from './shell/WandEditor';
 import { installToLatest } from './shell/toLatest';
 import { installOlder } from './shell/older';
@@ -471,6 +473,7 @@ async function init(): Promise<void> {
   installPresetPanel();
   // 手机上每条消息的「‹ 2/5 › ✎ ⋯」挪到消息最下面一行
   installMesActions();
+  installMesMenu();
   installKeyGuard();
   // 聊天往上翻了以后，输入区上方的「↓」：回到最新消息
   installToLatest();
@@ -489,7 +492,7 @@ async function init(): Promise<void> {
   const shellRoot = document.createElement('div');
   shellRoot.id = 'rbt-shell-root';
   document.body.appendChild(shellRoot);
-  render(<><Shell /><SheetHost /><ImportDialog /><WandEditorHost /></>, shellRoot);
+  render(<><Shell /><SheetHost /><ImportDialog /><WandEditorHost /><SwipesHost /></>, shellRoot);
 
   addMenuButton();
   installWand();
