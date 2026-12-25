@@ -1,4 +1,4 @@
-/** 「候选回复」窗口的数据和操作：换回复、开分支、删回复都用酒馆自己的函数。界面在 Swipes.tsx。 */
+/** 「Swipe 历史」窗口的数据和操作：换回复、开分支、删回复都用酒馆自己的函数。界面在 Swipes.tsx。 */
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { ctx, saveSettings, settings, stModule } from '../st/st';
@@ -47,7 +47,7 @@ export function addRedSwitch(dlg: Element): void {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'rbt-wi-modebtn cta';
-  b.title = t('换回红鸟版的候选回复窗口');
+  b.title = t('换回红鸟版的 Swipe 历史窗口');
   b.innerHTML = '<i class="fa-solid fa-right-left" aria-hidden="true"></i>';
   b.append(t('红鸟版界面'));
   b.addEventListener('click', (e) => {

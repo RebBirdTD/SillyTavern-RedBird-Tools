@@ -11,6 +11,8 @@ export interface FloatMenuItem {
   /** fa 图标名，或者一整串 class */
   icon: string;
   run?: () => void | Promise<void>;
+  /** 名字缩短过时，鼠标停上去看完整的 */
+  title?: string;
   danger?: boolean;
   /** 名字下面一行小字；还不知道的可以给 Promise，先写 subWait */
   sub?: string | Promise<string>;
@@ -56,6 +58,7 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
     b.type = 'button';
     b.setAttribute('role', 'menuitem');
     if (it.danger) b.className = 'danger';
+    if (it.title) b.title = it.title;
     const i = document.createElement('i');
     i.className = `${it.icon.includes(' ') ? it.icon : `fa-solid ${it.icon}`} fa-fw`;
     i.setAttribute('aria-hidden', 'true');
@@ -64,7 +67,9 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
       const two = document.createElement('span');
       two.className = 'rbt-menu-two';
       const small = document.createElement('small');
-      two.append(it.label, small);
+      const name = document.createElement('span');
+      name.textContent = it.label;
+      two.append(name, small);
       b.append(two);
       if (typeof it.sub === 'string') small.textContent = it.sub;
       else { small.textContent = it.subWait ?? ''; void it.sub.then((s) => { if (s) { small.textContent = s; place(); } }, () => { /* 留着 subWait */ }); }
@@ -129,7 +134,7 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
     document.body.append(root);
   } else {
     root = menu;
-    menu.className = 'rbt-float-menu';
+    menu.className = `rbt-float-menu${anchored ? ' tight' : ''}`;
     menu.append(list);
     document.body.append(menu);
     // 按钮的位置只量一次：菜单开着时按钮可能被别处藏起来

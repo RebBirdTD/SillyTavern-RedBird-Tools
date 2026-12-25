@@ -15,7 +15,7 @@ const MAIN: [cls: string, label: () => string, icon: string, sub?: () => string]
   ['mes_copy', () => t('复制@@文字'), 'fa-copy'],
   ['mes_create_branch', () => t('开新分支'), 'fa-code-branch', () => t('保留到这楼的聊天，切换到新存档')],
   ['mes_create_bookmark', () => t('存检查点'), 'fa-flag-checkered', () => t('保存到这楼，继续用当前存档')],
-  ['mes_hide', () => t('对 AI 隐藏'), 'fa-eye-slash', () => t('你仍能看到这条消息')],
+  ['mes_hide', () => t('对 AI 隐藏'), 'fa-eye-slash'],
   ['mes_unhide', () => t('让 AI 重新看到'), 'fa-eye'],
 ];
 const MORE: [cls: string, label: () => string, icon: string][] = [
@@ -41,6 +41,9 @@ function iconOf(el: Element): string {
 
 const nameOf = (el: HTMLElement) => (el.title || el.dataset.tooltip || el.getAttribute('aria-label') || el.dataset.originalTitle || el.textContent || '').split('\n')[0].trim();
 
+/** 有的扩展把用法也写在按钮名字后面的括号里：菜单里只写名字，完整的鼠标停上去能看到 */
+const shortName = (s: string) => s.replace(/\s*(（[^（）]{8,}）|\([^()]{8,}\))$/, '') || s;
+
 export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const extra = mes.querySelector('.extraMesButtons');
   if (!extra) return;
@@ -61,10 +64,10 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   if (edit) items.push({ label: t('编辑'), icon: 'fa-pencil', run: () => click(edit) });
   for (const [cls, label, icon, sub] of MAIN) items.push(...item(cls, label(), icon, sub?.()));
   const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
-  if (n) items.push({ label: t('候选回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('左右滑能选的回复，点开看全文'), run: () => openSwipes(id) });
+  if (n) items.push({ label: t('Swipe 历史（{n}）', { n }), icon: 'fa-layer-group', run: () => openSwipes(id) });
   const others = [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c)));
   const plugins = others.map((el): FloatMenuItem => ({
-    label: nameOf(el) || t('没有名字的按钮'), icon: iconOf(el), run: () => click(el),
+    label: shortName(nameOf(el)) || t('没有名字的按钮'), title: nameOf(el), icon: iconOf(el), run: () => click(el),
     subWait: t('来自其他插件'), sub: buttonSource(el).then((s) => (s ? t('来自 {name}', { name: s }) : '')),
   }));
   // 插件按钮最多占三行：装得再多，菜单也不会跟着变长
