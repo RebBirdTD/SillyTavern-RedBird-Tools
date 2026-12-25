@@ -164,6 +164,8 @@ Themes made by others still work. They are designed for the Classic UI, so some 
 
 In the three-column layout you can arrange three menus: the ☰ and magic wand menus next to the message box, and the **⋯** menu on each message. Open one and click **Customize chat menu**, **Customize magic wand menu** or **Customize message menu**. Drag the six dots to reorder, group items, or move the ones you rarely use into **More**. Click the eye to hide an item; click it again to show it in the same place. Items added by extensions have a puzzle icon; the window names the extension when it can be identified. **Reset to default** clears your changes.
 
+To use SillyTavern's own menus instead, open **Extensions › RedBird Toolbox**, find **RedBird menus**, and clear **Magic wand menu**, **Chat menu** or **Message menu**. The change applies right away, and your arrangement is kept for when you check the box again. These options appear only in the Three-column layout.
+
 To go back to SillyTavern's own layout, turn off **Three-column layout** in the extension settings. To come back, click the magic wand next to the message box, then **Open RedBird three-column layout**.
 
 ## Data and backups
