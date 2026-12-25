@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "三栏界面里，聊天菜单（☰）、魔法棒菜单和消息的「⋯」菜单都能自己整理：打开菜单，点带铅笔图标的「自定义」那一项，就能拖动排序、分组，把不常用的放进「更多」，点眼睛图标隐藏用不到的。没整理过的菜单也变短了：不常用的酒馆自带功能收进了「更多」。",
-  "rbt_whats_new_en": "In the three-column layout, you can now arrange the chat menu (☰), the magic wand menu, and each message's ⋯ menu. Open a menu and choose the Customize item with the pencil to drag items into order, group them, move the ones you rarely use into More, or select the eye to hide them. Menus you haven't arranged are shorter too: SillyTavern's less common items are now under More."
+  "rbt_whats_new": "电脑上，收起和展开左栏的按钮换成了更容易找到的侧栏图标，顶栏最右边的图标旁也写上了「工具箱」。背景面板重新排版：找图、加图的按钮放在一起，填充方式和自动选择单独放。另外修复了通知小字看不清，以及角色卡里的世界书更新后可能变回旧版。",
+  "rbt_whats_new_en": "On desktop, the button that hides or shows the left column has a clearer sidebar icon, and the icon at the far right of the top bar is now labeled Toolbox. The background panel has a new layout: finding and adding images are together, with fit and auto-select on their own. Also fixed: hard-to-read text in notifications, and lorebooks inside character cards that could go back to the old version after an update."
 }
