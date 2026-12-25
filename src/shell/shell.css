@@ -43,7 +43,7 @@ body.rbt-shell :is(#extensionsMenu, #options .options-content) > button.rbt-wand
 .rbt-we { display: flex; flex-direction: column; gap: 10px; }
 .rbt-we-bar { display: flex; justify-content: flex-end; gap: 8px; }
 .rbt-we .rbt-we-row { gap: 10px; min-height: 40px; padding-left: var(--rbt-ps-in, 0px); }
-.rbt-we .rbt-ps-inner { --rbt-ps-in: 0px; }
+.rbt-we .rbt-ps-inner { --rbt-ps-in: 28px; }
 .rbt-we-n { margin-right: auto; align-self: flex-end; font-size: 12.5px; line-height: 18px; color: var(--t3); }
 .rbt-we-eye { all: unset; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--rbd-r-s, 8px); font-size: 14px; color: var(--t2); cursor: pointer; }
 .rbt-we-eye:hover { background: var(--rbd-fill, rgba(255, 255, 255, 0.08)); }
@@ -62,7 +62,7 @@ body.rbt-shell :is(#extensionsMenu, #options .options-content) > button.rbt-wand
 .rbt-we .rbt-ps-pick.group .rbt-we-name { font-weight: 600; }
 .rbt-we .rbt-ps-pick.off :is(.rbt-we-ic, .rbt-we-name) { opacity: 0.55; }
 .rbt-we .rbt-more-btn { background: transparent; color: var(--t3); }
-.rbt-we-empty { padding: 12px 14px; color: var(--t3); font-size: 13px; }
+.rbt-we-empty { padding: 12px 14px 12px 42px; color: var(--t3); font-size: 13px; }
 
 body.rbt-shell {
   --rbt-nav-h: 48px;
