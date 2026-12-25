@@ -8,9 +8,10 @@
 import { extensionItems } from '../ext/blocks';
 import { ownPanel, showExtension } from '../ext/state';
 import { t } from '../i18n/i18n';
-import { DEFAULT_THINK_TAGS, partialThinkOpen, prefixTag, splitThink } from '../core/think';
+import { partialThinkOpen, resolveThinkTags, splitThink } from '../core/think';
 import { ctx, escHtml, settings, type Any } from '../st/st';
 import { openDrawer } from '../shell/drawers';
+import { birdLive } from './flow/usage';
 
 /** 正则之后到 Markdown 之后，思考块先换成这个记号，Markdown 不会改动它 */
 const MARK = 'RBTTHINKFOLDMARK';
@@ -21,10 +22,7 @@ const opened = new Set<number>();
 
 /** 现在当作思考的标签：设置里的名单，加上酒馆「推理」里填的前缀。 */
 export function thinkTags(): string[] {
-  const tags = [...(settings().thinkTags ?? DEFAULT_THINK_TAGS)];
-  const own = prefixTag(String(ctx().powerUserSettings?.reasoning?.prefix ?? ''));
-  if (own && !tags.includes(own)) tags.push(own);
-  return tags;
+  return resolveThinkTags(settings().thinkTags, String(ctx().powerUserSettings?.reasoning?.prefix ?? ''));
 }
 
 export function thinkFoldSupported(): boolean {
@@ -93,6 +91,9 @@ export function installThinkFold(): void {
     const tags = thinkTags();
     const s = splitThink(mes, tags);
     if (!s) return partialThinkOpen(mes, tags) ? '' : mes;
+    // 流式思考中且底部小红鸟状态栏已开着：进度统一由小红鸟显示，不再多画一个「思考中…」框。
+    // 思考写完（出现闭合标签）或中途停掉时照常收成思考框。
+    if (!s.closed && generating(Number(f.messageId)) && birdLive()) return s.lead.trim();
     pending = { think: s.think, closed: s.closed };
     return `${s.lead}${MARK}\n\n${s.rest.replace(/^\s+/, '')}`;
   }, { stage: mf.stage.AFTER_REGEX });
@@ -129,11 +130,12 @@ export function installThinkFold(): void {
   };
   // 生成停了（点停止、出错）：酒馆不一定重画最后一条，「思考中…」会一直留着。停了以后重画一次。
   const redrawLast = () => setTimeout(() => {
-    const id = (c.chat?.length ?? 0) - 1;
-    const m = c.chat?.[id];
+    const cur = ctx();
+    const id = (cur.chat?.length ?? 0) - 1;
+    const m = cur.chat?.[id];
     if (!m || m.is_user || m.is_system || !settings().thinkFold) return;
     const s = splitThink(String(m.extra?.display_text ?? m.mes ?? ''), thinkTags());
-    if (s && !s.closed) c.updateMessageBlock?.(id, m);
+    if (s && !s.closed) cur.updateMessageBlock?.(id, m);
   }, 300);
   for (const k of ['GENERATION_STOPPED', 'GENERATION_ENDED']) {
     const ev = c.eventTypes?.[k];

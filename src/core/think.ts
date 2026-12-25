@@ -59,3 +59,32 @@ export function prefixTag(prefix: string): string | null {
   const m = /<([A-Za-z][\w-]*)(?:\s[^>]*)?>\s*$/.exec(prefix ?? '');
   return m ? m[1].toLowerCase() : null;
 }
+
+/** 合并设置里的标签名单和酒馆「推理」前缀里的标签。 */
+export function resolveThinkTags(saved: readonly string[] | undefined, reasoningPrefix: string): string[] {
+  const tags = [...(saved ?? DEFAULT_THINK_TAGS)];
+  const own = prefixTag(reasoningPrefix);
+  if (own && !tags.includes(own)) tags.push(own);
+  return tags;
+}
+
+/** 流式输出时拆出思考字数和正文长度（兼顾酒馆的 extra.reasoning 和正文开头的思考标签）。 */
+export function streamLengths(raw: string, reasoning: string, tags: readonly string[]): { think: number; body: number; inThink: boolean } {
+  const s = splitThink(raw, tags);
+  const rTrim = reasoning.trim();
+  if (s) {
+    const tTrim = s.think.trim();
+    // 酒馆自动解析把 <think> 挪进 extra.reasoning 时，两边开头相同，不重复算；模型既有原生推理又写了思考标签时，两段分开算
+    const same = !!rTrim && !!tTrim && (rTrim.startsWith(tTrim.slice(0, 32)) || tTrim.startsWith(rTrim.slice(0, 32)));
+    return {
+      think: same ? Math.max(rTrim.length, tTrim.length) : rTrim.length + tTrim.length,
+      body: s.rest.trim().length,
+      inThink: !s.closed,
+    };
+  }
+  const afterLead = raw.replace(/^(?:\s|<!--[\s\S]*?-->)*/, '');
+  if (!afterLead || /^<!--/.test(afterLead) || partialThinkOpen(raw, tags)) {
+    return { think: rTrim.length, body: 0, inThink: false };
+  }
+  return { think: rTrim.length, body: afterLead.trim().length, inThink: false };
+}

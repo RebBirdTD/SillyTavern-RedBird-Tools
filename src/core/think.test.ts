@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THINK_TAGS, parseThinkTags, partialThinkOpen, prefixTag, splitThink } from './think';
+import { DEFAULT_THINK_TAGS, parseThinkTags, partialThinkOpen, prefixTag, resolveThinkTags, splitThink, streamLengths } from './think';
 
 const T = DEFAULT_THINK_TAGS;
 
@@ -57,5 +57,44 @@ describe('prefixTag', () => {
     expect(prefixTag('<!-- Intrusion Rejected --> <think>\n')).toBe('think');
     expect(prefixTag('')).toBeNull();
     expect(prefixTag('思考：')).toBeNull();
+  });
+});
+
+describe('resolveThinkTags', () => {
+  it('appends unique reasoning prefix tag to defaults or saved tags', () => {
+    expect(resolveThinkTags(undefined, '<plan>')).toContain('plan');
+    expect(resolveThinkTags(['cot'], '<thinking>')).toEqual(['cot', 'thinking']);
+    expect(resolveThinkTags(['cot'], '<COT>')).toEqual(['cot']);
+  });
+});
+
+describe('streamLengths', () => {
+  it('counts native API reasoning when message text is empty', () => {
+    expect(streamLengths('', 'native reasoning', T)).toEqual({ think: 16, body: 0, inThink: false });
+  });
+  it('counts unclosed think tag (including non-think tags like cot and leading comments)', () => {
+    expect(streamLengths('<!-- x -->\n<cot>先构思', '', T)).toEqual({ think: 3, body: 0, inThink: true });
+    expect(streamLengths('<thinking>', '', T)).toEqual({ think: 0, body: 0, inThink: true });
+  });
+  it('does not treat partial opening tag or leading HTML comments as body text', () => {
+    expect(streamLengths('<thin', '', T)).toEqual({ think: 0, body: 0, inThink: false });
+    expect(streamLengths('<', 'abc', T)).toEqual({ think: 3, body: 0, inThink: false });
+    expect(streamLengths('<!--✦开始', '', T)).toEqual({ think: 0, body: 0, inThink: false });
+    expect(streamLengths('<!--✦开始啦表单填写-->\n', '', T)).toEqual({ think: 0, body: 0, inThink: false });
+    expect(streamLengths('<!--✦开始啦表单填写-->\n<thin', '', T)).toEqual({ think: 0, body: 0, inThink: false });
+    expect(streamLengths('<!--✦开始啦表单填写-->\n正文', '', T)).toEqual({ think: 0, body: 2, inThink: false });
+  });
+  it('switches to body after closing tag', () => {
+    expect(streamLengths('<thinking>想完</thinking>\n\n正文开始', '', T)).toEqual({ think: 2, body: 4, inThink: false });
+  });
+  it('avoids double-counting when ST auto-parsed the same thinking into extra.reasoning', () => {
+    expect(streamLengths('<think>同一段思考内容</think>', '同一段思考内容', T)).toEqual({ think: 7, body: 0, inThink: false });
+  });
+  it('sums native API reasoning and a separate inline think tag', () => {
+    expect(streamLengths('<thinking>剧情大纲</thinking>', 'API reasoning', T)).toEqual({ think: 17, body: 0, inThink: false });
+    expect(streamLengths('<thinking>剧情大纲', 'API reasoning', T)).toEqual({ think: 17, body: 0, inThink: true });
+  });
+  it('counts plain body text normally', () => {
+    expect(streamLengths('普通正文', 'API reasoning', T)).toEqual({ think: 13, body: 4, inThink: false });
   });
 });
