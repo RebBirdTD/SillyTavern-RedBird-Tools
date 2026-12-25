@@ -8,7 +8,7 @@ import { chatBusy, ctx, toast } from '../st/st';
 import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { buttonSource } from '../tools/buttonSource';
 import { compact, shellOn } from './Shell';
-import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
+import { addRedSwitch, canPickSwipe, canUseSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
 /** 酒馆自己的按钮：常用的直接列，其余收进「酒馆自带功能」 */
 const MAIN: [cls: string, label: () => string, icon: string, sub?: () => string][] = [
@@ -86,12 +86,21 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const more = MORE.flatMap(([cls, label, icon]) => item(cls, label(), icon));
   if (more.length) items.push({ label: t('酒馆自带功能'), icon: 'fa-toolbox', sep: true, items: more });
   if (typeof ctx().deleteMessage === 'function') {
-    items.push({ label: t('删除这条消息'), icon: 'fa-trash-can', danger: true, sep: true, run: () => {
-      if (!same()) return;
+    items.push({ label: t('删除这条消息'), icon: 'fa-trash-can', danger: true, sep: true, run: async () => {
+      const busy = () => { if (chatBusy()) { toast('info', t('正在生成或编辑消息，完成后再删除')); return true; } return false; };
+      if (!same() || busy()) return;
       // 正在生成或编辑时，删掉前面的一楼会让酒馆记着的楼层号对不上，改错别的消息
-      if (chatBusy()) { toast('info', t('正在生成或编辑消息，完成后再删除')); return; }
+      // 所以确认框自己问（和酒馆的一样），确认之后再对一遍
       // 最新一楼有好几条回复时，酒馆的确认框会问删这条回复还是整条消息（酒馆只让最新一楼删回复）
-      return ctx().deleteMessage(id, id === ctx().chat.length - 1 && !m?.is_user && m?.swipes?.length > 1 ? Number(m.swipe_id ?? 0) : undefined, true);
+      const c = ctx();
+      const swipe = id === c.chat.length - 1 && !m?.is_user && m?.swipes?.length > 1 ? Number(m.swipe_id ?? 0) : undefined;
+      const r = await c.callGenericPopup(t('删除这条消息？'), c.POPUP_TYPE.CONFIRM, null, swipe === undefined
+        ? { okButton: t('删除消息'), cancelButton: t('取消') }
+        : { okButton: t('只删这条回复'), cancelButton: t('取消'), customButtons: [t('删除整条消息')] });
+      if (!r || !same() || busy()) return;
+      const only = swipe !== undefined && r === c.POPUP_RESULT.AFFIRMATIVE;
+      if (only && (Number(m.swipe_id ?? 0) !== swipe || !canUseSwipe(id))) { toast('info', t('现在不能换回复，稍后再试')); return; }
+      await c.deleteMessage(id, only ? swipe : undefined, false);
     } });
   }
   openFloatMenu(anchor, t('这条消息'), items, true);

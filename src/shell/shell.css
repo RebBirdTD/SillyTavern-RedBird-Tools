@@ -1426,10 +1426,10 @@ body.rbt-shell.rbt-tidy-settings #user-settings-block label.checkbox_label { min
 body.rbt-shell.rbt-tidy-settings #user-settings-block label small { font-size: 13.5px !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block-content .flex-container.alignitemscenter { margin: 0 0 8px !important; gap: 10px !important; }
 /* 带下拉框的行：左边名字一列、右边下拉框一列，每块里都对齐；下拉框和我们自己的一样高（选主题那行带按钮，不分列） */
-body.rbt-shell.rbt-tidy-settings #user-settings-block-content div:has(> select):not(:has(> #themes, > #movingUIPresets)) {
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content div:has(> select):has(> :not(select)):not(:has(> #themes, > #movingUIPresets)) {
   display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center !important; gap: 4px 12px !important; margin: 0 0 8px !important; padding: 0 !important;
 }
-body.rbt-shell.rbt-tidy-settings #user-settings-block-content div:has(> select):not(:has(> #themes, > #movingUIPresets)) > :not(select) { margin: 0 !important; font-size: 13.5px !important; line-height: 1.35; text-align: left; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content div:has(> select):has(> :not(select)):not(:has(> #themes, > #movingUIPresets)) > :not(select) { margin: 0 !important; font-size: 13.5px !important; line-height: 1.35; text-align: left; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block-content select { width: 100% !important; min-width: 0; height: 34px !important; min-height: 34px; margin: 0 !important; padding: 0 28px 0 10px !important; box-sizing: border-box; border-radius: 8px !important; font-size: 13.5px !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block-content [name="AvatarAndChatDisplay"] { gap: 0 !important; margin: 0 !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block hr { margin: 12px 0 !important; opacity: 0.25; }
@@ -1482,6 +1482,7 @@ body.rbt-shell.rbt-tidy-settings .rbt-set-nav::-webkit-scrollbar { display: none
   body.rbt-shell.rbt-tidy-settings #ui_language_select { width: 146px; }
   body.rbt-shell.rbt-tidy-settings :is(#ui_preset_import_button, #ui_preset_export_button, #ui-preset-delete-button, #ui-preset-update-button, #ui-preset-save-button) { height: 40px; gap: 5px; padding: 0 8px !important; }
   body.rbt-shell.rbt-tidy-settings #UI-presets-block h4 > span { white-space: nowrap; }
+  body.rbt-shell.rbt-tidy-settings #UI-presets-block h4 { flex-wrap: wrap; }
   .rbt-set-nav button { height: 36px; }
 }
 /* 设置、背景面板：同样藏掉和标题栏重复的标题 */

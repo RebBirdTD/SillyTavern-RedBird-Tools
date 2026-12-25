@@ -124,6 +124,7 @@ export function canSwitchChat(): boolean {
 }
 
 export function chatBusy(): boolean {
+  if (ctx().isGenerating?.()) return true;
   if (document.querySelector('#chat .edit_textarea')) return true;
   const stop = document.getElementById('mes_stop');
   return !!stop && getComputedStyle(stop).display !== 'none';

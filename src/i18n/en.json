@@ -2304,5 +2304,9 @@
   "角色档案@@文件名": "character-profiles",
   "正在生成或编辑消息，完成后再删除": "A message is being generated or edited. Delete after it’s done.",
   "这条消息刚更新过，请重新打开": "This message just changed. Open it again.",
-  "其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。": "{n} of them {n|is|are} installed for all users, who will lose {n|it|them} too."
+  "其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。": "{n} of them {n|is|are} installed for all users, who will lose {n|it|them} too.",
+  "删除这条消息？": "Delete this message?",
+  "删除消息": "Delete message",
+  "只删这条回复": "Delete this swipe",
+  "删除整条消息": "Delete whole message"
 }

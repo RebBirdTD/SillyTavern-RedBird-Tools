@@ -85,7 +85,7 @@ function tagsFor(key: string): TagInfo[] {
 export type CharLine = Pick<CharItem, 'key' | 'kind' | 'ref' | 'name' | 'thumb' | 'added' | 'lastChat'>;
 export function newCards(q: string): CharLine[] {
   const c = ctx();
-  return ((c.characters ?? []) as Any[]).filter((ch) => !toTime(ch.date_last_chat) && matchSearch(q, String(ch.name ?? '')))
+  return ((c.characters ?? []) as Any[]).filter((ch) => !toTime(ch.date_last_chat) && (!q || matchSearch(q, String(ch.name ?? ''), cleanPreview(ch.data?.creator_notes ?? ch.creatorcomment ?? ''))))
     .map((ch) => ({ kind: 'character' as const, ref: String(ch.avatar), key: `c:${ch.avatar}`, name: String(ch.name ?? ''), thumb: c.getThumbnailUrl('avatar', ch.avatar), added: addedTime(ch), lastChat: 0 }))
     .filter((x) => x.added).sort((a, b) => b.added - a.added);
 }

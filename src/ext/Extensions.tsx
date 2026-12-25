@@ -115,7 +115,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
           all={{ state: pickState(chosen.length, real.length), disabled: !real.length, onClick: () => setPicked(chosen.length === real.length ? [] : real.map((x) => x.key)) }}>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), true); managing.value = false; }}>{t('启用')}</ManageBtn>
           <ManageBtn disabled={!chosen.length} onClick={() => { setWant(chosen.map((x) => x.key), false); managing.value = false; }}>{t('停用')}</ManageBtn>
-          <ManageBtn icon="fa-trash-can" danger disabled={!gone.length || items.some((y) => upState(y) === 'updating')} onClick={() => { void deletePlugins(gone, () => saveSwitches(items.filter((x) => !gone.includes(x)))); }}>{gone.length ? t('删除 ({n})', { n: gone.length }) : t('删除')}</ManageBtn>
+          <ManageBtn icon="fa-trash-can" danger disabled={!gone.length || items.some((y) => upState(y) === 'updating')} onClick={() => { void deletePlugins(gone, (ids) => saveSwitches(items.filter((x) => !ids.includes(x.id)))); }}>{gone.length ? t('删除 ({n})', { n: gone.length }) : t('删除')}</ManageBtn>
         </ManageBar>
       )}
       {adding && <InstallSheet onClose={() => setAdding(false)} onBrowse={() => { setAdding(false); onPick('assets'); }} />}
@@ -201,7 +201,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
         {x.own && <MoreMenu title={x.name} items={[
           { icon: 'fa-pen', text: t('改作者和备注'), onClick: () => setEditing(true) },
           { icon: 'fa-code-branch', text: t('换分支、移动位置'), next: true, onClick: openManager },
-          { icon: 'fa-trash-can', text: t('删除扩展'), danger: true, onClick: () => { void deletePlugin(x.id, x.name); } },
+          { icon: 'fa-trash-can', text: t('删除扩展'), danger: true, onClick: () => { void deletePlugin(x.id, x.name, () => saveSwitches(extensionItems().filter((y) => y.key !== x.key))); } },
         ]} />}
       </SideHead>
       {x.own && (editing

@@ -4,8 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { SIDE_EFFECT_MACRO } from '../core/macros';
-import { chatId, confirmText, ctx, escHtml, toast } from '../st/st';
+import { chatBusy, chatId, confirmText, ctx, escHtml, toast } from '../st/st';
 import { copyText } from '../st/copy';
 import { Sheet } from '../ui/Sheet';
 import { compact } from './Shell';
@@ -36,15 +35,15 @@ function Swipes({ id }: { id: number }) {
   /** 手机上列表平时不标「正在看」的那条；用数字跳过去以后标出来 */
   const jumped = useRef(false);
   const can = canUseSwipe(id);
-  // 开场白里会改变量的宏：酒馆显示时就会执行。这里只是看看，所以照原文显示
-  const html = useMemo(() => (SIDE_EFFECT_MACRO.test(list[i]) ? `<div class="rbt-swp-raw">${escHtml(list[i])}</div>` : String(ctx().messageFormatting(list[i], m.name, !!m.is_system, false, id) ?? '')), [i, list[i]]);
+  // 开场白里的宏（比如改变量的）酒馆显示时就会执行。这里只是看看：除了 {{user}} {{char}}，带宏的照原文显示
+  const html = useMemo(() => (list[i].replace(/\{\{(?:user|char)\}\}/gi, '').includes('{{') ? `<div class="rbt-swp-raw">${escHtml(list[i])}</div>` : String(ctx().messageFormatting(list[i], m.name, !!m.is_system, false, id) ?? '')), [i, list[i]]);
 
   const close = () => { swipesOf.value = null; };
   const go = (d: number) => setAt((x) => Math.min(Math.max(Math.min(x, list.length - 1) + d, 0), list.length - 1));
   /** 动手前再对一遍：聊天、消息、这一条回复都还是画面上的那个 */
   const chat = useRef(chatId());
   const same = (k: number) => {
-    const ok = chatId() === chat.current && ctx().chat[id] === m && String(m.swipes?.[k] ?? '') === list[k];
+    const ok = chatId() === chat.current && ctx().chat[id] === m && m.swipes?.length === list.length && String(m.swipes[k] ?? '') === list[k];
     if (!ok) { toast('info', t('这条消息刚更新过，请重新打开')); close(); }
     return ok;
   };
@@ -105,7 +104,8 @@ function Swipes({ id }: { id: number }) {
   const remove = async (k = i) => {
     if (!(await confirmText(t('删除第 {n} 条回复？', { n: k + 1 }), t('这一楼的其他回复会保留。删除后不能撤销。'), t('删除')))) return;
     if (!same(k)) return;
-    if (id === ctx().chat.length - 1 && !canUseSwipe(id)) { toast('info', t('正在生成或编辑消息，完成后再删除')); return; }
+    // 正在显示的那条，要能换到别的才能删
+    if (chatBusy() || (k === Number(m.swipe_id ?? 0) && !canUseSwipe(id))) { toast('info', t('正在生成或编辑消息，完成后再删除')); return; }
     if (!(await removeSwipe(id, k))) return;
     if (k < i) setAt(i - 1); // 前面少了一条，继续看同一条
     if ((ctx().chat[id]?.swipes?.length ?? 0) < 2) close(); else redraw((x) => x + 1);

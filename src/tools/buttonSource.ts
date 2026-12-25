@@ -60,8 +60,8 @@ function readAll(): Promise<Map<string, Set<string>>> {
 
 function scripts(): [string, Set<string>][] {
   const out: [string, Set<string>][] = [];
-  const walk = (nodes: ThNode[]) => { for (const n of nodes) { if (n.type === 'folder') walk(n.scripts); else { const w = new Set<string>(); addWords(w, String((n as { content?: string }).content ?? '')); out.push([n.name, w]); } } };
-  try { for (const g of currentGroups()) walk(g.nodes); } catch { /* 没装酒馆助手 */ }
+  const walk = (nodes: ThNode[]) => { for (const n of nodes) { if (!n.enabled) continue; if (n.type === 'folder') walk(n.scripts); else { const w = new Set<string>(); addWords(w, String((n as { content?: string }).content ?? '')); out.push([n.name, w]); } } };
+  try { for (const g of currentGroups()) if (g.allowed) walk(g.nodes); } catch { /* 没装酒馆助手 */ }
   return out;
 }
 
@@ -75,11 +75,15 @@ export async function buttonSource(el: Element): Promise<string> {
   if (!key) return '';
   const hit = known.get(key);
   if (hit !== undefined) return hit;
-  const all = [...(await readAll()), ...scripts()];
+  const ext = [...(await readAll())];
+  const mine = scripts();
   for (const name of names) {
-    const who = new Set(all.filter(([, code]) => code.has(name)).map(([n]) => n));
-    if (who.size === 1) { const n = [...who][0]; known.set(key, n); return n; }
+    const who = new Set([...ext, ...mine].filter(([, code]) => code.has(name)).map(([n]) => n));
+    if (who.size !== 1) continue;
+    const n = [...who][0];
+    // 脚本跟着角色卡和预设变，不记
+    if (ext.some(([x]) => x === n)) known.set(key, n);
+    return n;
   }
-  known.set(key, '');
   return '';
 }

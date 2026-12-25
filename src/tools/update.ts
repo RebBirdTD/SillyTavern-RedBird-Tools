@@ -212,11 +212,14 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
   } finally { if (own) updating = false; }
 }
 
+/** 正在删：删完会刷新页面，这时再删一批会把前一批打断 */
+let deleting = false;
+
 /**
  * 删除一个插件：先问一句，再用酒馆自己的删除（和「管理扩展程序」里点删除一样，会先跑插件自己的 delete 钩子），
  * 删完酒馆自己刷新页面。给所有用户装的插件只有管理员能删，酒馆的删除不报错，所以先拦下。
  */
-export async function deletePlugin(id: string, name: string): Promise<void> {
+export async function deletePlugin(id: string, name: string, before?: () => Promise<void>): Promise<void> {
   const ext = loaded.extensions;
   if (!ext?.deleteExtension) { openManager(); return; }
   if (isGlobal(id) && (await stModule('/scripts/user.js'))?.isAdmin?.() === false) {
@@ -224,15 +227,17 @@ export async function deletePlugin(id: string, name: string): Promise<void> {
     return;
   }
   if (!(await confirmText(t('删除扩展「{name}」？', { name }), t('将删除扩展文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
-  await ext.deleteExtension(`/${id}`);
+  if (deleting) return;
+  deleting = true;
+  try { await before?.(); await ext.deleteExtension(`/${id}`); } finally { deleting = false; }
 }
 
 /**
  * 一次删除几个。酒馆的 deleteExtension 删完一个，1 秒后就刷新页面，不能一个接一个地调；
  * 所以照它的步骤自己来：先跑扩展自己的 delete 钩子（最多等 5 秒），再请求删除接口，全部做完存一次设置、刷新。
- * before：确认之后、开始删之前要做的事（存还没生效的开关，刷新后不会丢）。
+ * after：删完、刷新前要做的事（存还没生效的开关，刷新后不会丢），传给它删掉了哪些。
  */
-export async function deletePlugins(list: { id: string; name: string }[], before?: () => Promise<void>): Promise<void> {
+export async function deletePlugins(list: { id: string; name: string }[], after?: (gone: string[]) => Promise<void>): Promise<void> {
   const ext = loaded.extensions;
   if (!ext?.deleteExtension) { openManager(); return; }
   const admin = (await stModule('/scripts/user.js'))?.isAdmin?.() !== false;
@@ -243,7 +248,8 @@ export async function deletePlugins(list: { id: string; name: string }[], before
   const shared = can.filter((x) => isGlobal(x.id)).length;
   const note = shared ? t('其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。', { n: shared }) : kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
   if (!(await confirmText(t('删除 {n} 个扩展？', { n: can.length }), `${names}　${t('将删除扩展文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
-  await before?.();
+  if (deleting) return;
+  deleting = true;
   const hook = async (id: string): Promise<void> => {
     try {
       const dir = `/scripts/extensions/third-party/${id}`;
@@ -253,18 +259,19 @@ export async function deletePlugins(list: { id: string; name: string }[], before
     } catch (e) { console.warn('[RedBird] delete hook', id, e); }
   };
   const failed: string[] = [];
-  let done = 0;
+  const gone: string[] = [];
   for (const x of can) {
     await hook(x.id);
     try {
       const res = await fetch('/api/extensions/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: x.id, global: isGlobal(x.id) }) });
       if (!res.ok) throw new Error(String(res.status));
-      done++;
+      gone.push(x.id);
     } catch { failed.push(x.name); }
   }
   // 没删掉的先说清楚：刷新后提示就看不到了
   if (failed.length) await ctx().Popup?.show?.text?.(escHtml(t('没能删除：{names}', { names: failed.join(t('、')) })), escHtml(t('请再试一次，或在酒馆的「管理扩展程序」里删除。')));
-  if (done) { await (await stModule('/script.js'))?.saveSettings?.(); location.reload(); }
+  deleting = false;
+  if (gone.length) { try { await after?.(gone); } catch (e) { console.warn('[RedBird] save switches', e); } await (await stModule('/script.js'))?.saveSettings?.(); location.reload(); }
 }
 
 /** 问一句要不要更新到这个版本，点「更新」就更新。 */
