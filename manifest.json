@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "写长内容更方便：人设描述、世界书、正则等多行输入框，右上角都有「放大编辑」，手机上会铺满整屏。手机上左右滑动快捷回复那一行时，不会再误触重新生成。自定义菜单时，能看到每一项来自哪个扩展。",
-  "rbt_whats_new_en": "Long text is easier to edit: persona descriptions, lorebook entries, regex, and other multi-line boxes now have an Expand editor button at the top right. On phones it fills the screen. Swiping the quick reply row on a phone no longer rerolls the reply. When you customize a menu, you can see which extension each item is from."
+  "rbt_whats_new": "悬浮球挡住聊天？在三栏界面点魔法棒 ›「悬浮球收纳」，看看它来自哪个扩展，点眼睛图标就能隐藏，功能照常。扩展面板里，自己装的扩展可以置顶。",
+  "rbt_whats_new_en": "Floating buttons covering your chat? In the three-column layout, open the wand menu › Floating button manager to see which extension each one is from, and tap the eye to hide it. It keeps working. You can also pin the extensions you installed to the top of the Extensions panel."
 }
