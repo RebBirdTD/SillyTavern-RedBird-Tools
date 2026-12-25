@@ -3,13 +3,13 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { ctx, loaded, toast } from '../st/st';
+import { ctx, loaded, saveSettings, settings, toast } from '../st/st';
 import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, openManager, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
-import { ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
+import { autoCheckOn, beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, openManager, pluginCheck, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
+import { CheckMark, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
 import { Sheet } from '../ui/Sheet';
@@ -44,7 +44,7 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
   void extDrawers.value;
   const [, redraw] = useState(0);
   useEffect(() => {
-    checkPluginUpdates(items.filter((x) => x.own).map((x) => x.id));
+    void checkPluginUpdates(toCheck(items));
     // 有的扩展晚一点才把设置放进来；装了新扩展也要重画
     const c = ctx(); const ev = c.eventTypes?.EXTENSION_SETTINGS_LOADED; const on = () => redraw((n) => n + 1);
     if (ev) c.eventSource.on(ev, on);
@@ -61,7 +61,7 @@ export function ExtensionsPanel({ phone, tabs }: { phone: boolean; tabs?: Compon
   const open = (key: string) => { extSel.value = key; extDetail.value = true; };
   return (
     <SidePanel phone={phone} detail={extDetail.value && !!extSel.value && !!cur} back={t('所有扩展')} onBack={() => { extDetail.value = false; }} mainKey={cur?.key ?? ''}
-      side={<>{tabs}<ExtensionList phone={phone} items={items} cur={cur?.key ?? ''} onPick={open} /><ReloadBar items={items} /></>}
+      side={<>{tabs}<ExtensionList phone={phone} items={items} cur={cur?.key ?? ''} onPick={open} /><UpdateBar items={items} /><ReloadBar items={items} /></>}
       main={cur ? <><ExtensionDetail key={cur.key} x={cur} />{phone && <ReloadBar items={items} />}</> : null} />
   );
 }
@@ -72,12 +72,38 @@ const upState = (x: ExtItem): PluginState | undefined => {
   return st === 'new' && !isOn(x) ? undefined : st;
 };
 
+/** 停用的不查：查了也不提，没连上网时还会让酒馆后台多报错 */
+const toCheck = (items: ExtItem[]): string[] => items.filter((x) => x.own && isOn(x)).map((x) => x.id);
+
+/** 固定在列表最下面的一行：要不要自动检查 + 一个按钮，写着下一步能做的事（检查更新 → 全部更新） */
+function UpdateBar({ items }: { items: ExtItem[] }) {
+  const [auto, setAuto] = useState(autoCheckOn());
+  if (managing.value || reloadNeeded(items)) return null;
+  const { busy, done, failed } = pluginCheck.value;
+  const ids = toCheck(items);
+  const fresh = items.filter((x) => upState(x) === 'new');
+  const updating = items.some((x) => upState(x) === 'updating');
+  const latest = ids.every((id) => done.includes(id));
+  return (
+    <div class="rbt-side-upd">
+      {failed > 0 && !busy && <div class="rbt-side-upd-err" role="status">{t('没能检查 {n} 个扩展。请检查网络后再试一次。', { n: failed })}</div>}
+      <div>
+        <label><CheckMark checked={auto} onChange={(v) => { settings().autoCheckPlugins = v; saveSettings(); setAuto(v); if (v) void checkPluginUpdates(ids); }} />{t('自动检查更新')}</label>
+        {updating || busy
+          ? <button type="button" class="rbt-btn rbt-side-act" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />{updating ? t('正在更新') : t('正在检查')}</button>
+          : fresh.length
+            ? <button type="button" class="rbt-btn rbt-btn-primary rbt-side-act" disabled={deletingPlugins.value} onClick={() => { void updatePlugins(fresh); }}>{t('全部更新 ({n})', { n: fresh.length })}</button>
+            : <button type="button" class="rbt-btn rbt-side-act" title={t('检查更新')} disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(ids, true); }}>{latest ? <i class="fa-solid fa-check rbt-side-upd-ok" aria-hidden="true" /> : <i class="fa-solid fa-rotate" aria-hidden="true" />}{latest ? t('已是最新') : t('检查更新@@按钮')}</button>}
+      </div>
+    </div>
+  );
+}
+
 function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: ExtItem[]; cur: string; onPick: (key: string) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const on = managing.value;
   useEffect(() => { if (!on) setPicked([]); }, [on]);
-  const fresh = items.filter((x) => upState(x) === 'new');
   const has: Record<Filter, (x: ExtItem) => boolean> = {
     all: () => true, own: (x) => x.own, st: (x) => !x.own, off: (x) => !isOn(x) || !x.enabled,
   };
@@ -99,9 +125,6 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
       <SideBar count={t('{n} 个扩展', { n: real.length })} managing={on} onManage={() => { managing.value = !on; }}>
         <button type="button" class="rbt-btn rbt-side-act" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</button>
       </SideBar>
-      {fresh.length > 1 && !on && (
-        <div class="rbt-side-gate news"><span><b>{t('{n} 个扩展有更新', { n: fresh.length })}</b></span><button type="button" class="rbt-btn rbt-side-act up" disabled={deletingPlugins.value || items.some((y) => upState(y) === 'updating')} onClick={() => { void updatePlugins(fresh); }}>{t('全部更新')}</button></div>
-      )}
       {shown.map((x) => (
         <SideRow key={x.key} id={x.key} name={x.name} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
           lead={isBlock(x) ? <span class="rbt-side-nolead" /> : <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
@@ -130,13 +153,16 @@ async function saveSwitches(items: ExtItem[]): Promise<void> {
 
 beforeReload.run = () => saveSwitches(extensionItems());
 
+const updatedCount = (items: ExtItem[]): number => items.filter((x) => x.own && pluginStates.value[x.id] === 'updated').length;
+const reloadNeeded = (items: ExtItem[]): boolean => !!changedOf(items).length || !!updatedCount(items);
+
 /** 开关、更新都要刷新页面才生效：列表底部一条，加到桌面的网页没有刷新按钮，只能点这里 */
 function ReloadBar({ items }: { items: ExtItem[] }) {
   const [saving, setBusy] = useState(false);
   const busy = saving || deletingPlugins.value;
   const changed = changedOf(items);
-  const updated = items.filter((x) => x.own && pluginStates.value[x.id] === 'updated').length;
-  if ((!changed.length && !updated) || managing.value) return null;
+  const updated = updatedCount(items);
+  if (!reloadNeeded(items) || managing.value) return null;
   const go = async () => {
     setBusy(true);
     try {

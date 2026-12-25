@@ -1911,7 +1911,6 @@
   "更新「{name}」": "Update “{name}”",
   "刷新后生效": "Refresh to apply",
   "{n} 个扩展": "{n} {n|extension|extensions}",
-  "全部更新": "Update all",
   "允许这个预设的正则运行": "Allow this preset's regex",
   "允许这张卡的正则运行": "Allow this character's regex",
   "现在不运行 · {name}": "Not running · {name}",
@@ -1923,7 +1922,6 @@
   "其他预设": "Other presets",
   "其他角色卡": "Other characters",
   "酒馆自带@@筛选": "Built-in",
-  "{n} 个扩展有更新": "{n} {n|extension has|extensions have} updates",
   "预设@@来源": "Preset",
   "角色卡@@来源": "Card",
   "全选@@短": "All",
@@ -2310,5 +2308,11 @@
   "保存检查点": "Save checkpoint",
   "存一份到这楼，留在当前聊天": "Saves a copy, stays in this chat",
   "正在更新或删除扩展，完成后再试": "An extension is being updated or deleted. Try again when it finishes.",
-  "没能更新「{name}」卡里的世界书，因为读不到这张卡的完整内容。请刷新后再试。": "Couldn't update the lorebook inside “{name}” because the full card couldn't be read. Refresh the page and try again."
+  "没能更新「{name}」卡里的世界书，因为读不到这张卡的完整内容。请刷新后再试。": "Couldn't update the lorebook inside “{name}” because the full card couldn't be read. Refresh the page and try again.",
+  "自动检查更新": "Check automatically",
+  "检查更新@@按钮": "Check now",
+  "正在检查": "Checking",
+  "已是最新": "Up to date",
+  "全部更新 ({n})": "Update all ({n})",
+  "没能检查 {n} 个扩展。请检查网络后再试一次。": "Couldn't check {n} {n|extension|extensions}. Check your network and try again."
 }

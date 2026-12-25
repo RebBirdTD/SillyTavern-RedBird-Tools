@@ -315,6 +315,8 @@ export interface RbtSettings {
   showCost?: boolean;
   /** 最新一楼底下的小红鸟那一行（生成进度和写完的结果）。没设过 = 开。 */
   showBird?: boolean;
+  /** 打开扩展面板时自动检查扩展有没有新版本。没设过 = 开。 */
+  autoCheckPlugins?: boolean;
   /** 当作思考的标签名；没有就用默认名单（core/think.ts）。 */
   thinkTags?: string[];
   /** Lorebook backups written to data/<user>/user/files before overwriting. */

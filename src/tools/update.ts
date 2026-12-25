@@ -8,7 +8,7 @@ import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
 import { updateResult } from '../core/updateResult';
 import { compareVersion } from '../core/version';
-import { APP_NAME, confirmText, ctx, escHtml, loaded, stModule, toast } from '../st/st';
+import { APP_NAME, confirmText, ctx, escHtml, loaded, stModule, toast, settings } from '../st/st';
 
 const REMOTE = 'https://raw.githubusercontent.com/RebBirdTD/SillyTavern-RedBird-Tools/main/manifest.json';
 const REPO = 'https://github.com/RebBirdTD/SillyTavern-RedBird-Tools';
@@ -163,29 +163,45 @@ export async function updateNow(): Promise<void> {
 
 // ---------------------------------------------------------- 别的插件 ---
 
-/** 每个插件的更新状态。插件页打开时查一遍（每次打开页面最多查一次，酒馆每查一个都要去 Git 仓库拉一次）。 */
+/** 每个插件的更新状态。 */
 export type PluginState = 'new' | 'updating' | 'updated';
 export const pluginStates = signal<Record<string, PluginState>>({});
 /** 每个插件是从哪个 Git 仓库装的（和版本一起查到的；不是 Git 装的没有） */
 export const pluginRemotes = signal<Record<string, string>>({});
-let pluginsChecked = false;
+/** 检查更新的进度。done：查成了的；failed：手动检查时没查成的有几个（自动检查没查成不提） */
+export const pluginCheck = signal<{ busy: boolean; done: string[]; failed: number }>({ busy: false, done: [], failed: 0 });
+export const autoCheckOn = (): boolean => settings().autoCheckPlugins !== false;
+let autoChecked = false;
 
-export function checkPluginUpdates(ids: string[]): void {
-  if (pluginsChecked) return;
-  pluginsChecked = true;
-  for (const id of ids) {
-    void (async () => {
-      try {
-        const res = await fetch('/api/extensions/version', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: id, global: isGlobal(id) }) });
-        const data = res.ok ? await res.json() : null;
-        const url = String(data?.remoteUrl ?? '');
-        // 有人用带密码的地址装私人仓库：显示时去掉
-        if (/^https?:\/\//.test(url)) pluginRemotes.value = { ...pluginRemotes.value, [id]: url.replace(/\/\/[^/@]*@/, '//') };
-        // 不是 Git 装的插件，酒馆会说「已是最新」，这里就什么都不显示
-        if (data && data.isUpToDate === false) pluginStates.value = { ...pluginStates.value, [id]: 'new' };
-      } catch { /* 查不到就当没有新版本 */ }
-    })();
-  }
+/** 酒馆每查一个都要去它的 Git 仓库拉一次：一次查 5 个（和酒馆自己一样），一个最多等 30 秒 */
+const CHECK_AT_ONCE = 5;
+const CHECK_MS = 30000;
+
+async function checkPlugin(id: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/extensions/version', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: id, global: isGlobal(id) }), signal: AbortSignal.timeout?.(CHECK_MS) });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const url = String(data?.remoteUrl ?? '');
+    // 有人用带密码的地址装私人仓库：显示时去掉
+    if (/^https?:\/\//.test(url)) pluginRemotes.value = { ...pluginRemotes.value, [id]: url.replace(/\/\/[^/@]*@/, '//') };
+    // 正在更新、更新好等刷新的不动。不是 Git 装的插件，酒馆会说「已是最新」
+    const { [id]: st, ...rest } = pluginStates.value;
+    if (!st || st === 'new') pluginStates.value = data?.isUpToDate === false ? { ...rest, [id]: 'new' } : rest;
+    return true;
+  } catch { return false; }
+}
+
+/** 查这些插件有没有新版本。自动检查：每次打开页面最多一次，可以在扩展列表底部关掉；manual：玩家点了「检查更新」。 */
+export async function checkPluginUpdates(ids: string[], manual = false): Promise<void> {
+  if (pluginCheck.value.busy || (!manual && (autoChecked || !autoCheckOn()))) return;
+  autoChecked = true;
+  pluginCheck.value = { ...pluginCheck.value, busy: true, failed: 0 };
+  const queue = [...ids]; const bad: string[] = [];
+  await Promise.all(Array.from({ length: CHECK_AT_ONCE }, async () => {
+    for (let id = queue.shift(); id !== undefined; id = queue.shift()) if (!await checkPlugin(id)) bad.push(id);
+  }));
+  pluginCheck.value = { busy: false, done: ids.filter((id) => !bad.includes(id)), failed: manual ? bad.length : 0 };
 }
 
 /** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。 */
