@@ -48,21 +48,24 @@ function iconOf(el: Element): string {
 /** 名字能不能拿去找：完整的一个中文名，5 个字以上（英文单词在谁的代码里都可能出现，不算） */
 const findable = (name: string) => /^[\p{L}\p{N}_-]{5,}$/u.test(name) && /\p{Script=Han}/u.test(name);
 
-/**
- * 这个条目是谁加的；认不出返回 ''。先认条目自己的 id：类名常是几家共用的，会认错。
- * 没有 id 的（酒馆助手的就没有）按名字找；group 是同一个扩展放在一起的几项，一项认出来，其他的也是。
- */
-async function sourceOfEntry(el: HTMLElement, group: Element[] = [el]): Promise<string> {
+/** 这个条目是谁加的；认不出返回 ''。先认条目自己的 id：类名常是几家共用的，会认错。没有 id 的（酒馆助手的就没有）按名字找 */
+async function sourceOfEntry(el: HTMLElement): Promise<string> {
   if (/^rbt_/.test(el.id)) return APP_NAME;
   const ids = [el, ...el.querySelectorAll<HTMLElement>('[id]')].flatMap((x) => [x.id, x.dataset.actionId ?? '']).filter((x) => x.length > 4);
   const byId = ids.length ? await sourceOf(ids) : '';
   if (byId) return byId;
-  for (const x of [el, ...group.filter((g) => g !== el)]) {
-    const name = textOf(x);
-    const who = findable(name) ? await sourceOf([name]) : '';
-    if (who) return who;
-  }
-  return '';
+  const name = textOf(el);
+  return findable(name) ? sourceOf([name]) : '';
+}
+
+/** 放在同一个容器里的几项：认出来的都是同一家时，认不出的也算它的。整组只查一次 */
+function sourcesOfGroup(els: HTMLElement[]): (el: HTMLElement) => Promise<string> {
+  let all: Promise<Map<HTMLElement, string>> | undefined;
+  return async (el) => {
+    const got = await (all ??= Promise.all(els.map(async (x) => [x, await sourceOfEntry(x)] as const)).then((r) => new Map(r)));
+    const who = new Set([...got.values()].filter(Boolean));
+    return got.get(el) || (who.size === 1 ? [...who][0] : '');
+  };
 }
 
 const isLive = (el: Element) => getComputedStyle(el).display !== 'none';
@@ -81,13 +84,14 @@ function wandEntries(): BarEntry[] {
   for (const child of wandMenu.box()?.children ?? []) {
     // 酒馆的 .extension_container 是 display: contents，里面的每一项才是一行
     const box = child.classList.contains('extension_container') && getComputedStyle(child).display === 'contents';
-    for (const el of box ? child.children : [child]) {
-      if (!(el instanceof HTMLElement) || ours(el) || !isLive(el)) continue;
+    const els = [...(box ? child.children : [child])].filter((el): el is HTMLElement => el instanceof HTMLElement && !ours(el) && isLive(el));
+    const sources = sourcesOfGroup(els);
+    for (const el of els) {
       const name = textOf(el) || el.title || el.getAttribute('aria-label') || '';
       if (!name) continue;
       const native = WAND_NATIVE.has(child.id);
       const k = key(el.id || el.dataset.actionId || `${child.id}:${name}`);
-      out.push({ key: k, name, icon: iconOf(el), el, live: true, native, rare: native && !WAND_COMMON.has(k), source: () => sourceOfEntry(el, box ? [...child.children] : undefined) });
+      out.push({ key: k, name, icon: iconOf(el), el, live: true, native, rare: native && !WAND_COMMON.has(k), source: () => sources(el) });
     }
   }
   return out;

@@ -22,6 +22,7 @@ describe('preset list', () => {
     expect([...offByGroup(gs)]).toEqual(['e']);
     expect(flatten(filterUnits(units, '', 'on')).map((i) => i.p.identifier)).toEqual(['a', 'b', 'd']);
     expect(flatten(filterUnits(units, '文风', 'all')).map((i) => i.p.identifier)).toEqual(['b', 'c']);
+    expect(flatten(filterUnits(units, '文风', 'all', new Set(['a']))).map((i) => i.p.identifier)).toEqual(['a', 'b', 'c']);
   });
 });
 

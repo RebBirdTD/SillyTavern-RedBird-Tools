@@ -409,7 +409,7 @@ export function CardPage({ avatar: forced, embedded }: { avatar?: string; embedd
     <div class="rbt-page rbt-card-page">
       <section class="rbt-card-section rbt-card-hero">
         <CardHeader info={info} embedded={embedded} />
-        <AboutRow info={info} />
+        {/* 按卡分开：换了角色，写到一半的说明不能存到新的卡上 */}<AboutRow key={info.avatar} info={info} />
       </section>
       {info.isCurrent && <AttentionBox char={f.char} />}
       {!info.isCurrent && <p class="rbt-muted rbt-other-note">{t('进这张卡时用这些。在这里改的只给这张卡用。')}</p>}

@@ -645,7 +645,7 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
               <input class="text_pole" disabled={busy} placeholder={t('比如：旅人')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
             </label>
             <div class="rbt-field">
-              <LongField title={t('描述')} head={<span class="rbt-field-label">{t('描述')}</span>} rows={6} macros disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={setDesc} />
+              <LongField title={t('描述')} head={<span class="rbt-field-label">{t('描述')}</span>} rows={6} disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={setDesc} />
               <small class="rbt-muted">{t('这段会发给 AI。可以先空着，以后再写。')}</small>
             </div>
             <div class="rbt-form-row">

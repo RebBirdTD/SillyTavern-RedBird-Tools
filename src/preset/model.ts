@@ -70,11 +70,12 @@ export const sends = (it: Item, g?: Group): boolean => it.on && g?.enabled !== f
 
 export type Filter = 'all' | 'on' | 'off';
 
-/** 搜索、筛选后的列表。组名对上时留下整组；空组只在「全部」里 */
-export function filterUnits(units: Unit[], q: string, filter: Filter): Unit[] {
+/** 搜索、筛选后的列表。组名对上时留下整组；空组只在「全部」里。keep：正在编辑的，改到对不上了也留着 */
+export function filterUnits(units: Unit[], q: string, filter: Filter, keep?: ReadonlySet<string>): Unit[] {
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length && filter === 'all') return units;
   const hit = (it: Item, g?: Group) => {
+    if (keep?.has(it.p.identifier)) return true;
     if (filter !== 'all' && sends(it, g) !== (filter === 'on')) return false;
     const text = `${it.p.name ?? ''}\n${g?.name ?? ''}\n${it.p.content ?? ''}`.toLowerCase();
     return words.every((w) => text.includes(w));

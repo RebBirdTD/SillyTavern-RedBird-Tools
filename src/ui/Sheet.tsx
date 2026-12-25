@@ -22,7 +22,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, chi
       if ([...document.querySelectorAll('.rbt-sheet2')].at(-1) !== box.current) return;
       if (e.key === 'Tab' && box.current) {
         // 手机上选择框盖在这一块上面：开着时 Tab 在选择框里转
-        const root = document.querySelector<HTMLElement>('.rbt-menu-portal .rbt-menu') ?? box.current;
+        const root = document.querySelector<HTMLElement>('.rbt-menu-portal .rbt-menu, .rbt-asheet') ?? box.current;
         const all = [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !(x as HTMLButtonElement).disabled && x.getClientRects().length);
         if (!all.length) return;
         const at = document.activeElement as HTMLElement | null;
@@ -35,7 +35,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, chi
       // 面板里开着的下拉菜单、正在输入的数值框先处理这一下 Esc（关菜单、取消输入），面板不关
       const el = e.target as HTMLElement | null;
       if (el?.closest?.('.rbt-sheet2') && el.matches('input:not([type=checkbox]):not([type=radio]), textarea, select')) return;
-      if (document.querySelector('.rbt-sheet2 .rbt-menu, .rbt-menu-portal .rbt-menu, .rbt-asheet, .rbt-float-menu, dialog[open]')) return;
+      if (document.querySelector('.rbt-sheet2 .rbt-menu, .rbt-menu-portal .rbt-menu, .rbt-asheet, .rbt-sheet2 .rbt-more-menu, .rbt-float-menu, dialog[open]')) return;
       e.stopPropagation(); onClose();
     };
     document.addEventListener('keydown', esc, true);

@@ -1305,7 +1305,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-scope .rbt-long-head > .rbt-iconbtn, .rbt-panel .rbt-long-head > .rbt-iconbtn { flex: none; margin-block: -12px; background: transparent; } /* 按钮好点，但不把标题这一行撑高 */
 .rbt-sheet2.wide.rbt-long-sheet { height: 86vh; }
 .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-body { flex: 1; min-height: 0; }
-.rbt-scope textarea.text_pole.rbt-long-area { flex: 1; width: 100%; min-height: 0; max-height: none; margin: 0 !important; padding: 12px; resize: none; line-height: 1.6; overscroll-behavior: contain; }
+.rbt-scope textarea.text_pole.rbt-long-area { flex: 1; width: 100%; min-height: 0; max-height: none; margin: 0 !important; padding: 12px !important; font-size: 14px !important; resize: none; line-height: 1.6; overscroll-behavior: contain; }
 @media (max-width: 1000px) {
   /* 铺满看得到的那一块：--rbt-vv-* 是去掉键盘后的位置和高度 */
   .rbt-sheet2-wrap:has(> .rbt-long-sheet) { top: var(--rbt-vv-top, 0); height: var(--rbt-vv-h, 100dvh); }
@@ -1313,7 +1313,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
   .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-grab { display: none; }
   .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-head { align-items: center; padding-top: max(10px, env(safe-area-inset-top)); }
   .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-body { padding-bottom: 12px; }
-  .rbt-scope textarea.text_pole.rbt-long-area { font-size: 16px; }
+  .rbt-scope textarea.text_pole.rbt-long-area { font-size: 16px !important; }
 }
 .rbt-self-start { align-self: flex-start; }
 .rbt-now { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 13px; }

@@ -177,7 +177,12 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
   const hits = q.trim() ? flatten(filterUnits(units, q, 'all')) : all;
   const nOn = hits.filter((i) => sends(i, groupOf.get(i.p.identifier))).length;
   const searching = !!q.trim() || filter !== 'all';
-  const shown = filterUnits(units, q, filter);
+  // 展开着编辑的那几条，内容改到搜不到了也先留着，不然写到一半卡片就没了；换了搜索或筛选再重新算
+  const editing = useRef({ key: '', ids: new Set<string>() });
+  const view = `${name}\n${filter}\n${q}`;
+  if (editing.current.key !== view) editing.current = { key: view, ids: new Set() };
+  const shown = filterUnits(units, q, filter, editing.current.ids);
+  editing.current.ids = new Set(flatten(shown).map((i) => i.p.identifier).filter((id) => openItems.value.has(id)));
   const isOpen = (g: string) => searching || openGroups.value.has(g);
   const rows = shown.flatMap((u): { row: Row; u: Unit; item?: Item }[] => (u.kind === 'one' ? [{ row: { kind: 'item', id: u.item.p.identifier } as Row, u, item: u.item }]
     : [{ row: { kind: 'group', id: u.g.id } as Row, u }, ...(isOpen(u.g.id) ? u.items.map((item) => ({ row: { kind: 'item', id: item.p.identifier, group: u.g.id } as Row, u, item })) : [])]));

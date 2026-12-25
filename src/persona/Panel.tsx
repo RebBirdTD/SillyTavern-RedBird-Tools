@@ -359,7 +359,7 @@ function Profile({ id, run }: { id: string; run: Run }) {
       <div class="rbt-field">
         <LongField title={t('描述')} sub={tokens === null ? personaName(id) : t('{name} · 约 {n} Token', { name: personaName(id), n: tokens })}
           head={<span class="rbt-field-head"><span class="rbt-field-label">{t('描述')}</span><small class="rbt-field-hint">{tokens === null ? t('发给 AI') : t('发给 AI · 约 {n} Token', { n: tokens })}</small></span>}
-          rows={5} macros placeholder={t('简述人设的身份或背景。')} value={desc} onInput={(v) => { setPersonaDesc(id, v); redraw((n) => n + 1); }} />
+          rows={5} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={(v) => { setPersonaDesc(id, v); redraw((n) => n + 1); }} />
       </div>
     </section>
   );
