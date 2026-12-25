@@ -289,17 +289,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-sub-list > .rbt-hint { margin: 0 0 6px; }
 .rbt-sub-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .rbt-sub-tools .rbt-check { margin: 0; white-space: nowrap; }
-.rbt-sub-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  padding: 3px 6px;
-  border-bottom: 1px solid var(--rbt-soft);
-  font-size: 12px;
-}
-.rbt-sub-item.off > :not(.rbt-env-toggle) { opacity: 0.5; }
-.rbt-sub-name { word-break: break-all; }
 
 /* ---- 角色档案 ---- */
 .rbt-cards { display: flex; flex-direction: column; gap: 8px; }
@@ -472,14 +461,14 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-section > summary { font-weight: 600; }
 
 /* ---- 行：只用极细分隔线 ---- */
-.rbt-env-item, .rbt-sub-item, .rbt-var-change, .rbt-link-row, .rbt-owner-row, .rbt-card-row, .rbt-vartree-row {
+.rbt-env-item, .rbt-var-change, .rbt-link-row, .rbt-owner-row, .rbt-card-row, .rbt-vartree-row {
   border: 0;
   border-radius: 0;
   background: transparent;
   border-bottom: 1px solid var(--hair);
 }
 .rbt-env-item { padding: var(--rbd-row-y) 0; margin-bottom: 0; }
-.rbt-env-item:last-child, .rbt-sub-item:last-child, .rbt-var-change:last-child, .rbt-link-row:last-child, .rbt-owner-row:last-child, .rbt-card-row:last-child, .rbt-env-details:last-child > summary .rbt-env-item { border-bottom: 0; }
+.rbt-env-item:last-child, .rbt-var-change:last-child, .rbt-link-row:last-child, .rbt-owner-row:last-child, .rbt-card-row:last-child, .rbt-env-details:last-child > summary .rbt-env-item { border-bottom: 0; }
 .rbt-owner-row .rbt-env-item { border-bottom: 0; }
 .rbt-env-details > summary .rbt-env-item { border-bottom: 1px solid var(--hair); }
 .rbt-var-change { padding: var(--rbd-row-y) 0; }
@@ -1099,8 +1088,8 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-row-edit:hover { background: var(--g2h); color: var(--t1); }
 /* 手机上 ✎ 要好点：36px */
 @media (max-width: 1000px) { .rbt-row-edit { width: 36px; height: 36px; font-size: 13px; } }
-.rbt-env-item .rbt-row-edit, .rbt-sub-item .rbt-row-edit { margin-left: auto; }
-.rbt-env-item .rbt-row-edit + .rbt-env-toggle, .rbt-sub-item .rbt-row-edit + .rbt-env-toggle { margin-left: 4px; }
+.rbt-env-item .rbt-row-edit { margin-left: auto; }
+.rbt-env-item .rbt-row-edit + .rbt-env-toggle { margin-left: 4px; }
 /* 右边的更新、设置、⋯ 之间只用这一行自己的间距（6px） */
 /* 插件一行不折行：名字和作者让出位置，「更新」和开关总在同一行最右边 */
 /* 有新版本的「更新」：灰底蓝字，像应用商店；正在更新时回到普通灰字。
@@ -1552,23 +1541,8 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 .rbt-linkitem-edit { padding: 8px; }
 .rbt-linkitem + .rbt-linkitem-edit, .rbt-linkitem-edit + .rbt-linkitem { border-top: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.07)); }
 
-/* ============================================================ 全局工具箱 › 脚本 ===
-   每行和别的勾选项一样（整行能点）；文件夹里的脚本往里缩一格；没在运行的变淡。 */
-.rbt-script-list { display: flex; flex-direction: column; padding-top: var(--rbd-s-2); border-top: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.07)); }
-.rbt-script-row { display: flex; align-items: flex-start; gap: 10px; padding: var(--rbd-row-y) 0; }
-.rbt-script-row > .rbt-switch { margin-top: 1px; }
 .rbt-switch.disabled { opacity: 0.4; cursor: default; }
-.rbt-script-allow { display: flex; align-items: center; gap: 10px; padding: var(--rbd-row-y) 0; }
-/* 勾选框、图标和第一行字对齐（行再高也不会跑到屏幕外） */
-.rbt-script-row > .rbt-script-icon { margin-top: 2px; }
 .rbt-clamp2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.rbt-script-row .rbt-script-more { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px 0 0 0; padding: 0; border: 0; border-radius: var(--rbd-r-s); background: transparent; color: var(--rbd-text3, inherit); font-size: 13px; cursor: pointer; }
-.rbt-script-row .rbt-script-more:hover { background: color-mix(in srgb, var(--rbd-text1) 8%, transparent); color: var(--rbd-text1); }
-@media (max-width: 1000px) { .rbt-script-row .rbt-script-more { width: 40px; height: 40px; margin: -10px -4px 0 0; } }
-.rbt-script-row .rbt-script-icon { flex: none; width: 18px; color: var(--rbd-text3, inherit); font-size: 14px; }
-.rbt-script-row.nested { padding-left: 28px; }
-.rbt-script-row.off .rbt-check-text { opacity: 0.5; }
-.rbt-script-row.disabled { cursor: default; }
 
 /* ============================================================ 角色档案：人设 === */
 .rbt-persona-row { display: flex; align-items: center; gap: var(--rbd-s-2); min-height: 40px; }
@@ -1714,7 +1688,7 @@ html.rbt-en .rbt-pick-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 html.rbt-en .rbt-pick-k { padding-top: 8px; }
 /* 英文字母窄，一行小字能排到 120 个字符，太长不好读；长单词也不要从中间断开 */
 html.rbt-en :is(.rbt-card-titlerow > small, .rbt-card-section-hint, .rbt-check-text > small, .rbt-page-lead) { max-width: 72ch; }
-html.rbt-en :is(.rbt-env-name, .rbt-sub-name, .rbt-card-title, .rbt-pre-line) { word-break: normal; overflow-wrap: anywhere; }
+html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: normal; overflow-wrap: anywhere; }
 .rbt-pick-k { padding-top: 9px; font-size: 12.5px; color: var(--t3); white-space: nowrap; }
 .rbt-pick-box { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px; border-radius: var(--rbd-r-s, 8px); background: var(--g3); color: var(--t1); font-size: 14px; line-height: 1.4; cursor: pointer; }
 .rbt-pick-box:hover { background: color-mix(in srgb, var(--g3) 100%, var(--t1) 4%); }
@@ -1781,17 +1755,9 @@ html.rbt-en :is(.rbt-env-name, .rbt-sub-name, .rbt-card-title, .rbt-pre-line) { 
 .rbt-fold-body { display: flex; flex-direction: column; gap: 2px; margin: var(--rbd-s-3) calc(-1 * var(--rbd-card)) 0; padding: var(--rbd-s-2) var(--rbd-card) 0; border-top: 1px solid var(--hair); }
 .rbt-fold-list { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
 
-/* 角色档案里的一条：圆点（绿 = 启用，灰 = 停用）、名字和原因、动作按钮、编辑 */
+/* 角色档案里的一组：组和组之间一条细线。行是 ui/ListRow */
 .rbt-use-group { display: flex; flex-direction: column; }
 .rbt-use-group + .rbt-use-group, .rbt-use-group + .rbt-pick { padding-top: var(--rbd-s-2); border-top: 1px solid var(--hair); }
-.rbt-use { display: flex; align-items: center; gap: 8px; padding: 5px 0; min-height: 36px; }
-.rbt-use-n { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.rbt-use:not(.on) .rbt-use-n { color: var(--t2); }
-.rbt-use-n small { display: block; margin-top: 1px; font-size: 12px; color: var(--t3); }
-.rbt-use-act, .rbt-use-edit { flex: none; }
-/* 开关本身只有 36×20：上下各加 8px、左右各加 4px 能点的地方（手机上好点），不改它看起来的大小 */
-.rbt-use .rbt-switch { box-sizing: content-box; padding: 8px 4px; margin: -8px 0; }
-.rbt-use .rbt-switch span { inset: 8px 4px; }
 .rbt-use-add { padding-top: 2px; }
 .rbt-pick.wide .rbt-menu { left: 0; right: auto; width: min(360px, 100%); }
 /* 全局正则一行里的「移到…」：选择框靠按钮右边对齐 */
@@ -1802,7 +1768,6 @@ html.rbt-en :is(.rbt-env-name, .rbt-sub-name, .rbt-card-title, .rbt-pre-line) { 
 .rbt-group-issue span { flex: 1; min-width: 0; }
 .rbt-search { margin: 4px 0 !important; }
 .rbt-sub-list { margin-top: var(--rbd-s-3); }
-.rbt-sub-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--t3); }
 .rbt-book-diff { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--rbd-r-s, 8px); }
 .rbt-book-diff-t { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--t1); }
 .rbt-book-diff-tbl { display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; }

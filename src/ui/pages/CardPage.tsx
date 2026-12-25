@@ -16,11 +16,13 @@ import { entriesText } from '../../tools/worldCounts';
 import type { BookDiff } from '../../core/cards';
 import { cardIssues, LEVEL_ICON, statusTick } from '../../shell/EnvStatus';
 import { Empty } from '../common';
-import { countScripts, currentGroups, thInstalled, thTick, cardGroup } from '../../tools/scripts/th';
+import { countScripts, currentGroups, setGroupAllowed, thInstalled, thTick, cardGroup } from '../../tools/scripts/th';
 import { AllowRow, NodeRows } from './ScriptsPage';
 import { EditButton, openRegexManager, openScriptManager } from './GlobalPage';
 import { boundPersonas, CardHeader, DiffList, ExtSection, openWorldInST, personaTick, SourceSection, unlinkCardPersonas, withCardOpen } from './parts';
-import { FoldSection, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
+import { ListRow, RowIcon } from '../ListRow';
+import { openOrbs, orbsReady } from '../../orbs';
+import { FoldSection, GroupHead, GroupIssue, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
 import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
 import { GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } from '../views';
@@ -155,18 +157,23 @@ function ScriptsSetupSection({ info }: { info: CardInfo }) {
     <FoldSection title={t('脚本')} summary={summary} tone={!total ? 'dim' : own && g && !g.allowed ? 'warn' : undefined}
       action={info.isCurrent ? <PanelBtn label={t('脚本面板')} onClick={openScriptManager} /> : undefined}>
       {total > 0 && <>
-        {g && own > 0 && <>
+        {g && own > 0 && <div class="rbt-use-group">
           <AllowRow g={g} />
+          <GroupHead title={t('角色卡里的')} count={t('{n} 个@@脚本', { n: own })} />
           {!g.editable && <small class="rbt-muted">{t('打开这张角色卡后，可开关单个脚本。')}</small>}
           <NodeRows g={g} />
-        </>}
-        {others.map((x) => (
-          <div key={x.kind} class="rbt-sub-list">
-            <div class="rbt-sub-head">{x.kind === 'global' ? <Pill kind="global" /> : <small>{t('来自预设「{name}」', { name: x.label })}</small>}{!x.allowed && <small>{t('没允许运行')}</small>}
-              <small>{x.kind === 'global' ? t('改这里会影响所有卡。') : t('改这里会影响用这个预设的所有卡。')}</small></div>
-            <NodeRows g={x} />
-          </div>
-        ))}
+        </div>}
+        {others.map((x) => {
+          const count = t('{n} 个@@脚本', { n: countScripts(x.nodes) });
+          return (
+            <div key={x.kind} class="rbt-use-group">
+              {x.kind === 'global' ? <GroupHead title={t('全局')} count={count} note={t('所有卡共用')} /> : <GroupHead title={t('预设「{name}」里的', { name: x.label })} count={count} note={t('改了会存进预设')} />}
+              {!x.allowed && <GroupIssue text={t('没允许运行')} button={t('允许运行')} onClick={() => { void setGroupAllowed(x, true); }} />}
+              <NodeRows g={x} />
+            </div>
+          );
+        })}
+        {orbsReady.value && <div class="rbt-use-group"><ListRow lead={<RowIcon icon="fa-circle-dot" />} name={t('悬浮球收纳')} onClick={openOrbs} /></div>}
       </>}
     </FoldSection>
   );

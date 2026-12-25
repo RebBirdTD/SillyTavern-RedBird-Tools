@@ -6,11 +6,12 @@
  * 编辑脚本内容、新建、导入还是去酒馆助手（「编辑脚本 ↗」）。
  */
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { Fragment } from 'preact';
 import { cardGroup, presetGroup, countRunning, countScripts, currentGroups, presetsWithScripts, cardsWithScripts, setGroupAllowed, setNodeEnabled, thInstalled, thTick, type ThGroup, type ThScript } from '../../tools/scripts/th';
 import { thumbnailUrl } from '../../tools/cards/cards';
 import { guessFrontend } from '../../tools/scripts/frontend';
 import { Empty, NavRow, Tag, Toggle } from '../common';
+import { ListRow, OwnerIcon, RowIcon, RowMore } from '../ListRow';
 import { openScriptManager } from './GlobalPage';
 import { Section } from './parts';
 import { ScopePage } from './scope';
@@ -19,44 +20,6 @@ import { t } from '../../i18n/i18n';
 
 const KIND_TITLE = (g: ThGroup) => (g.kind === 'global' ? t('全局脚本') : g.kind === 'preset' ? t('当前预设：{name}', { name: g.label }) : t('正在聊的角色卡：{name}', { name: g.label }));
 const KIND_HINT = (g: ThGroup) => (g.kind === 'global' ? t('酒馆助手（JS-Slash-Runner）的脚本，装了酒馆助手才会运行 · 所有聊天都运行') : g.kind === 'preset' ? t('使用此预设时运行') : t('与这个角色聊天时运行'));
-
-/**
- * 一行：图标、名字（下面一行灰字），行尾一个开关。不能改的（别的卡）开关是灰的。
- * 脚本作者常把整段说明写进简介，手机上一条能占满一屏：灰字最多两行，写不下时右边一个箭头，点了展开 / 收起。
- */
-function CheckLine({ icon, name, sub, checked, dim, disabled, nested, onChange, fold }: {
-  icon: string; name: string; sub?: string; checked: boolean; dim?: boolean; disabled?: boolean; nested?: boolean; onChange: (v: boolean) => void;
-  /** 文件夹：右边一个箭头，收起 / 展开里面的脚本 */
-  fold?: { open: boolean; onToggle: () => void };
-}) {
-  const [open, setOpen] = useState(false);
-  const [long, setLong] = useState(false);
-  const subRef = useRef<HTMLElement>(null);
-  // 画完再量（useEffect）：画之前量，每一行都会让浏览器把整页样式重算一遍，换到带大美化的卡时会卡一下
-  useEffect(() => {
-    const el = subRef.current;
-    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
-  }, [sub, open]);
-  return (
-    <div class={`rbt-script-row ${dim ? 'off' : ''} ${nested ? 'nested' : ''} ${disabled ? 'disabled' : ''}`}>
-      <i class={`fa-solid ${icon} fa-fw rbt-script-icon`} aria-hidden="true" />
-      <span class="rbt-check-text"><span>{name}</span>{sub && <small ref={subRef} class={open ? '' : 'rbt-clamp2'}>{sub}</small>}</span>
-      {fold && (
-        <button type="button" class="rbt-script-more" aria-expanded={fold.open} aria-label={fold.open ? t('收起「{name}」', { name }) : t('展开「{name}」', { name })} title={fold.open ? t('收起文件夹') : t('展开文件夹')}
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); fold.onToggle(); }}>
-          <i class={`fa-solid ${fold.open ? 'fa-chevron-up' : 'fa-chevron-down'}`} />
-        </button>
-      )}
-      {!fold && (long || open) && (
-        <button type="button" class="rbt-script-more" aria-expanded={open} aria-label={open ? t('收起说明') : t('展开说明')} title={open ? t('收起说明') : t('展开说明')}
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}>
-          <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} />
-        </button>
-      )}
-      <Toggle checked={checked} disabled={disabled} onChange={onChange} title={t('开 / 关「{name}」', { name })} />
-    </div>
-  );
-}
 
 /** 灰字：可能有前端 · 按钮「…」 · 脚本简介。前两样放最前面，简介再长也能看到。 */
 function scriptSub(s: ThScript): string {
@@ -74,20 +37,24 @@ const folderOpen = signal<Record<string, boolean>>({});
 const FOLD_OVER = 5;
 
 export function NodeRows({ g }: { g: ThGroup }) {
-  const set = (id: string) => (v: boolean) => { void setNodeEnabled(g, id, v); };
-  const rows: preact.JSX.Element[] = [];
-  for (const n of g.nodes) {
-    if (n.type === 'folder') {
-      const k = `${g.kind}:${g.key}:${n.id}`;
-      const open = folderOpen.value[k] ?? n.scripts.length <= FOLD_OVER;
-      const fold = n.scripts.length ? { open, onToggle: () => { folderOpen.value = { ...folderOpen.value, [k]: !open }; } } : undefined;
-      rows.push(<CheckLine key={n.id} icon={open ? 'fa-folder-open' : 'fa-folder'} name={n.name} sub={t('文件夹 · {n} 个脚本', { n: n.scripts.length })} checked={n.enabled} dim={!g.allowed || !n.enabled} disabled={!g.editable} onChange={set(n.id)} fold={fold} />);
-      if (open) for (const sc of n.scripts) rows.push(<CheckLine key={sc.id} nested icon="fa-code" name={sc.name} sub={scriptSub(sc)} checked={sc.enabled} dim={!g.allowed || !n.enabled || !sc.enabled} disabled={!g.editable} onChange={set(sc.id)} />);
-    } else {
-      rows.push(<CheckLine key={n.id} icon="fa-code" name={n.name} sub={scriptSub(n)} checked={n.enabled} dim={!g.allowed || !n.enabled} disabled={!g.editable} onChange={set(n.id)} />);
-    }
-  }
-  return <div class="rbt-script-list">{rows}</div>;
+  const lead = <OwnerIcon kind={g.kind === 'character' ? 'card' : g.kind} avatar={g.key} />;
+  // 不能改的（别的卡）开关是灰的
+  const sw = (n: { id: string; name: string; enabled: boolean }) => <Toggle checked={n.enabled} disabled={!g.editable} onChange={(v) => { void setNodeEnabled(g, n.id, v); }} title={t('开 / 关「{name}」', { name: n.name })} />;
+  const script = (s: ThScript, runs: boolean, nested?: boolean) => (
+    <ListRow key={s.id} lead={lead} name={s.name} sub={scriptSub(s)} clamp nested={nested} off={!runs || !s.enabled}>{sw(s)}</ListRow>
+  );
+  return <div class="rbt-list">{g.nodes.map((n) => {
+    if (n.type !== 'folder') return script(n, g.allowed);
+    const k = `${g.kind}:${g.key}:${n.id}`;
+    const open = folderOpen.value[k] ?? n.scripts.length <= FOLD_OVER;
+    return <Fragment key={n.id}>
+      <ListRow lead={<RowIcon icon={open ? 'fa-folder-open' : 'fa-folder'} />} name={n.name} sub={t('文件夹 · {n} 个脚本', { n: n.scripts.length })} off={!g.allowed || !n.enabled}>
+        {n.scripts.length > 0 && <RowMore open={open} label={open ? t('收起「{name}」', { name: n.name }) : t('展开「{name}」', { name: n.name })} onClick={() => { folderOpen.value = { ...folderOpen.value, [k]: !open }; }} />}
+        {sw(n)}
+      </ListRow>
+      {open && n.scripts.map((s) => script(s, g.allowed && n.enabled, true))}
+    </Fragment>;
+  })}</div>;
 }
 
 /** 「允许运行」是酒馆助手自己的安全开关：预设、角色卡里的脚本要玩家允许一次才跑。 */
@@ -100,10 +67,9 @@ const ALLOW: Record<ThGroup['kind'], [string, string]> = {
 /** 一组脚本最上面的「允许运行」：一行字 + 开关，和下面每个脚本的开关同一个样子。 */
 export function AllowRow({ g }: { g: ThGroup }) {
   return (
-    <div class="rbt-switch-row rbt-script-allow">
-      <div class="rbt-switch-text"><span>{ALLOW[g.kind][0]}</span><small>{ALLOW[g.kind][1]}</small></div>
+    <ListRow name={ALLOW[g.kind][0]} sub={ALLOW[g.kind][1]}>
       <Toggle checked={g.allowed} onChange={(v) => { void setGroupAllowed(g, v); }} title={ALLOW[g.kind][0]} />
-    </div>
+    </ListRow>
   );
 }
 

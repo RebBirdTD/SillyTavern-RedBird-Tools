@@ -12,6 +12,7 @@ import { currentBookScopes } from '../../tools/flow/capture';
 import { openDrawer } from '../../shell/drawers';
 import { refreshEnv, type EnvItem, type EnvSubItem } from '../../tools/env/env';
 import { CheckMark, Tag, Toggle } from '../common';
+import { ListRow } from '../ListRow';
 import { Popup, Select, type Opt } from './setupParts';
 import { extensionItems } from '../../ext/blocks';
 import { findScript, ownerOf, type RxScope } from '../../ext/regex';
@@ -90,15 +91,10 @@ function SubItemRow({ sub, scope }: { sub: EnvSubItem; scope: RxScope }) {
     try { await sub.toggle(on); } finally { setBusy(false); refreshEnv(); }
   };
   return (
-    <div class={`rbt-sub-item ${sub.enabled ? '' : 'off'}`}>
-      <span class="rbt-sub-name">{sub.name}</span>
-      {sub.detail && <small class="rbt-muted">{sub.detail}</small>}
-      <EditButton title={t('编辑这条正则')} onClick={() => editRegex(scope, sub.id)} />
-      <span class="rbt-env-toggle">
-        {busy && <small class="rbt-muted">…</small>}
-        <Toggle checked={sub.enabled} onChange={onToggle} title={t('点击开 / 关这一条')} />
-      </span>
-    </div>
+    <ListRow name={sub.name} sub={sub.detail} off={!sub.enabled}>
+      <Toggle checked={sub.enabled} disabled={busy} onChange={onToggle} title={t('点击开 / 关这一条')} />
+      <button type="button" class="rbt-iconbtn" title={t('编辑这条正则')} aria-label={t('编辑这条正则')} onClick={() => editRegex(scope, sub.id)}><i class="fa-solid fa-pen" /></button>
+    </ListRow>
   );
 }
 

@@ -22,6 +22,7 @@ import { lockChatPersona, personaIds, personaLabel, personaName, personaThumb, p
 import { editRegex } from './GlobalPage';
 import { GLOBAL_TAB_LABELS, openDetail, openGlobal, useFocusSection, type Detail } from '../views';
 import { Toggle, useBatch } from '../common';
+import { ListRow, OwnerIcon } from '../ListRow';
 import { t } from '../../i18n/i18n';
 
 // --------------------------------------------------------------- bits ---
@@ -270,20 +271,21 @@ export function FoldSection({ title, summary, tone, action, defaultOpen = false,
  * 能开关的用开关表示状态，和全局工具箱的列表一样。以前用「停用 / 启用」按钮，按钮上写的是点了会怎样，
  * 玩家会把它当成现在的状态看反。不能开关的（不在这里管的）停用时名字是灰的。
  */
-export function UseRow({ name, on, sub, action, onToggle, onEdit }: {
+export function UseRow({ name, on, sub, lead, action, onToggle, onEdit }: {
   name: string; on: boolean; sub?: string;
+  /** 名字左边的来源图标 */
+  lead?: ComponentChildren;
   /** 普通按钮，比如「移除」 */
   action?: { label: string; onClick: () => void };
   onToggle?: (on: boolean) => void;
   onEdit?: () => void;
 }) {
   return (
-    <div class={`rbt-use ${on ? 'on' : ''}`}>
-      <span class="rbt-use-n">{name}{sub && <small>{sub}</small>}</span>
-      {action && <button type="button" class="rbt-btn rbt-btn-small rbt-use-act" onClick={action.onClick}>{action.label}</button>}
+    <ListRow lead={lead} name={name} sub={sub} off={!on}>
+      {action && <button type="button" class="rbt-btn rbt-btn-small" onClick={action.onClick}>{action.label}</button>}
       {onToggle && <Toggle checked={on} onChange={onToggle} title={on ? t('停用「{name}」', { name }) : t('启用「{name}」', { name })} />}
-      {onEdit && <button type="button" class="rbt-iconbtn rbt-use-edit" title={t('编辑「{name}」', { name })} aria-label={t('编辑「{name}」', { name })} onClick={onEdit}><i class="fa-solid fa-pen" /></button>}
-    </div>
+      {onEdit && <button type="button" class="rbt-iconbtn" title={t('编辑「{name}」', { name })} aria-label={t('编辑「{name}」', { name })} onClick={onEdit}><i class="fa-solid fa-pen" /></button>}
+    </ListRow>
   );
 }
 /** 列表里一段的小标题：来源、数量、一句说明（不能收起）。 */
@@ -292,7 +294,7 @@ export const GroupHead = ({ title, count, note }: { title: string; /** 数量，
   return <div class="rbt-group-head"><span>{title}</span>{small && <small>{small}</small>}</div>;
 };
 /** 一段里出了问题（没允许运行）：一句话 + 去改的按钮。 */
-const GroupIssue = ({ text, button, onClick }: { text: string; button?: string; onClick?: () => void }) => (
+export const GroupIssue = ({ text, button, onClick }: { text: string; button?: string; onClick?: () => void }) => (
   <div class="rbt-group-issue"><span>{text}</span>{button && onClick && <button type="button" class="rbt-btn rbt-btn-small" onClick={onClick}>{button}</button>}</div>
 );
 
@@ -632,13 +634,13 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
           <GroupHead title={t('角色卡里的')} count={t('{n} 条@@正则', { n: cardRows.length })} />
           {!allowed && <GroupIssue text={t('酒馆还没允许这张卡的正则运行')} button={live ? t('允许运行') : undefined} onClick={() => { void cardItem?.toggle?.(true); }} />}
           {cardRows.filter((r) => match(r.name)).map((r) => (
-            <UseRow key={`c${r.key}`} name={r.name} on={r.on && allowed} onToggle={flip(r, allowed)} onEdit={live ? () => editRegex('card', r.key) : undefined} />
+            <UseRow key={`c${r.key}`} lead={<OwnerIcon kind="card" avatar={avatar} />} name={r.name} on={r.on && allowed} onToggle={flip(r, allowed)} onEdit={live ? () => editRegex('card', r.key) : undefined} />
           ))}
         </div>}
         {globRows.length > 0 && <div class="rbt-use-group">
           <GroupHead title={t('全局')} count={t('{n} 条@@正则', { n: globRows.length })} note={t('所有卡共用')} />
           {globRows.filter((r) => match(r.name)).map((r) => (
-            <UseRow key={`g${r.id}`} name={r.name} on={r.on} sub={r.sub} onEdit={() => editRegex('global', r.id)}
+            <UseRow key={`g${r.id}`} lead={<OwnerIcon kind="global" />} name={r.name} on={r.on} sub={r.sub} onEdit={() => editRegex('global', r.id)}
               onToggle={(v) => { void setCardUse(avatar, info.name, r.key, v); }} />
           ))}
         </div>}
@@ -646,7 +648,7 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
           <GroupHead title={t('预设「{name}」里的', { name: preset })} count={t('{n} 条@@正则', { n: presetRows.length })} note={t('改了会存进预设')} />
           {!presetAllowed && <GroupIssue text={t('酒馆还没允许预设「{name}」的正则运行', { name: preset })} button={t('允许运行')} onClick={() => { void presetItem?.toggle?.(true); }} />}
           {presetRows.filter((r) => match(r.name)).map((r) => (
-            <UseRow key={`p${r.key}`} name={r.name} on={r.on && presetAllowed} onToggle={flip(r, presetAllowed)} onEdit={() => editRegex('preset', r.key)} />
+            <UseRow key={`p${r.key}`} lead={<OwnerIcon kind="preset" />} name={r.name} on={r.on && presetAllowed} onToggle={flip(r, presetAllowed)} onEdit={() => editRegex('preset', r.key)} />
           ))}
         </div>}
       </>}

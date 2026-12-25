@@ -22,7 +22,9 @@ export function setOrbsOn(v: boolean): void {
   orbsOn.value = v;
 }
 
-const open = () => {
+/** 能不能打开：设置里开着，而且在三栏界面 */
+export const orbsReady = computed(() => orbsOn.value && shellOn.value);
+export const openOrbs = () => {
   const root = document.getElementById('rbt-orbs-root');
   if (root) useBodyFont(root); // 可能刚换过美化
   again();
@@ -41,7 +43,7 @@ function menuItem(): HTMLElement {
   const name = document.createElement('span');
   name.textContent = t('悬浮球收纳');
   item.append(icon, name);
-  item.addEventListener('click', open);
+  item.addEventListener('click', openOrbs);
   return item;
 }
 
@@ -49,7 +51,7 @@ export function installOrbs(): void {
   try {
     orbsOn.value = !settings().orbs?.off;
     inQr.value = !!settings().orbs?.inQr;
-    const active = computed(() => orbsOn.value && shellOn.value);
+    const active = orbsReady;
     let root: HTMLElement | null = null, item: HTMLElement | null = null;
     effect(() => {
       const on = active.value;
@@ -79,7 +81,7 @@ export function installOrbs(): void {
     });
     effect(() => {
       const on = active.value && inQr.value;
-      try { setQrButton(on, open); } catch (e) { console.error('[RedBird] 快速回复那排的悬浮球按钮出错', e); }
+      try { setQrButton(on, openOrbs); } catch (e) { console.error('[RedBird] 快速回复那排的悬浮球按钮出错', e); }
     });
   } catch (e) { console.error('[RedBird] 悬浮球收纳没装上', e); }
 }
