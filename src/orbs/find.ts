@@ -9,9 +9,12 @@ export interface Orb { el: Element; /** 刷新后还能找到它的写法；没�
 const MIN = 20;
 const sized = (b: DOMRect): boolean => b.width >= MIN && b.height >= MIN && ((b.width <= 200 && b.height <= 140) || (b.width <= 360 && b.height <= 72));
 /** 酒馆运行时才加的、不在它网页文件里的几样 */
-const ST_LATE = ['expression-wrapper', 'expression-holder', 'visual-novel-wrapper', 'loader', 'toast-container', 'ui-datepicker-div'];
+const ST_LATE = ['expression-wrapper', 'expression-holder', 'visual-novel-wrapper', 'loader', 'toast-container', 'ui-datepicker-div',
+  'extensionsMenu', 'sd_dropdown', 'qr--popout', 'bulk_tag_shadow_popup'];
 
 let known: Set<string> | null = null;
+/** 酒馆网页里用到的类名（menu_button 这些）：谁都能用，不能拿来认是谁加的 */
+export const nativeClasses = new Set<string>();
 let pending: Promise<Set<string>> | null = null;
 /** 网络断了又没报错时，不让它一直挂着 */
 const GIVE_UP_MS = 60_000;
@@ -24,9 +27,11 @@ async function readIds(): Promise<Set<string>> {
     if (!r.ok) throw new Error(String(r.status));
     // 只要 id，不解析整个网页：手机上解析一次会卡一下
     const ids = new Set(ST_LATE);
-    for (const m of (await r.text()).matchAll(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi)) ids.add((m[1] ?? m[2] ?? m[3]).trim());
+    const html = await r.text();
+    for (const m of html.matchAll(/\sid\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi)) ids.add((m[1] ?? m[2] ?? m[3]).trim());
     // 可能给的是登录页：拿它当名单，酒馆自己的元素就都成了悬浮球
     if (!ids.has('send_form')) throw new Error('not the SillyTavern page');
+    for (const m of html.matchAll(/\sclass\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) (m[1] ?? m[2]).split(/\s+/).forEach((c) => c && nativeClasses.add(c));
     return known = ids;
   } finally { clearTimeout(timer); }
 }

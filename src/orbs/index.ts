@@ -8,7 +8,7 @@ import { t } from '../i18n/i18n';
 import { saveSettings, settings } from '../st/st';
 import { shellOn } from '../shell/Shell';
 import { nativeIds, useBodyFont } from './find';
-import { setHiding } from './hide';
+import { again, setHiding } from './hide';
 import { Orbs, orbsOpen } from './Orbs';
 import { cancelPick } from './pick';
 import { inQr, setQrButton } from './qr';
@@ -25,6 +25,7 @@ export function setOrbsOn(v: boolean): void {
 const open = () => {
   const root = document.getElementById('rbt-orbs-root');
   if (root) useBodyFont(root); // 可能刚换过美化
+  again();
   orbsOpen.value = true;
 };
 /** 打开魔法棒菜单时先去读名单，点「悬浮球收纳」时多半已经好了 */

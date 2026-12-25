@@ -3,7 +3,7 @@
  * 认得出名字的存进设置，刷新后还藏着；每次名字都不一样的，只在这次打开的页面里藏着。
  */
 import { signal, untracked } from '@preact/signals';
-import { saveSettings, settings } from '../st/st';
+import { ctx, saveSettings, settings } from '../st/st';
 import { live, resolve, rootOf, type Orb, type OrbPath } from './find';
 
 const RULE = '{clip-path:inset(50%)!important}';
@@ -123,6 +123,16 @@ function follow(): void {
   timers = [1000, 3000, 8000, 15000].map((ms) => setTimeout(apply, ms));
 }
 tick.subscribe(() => { if (on) follow(); });
+let listening = false;
+/** 换聊天时，放在酒馆里面的外壳也可能重建：等它放好再补一次 */
+function listen(): void {
+  const { eventSource, eventTypes } = ctx();
+  if (listening || !eventTypes?.CHAT_CHANGED) return;
+  listening = true;
+  eventSource.on(eventTypes.CHAT_CHANGED, () => { if (on && saved().some((p) => p.length > 1)) for (const ms of [300, 1500]) setTimeout(apply, ms); });
+}
+/** 打开面板时补一次 */
+export const again = (): void => { if (on) untracked(apply); };
 
 /** 会在 effect 里调用：里面读的 signal 不能算进那个 effect，不然自己改、自己又触发，停不下来 */
 export function setHiding(v: boolean): void {
@@ -130,6 +140,6 @@ export function setHiding(v: boolean): void {
     on = v;
     if (!v) { allShown.value = false; glimpse = null; marked().forEach(unmark); }
     changed(); // 开着时 tick 的订阅会去 follow
-    if (!v) follow();
+    if (v) listen(); else follow();
   });
 }

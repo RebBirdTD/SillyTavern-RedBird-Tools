@@ -4,7 +4,7 @@ import { namesIn } from '../core/findNames';
 import { extensionsNaming } from '../tools/buttonSource';
 import { pluginName } from '../tools/flow/usage';
 import { currentGroups, type ThGroup, type ThNode } from '../tools/scripts/th';
-import { chain } from './find';
+import { chain, nativeClasses } from './find';
 import { isState, ownerOf, prefixes } from './names';
 
 export type Source =
@@ -16,12 +16,12 @@ export type Code = [Source, Set<string>][];
 type Pick = (text: string) => string[];
 
 /** 一个球身上能用来认它的：外面几层的标记、id 和类名。球可能不停重建，要在它还在页面上时记下来 */
-export interface Labels { ids: string[]; names: string[]; tags: string[] }
+export interface Labels { ids: string[]; /** 从球自己往外，一层一组 */ names: string[][]; tags: string[] }
 export function labelsOf(el: Element): Labels {
   const up = chain(el);
   return {
     ids: up.flatMap((e) => [e.getAttribute('script_id') ?? '', e.id]).filter(Boolean),
-    names: up.flatMap((e) => [e.id, ...e.classList]).filter(Boolean),
+    names: up.map((e) => [e.id, ...e.classList].filter((n) => n && !nativeClasses.has(n))),
     tags: up.map((e) => e.localName).filter((x) => x.includes('-')),
   };
 }
@@ -49,7 +49,7 @@ function regexes(pick: Pick): Code {
 
 /** 到现在开着的所有东西的代码里找这些球的名字。扩展的查过就记住；脚本和正则跟着角色卡、预设变，每次重查 */
 export async function readCode(all: Labels[]): Promise<Code> {
-  const own = all.flatMap((l) => [...l.names, ...l.tags]).filter((n) => !isState(n));
+  const own = all.flatMap((l) => [...l.names.flat(), ...l.tags]).filter((n) => !isState(n));
   const names = [...new Set([...own, ...own.flatMap(prefixes)])], pick = namesIn(names);
   const ext = [...(await extensionsNaming(names))].map(([id, w]): Code[number] => [{ kind: 'ext', key: `third-party/${id}`, name: pluginName(`third-party/${id}`) }, w]);
   return [...ext, ...scripts(pick), ...regexes(pick)];
@@ -57,5 +57,8 @@ export async function readCode(all: Labels[]): Promise<Code> {
 
 export function sourceOfOrb({ ids, names }: Labels, code: Code): Source | undefined {
   const marked = code.find(([s]) => s.kind === 'script' && !!s.id && ids.some((x) => x === s.id || (s.id.length > 20 && x.includes(s.id))));
-  return marked ? marked[0] : ownerOf(names, code);
+  if (marked) return marked[0];
+  // 球自己的名字最可靠，认不出再看外面一层
+  for (const list of names) { const who = ownerOf(list, code); if (who) return who; }
+  return undefined;
 }
