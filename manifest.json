@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "电脑上，收起和展开左栏的按钮换成了更容易找到的侧栏图标，顶栏最右边的图标旁也写上了「工具箱」。背景面板重新排版：找图、加图的按钮放在一起，填充方式和自动选择单独放。另外修复了通知小字看不清，以及角色卡里的世界书更新后可能变回旧版。",
-  "rbt_whats_new_en": "On desktop, the button that hides or shows the left column has a clearer sidebar icon, and the icon at the far right of the top bar is now labeled Toolbox. The background panel has a new layout: finding and adding images are together, with fit and auto-select on their own. Also fixed: hard-to-read text in notifications, and lorebooks inside character cards that could go back to the old version after an update."
+  "rbt_whats_new": "扩展列表最下面多了一行「自动检查更新」和「检查更新」。去掉勾，打开面板时就不再联网检查，想查时再点按钮；连不上 GitHub 的话，酒馆后台也不会再因此报错。查到新版本后，同一个按钮会变成「全部更新」。停用的扩展不再检查。",
+  "rbt_whats_new_en": "The extension list has a new row at the bottom: Check automatically and Check now. Clear the checkbox and the panel no longer goes online when you open it, so SillyTavern's server window won't fill with errors when GitHub can't be reached. When updates are found, the same button becomes Update all. Extensions that are off are no longer checked."
 }
