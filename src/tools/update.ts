@@ -69,7 +69,7 @@ export function openManager(): void {
 }
 
 /** 插件是给所有用户装的（global）还是只给自己装的；更新、查版本时酒馆要知道。 */
-const isGlobal = (id: string): boolean => loaded.extensions?.extensionTypes?.[`third-party/${id}`] === 'global';
+export const isGlobal = (id: string): boolean => loaded.extensions?.extensionTypes?.[`third-party/${id}`] === 'global';
 
 /** 扩展可以在清单里写一个「更新后要运行的函数」：酒馆自己更新时会调用，这里也一样（最多等 5 秒，出错不影响更新） */
 async function runUpdateHook(id: string): Promise<void> {
@@ -168,8 +168,10 @@ export type PluginState = 'new' | 'updating' | 'updated';
 export const pluginStates = signal<Record<string, PluginState>>({});
 /** 每个插件是从哪个 Git 仓库装的（和版本一起查到的；不是 Git 装的没有） */
 export const pluginRemotes = signal<Record<string, string>>({});
-/** 检查更新的进度。done：查成了的；failed：手动检查时没查成的有几个（自动检查没查成不提） */
-export const pluginCheck = signal<{ busy: boolean; done: string[]; failed: number }>({ busy: false, done: [], failed: 0 });
+/** 检查更新的进度。done：查成了的；failed：没查成的；manual：上一次是玩家点的 */
+export const pluginCheck = signal<{ busy: boolean; manual: boolean; done: string[]; failed: string[] }>({ busy: false, manual: false, done: [], failed: [] });
+/** 不是管理员：给所有用户装的扩展更新不了，也就不查（酒馆自己也这样） */
+export const skipGlobal = signal(false);
 export const autoCheckOn = (): boolean => settings().autoCheckPlugins !== false;
 let autoChecked = false;
 
@@ -182,26 +184,33 @@ async function checkPlugin(id: string): Promise<boolean> {
     const res = await fetch('/api/extensions/version', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ extensionName: id, global: isGlobal(id) }), signal: AbortSignal.timeout?.(CHECK_MS) });
     if (!res.ok) return false;
     const data = await res.json();
+    if (typeof data?.isUpToDate !== 'boolean') return false;
     const url = String(data?.remoteUrl ?? '');
     // 有人用带密码的地址装私人仓库：显示时去掉
     if (/^https?:\/\//.test(url)) pluginRemotes.value = { ...pluginRemotes.value, [id]: url.replace(/\/\/[^/@]*@/, '//') };
     // 正在更新、更新好等刷新的不动。不是 Git 装的插件，酒馆会说「已是最新」
     const { [id]: st, ...rest } = pluginStates.value;
-    if (!st || st === 'new') pluginStates.value = data?.isUpToDate === false ? { ...rest, [id]: 'new' } : rest;
+    if (!st || st === 'new') pluginStates.value = data.isUpToDate === false ? { ...rest, [id]: 'new' } : rest;
     return true;
   } catch { return false; }
 }
 
 /** 查这些插件有没有新版本。自动检查：每次打开页面最多一次，可以在扩展列表底部关掉；manual：玩家点了「检查更新」。 */
 export async function checkPluginUpdates(ids: string[], manual = false): Promise<void> {
-  if (pluginCheck.value.busy || (!manual && (autoChecked || !autoCheckOn()))) return;
+  if (!ids.length || pluginCheck.value.busy || (!manual && (autoChecked || !autoCheckOn()))) return;
   autoChecked = true;
-  pluginCheck.value = { ...pluginCheck.value, busy: true, failed: 0 };
-  const queue = [...ids]; const bad: string[] = [];
+  const was = pluginCheck.value;
+  pluginCheck.value = { ...was, busy: true, manual, failed: [] };
+  skipGlobal.value = (await stModule('/scripts/user.js'))?.isAdmin?.() === false;
+  const queue = ids.filter((id) => !(skipGlobal.value && isGlobal(id)));
+  const good: string[] = []; const bad: string[] = [];
   await Promise.all(Array.from({ length: CHECK_AT_ONCE }, async () => {
-    for (let id = queue.shift(); id !== undefined; id = queue.shift()) if (!await checkPlugin(id)) bad.push(id);
+    while (queue.length && (manual || autoCheckOn())) { // 自动检查到一半去掉了勾：还没查的不再查
+      const id = queue.shift()!;
+      (await checkPlugin(id) ? good : bad).push(id);
+    }
   }));
-  pluginCheck.value = { busy: false, done: ids.filter((id) => !bad.includes(id)), failed: manual ? bad.length : 0 };
+  pluginCheck.value = { busy: false, manual, done: [...was.done.filter((id) => !ids.includes(id)), ...good], failed: bad };
 }
 
 /** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。 */
@@ -230,7 +239,7 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
     // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
     const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled);
     // 其实没换成新的：那一行不能写「刷新后生效」
-    if (self && selfPulled !== null && !asked) set(self, undefined);
+    if (self && selfPulled !== null && !asked) { set(self, undefined); pluginCheck.value = { ...pluginCheck.value, done: pluginCheck.value.done.filter((id) => id !== self) }; }
     if (done && !asked) await askReload();
   } finally { if (own) updating = false; }
 }

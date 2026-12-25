@@ -2314,5 +2314,7 @@
   "正在检查": "Checking",
   "已是最新": "Up to date",
   "全部更新 ({n})": "Update all ({n})",
-  "没能检查 {n} 个扩展。请检查网络后再试一次。": "Couldn't check {n} {n|extension|extensions}. Check your network and try again."
+  "重试": "Retry",
+  "没能检查更新。请检查网络后再试一次。": "Couldn't check for updates. Check your network and try again.",
+  "没能检查：{names}": "Couldn't check: {names}"
 }

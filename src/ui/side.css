@@ -113,7 +113,8 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 }
 .rbt-side-upd > div { display: flex; align-items: center; gap: 8px; }
 .rbt-side-upd label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0; padding-left: 10px; font-size: 13px; color: var(--t1); cursor: pointer; }
-.rbt-side-upd > .rbt-side-upd-err { padding: 0 10px 8px; font-size: 12.5px; line-height: 1.45; color: var(--t1); text-wrap: balance; }
+.rbt-side-upd > .rbt-side-upd-err { padding: 0 0 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--t1); }
+.rbt-side-upd-err > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rbt-side-upd-ok { color: #30d158; }
 :is(.rbt-panel, .rbt-scope) .rbt-side-upd .rbt-btn.rbt-btn-primary.rbt-side-act { background: var(--rbd-accent, #0a84ff); color: #fff; font-weight: 600; }
 .rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--rbd-menu, #2c2c30); font-size: 12.5px; color: var(--t1); }
@@ -207,11 +208,17 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side.phone .rbt-rx-f > input.text_pole { height: 40px; }
 /* 手机：列表很短时，检查更新这一行也在屏幕最下面 */
 .rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) { display: flex; flex-direction: column; min-height: 100%; }
+/* 竖排的弹性布局里上下留白不合并：免得这一行出现、消失时列表跳 4 */
+.rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) .rbt-side-filter { margin-bottom: 0; }
 #rbt-ext-root > .rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) { min-height: calc(100dvh - var(--rbt-ext-head, 56px) - 48px); }
 .rbt-side.phone .rbt-side-upd { --upd-x: 16px; --upd-b: 32px; padding-bottom: max(18px, 8px + env(safe-area-inset-bottom, 0px)); background: var(--rbd-bg1, #1e1e21); }
 .rbt-sheet-body > .rbt-side.phone .rbt-side-upd { --upd-x: var(--rbd-inset); --upd-b: var(--rbd-s-6); }
+/* 关掉三栏界面时，全局工具箱在右边的工具箱里：留白是 12、24 */
+.rbt-dock-global:has(.rbt-side-upd) { display: flex; flex-direction: column; box-sizing: border-box; }
+.rbt-dock-global > .rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) { flex: 1; min-height: 0; }
+.rbt-dock-global .rbt-side.phone .rbt-side-upd { --upd-x: 12px; --upd-b: 24px; }
 .rbt-side.phone .rbt-side-upd label { min-height: 40px; padding-left: 4px; font-size: 15px; }
-.rbt-side.phone .rbt-side-upd-err { padding: 0 4px 8px; font-size: 14px; }
+.rbt-side.phone .rbt-side-upd > .rbt-side-upd-err { padding: 0 0 8px 4px; font-size: 14px; }
 /* 管理条在手机上也只要一行：全选 · 操作 · 删除 */
 :is(.rbt-side.phone, .rbt-pe-list) .rbt-mbar { flex-wrap: nowrap; }
 :is(.rbt-side.phone, .rbt-pe-list) .rbt-mbar > .rbt-mbar-acts { flex: none; flex-wrap: nowrap; margin-left: auto !important; }

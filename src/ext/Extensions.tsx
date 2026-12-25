@@ -8,7 +8,7 @@ import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { autoCheckOn, beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, openManager, pluginCheck, pluginRemotes, pluginStates, updatePlugins, type PluginState } from '../tools/update';
+import { autoCheckOn, beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, isGlobal, openManager, pluginCheck, pluginRemotes, pluginStates, skipGlobal, updatePlugins, type PluginState } from '../tools/update';
 import { CheckMark, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
@@ -73,22 +73,33 @@ const upState = (x: ExtItem): PluginState | undefined => {
 };
 
 /** 停用的不查：查了也不提，没连上网时还会让酒馆后台多报错 */
-const toCheck = (items: ExtItem[]): string[] => items.filter((x) => x.own && isOn(x)).map((x) => x.id);
+const toCheck = (items: ExtItem[]): string[] => items.filter((x) => x.own && isOn(x) && !(skipGlobal.value && isGlobal(x.id))).map((x) => x.id);
+
+/** 勾选框变了：左栏面板和全局工具箱里的两份一起重画 */
+const autoTick = signal(0);
 
 /** 固定在列表最下面的一行：要不要自动检查 + 一个按钮，写着下一步能做的事（检查更新 → 全部更新） */
 function UpdateBar({ items }: { items: ExtItem[] }) {
-  const [auto, setAuto] = useState(autoCheckOn());
+  void autoTick.value;
   if (managing.value || reloadNeeded(items)) return null;
-  const { busy, done, failed } = pluginCheck.value;
+  const { busy, manual, done, failed } = pluginCheck.value;
   const ids = toCheck(items);
+  if (!ids.length) return null;
   const fresh = items.filter((x) => upState(x) === 'new');
-  const updating = items.some((x) => upState(x) === 'updating');
+  const updating = isUpdating(items);
+  const bad = failed.filter((id) => ids.includes(id));
   const latest = ids.every((id) => done.includes(id));
   return (
     <div class="rbt-side-upd">
-      {failed > 0 && !busy && <div class="rbt-side-upd-err" role="status">{t('没能检查 {n} 个扩展。请检查网络后再试一次。', { n: failed })}</div>}
+      {/* 自动检查没查成不提；查到了别的更新时要提，不然以为只有这几个。按钮已经是「全部更新」，所以再试放在这里 */}
+      {bad.length > 0 && !busy && !updating && (manual || fresh.length > 0) && (
+        <div class="rbt-side-upd-err" role="status">
+          <span>{bad.length === ids.length ? t('没能检查更新。请检查网络后再试一次。') : t('没能检查：{names}', { names: items.filter((x) => bad.includes(x.id)).map((x) => x.name).join(t('、')) })}</span>
+          {fresh.length > 0 && <button type="button" class="rbt-btn rbt-side-act" disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(bad, true); }}>{t('重试')}</button>}
+        </div>
+      )}
       <div>
-        <label><CheckMark checked={auto} onChange={(v) => { settings().autoCheckPlugins = v; saveSettings(); setAuto(v); if (v) void checkPluginUpdates(ids); }} />{t('自动检查更新')}</label>
+        <label><CheckMark checked={autoCheckOn()} onChange={(v) => { settings().autoCheckPlugins = v; saveSettings(); autoTick.value++; if (v) void checkPluginUpdates(ids); }} />{t('自动检查更新')}</label>
         {updating || busy
           ? <button type="button" class="rbt-btn rbt-side-act" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />{updating ? t('正在更新') : t('正在检查')}</button>
           : fresh.length
@@ -154,7 +165,9 @@ async function saveSwitches(items: ExtItem[]): Promise<void> {
 beforeReload.run = () => saveSwitches(extensionItems());
 
 const updatedCount = (items: ExtItem[]): number => items.filter((x) => x.own && pluginStates.value[x.id] === 'updated').length;
-const reloadNeeded = (items: ExtItem[]): boolean => !!changedOf(items).length || !!updatedCount(items);
+const isUpdating = (items: ExtItem[]): boolean => items.some((x) => x.own && pluginStates.value[x.id] === 'updating');
+/** 还在更新时先不提：这时刷新，排在后面的就更新不了 */
+const reloadNeeded = (items: ExtItem[]): boolean => !isUpdating(items) && (!!changedOf(items).length || !!updatedCount(items));
 
 /** 开关、更新都要刷新页面才生效：列表底部一条，加到桌面的网页没有刷新按钮，只能点这里 */
 function ReloadBar({ items }: { items: ExtItem[] }) {
