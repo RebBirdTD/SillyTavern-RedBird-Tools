@@ -168,6 +168,8 @@ export function ToolboxButton() {
       onClick={() => { panelOpen.value = !panelOpen.value; }}
     >
       <i class="fa-solid fa-toolbox fa-fw" />
+      {/* 打开后面板自己有标题，不重复写；窄了、手机上只留图标（见 CSS） */}
+      {!panelOpen.value && <span class="rbt-tb-label">{t('工具箱')}</span>}
       {/* 写出几项，不只是一个点：手机上没有状态栏，这里是唯一能看到的地方 */}
       {issues > 0 && <span class="rbt-tb-count" aria-hidden="true">{issues}</span>}
     </button>

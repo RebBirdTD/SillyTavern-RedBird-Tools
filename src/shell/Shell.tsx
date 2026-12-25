@@ -502,8 +502,8 @@ function LeftColumn() {
             <i class="fa-solid fa-xmark" />
           </button>
         ) : (
-          <button type="button" class="rbt-icon-btn" title={t('收起左栏')} onClick={() => setCollapsed(true)}>
-            <i class="fa-solid fa-angles-left" />
+          <button type="button" class="rbt-icon-btn" title={t('收起左栏')} aria-label={t('收起左栏')} onClick={() => setCollapsed(true)}>
+            <SideIcon />
           </button>
         )}
       </div>
@@ -671,8 +671,8 @@ function NavBar() {
   return (
     <header class="rbt-nav">
       {leftCollapsed.value && (
-        <button type="button" class="rbt-icon-btn" title={t('展开左栏')} onClick={() => setCollapsed(false)}>
-          <i class="fa-solid fa-angles-right" />
+        <button type="button" class="rbt-icon-btn" title={t('展开左栏')} aria-label={t('展开左栏')} onClick={() => setCollapsed(false)}>
+          <SideIcon out />
         </button>
       )}
       <div class="rbt-nav-title">
@@ -706,6 +706,16 @@ function NavBar() {
       </div>
       <SwitchProgress />
     </header>
+  );
+}
+
+/** 左栏开关：侧栏框里一个箭头，指向点了以后左栏去的方向（out：展开）。Font Awesome 免费版没有这个图标 */
+function SideIcon({ out }: { out?: boolean }) {
+  return (
+    <svg class="rbt-side-ic" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="1.8" y="3" width="16.4" height="14" rx="3.2" />
+      <path d={out ? 'M6.6 3V17M9.6 10H15M12.8 7.6L15.2 10L12.8 12.4' : 'M6.6 3V17M15 10H9.6M11.8 7.6L9.4 10L11.8 12.4'} />
+    </svg>
   );
 }
 

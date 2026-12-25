@@ -562,6 +562,9 @@ body.rbt-shell .rbt-nav {
 .rbt-nav-save i { font-size: 10px; }
 .rbt-nav-save:hover { background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1) 5%, transparent)); color: var(--SmartThemeBodyColor); }
 .rbt-nav-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+/* 左栏开关：比旁边的图标亮一点，不然看不出能点 */
+.rbt-icon-btn:has(> .rbt-side-ic) { color: var(--rbd-text1, var(--SmartThemeBodyColor)); }
+.rbt-side-ic { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 导航条变窄时（右侧开着面板）：右边按钮只留图标，把位置让给角色名和存档名 */
 body.rbt-shell .rbt-nav { container-type: inline-size; }
@@ -1146,7 +1149,7 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
 .rbt-nav-actions { gap: var(--rbd-s-1); }
 /* 窄的时候按重要程度收：先藏模型名，再藏预设名和人设名，最后只剩图标（世界书的数字很短，一直留着） */
 @container (max-width: 900px) {
-  .rbt-stat-model .rbt-stat-text { display: none; }
+  .rbt-stat-model .rbt-stat-text, .rbt-tb-label { display: none; }
 }
 @container (max-width: 760px) {
   .rbt-stat-preset .rbt-stat-text,
