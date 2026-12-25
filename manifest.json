@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "悬浮球挡住聊天？在三栏界面点魔法棒 ›「悬浮球收纳」，看看它来自哪个扩展，点眼睛图标就能隐藏，功能照常。扩展面板里，自己装的扩展可以置顶。",
-  "rbt_whats_new_en": "Floating buttons covering your chat? In the three-column layout, open the wand menu › Floating button manager to see which extension each one is from, and tap the eye to hide it. It keeps working. You can also pin the extensions you installed to the top of the Extensions panel."
+  "rbt_whats_new": "聊天工具箱的「正则」和「脚本」里，每一条左边多了来源图标：头像是角色卡的，地球是全局的，滑杆是预设的，不用翻回小标题就知道是哪里来的。在三栏界面，「脚本」最下面还能直接打开「悬浮球收纳」。",
+  "rbt_whats_new_en": "In the chat toolbox, each regex and script now shows where it comes from: a portrait for the character card, a globe for global, sliders for the preset. In the three-column layout, you can also open the Floating button manager from the bottom of Scripts."
 }
