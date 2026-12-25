@@ -805,7 +805,7 @@ function OtherRegex({ scope }: { scope: 'preset' | 'card' }) {
   return !cards.length ? null : (
       <SideGroup title={t('其他角色卡')}>
         <SideRows list={cards} render={(c) => <SideRow key={c.avatar} id={`c:${c.avatar}`} name={c.name} sub={c.regex.allowed ? t('{n} 条正则', { n: c.regex.total }) : t('{n} 条正则 · 未允许运行', { n: c.regex.total })} nav
-          lead={<img class="rbt-side-av" src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('正则'))} />} />
+          img={thumbnailUrl(c.avatar)} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('正则'))} />} />
       </SideGroup>
   );
 }

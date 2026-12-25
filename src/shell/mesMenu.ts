@@ -8,7 +8,7 @@ import { chatBusy, ctx, toast } from '../st/st';
 import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { wandView } from '../core/wand';
 import { buttonSource, tokens } from '../tools/buttonSource';
-import { layoutOf, menuEditing, type EditableMenu, type MenuEntry } from './menuLayout';
+import { layoutOf, menuEditing, menuOn, type EditableMenu, type MenuEntry } from './menuLayout';
 import { compact, shellOn } from './Shell';
 import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
@@ -143,7 +143,8 @@ export function installMesMenu(): void {
     opener = hint;
     openMesMenu(hint, mes);
   };
-  const hintOf = (el: Element | null) => { const hint = el?.closest<HTMLElement>('#chat .extraMesButtonsHint, #chat .rbt-mes-more'), mes = hint?.closest<HTMLElement>('.mes'); return hint && mes ? { hint, mes } : null; };
+  // 设置里关掉了：点击照酒馆原来的走
+  const hintOf = (el: Element | null) => { if (!menuOn('mesMenu')) return null; const hint = el?.closest<HTMLElement>('#chat .extraMesButtonsHint, #chat .rbt-mes-more'), mes = hint?.closest<HTMLElement>('.mes'); return hint && mes ? { hint, mes } : null; };
   // 键盘：酒馆收到回车后是用代码点的，下面那段会当成扩展点的放过去，所以先接住
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !shellOn.value || !e.isTrusted || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;

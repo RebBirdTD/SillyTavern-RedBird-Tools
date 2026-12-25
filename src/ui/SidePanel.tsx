@@ -116,12 +116,17 @@ export function SideRows<T>({ list, render }: { list: T[]; render: (x: T) => Com
   return <><span ref={at} hidden />{list.slice(0, n).map(render)}{end}</>;
 }
 
-/** 列表里的一行：左边开关（管理时是勾选），中间名字和小字，右边标记 */
-export function SideRow({ id, name, pin, sub, lead, end, selected, off, nav, pick, onClick }: {
-  id: string; name: string; /** 置顶了 */ pin?: boolean; sub?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; selected?: boolean; /** 停用了：名字变灰 */ off?: boolean;
+/** 列表里的一行：左边开关（管理时是勾选），中间头像、名字和小字，右边标记。扩展、正则、人设和全局工具箱的列表都用它 */
+export function SideRow({ id, name, img, tags, trail, pin, sub, lead, end, selected, off, nav, pick, onClick }: {
+  id: string; name: string; /** 头像：点它也是打开这一行 */ img?: string; /** 名字后面的标签 */ tags?: ComponentChildren; /** 行尾、› 前面的东西，不能单独点 */ trail?: ComponentChildren; /** 置顶了 */ pin?: boolean; sub?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; selected?: boolean; /** 停用了：名字变灰 */ off?: boolean;
   /** 手机：点了进下一页 */ nav?: boolean; /** 管理时：勾没勾 */ pick?: { on: boolean; toggle: () => void; disabled?: boolean }; onClick: () => void;
 }) {
-  const text = <span class="rbt-side-rt"><b>{pin && <i class="fa-solid fa-thumbtack rbt-side-pin" role="img" aria-label={t('已置顶')} />}{name}</b>{sub && <small>{sub}</small>}</span>;
+  const title = <b>{pin && <i class="fa-solid fa-thumbtack rbt-side-pin" role="img" aria-label={t('已置顶')} />}{name}</b>;
+  const text = <>
+    {img && <img class="rbt-side-av" src={img} alt="" loading="lazy" />}
+    <span class="rbt-side-rt">{tags ? <span class="rbt-side-rn">{title}{tags}</span> : title}{sub && <small>{sub}</small>}</span>
+    {trail}
+  </>;
   if (pick) {
     return (
       <label class={`rbt-side-row ${pick.on ? 'on' : ''} ${off ? 'off' : ''}`} data-side={id}>

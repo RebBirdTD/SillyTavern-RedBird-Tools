@@ -92,10 +92,13 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-main { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .rbt-side-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .rbt-side-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rbt-side-rt > b { font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-side-rt b { min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 名字太长时标签换到下一行，不挤名字 */
+.rbt-side-rn { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.rbt-side-rn > b { max-width: 100%; }
 .rbt-side-pin { margin-right: 6px; font-size: 11px; color: var(--t3); }
 .rbt-side-rt > small { font-size: 12px; color: var(--t3); opacity: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-side-row.off .rbt-side-rt > b { color: var(--t3); }
+.rbt-side-row.off .rbt-side-rt b { color: var(--t3); }
 .rbt-side-go { flex: none; font-size: 11px; color: var(--t3); }
 .rbt-side-row > input.rbt-side-check { flex: none; width: 20px; height: 20px; margin: 0 7px; border-radius: 50%; }
 .rbt-side-none { padding: 16px 10px; font-size: 13px; color: var(--t3); }
@@ -121,7 +124,7 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--rbd-menu, #2c2c30); font-size: 12.5px; color: var(--t1); }
 .rbt-side-reload > div { display: flex; justify-content: flex-end; gap: 8px; }
 
-img.rbt-side-av { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
+img.rbt-side-av { flex: none; width: 40px; height: 40px; margin-right: 4px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
 
 /* ---- 右边：详情 ---- */
 .rbt-side-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }

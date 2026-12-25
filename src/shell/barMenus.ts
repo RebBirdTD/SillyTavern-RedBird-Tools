@@ -8,8 +8,7 @@ import { wandView } from '../core/wand';
 import { APP_NAME } from '../st/st';
 import { t } from '../i18n/i18n';
 import { sourceOf } from '../tools/buttonSource';
-import { layoutOf, menuEditing, type EditableMenu, type MenuEntry } from './menuLayout';
-import { shellOn } from './Shell';
+import { layoutOf, menuEditing, menuOn, type EditableMenu, type MenuEntry } from './menuLayout';
 
 interface BarEntry extends MenuEntry { el: HTMLElement; /** 现在用得了（酒馆或扩展没把它藏起来） */ live: boolean }
 interface BarMenu extends EditableMenu {
@@ -140,12 +139,12 @@ function row(cls: string, icon: string, text: string, order: number, click: (e: 
 function apply(menu: BarMenu): void {
   const box = menu.box();
   if (!box) return;
-  // 原版界面：把加过的东西都拿掉，菜单和酒馆原来的一样
+  // 原版界面，或设置里关掉了：把加过的东西都拿掉，菜单和酒馆原来的一样
   const undo = () => {
     box.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
     box.querySelectorAll<HTMLElement>('.rbt-wand-it').forEach((x) => { x.classList.remove('rbt-wand-it', 'rbt-wand-ext', 'rbt-wand-in', 'rbt-wand-out', 'rbt-wand-hide'); x.style.removeProperty('--rbt-o'); });
   };
-  if (!shellOn.value) { undo(); return; }
+  if (!menuOn(menu.store)) { undo(); return; }
   const active = document.activeElement as HTMLElement | null;
   const focus = active && box.contains(active) ? active.closest<HTMLElement>('.rbt-wand-x')?.dataset.g : undefined;
   undo(); // 先全部还原再排：条目换了样子、这次认不出来的，不会一直藏着
@@ -202,6 +201,6 @@ function install(menu: BarMenu): void {
 }
 export function installBarMenus(): void {
   install(wandMenu); install(chatMenu);
-  // 换到原版界面时马上还原，不等下次打开菜单
-  effect(() => { if (!shellOn.value) { apply(wandMenu); apply(chatMenu); } });
+  // 换到原版界面、在设置里关掉时马上还原，不等下次打开菜单
+  for (const m of [wandMenu, chatMenu]) effect(() => { if (!menuOn(m.store)) apply(m); });
 }

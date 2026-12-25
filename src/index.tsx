@@ -53,6 +53,7 @@ import { installPresetPanel } from './preset/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
 import { installBarMenus } from './shell/barMenus';
 import { installMesMenu } from './shell/mesMenu';
+import { installMenuSwitches, menuPicked, setMenuPicked } from './shell/menuLayout';
 import { SwipesHost } from './shell/Swipes';
 import { MenuEditorHost } from './shell/MenuEditor';
 import { installToLatest } from './shell/toLatest';
@@ -150,6 +151,16 @@ function addSettingsDrawer(): void {
             </select>
           </div>
         </div>
+        <!-- 只在三栏界面里有用：关着时整组不显示 -->
+        <div id="rbt_menu_group">
+          <div class="rbt-set-title">${t('红鸟版菜单')}</div>
+          <div class="rbt-set-group">
+            ${row('rbt_menu_wand', t('魔法棒菜单'), t('输入框旁边的魔法棒'))}
+            ${row('rbt_menu_chat', t('聊天菜单'), t('输入框旁边的 ☰'))}
+            ${row('rbt_menu_mes', t('消息菜单'), t('每条消息上的「⋯」'))}
+          </div>
+          <small class="rbt-set-note">${t('可以排序、分组和隐藏。取消勾选，就用酒馆原来的菜单。')}</small>
+        </div>
         <div class="rbt-set-title">${t('聊天')}</div>
         <div class="rbt-set-group" id="rbt_chat_group">
           ${row('rbt_think_fold', t('收起回复开头的思考过程'), t('收进可以展开的框里，不再发给 AI。消息原文不变'))}
@@ -199,6 +210,8 @@ function addSettingsDrawer(): void {
   shellOn.subscribe((v) => { mesCb.closest('label')?.toggleAttribute('hidden', !v); });
   const orbCb = bind('rbt_orbs_switch', () => orbsOn.value, setOrbsOn);
   shellOn.subscribe((v) => { orbCb.closest('label')?.toggleAttribute('hidden', !v); });
+  for (const [id, store] of [['rbt_menu_wand', 'wandMenu'], ['rbt_menu_chat', 'chatMenu'], ['rbt_menu_mes', 'mesMenu']] as const) bind(id, () => menuPicked(store), (v) => setMenuPicked(store, v));
+  shellOn.subscribe((v) => { wrap.querySelector('#rbt_menu_group')?.toggleAttribute('hidden', !v); });
   // 语言：存在这台设备上（和酒馆自己的语言设置一样），换了就刷新，和酒馆换语言一样
   const langSel = wrap.querySelector<HTMLSelectElement>('#rbt_lang')!;
   langSel.value = langChoice();
@@ -478,6 +491,7 @@ async function init(): Promise<void> {
   installExtPanel();
   installPresetPanel();
   // 手机上每条消息的「‹ 2/5 › ✎ ⋯」挪到消息最下面一行
+  installMenuSwitches();
   installMesActions();
   installMesMenu();
   installKeyGuard();

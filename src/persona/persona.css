@@ -31,21 +31,11 @@ body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:emp
 .rbt-pe-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
 .rbt-pe-list > .rbt-card-section { flex: none; margin: 0; }
 .rbt-pe-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-/* 管理时一行是 label（整行都能勾），平时是 button */
-:is(button, label).rbt-pe-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: 11px; cursor: pointer; }
-:is(button, label).rbt-pe-row:hover { background: var(--g2h); }
-:is(button, label).rbt-pe-row.on { background: var(--g3); }
-button.rbt-pe-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-img.rbt-pe-av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center 20%; flex: none; }
-.rbt-pe-row > input.rbt-side-check { flex: none; width: 20px; height: 20px; margin: 0 2px; }
-.rbt-pe-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-/* 放不下时标签换到下一行，名字先占满 */
-.rbt-pe-rn { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
-.rbt-pe-rn > b { min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-pe-rn > .rbt-pe-live { align-self: center; }
-.rbt-pe-rt > small { font-size: 12.5px; color: var(--t3); opacity: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-pe-rt > small > em { font-style: normal; color: var(--t2); }
-.rbt-pe-go { color: var(--t3); font-size: 12px; flex: none; }
+.rbt-pe-rows > .rbt-side-row { min-height: 60px; padding: 0 8px; }
+.rbt-pe-rows .rbt-side-main { min-height: 60px; }
+.rbt-pe-rows .rbt-side-rt { padding: 8px 0; }
+.rbt-side-rn > .rbt-pe-live { align-self: center; }
+.rbt-side-rt > small > em { font-style: normal; color: var(--t2); }
 
 /* 详情顶部：模糊背景 + 左边名字（位置固定）+ 右边完整头像。
    背景先掺进页面底色，再慢慢淡出（两头慢、中间快，看不出从哪开始淡）；字跟着页面的文字颜色走，深浅外观都看得清 */
@@ -210,6 +200,4 @@ button.rbt-pe-back > i { font-size: 14px; }
 /* 「添加角色卡」的选择框：按钮在左边，选择框也从左边对齐，不伸出面板 */
 .rbt-pick.rbt-pe-addpick .rbt-menu { left: 0; right: auto; width: 300px; }
 @media (max-width: 1000px) {
-  :is(button, label).rbt-pe-row { min-height: 60px; }
-  .rbt-pe-rn > b { font-size: 15px; }
 }

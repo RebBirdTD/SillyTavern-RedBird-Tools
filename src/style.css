@@ -1372,7 +1372,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 #rbt_settings .rbt-set-group { display: flex; flex-direction: column; padding: 2px 16px; border-radius: var(--rbd-r-m, 12px); background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1) 5%, transparent)); }
 #rbt_settings .rbt-set-group[hidden] { display: none; }
 #rbt_settings .rbt-set-title { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--rbd-text2, color-mix(in srgb, var(--rbd-text1) 64%, transparent)); }
-#rbt_settings .rbt-set-title:first-child, #rbt_settings .rbt-set-group[hidden]:first-child + .rbt-set-title { margin-top: 0; }
+#rbt_settings .rbt-set > .rbt-set-title:first-child, #rbt_settings .rbt-set-group[hidden]:first-child + .rbt-set-title { margin-top: 0; }
 #rbt_settings .rbt-set-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; }
 #rbt_settings .rbt-set-group > :is(.rbt-set-item, .rbt-set-row) ~ :is(.rbt-set-item, .rbt-set-row) { border-top: 1px solid var(--rbd-hairline, color-mix(in srgb, var(--rbd-text1) 8%, transparent)); }
 #rbt_settings .rbt-set-go { cursor: pointer; }
@@ -1460,6 +1460,7 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 #rbt_settings .rbt-set-btns .menu_button { margin: 0; min-height: 34px; }
 #rbt_settings .rbt-set-item[hidden] { display: none; }
 #rbt_settings #rbt_think_tags_edit { flex: none; justify-content: center; min-width: 44px; min-height: 36px; padding: 0 8px; }
+#rbt_settings .rbt-set-note { display: block; margin: 8px 2px 0; font-size: 12px; opacity: 1; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
 #rbt_settings .rbt-set-foot { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 0 2px; font-size: 12px; color: var(--rbd-text3, color-mix(in srgb, var(--rbd-text1) 45%, transparent)); }
 #rbt_settings .rbt-set-link { display: inline-flex; align-items: center; border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--rbd-accent, #0a84ff); text-decoration: none; cursor: pointer; }
 #rbt_settings .rbt-set-link:hover { text-decoration: underline; }

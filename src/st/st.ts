@@ -309,6 +309,8 @@ export interface RbtSettings {
   wandMenu?: WandLayout;
   chatMenu?: WandLayout;
   mesMenu?: WandLayout;
+  /** 上面三个菜单里，哪几个用酒馆原来的。没有 = 都用红鸟的 */
+  stMenus?: ('wandMenu' | 'chatMenu' | 'mesMenu')[];
   /** 收起回复开头的思考过程：只改显示和发给 AI 的那份，消息原文和酒馆设置都不动（见 tools/thinkFold.ts）。 */
   thinkFold: boolean;
   /** 聊天里显示每条回复的花费（信息流 › 在聊天里显示）。没设过 = 开；没有花费数据时开着也什么都不显示。 */

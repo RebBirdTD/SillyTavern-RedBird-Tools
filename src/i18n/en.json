@@ -2341,5 +2341,13 @@
   "从魔法棒菜单打开，隐藏挡住聊天的悬浮球。关掉后，隐藏的会重新显示": "Hide buttons that cover the chat, from the wand menu. Turning this off shows them again",
   "收进可以展开的框里，不再发给 AI。消息原文不变": "Moves reasoning into an expandable box and stops sending it to the AI. The message itself isn’t changed",
   "头像放到名字旁边，正文铺满屏幕宽。只在用{look}时生效": "Avatar beside the name, text across the full screen width. Works with {look} only",
-  "打开脚本列表": "Open the script list"
+  "打开脚本列表": "Open the script list",
+  "红鸟版菜单": "RedBird menus",
+  "魔法棒菜单": "Magic wand menu",
+  "聊天菜单": "Chat menu",
+  "消息菜单": "Message menu",
+  "输入框旁边的魔法棒": "The wand next to the message box",
+  "输入框旁边的 ☰": "The ☰ next to the message box",
+  "每条消息上的「⋯」": "The ⋯ on each message",
+  "可以排序、分组和隐藏。取消勾选，就用酒馆原来的菜单。": "Reorder, group, and hide items. Clear a box to use SillyTavern's own menu."
 }

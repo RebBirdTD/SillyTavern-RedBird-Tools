@@ -13,7 +13,7 @@ import { personaLabel,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
 import { CheckRow, ManageBar, ManageBtn, pickState, useBatch, useTokenCount } from '../ui/common';
-import { SideBar, SideFilter, SideTop } from '../ui/SidePanel';
+import { SideBar, SideFilter, SideRow, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
@@ -186,32 +186,15 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
         const title = personaTitle(x);
         const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
-        const row = (
-          <>
-            <img class="rbt-pe-av" src={personaThumb(x)} alt="" loading="lazy" />
-            <span class="rbt-pe-rt">
-              <span class="rbt-pe-rn"><b>{personaName(x)}</b>
-                {x === now && <span class="rbt-pe-live sm">{t('当前')}</span>}
-                {x === def && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}
-              </span>
-              {(title || desc) && <small>{title && <em>{title}</em>}{title && desc && ' · '}{desc}</small>}
-            </span>
-            {cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, max).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > max && <span class="rbt-avstack-more">+{cards.length - max}</span>}</span>}
-          </>
-        );
-        if (managing) {
-          const on = picked.includes(x);
-          return (
-            <label key={x} data-persona={x} class={`rbt-pe-row ${on ? 'on' : ''}`}>
-              <input type="checkbox" class="rbt-side-check" checked={on} disabled={busy} onChange={() => setPicked((c) => (c.includes(x) ? c.filter((k) => k !== x) : [...c, x]))} />
-              {row}
-            </label>
-          );
-        }
+        const mark = (x === now || x === def) && <>
+          {x === now && <span class="rbt-pe-live sm">{t('当前')}</span>}
+          {x === def && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}
+        </>;
         return (
-          <button type="button" key={x} data-persona={x} class={`rbt-pe-row ${x === cur ? 'on' : ''}`} onClick={() => onPick(x)}>
-            {row}{nav && <i class="fa-solid fa-chevron-right rbt-pe-go" aria-hidden="true" />}
-          </button>
+          <SideRow key={x} id={x} name={personaName(x)} img={personaThumb(x)} tags={mark} selected={x === cur} nav={nav} onClick={() => onPick(x)}
+            sub={(title || desc) && <>{title && <em>{title}</em>}{title && desc && ' · '}{desc}</>}
+            trail={cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, max).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > max && <span class="rbt-avstack-more">+{cards.length - max}</span>}</span>}
+            pick={managing ? { on: picked.includes(x), disabled: busy, toggle: () => setPicked((c) => (c.includes(x) ? c.filter((k) => k !== x) : [...c, x])) } : undefined} />
         );
       })}
       {end}
