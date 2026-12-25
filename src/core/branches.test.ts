@@ -15,5 +15,6 @@ describe('mergeBranches', () => {
   });
   it('keeps a commit title that starts with a bracket', () => {
     expect(mergeBranches([b('main', '[Fix] typo')])[0]).toMatchObject({ note: '[Fix] typo', behind: 0 });
+    expect(mergeBranches([b('origin/x', '[behind 3] title')])[0]).toMatchObject({ note: '[behind 3] title', behind: 0 });
   });
 });

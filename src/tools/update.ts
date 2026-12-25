@@ -109,8 +109,8 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
 }
 
 /** 刷新页面后新版本才生效：问一句要不要现在刷新。 */
-export async function askReload(): Promise<void> {
-  if (await confirmText(t('更新已安装'), t('刷新页面后启用新版本。现在刷新吗？'), t('刷新页面'), t('稍后'))) location.reload();
+export async function askReload(before?: () => Promise<void>): Promise<void> {
+  if (await confirmText(t('更新已安装'), t('刷新页面后启用新版本。现在刷新吗？'), t('刷新页面'), t('稍后'))) { try { await before?.(); } catch (e) { console.warn('[RedBird] before reload', e); } location.reload(); }
   else toast('info', t('下次刷新页面时会换成新版本。'), APP_NAME);
 }
 
@@ -123,13 +123,13 @@ async function diskVersion(id: string): Promise<string> {
 }
 
 /** 工具箱自己更新完以后：按硬盘上的版本决定提醒刷新、说已经是最新，还是说没更新到。返回有没有问过刷新。 */
-async function afterSelfUpdate(id: string, pulled: boolean): Promise<boolean> {
+async function afterSelfUpdate(id: string, pulled: boolean, before?: () => Promise<void>): Promise<boolean> {
   const now = installedVersion();
   const disk = await diskVersion(id);
   // 硬盘上已经换了版本就不用再上网查
   const latest = disk && disk !== now ? '' : newVersion.value?.version ?? (await fetchLatest())?.version ?? '';
   switch (updateResult({ loaded: now, disk, latest, pulled })) {
-    case 'reload': await askReload(); return true;
+    case 'reload': await askReload(before); return true;
     case 'latest': toast('success', t('已经是最新版本。'), APP_NAME); break;
     case 'unknown': toast('warning', t('没能确认更新结果。请刷新页面，再查看版本号。'), APP_NAME, { timeOut: 12000 }); break;
     case 'behind': toast('warning', t('没有更新到 {v}，现在还是 {disk}。点这里打开「管理扩展程序」，删除红鸟工具箱后重新安装，分支留空，设置会保留。安装地址：{repo}', { v: latest, disk, repo: REPO }), APP_NAME, { onclick: openManager, timeOut: 20000 }); break;
@@ -142,6 +142,7 @@ let updating = false;
 /** 一键更新工具箱自己。更新完问要不要刷新页面；失败时说清原因，并给出手动更新的入口。 */
 export async function updateNow(): Promise<void> {
   if (updating) return;
+  if (changing.value) { toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
   const id = installedId();
   if (!id) { openManager(); return; }
   updating = true;
@@ -177,14 +178,15 @@ export function checkPluginUpdates(ids: string[]): void {
         // 有人用带密码的地址装私人仓库：显示时去掉
         if (/^https?:\/\//.test(url)) pluginRemotes.value = { ...pluginRemotes.value, [id]: url.replace(/\/\/[^/@]*@/, '//') };
         // 不是 Git 装的插件，酒馆会说「已是最新」，这里就什么都不显示
-        if (data && data.isUpToDate === false) pluginStates.value = { ...pluginStates.value, [id]: 'new' };
+        if (data && data.isUpToDate === false && !needReload.value[id]) pluginStates.value = { ...pluginStates.value, [id]: 'new' };
       } catch { /* 查不到就当没有新版本 */ }
     })();
   }
 }
 
-/** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。 */
-export async function updatePlugins(list: { id: string; name: string }[]): Promise<void> {
+/** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。before：刷新前要做的事（存还没生效的开关）。 */
+export async function updatePlugins(list: { id: string; name: string }[], before?: () => Promise<void>): Promise<void> {
+  if (changing.value) { toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
   const set = (id: string, st: PluginState | undefined) => {
     const next = { ...pluginStates.value };
     if (st) next[id] = st; else delete next[id];
@@ -206,10 +208,10 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
       if (r.ok) { set(id, 'updated'); if (id === self) selfPulled = !r.upToDate; else done++; } else { set(id, 'new'); toast('error', r.denied ? t('没能更新「{name}」。{why}', { name, why: r.why }) : t('没能更新「{name}」。再试还是不行的话，请删除它，再从原链接重新安装。改过它的文件要先备份。（{why}）', { name, why: r.why }), APP_NAME, { timeOut: 12000 }); }
     }
     // 更新了工具箱自己：按装好的版本说话，和首页的「更新」一样
-    const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled);
+    const asked = !!self && selfPulled !== null && await afterSelfUpdate(self, selfPulled, before);
     // 其实没换成新的：那一行不能写「刷新后生效」
     if (self && selfPulled !== null && !asked) set(self, undefined);
-    if (done && !asked) await askReload();
+    if (done && !asked) await askReload(before);
   } finally { if (own) updating = false; }
 }
 
@@ -218,28 +220,73 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
 
 const post = async (path: string, body: object): Promise<Response> => {
   const res = await fetch(`/api/extensions/${path}`, { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(body) });
-  if (!res.ok) throw new Error((await res.text().catch(() => '')).trim().slice(0, 160) || t('错误 {status}', { status: res.status }));
+  if (!res.ok) {
+    const why = (await res.text().catch(() => '')).trim();
+    // 老版本酒馆没有这个接口时回一整页网页，不原样显示
+    throw new Error((why.startsWith('<') ? '' : why.slice(0, 160)) || t('错误 {status}', { status: res.status }));
+  }
   return res;
 };
 const isAdmin = async (): Promise<boolean> => (await stModule('/scripts/user.js'))?.isAdmin?.() !== false;
-/** 硬盘上的扩展变了：让酒馆重读一遍清单和安装位置（酒馆自己也这么做），这一行标上状态 */
-async function changedOnDisk(id: string, st: PluginState): Promise<void> {
-  try { await loaded.extensions?.loadExtensionSettings?.({}, false, false); } catch (e) { console.warn('[RedBird] reread extensions', e); }
-  pluginStates.value = { ...pluginStates.value, [id]: st };
+/** 换了分支或位置、还没刷新页面的扩展。和「有更新」是两回事，可以同时有 */
+export const needReload = signal<Record<string, true>>({});
+/** 正在换分支或移动 */
+const changing = signal(false);
+/** 更新、换分支、移动、删除都要动同一个文件夹，一次只做一件 */
+export const extBusy = (): boolean => changing.value || deletingPlugins.value || updating || Object.values(pluginStates.value).includes('updating');
+async function alone<T>(run: () => Promise<T>): Promise<T> {
+  if (extBusy()) throw new Error(t('正在更新或更改扩展，完成后再试'));
+  changing.value = true;
+  try { return await run(); } finally { changing.value = false; }
 }
 
-/** 这个扩展有哪些分支。酒馆要先去 Git 仓库拉一次，会等几秒；读不到就抛出原因。 */
+/** 让酒馆重读一遍清单和安装位置（换分支、移动后酒馆自己也这么做） */
+async function changedOnDisk(id: string): Promise<void> {
+  needReload.value = { ...needReload.value, [id]: true };
+  try { await loaded.extensions?.loadExtensionSettings?.({}, false, false); } catch (e) { console.warn('[RedBird] reread extensions', e); }
+}
+
+const versionOf = async (id: string): Promise<{ currentCommitHash?: string; isUpToDate?: boolean }> => (await post('version', { extensionName: id, global: isGlobal(id) })).json();
+
+/**
+ * 这个扩展有哪些分支。酒馆要先去 Git 仓库拉一次，会等几秒；读不到就抛出原因。
+ * 一定先查它自己是不是 Git 仓库：不是的话（手动解压装的），酒馆的分支接口会往上找到酒馆本体的仓库，列出来、换掉的都是酒馆的分支。
+ */
 export async function listBranches(id: string): Promise<Branch[]> {
-  if (isGlobal(id) && !(await isAdmin())) throw new Error(t('仅管理员可更改为所有用户安装的扩展。'));
+  if (isGlobal(id) && !(await isAdmin())) throw new Error(t('仅管理员可更改为所有用户安装的扩展'));
+  if (!(await versionOf(id)).currentCommitHash) throw new Error(t('这个扩展不是用 Git 安装的，没有分支'));
   return mergeBranches(await (await post('branches', { extensionName: id, global: isGlobal(id) })).json());
 }
 
-/** 换到这个分支。本地那份落后时只亮出「更新」，不自动接着拉：拉取失败会留下装坏的扩展。 */
-export async function switchBranch(id: string, b: Branch): Promise<void> {
-  await post('switch', { extensionName: id, branch: b.name, global: isGlobal(id) });
-  await changedOnDisk(id, b.behind ? 'new' : 'updated');
-  if (b.behind) toast('info', t('已换到分支 {branch}。这个分支还有更新，请点「更新」。', { branch: b.title }), APP_NAME, { timeOut: 10000 });
-  else toast('success', t('已换到分支 {branch}。刷新页面后生效。', { branch: b.title }), APP_NAME);
+/** 硬盘上还是不是一个扩展。连不上时不下结论，当作是 */
+async function hasManifest(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/scripts/extensions/third-party/${id}/manifest.json`, { cache: 'no-store', signal: soon() });
+    if (!res.ok) return res.status !== 404;
+    try { return typeof await res.json() === 'object'; } catch { return false; }
+  } catch { return true; }
+}
+
+/**
+ * 换到这个分支。from：现在的分支。换过去发现不是能用的扩展（比如只放说明文档的分支）就换回来，不然它会从列表里消失、没法再换。
+ * 还有更新时只亮出「更新」，不自动接着拉：拉取失败会留下装坏的扩展。
+ */
+export async function switchBranch(id: string, to: Branch, from: Branch | undefined, enabled: boolean): Promise<void> {
+  await alone(async () => {
+    const go = (name: string) => post('switch', { extensionName: id, branch: name, global: isGlobal(id) });
+    await go(to.name);
+    if (from && !(await hasManifest(id))) {
+      await go(from.name);
+      throw new Error(t('分支 {branch} 里没有扩展的清单文件 manifest.json，已换回 {from}', { branch: to.title, from: from.title }));
+    }
+    await changedOnDisk(id);
+    const fresh = await versionOf(id).then((v) => v.isUpToDate !== false, () => !to.behind);
+    const next = { ...pluginStates.value };
+    if (fresh) delete next[id]; else next[id] = 'new';
+    pluginStates.value = next;
+    if (fresh || !enabled) toast('success', t('已换到分支 {branch}。刷新页面后生效。', { branch: to.title }), APP_NAME);
+    else toast('info', t('已换到分支 {branch}，刷新页面后生效。这个分支还有更新，可以点「更新」。', { branch: to.title }), APP_NAME, { timeOut: 10000 });
+  });
 }
 
 /** 在「只给自己用」和「给所有用户用」之间移动。 */
@@ -248,8 +295,10 @@ export async function moveExtension(id: string, name: string): Promise<void> {
   if (!(await isAdmin())) { toast('error', t('没能移动「{name}」。仅管理员可移动扩展。', { name }), APP_NAME, { timeOut: 10000 }); return; }
   if (!(await confirmText(all ? t('把「{name}」改为仅自己可用？', { name }) : t('把「{name}」改为所有用户可用？', { name }), all ? t('这个酒馆的其他用户将不能再用它。') : t('这个酒馆的所有用户都能用它。'), t('移动')))) return;
   try {
-    await post('move', { extensionName: id, source: all ? 'global' : 'local', destination: all ? 'local' : 'global' });
-    await changedOnDisk(id, pluginStates.value[id] === 'new' ? 'new' : 'updated');
+    await alone(async () => {
+      await post('move', { extensionName: id, source: all ? 'global' : 'local', destination: all ? 'local' : 'global' });
+      await changedOnDisk(id);
+    });
     toast('success', all ? t('「{name}」现在仅自己可用。', { name }) : t('「{name}」现在所有用户可用。', { name }), APP_NAME);
   } catch (e) { toast('error', t('没能移动「{name}」。（{error}）', { name, error: (e as Error).message }), APP_NAME, { timeOut: 12000 }); }
 }
@@ -269,7 +318,7 @@ export async function deletePlugin(id: string, name: string, before?: () => Prom
     return;
   }
   if (!(await confirmText(t('删除扩展「{name}」？', { name }), t('将删除扩展文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
-  if (deletingPlugins.value) return;
+  if (extBusy()) { if (!deletingPlugins.value) toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
   deletingPlugins.value = true;
   try { await before?.(); await ext.deleteExtension(`/${id}`); } finally { setTimeout(() => { deletingPlugins.value = false; }, 1500); } // 酒馆删完 1 秒后刷新页面
 }
@@ -290,7 +339,7 @@ export async function deletePlugins(list: { id: string; name: string }[], after?
   const shared = can.filter((x) => isGlobal(x.id)).length;
   const note = shared ? t('其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。', { n: shared }) : kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
   if (!(await confirmText(t('删除 {n} 个扩展？', { n: can.length }), `${names}　${t('将删除扩展文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
-  if (deletingPlugins.value) return;
+  if (extBusy()) { if (!deletingPlugins.value) toast('info', t('正在更新或更改扩展，完成后再试'), APP_NAME); return; }
   deletingPlugins.value = true;
   const hook = async (id: string): Promise<void> => {
     try {

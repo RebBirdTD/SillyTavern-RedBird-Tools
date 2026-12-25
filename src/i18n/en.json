@@ -2308,8 +2308,6 @@
   "保存检查点": "Save checkpoint",
   "存一份到这楼，留在当前聊天": "Saves a copy, stays in this chat",
   "{n} 个扩展有改动，刷新页面后生效": "{n} {n|extension|extensions} changed. Refresh the page to apply.",
-  "仅管理员可更改为所有用户安装的扩展。": "Only an admin can change extensions installed for all users.",
-  "已换到分支 {branch}。这个分支还有更新，请点「更新」。": "Switched to {branch}. This branch has an update. Select Update to get it.",
   "已换到分支 {branch}。刷新页面后生效。": "Switched to {branch}. Refresh the page to apply.",
   "没能移动「{name}」。仅管理员可移动扩展。": "Couldn't move “{name}”. Only an admin can move extensions.",
   "把「{name}」改为仅自己可用？": "Make “{name}” available only to you?",
@@ -2328,5 +2326,10 @@
   "没有可以换的分支。": "No other branches.",
   "分支": "Branch",
   "正在切换": "Switching",
-  "有更新": "Update available"
+  "有更新": "Update available",
+  "仅管理员可更改为所有用户安装的扩展": "only an admin can change extensions installed for all users",
+  "正在更新或更改扩展，完成后再试": "An extension is being updated or changed. Try again when it finishes",
+  "这个扩展不是用 Git 安装的，没有分支": "this extension was not installed with Git, so it has no branches",
+  "分支 {branch} 里没有扩展的清单文件 manifest.json，已换回 {from}": "{branch} has no manifest.json, so it is not a usable extension. Switched back to {from}",
+  "已换到分支 {branch}，刷新页面后生效。这个分支还有更新，可以点「更新」。": "Switched to {branch}. Refresh the page to apply. This branch also has an update: select Update to get it."
 }

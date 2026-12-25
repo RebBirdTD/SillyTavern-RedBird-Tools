@@ -3,6 +3,7 @@
  * 用的还是酒馆自己的菜单：条目不搬家、不重建，只用 CSS 的 order 换位置，所以酒馆和各扩展绑在条目上的点击照常，
  * 位置（贴着按钮）、点外面关闭也都是酒馆原来的。每次打开时重排一遍，新装的扩展自动出现。
  */
+import { effect } from '@preact/signals';
 import { wandView } from '../core/wand';
 import { APP_NAME } from '../st/st';
 import { t } from '../i18n/i18n';
@@ -69,7 +70,7 @@ function wandEntries(): BarEntry[] {
     const box = child.classList.contains('extension_container') && getComputedStyle(child).display === 'contents';
     for (const el of box ? child.children : [child]) {
       if (!(el instanceof HTMLElement) || ours(el) || !isLive(el)) continue;
-      const name = textOf(el) || el.title;
+      const name = textOf(el) || el.title || el.getAttribute('aria-label') || '';
       if (!name) continue;
       const native = WAND_NATIVE.has(child.id);
       const k = key(el.id || el.dataset.actionId || `${child.id}:${name}`);
@@ -86,7 +87,7 @@ function chatEntries(): BarEntry[] {
   const rank = (el: Element) => { const i = known.indexOf(el.id); return i < 0 ? known.length : i; };
   const key = uniqueKeys();
   return all.sort((a, b) => rank(a) - rank(b)).flatMap((el): BarEntry[] => {
-    const name = textOf(el) || el.title;
+    const name = textOf(el) || el.title || el.getAttribute('aria-label') || '';
     const native = known.includes(el.id), live = isLive(el);
     if (!name || (!native && !live)) return [];
     return [{ key: key(el.id || `:${name}`), name, icon: iconOf(el), el, live, native, rare: CHAT_RARE.includes(el.id), source: () => sourceOfEntry(el) }];
@@ -123,14 +124,14 @@ function apply(menu: BarMenu): void {
   const box = menu.box();
   if (!box) return;
   // 原版界面：把加过的东西都拿掉，菜单和酒馆原来的一样
-  if (!shellOn.value) {
+  const undo = () => {
     box.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
     box.querySelectorAll<HTMLElement>('.rbt-wand-it').forEach((x) => { x.classList.remove('rbt-wand-it', 'rbt-wand-ext', 'rbt-wand-in', 'rbt-wand-out', 'rbt-wand-hide'); x.style.removeProperty('--rbt-o'); });
-    return;
-  }
+  };
+  if (!shellOn.value) { undo(); return; }
   const active = document.activeElement as HTMLElement | null;
   const focus = active && box.contains(active) ? active.closest<HTMLElement>('.rbt-wand-x')?.dataset.g : undefined;
-  box.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
+  undo(); // 先全部还原再排：条目换了样子、这次认不出来的，不会一直藏着
   const all = menu.entries();
   const byKey = new Map(all.map((e) => [e.key, e]));
   const lay = layoutOf(menu, all);
@@ -182,4 +183,8 @@ function install(menu: BarMenu): void {
   // 酒馆打开 ☰ 时才决定哪几项用得了：它处理完再排一次
   btn.addEventListener('click', () => queueMicrotask(() => apply(menu)));
 }
-export function installBarMenus(): void { install(wandMenu); install(chatMenu); }
+export function installBarMenus(): void {
+  install(wandMenu); install(chatMenu);
+  // 换到原版界面时马上还原，不等下次打开菜单
+  effect(() => { if (!shellOn.value) { apply(wandMenu); apply(chatMenu); } });
+}

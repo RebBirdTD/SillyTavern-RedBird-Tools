@@ -12,7 +12,7 @@ export interface WandLayout {
 }
 
 /** 没整理过时的排列：顺序照菜单原来的，不常用的放进「更多」 */
-export const defaultLayout = (keys: string[], rare: string[]): WandLayout => ({ list: keys.map((id) => ({ ids: [id] })), off: rare });
+export const defaultLayout = (keys: string[], rare: string[]): WandLayout => ({ list: keys.map((id) => ({ ids: [id] })), off: rare, hide: [] });
 
 /** 存的排列去掉坏的、重复的，再把没排过的条目（新装的扩展）按菜单原来的顺序放到最后 */
 export function fullLayout(raw: unknown, keys: string[]): WandLayout {
@@ -31,7 +31,10 @@ export function fullLayout(raw: unknown, keys: string[]): WandLayout {
   }
   list.push(...keys.filter(once).map((id) => ({ ids: [id] })));
   const names = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).filter((i): i is string => typeof i === 'string'))];
-  return { list, off: names(v?.off), hide: names(v?.hide) };
+  let off = names(v?.off);
+  // 0.7.0 存的没有 hide，那时「更多」里按列表的顺序显示
+  if (!v?.hide) { const at = new Map(list.flatMap((b) => b.ids).map((id, i) => [id, i])); off = off.sort((a, b) => (at.get(a) ?? 1e9) - (at.get(b) ?? 1e9)); }
+  return { list, off, hide: names(v?.hide) };
 }
 
 /** 现有的条目排成什么样。空组也留着，菜单里不画，编辑时画。inMenu：菜单里用，去掉隐藏的 */

@@ -53,12 +53,13 @@ const shortName = (s: string) => s.replace(/\s*(（[^（）]{8,}）|\([^()]{8,}\
 /** 这条消息上别的扩展加的按钮 */
 function pluginButtons(extra: Element): { key: string; el: HTMLElement }[] {
   const used = new Map<string, number>();
-  return [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c))).map((el) => {
-    const base = tokens(el).filter((x) => x !== el.id)[0] ?? `:${nameOf(el)}`;
+  // 编号按全部按钮算，再去掉这时用不了的：前一个藏起来时，后一个不会顶替它的编号
+  return [...extra.children].filter((el): el is HTMLElement => el instanceof HTMLElement && ![...el.classList].some((c) => NATIVE.has(c))).map((el) => {
+    const base = el.dataset.actionId ? `@${el.dataset.actionId}` : tokens(el).filter((x) => x !== el.id)[0] ?? `:${nameOf(el)}`;
     const n = used.get(base) ?? 0;
     used.set(base, n + 1);
     return { key: n ? `${base}#${n}` : base, el };
-  });
+  }).filter(({ el }) => usable(el));
 }
 
 /** 编辑窗口：酒馆自带的全列（这条消息上用不了的也能排），加上这条消息上别的扩展的按钮 */
@@ -85,7 +86,7 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const same = () => { const ok = mes.isConnected && Number(mes.getAttribute('mesid')) === id && ctx().chat[id] === m; if (!ok) toast('info', t('这条消息刚更新过，再点一次「⋯」')); return ok; };
   // 有的扩展按点击的位置弹出自己的小窗：告诉它点在「⋯」上
   const click = (el: HTMLElement) => {
-    if (!same()) return;
+    if (!same() || !mes.contains(el)) return;
     const at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.bottom };
     el.dispatchEvent(ON_POINTERUP.some((c) => el.classList.contains(c)) ? new PointerEvent('pointerup', at) : new MouseEvent('click', at));
   };
@@ -93,7 +94,7 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const rows = new Map<string, FloatMenuItem>();
   for (const { key, buttons, sub } of ROWS) {
     if (key === SWIPES) {
-      if (canPickSwipe(id)) rows.set(key, { label: buttons[0][1](), icon: buttons[0][2], count: m.swipes.length, run: () => openSwipes(id) });
+      if (canPickSwipe(id)) rows.set(key, { label: buttons[0][1](), icon: buttons[0][2], count: m.swipes.length, run: () => { if (same() && canPickSwipe(id)) openSwipes(id); } });
       continue;
     }
     for (const [cls, label, icon] of buttons) {
@@ -135,20 +136,26 @@ let opener: Element | null = null;
 
 export function installMesMenu(): void {
   void loadSwipePicker();
+  const toggle = (e: Event, hint: HTMLElement, mes: HTMLElement) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (floatMenuOpen() && opener === hint) { closeFloatMenu(); return; }
+    opener = hint;
+    openMesMenu(hint, mes);
+  };
+  const hintOf = (el: Element | null) => { const hint = el?.closest<HTMLElement>('#chat .extraMesButtonsHint, #chat .rbt-mes-more'), mes = hint?.closest<HTMLElement>('.mes'); return hint && mes ? { hint, mes } : null; };
+  // 键盘：酒馆收到回车后是用代码点的，下面那段会当成扩展点的放过去，所以先接住
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !shellOn.value || !e.isTrusted || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const at = hintOf(e.target instanceof Element ? e.target : null);
+    if (at) toggle(e, at.hint, at.mes);
+  }, true);
   document.addEventListener('click', (e) => {
     // 只管玩家自己的点击；别的扩展用代码点「⋯」时照酒馆原来的展开
     if (!shellOn.value || !e.isTrusted) return;
     const el = e.target instanceof Element ? e.target : null;
-    const hint = el?.closest<HTMLElement>('#chat .extraMesButtonsHint, #chat .rbt-mes-more');
-    const mes = hint?.closest<HTMLElement>('.mes');
-    if (hint && mes) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (floatMenuOpen() && opener === hint) { closeFloatMenu(); return; }
-      opener = hint;
-      openMesMenu(hint, mes);
-      return;
-    }
+    const at = hintOf(el);
+    if (at) { toggle(e, at.hint, at.mes); return; }
     // 回复数字「1/3」和酒馆的「回复历史」按钮：都打开同一个窗口
     const swipes = el?.closest<HTMLElement>('#chat .swipes-counter.swipe-picker-enabled, #chat .mes_swipe_picker')?.closest('.mes');
     const id = Number(swipes?.getAttribute('mesid'));

@@ -81,4 +81,10 @@ describe('moveWand', () => {
     expect(nudgeRow(rows, 0, -1)).toBeNull();
   });
   it('解散后条目留在原处', () => expect(ungroupWand(lay, 'g').list.map((b) => b.ids[0])).toEqual(['a', 'b', 'x', 'c', 'd']));
+
+  it('keeps the 0.7.0 order inside More, and a chosen order after that', () => {
+    const list = [{ ids: ['a'] }, { ids: ['b'] }];
+    expect(fullLayout({ list, off: ['b', 'a'] }, ['a', 'b']).off).toEqual(['a', 'b']);
+    expect(fullLayout({ list, off: ['b', 'a'], hide: [] }, ['a', 'b']).off).toEqual(['b', 'a']);
+  });
 });

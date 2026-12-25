@@ -9,7 +9,7 @@ import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
-import { checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, isGlobal, listBranches, moveExtension, pluginRemotes, pluginStates, switchBranch, updatePlugins, type PluginState } from '../tools/update';
+import { checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, isGlobal, listBranches, moveExtension, needReload, pluginRemotes, pluginStates, switchBranch, updatePlugins, type PluginState } from '../tools/update';
 import { ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection } from '../ui/pages/parts';
@@ -89,7 +89,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const gone = chosen.filter((x) => x.own && x.key !== installedId());
   const mark = (x: ExtItem) => {
     const st = upState(x);
-    if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={deletingPlugins.value || items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
+    if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={deletingPlugins.value || items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x], savePending); }}>{t('更新@@按钮')}</button>;
     return st === 'updating' ? <span class="rbt-side-st">{t('正在更新')}</span> : st === 'updated' ? <span class="rbt-side-st">{t('刷新后生效')}</span> : undefined;
   };
   return (
@@ -101,7 +101,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
         <button type="button" class="rbt-btn rbt-side-act" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</button>
       </SideBar>
       {fresh.length > 1 && !on && (
-        <div class="rbt-side-gate news"><span><b>{t('{n} 个扩展有更新', { n: fresh.length })}</b></span><button type="button" class="rbt-btn rbt-side-act up" disabled={deletingPlugins.value} onClick={() => { void updatePlugins(fresh); }}>{t('全部更新')}</button></div>
+        <div class="rbt-side-gate news"><span><b>{t('{n} 个扩展有更新', { n: fresh.length })}</b></span><button type="button" class="rbt-btn rbt-side-act up" disabled={deletingPlugins.value} onClick={() => { void updatePlugins(fresh, savePending); }}>{t('全部更新')}</button></div>
       )}
       {shown.map((x) => (
         <SideRow key={x.key} id={x.key} name={x.name} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
@@ -129,12 +129,15 @@ async function saveSwitches(items: ExtItem[]): Promise<void> {
   for (const x of changedOf(items)) await (want.value[x.key] ? loaded.extensions.enableExtension(x.key, false) : loaded.extensions.disableExtension(x.key, false));
 }
 
+/** 更新完要刷新页面时，把还没存的开关一起存了，不然刷新后就没了 */
+const savePending = (): Promise<void> => saveSwitches(extensionItems());
+
 /** 开关、更新都要刷新页面才生效：列表底部一条，加到桌面的网页没有刷新按钮，只能点这里 */
 function ReloadBar({ items }: { items: ExtItem[] }) {
   const [saving, setBusy] = useState(false);
   const busy = saving || deletingPlugins.value;
   const changed = changedOf(items);
-  const updated = items.filter((x) => x.own && pluginStates.value[x.id] === 'updated').length;
+  const updated = items.filter((x) => x.own && (pluginStates.value[x.id] === 'updated' || needReload.value[x.id])).length;
   if ((!changed.length && !updated) || managing.value) return null;
   const go = async () => {
     setBusy(true);
@@ -191,7 +194,7 @@ function BranchSheet({ x, onClose }: { x: ExtItem; onClose: () => void }) {
   const go = async () => {
     if (!to || busy) return;
     setBusy(true);
-    try { await switchBranch(x.id, to); onClose(); } catch (e) { setBusy(false); toast('error', t('没能换分支。（{error}）', { error: (e as Error).message }), x.name, { timeOut: 12000 }); }
+    try { await switchBranch(x.id, to, list?.find((b) => b.current), isOn(x)); onClose(); } catch (e) { setBusy(false); toast('error', t('没能换分支。（{error}）', { error: (e as Error).message }), x.name, { timeOut: 12000 }); }
   };
   return (
     <Sheet title={t('换分支')} sub={x.name} onClose={onClose}>
@@ -240,7 +243,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
   return (
     <div class="rbt-ext">
       <SideHead title={x.name} sub={x.own ? [s?.author && `by ${s.author}`, (s?.version || x.version) && t('版本 {v}', { v: s?.version || x.version })].filter(Boolean).join(' · ') : isBlock(x) ? t('没认出这是哪个扩展的设置') : t('酒馆自带，跟着酒馆一起更新')}>
-        {(st === 'new' || st === 'updating') && <button type="button" class="rbt-btn rbt-btn-primary" disabled={st === 'updating' || deletingPlugins.value} onClick={() => { void updatePlugins([x]); }}>{st === 'updating' ? t('正在更新') : t('更新@@按钮')}</button>}
+        {(st === 'new' || st === 'updating') && <button type="button" class="rbt-btn rbt-btn-primary" disabled={st === 'updating' || deletingPlugins.value} onClick={() => { void updatePlugins([x], savePending); }}>{st === 'updating' ? t('正在更新') : t('更新@@按钮')}</button>}
         {!isBlock(x) && <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
         {x.own && <MoreMenu title={x.name} items={[
           { icon: 'fa-pen', text: t('改作者和备注'), onClick: () => setEditing(true) },

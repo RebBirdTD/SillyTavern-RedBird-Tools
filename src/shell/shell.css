@@ -22,6 +22,8 @@ body.rbt-shell :is(#extensionsMenu, #options .options-content) {
   background: var(--rbd-menu, var(--SmartThemeBlurTintColor));
   box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
+/* 酒馆在外面一层也画了底色和阴影，和里面的叠成一圈深边 */
+body.rbt-shell #options { background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; }
 body.rbt-shell #options .options-content { display: flex; flex-direction: column; }
 body.rbt-shell #options .options-content > hr { display: none; }
 body.rbt-shell :is(#extensionsMenu, #options .options-content) :is(.rbt-wand-it, .rbt-wand-x) { opacity: 1; color: var(--rbd-text1, var(--SmartThemeBodyColor)); flex-shrink: 0; box-sizing: border-box; min-height: 32px; align-items: center; border-radius: var(--rbd-r-s, 8px); font-size: 14px; }

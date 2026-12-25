@@ -13,7 +13,7 @@ export function mergeBranches(raw: RawBranch[]): Branch[] {
   for (const b of [...raw.filter(local), ...raw.filter((x) => !local(x))]) {
     const title = b.name.replace(/^(remotes\/)?origin\//, '');
     if (!title || title === 'HEAD' || /^\(|\s/.test(title) || (local(b) && b.current && title === b.commit) || out.has(title)) continue;
-    const m = /^\[([^\]]*)\]\s*/.exec(b.label ?? '');
+    const m = local(b) ? /^\[([^\]]*)\]\s*/.exec(b.label ?? '') : null;
     const track = m && /\b(ahead|behind) \d+|^gone$/.test(m[1]) ? m : null;
     out.set(title, {
       name: local(b) ? title : `origin/${title}`, title, commit: b.commit, current: !!b.current,
