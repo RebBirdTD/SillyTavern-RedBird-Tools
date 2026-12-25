@@ -1,8 +1,10 @@
 # RedBird Toolbox
 
-[中文](README.md)
+[中文](README.md) · [Website](https://rebbirdtd.github.io/redbird-tools-site/en/)
 
 RedBird Toolbox is a SillyTavern extension. It helps you see what each character uses and what the AI is actually sent, while you play.
+
+![RedBird Toolbox home page on desktop and phone](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/overview.webp)
 
 With it you can:
 
@@ -81,6 +83,8 @@ Use **Import character from link** at the bottom of the window to import from a 
 
 Open **Chat Toolbox › Profile** to see and change everything this character uses: lorebooks, preset, model, persona, regex, scripts, extensions, theme and background.
 
+![Two characters, each with its own preset, model, persona and theme](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/per-character.webp)
+
 ### Global and This character only
 
 Each setting is either **Global** or **This character only**:
@@ -116,6 +120,8 @@ Many presets make the AI write its reasoning first, for example `<thinking>…</
 ## Costs
 
 Open **Chat Toolbox › Costs**. Click a message's time or cost in the chat to jump to that turn.
+
+![Costs: tokens by part, cost per turn and the text that was sent](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/costs.webp)
 
 - **This turn**: the cost, split into input and reply; how much of the context was used; how long the reply took; and **View input details**, which lists everything sent in order (preset, card, lorebook entries, chat messages, persona) with tokens for each. Lorebook entries show whether they are constant or triggered, and by which keywords. A line shows where caching stopped.
 - When something needs attention, a notice at the top explains it, such as a reply cut off by Max Response Length, or input that missed the cache.
@@ -154,7 +160,11 @@ The **RedBird theme** is made for the Three-column layout and phones: nothing ou
 
 Themes made by others still work. They are designed for the Classic UI, so some parts may look off in the Three-column layout.
 
+![Dark, light and warm themes](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/themes.webp)
+
 ## Three-column layout
+
+![Lorebook, preset and persona editors](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/editors.webp)
 
 - **Left column**: **Import**, **Global Toolbox**, shortcuts to the panels, and a list of your chats. The list's title shows the current view. Use the sort button next to the search box to change it: **Recent chats and new cards** (the default, which also lists newly added cards you haven't chatted with), **Recent chats**, **Characters by last chat**, or **Recently added characters**.
 - **Middle**: the chat, with the Chat History name and status in the top bar. Older messages load as you scroll up. Buttons beside the chat jump to the previous or next message, the top or the latest message.
