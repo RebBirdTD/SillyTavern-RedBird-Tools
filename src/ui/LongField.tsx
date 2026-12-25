@@ -28,7 +28,7 @@ export function LongField({ title, sub, head, value, onInput, onBlur, rows = 5, 
     <>
       <div class="rbt-long-head">
         <div class="rbt-long-label">{head}</div>
-        <button type="button" class="rbt-iconbtn" disabled={disabled} title={t('放大编辑')} aria-label={t('放大编辑')} onClick={() => setBig(true)}><i class="fa-solid fa-expand" aria-hidden="true" /></button>
+        <button type="button" class="rbt-iconbtn" disabled={disabled} title={t('放大编辑')} aria-label={t('放大编辑')} onClick={() => setBig(true)}><i class="fa-solid fa-maximize" aria-hidden="true" /></button>
       </div>
       <textarea ref={small} class={`text_pole ${cls}`} rows={rows} {...field} />
       {big && <BigEditor title={title} sub={sub} cls={cls} field={field} at={small.current?.selectionEnd} onClose={() => { onBlur?.(); setBig(false); }} />}
