@@ -1,16 +1,16 @@
 /** 「编辑魔法棒菜单」：拖动排序、分组，关掉的放进菜单底部的「更多」。改了马上生效。 */
 import type { ComponentChildren } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
-import { moveWand, ungroupWand, wandRows, wandView, type WandLayout } from '../core/wand';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { MORE, moreRows, moveWand, ungroupWand, wandRows, wandView, type WandLayout } from '../core/wand';
 import { nudgeRow } from '../core/rows';
-import { askText, confirmText } from '../st/st';
+import { askText, confirmText, settings } from '../st/st';
 import { t } from '../i18n/i18n';
 import { Toggle } from '../ui/common';
 import { dragRow } from '../ui/dragRow';
 import { MoreMenu } from '../ui/Menu';
 import { Sheet } from '../ui/Sheet';
 import { Chev } from '../wi/Editor';
-import { saveWand, wandEditing, wandEntries, wandLayout } from './wand';
+import { resetWand, saveWand, wandEditing, wandEntries, wandLayout, wandSource } from './wand';
 
 export function WandEditorHost() {
   return wandEditing.value ? <WandEditor /> : null;
@@ -20,17 +20,25 @@ function WandEditor() {
   const entries = useMemo(wandEntries, []);
   const keys = entries.map((e) => e.key);
   const byKey = new Map(entries.map((e) => [e.key, e]));
-  const [lay, setLay] = useState(() => wandLayout(keys));
+  const [lay, setLay] = useState(() => wandLayout(entries));
+  // 每个条目是哪个扩展加的：要读扩展的代码，读完一个显示一个
+  const [from, setFrom] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let stop = false;
+    for (const e of entries) void wandSource(e).then((s) => { if (s && !stop) setFrom((x) => ({ ...x, [e.key]: s })); });
+    return () => { stop = true; };
+  }, []);
   const [folded, setFolded] = useState<string[]>([]);
   const list = useRef<HTMLDivElement>(null);
   const isOpen = (g: string) => !folded.includes(g);
   const save = (l: WandLayout) => { setLay(l); saveWand(l); };
   const { blocks, more } = wandView(lay, keys);
-  const rows = wandRows(blocks, isOpen);
+  const shown = wandRows(blocks, isOpen);
+  const rows = [...shown, ...moreRows(more, isOpen(MORE))];
 
   const drop = (from: number, at: number, out = false) => { const l = moveWand(lay, rows, from, at, isOpen, out); if (l) save(l); };
   const nudge = (i: number, dir: 1 | -1) => {
-    const at = nudgeRow(rows, i, dir);
+    const at = nudgeRow(rows[i].kind === 'group' ? shown : rows, i, dir);
     if (at === null) return;
     const { kind, id } = rows[i];
     requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(`${kind}:${id}`)}"] .rbt-ps-grip`)?.focus());
@@ -48,20 +56,23 @@ function WandEditor() {
     if (await confirmText(t('解散分组「{name}」？', { name }), t('里面的条目都会留下，回到菜单里。'), t('解散'))) save(ungroupWand(lay, g));
   };
 
+  const reset = async () => {
+    if (await confirmText(t('恢复默认排列？'), t('你排的顺序、分组和开关会清掉，换成默认的：不常用的酒馆自带功能放进「更多」。'), t('恢复默认'))) { resetWand(); setLay(wandLayout(entries)); }
+  };
+
   const grip = (i: number, name: string) => (
     <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })}
       onPointerDown={(e) => { if (list.current) dragRow(e, i, list.current, rows.length, drop); }}
       onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); nudge(i, e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>
   );
-  const item = (id: string, i: number | null, inner = false) => {
+  const item = (id: string, i: number, inner = false, on = true) => {
     const e = byKey.get(id)!;
-    const on = i !== null;
     return (
-      <div key={id} class={`rbt-ps-pick rbt-we-row ${inner ? 'inner' : ''} ${on ? '' : 'off'}`} role="listitem" data-row={i ?? undefined} data-key={`item:${id}`}>
+      <div key={id} class={`rbt-ps-pick rbt-we-row ${inner ? 'inner' : ''} ${on ? '' : 'off'}`} role="listitem" data-row={i} data-key={`item:${id}`}>
         <Toggle checked={on} title={on ? t('放进「更多」') : t('放回菜单')} label={e.name} onChange={(v) => save({ ...lay, off: v ? lay.off.filter((x) => x !== id) : [...lay.off, id] })} />
         <i class={`rbt-we-ic ${e.icon}`} aria-hidden="true" />
-        <span class="rbt-we-name">{e.name}</span>
-        {on && grip(i, e.name)}
+        <span class="rbt-we-name">{e.name}{from[id] && <small>{from[id]}</small>}</span>
+        {grip(i, e.name)}
       </div>
     );
   };
@@ -98,14 +109,19 @@ function WandEditor() {
   }
 
   return (
-    <Sheet title={t('编辑魔法棒菜单')} sub={t('关掉的会放进菜单底部的「更多」')} onClose={() => { wandEditing.value = false; }}>
+    <Sheet title={t('编辑魔法棒菜单')} sub={t('关掉或拖进「更多」的条目，收在菜单底部')} onClose={() => { wandEditing.value = false; }}>
       <div class="rbt-we">
-        <div class="rbt-we-bar"><button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建分组')}</button></div>
-        <div class="rbt-ps-list" role="list" ref={list}>{drawn}</div>
-        {more.length > 0 && <>
-          <h4 class="rbt-we-h">{t('更多')}</h4>
-          <div class="rbt-ps-list" role="list"><div class="rbt-ps-ones">{more.map((id) => item(id, null))}</div></div>
-        </>}
+        <div class="rbt-we-bar">{settings().wandMenu && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void reset(); }}>{t('恢复默认')}</button>}<button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建分组')}</button></div>
+        <div class="rbt-ps-list" role="list" ref={list}>
+          {drawn}
+          <div key="more" class="rbt-ps-wrap">
+            <div class="rbt-ps-pick group rbt-we-row" role="listitem" data-row={shown.length}>
+              <Chev open={isOpen(MORE)} onClick={() => setFolded(isOpen(MORE) ? [...folded, MORE] : folded.filter((x) => x !== MORE))} />
+              <span class="rbt-we-name">{t('更多')}<small>{more.length}</small></span>
+            </div>
+            {isOpen(MORE) && <div class="rbt-ps-inner">{more.length ? more.map((id, k) => item(id, shown.length + 1 + k, true, false)) : <div class="rbt-we-empty">{t('把条目拖到这里')}</div>}</div>}
+          </div>
+        </div>
       </div>
     </Sheet>
   );

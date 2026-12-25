@@ -88,7 +88,7 @@ function addMenuButton(): void {
   shell.id = 'rbt_shell_button';
   shell.className = item.className;
   shell.tabIndex = 0;
-  shell.innerHTML = '<div class="fa-solid fa-table-columns extensionsMenuExtensionButton"></div><span class="rbt-wand-open">' + t('打开红鸟三栏界面') + '</span><span class="rbt-wand-close">' + t('关闭红鸟三栏界面') + '</span>';
+  shell.innerHTML = '<div class="fa-solid fa-table-columns extensionsMenuExtensionButton"></div><span class="rbt-wand-open">' + t('打开红鸟三栏界面') + '</span><span class="rbt-wand-close">' + t('原版界面@@按钮') + '</span>';
   shell.addEventListener('click', () => { if (shellOn.value) void leaveShell(); else setShellEnabled(true); });
   menu.append(item, shell);
 }

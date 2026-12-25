@@ -366,7 +366,6 @@
   "共 {n} 次回复（含重新生成），平均 {m} / 次": "{n} {n|reply|replies} (incl. regenerations), average {m} each",
   "共 {n} 次回复（含重新生成）· 含扩展费用": "{n} {n|reply|replies} (incl. regenerations) · incl. extension costs",
   "关闭": "Close",
-  "关闭红鸟三栏界面": "Close RedBird three-column layout",
   "关闭后，下面的正则都不运行。": "When off, none of the regex below runs.",
   "关掉后，全局脚本都不运行。": "When off, no global scripts run.",
   "关掉全局世界书「{name}」": "turned off global lorebook “{name}”",
@@ -2224,7 +2223,6 @@
   "放回菜单": "Put back in the menu",
   "把条目拖到这里": "Drag items here",
   "编辑魔法棒菜单": "Edit wand menu",
-  "关掉的会放进菜单底部的「更多」": "Items you turn off move to More at the bottom of the menu",
   "最近聊过和添加的": "Recent chats and new cards",
   "搜索存档和角色": "Search chats and characters",
   "新添加，还没聊过": "New, no chats yet",
@@ -2308,5 +2306,9 @@
   "删除这条消息？": "Delete this message?",
   "删除消息": "Delete message",
   "只删这条回复": "Delete this swipe",
-  "删除整条消息": "Delete whole message"
+  "删除整条消息": "Delete whole message",
+  "酒馆自带": "Built into SillyTavern",
+  "恢复默认排列？": "Reset the wand menu?",
+  "你排的顺序、分组和开关会清掉，换成默认的：不常用的酒馆自带功能放进「更多」。": "Your order, groups and switches will be cleared. By default, SillyTavern’s less common built-in items go under More.",
+  "关掉或拖进「更多」的条目，收在菜单底部": "Items you turn off or drag into More stay at the bottom of the menu"
 }

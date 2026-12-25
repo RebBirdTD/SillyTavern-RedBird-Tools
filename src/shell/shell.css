@@ -8,7 +8,7 @@
 
 .rbt-left, .rbt-nav { display: none; }
 .rbt-sheet-head { display: none; }
-/* 魔法棒菜单：原版界面里显示「打开红鸟三栏界面」，三栏界面里显示「关闭红鸟三栏界面」 */
+/* 魔法棒菜单：原版界面里显示「打开红鸟三栏界面」，三栏界面里显示「原版界面」 */
 body.rbt-shell #rbt_shell_button .rbt-wand-open,
 body:not(.rbt-shell) #rbt_shell_button .rbt-wand-close { display: none; }
 
@@ -22,19 +22,22 @@ body.rbt-shell #extensionsMenu > button.rbt-wand-x:focus-visible { outline: 2px 
 .rbt-wand-x > i { width: 20px; text-align: center; font-size: 0.8em; }
 .rbt-wand-x > span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rbt-wand-x > small { padding: 0 6px; font-size: 0.8em; opacity: 0.6; }
+/* 另外装的扩展加的条目：右边一个拼图图标，和分组的条数对齐。是哪个扩展，在编辑窗口里写 */
+body.rbt-shell #extensionsMenu .rbt-wand-ext::after { content: '\f12e'; margin-left: auto; padding: 0 6px 0 16px; font: var(--fa-font-solid, 900 1em/1 'Font Awesome 6 Free'); font-size: 0.65em; opacity: 0.55; }
 body.rbt-shell #extensionsMenu .rbt-wand-in { padding-left: 25px; }
 /* 收着的条目不用 display: none：酒馆和别的扩展会列出菜单里显示着的条目，收起不等于没有 */
 body.rbt-shell #extensionsMenu .rbt-wand-out { position: absolute; visibility: hidden; pointer-events: none; }
 body.rbt-shell #extensionsMenu > button.rbt-wand-edit { margin-top: 5px; position: relative; }
 .rbt-wand-edit::before { content: ''; position: absolute; left: 5px; right: 5px; top: -3px; height: 1px; background: var(--rbd-hairline, color-mix(in srgb, currentColor 15%, transparent)); }
 .rbt-we { display: flex; flex-direction: column; gap: 10px; }
-.rbt-we-bar { display: flex; justify-content: flex-end; }
-.rbt-we-h { margin: 6px 0 -4px; font-size: 12px; font-weight: 500; color: var(--t3); }
+.rbt-we-bar { display: flex; justify-content: flex-end; gap: 8px; }
 .rbt-we .rbt-we-row { gap: 10px; min-height: 40px; padding-left: calc(10px + var(--rbt-ps-in, 0px)); }
 .rbt-we .rbt-ps-inner { --rbt-ps-in: 0px; }
 .rbt-we-ic { width: 18px; text-align: center; font-size: 13px; color: var(--t2); }
 .rbt-we-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .rbt-we-name > small { margin-left: 8px; color: var(--t3); font-size: 12px; font-weight: 400; }
+.rbt-we .rbt-we-row:not(.group) .rbt-we-name { line-height: 1.35; }
+.rbt-we .rbt-we-row:not(.group) .rbt-we-name > small { display: block; margin-left: 0; overflow: hidden; text-overflow: ellipsis; }
 .rbt-we .rbt-ps-pick.group .rbt-we-name { font-weight: 600; }
 .rbt-we .rbt-ps-pick.off :is(.rbt-we-ic, .rbt-we-name) { opacity: 0.55; }
 .rbt-we .rbt-more-btn { background: transparent; color: var(--t3); }

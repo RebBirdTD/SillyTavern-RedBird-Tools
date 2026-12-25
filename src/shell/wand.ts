@@ -4,12 +4,18 @@
  * 位置（贴着魔法棒）、点外面关闭也都是酒馆原来的。每次打开时重排一遍，新装的扩展自动出现。
  */
 import { signal } from '@preact/signals';
-import { fullLayout, wandView, type WandLayout } from '../core/wand';
-import { saveSettings, settings } from '../st/st';
+import { defaultLayout, fullLayout, wandView, type WandLayout } from '../core/wand';
+import { APP_NAME, saveSettings, settings } from '../st/st';
 import { t } from '../i18n/i18n';
+import { sourceOf } from '../tools/buttonSource';
 import { shellOn } from './Shell';
 
-export interface WandEntry { key: string; name: string; /** 图标的 class */ icon: string; el: HTMLElement }
+export interface WandEntry { key: string; name: string; /** 图标的 class */ icon: string; el: HTMLElement; /** 酒馆自带的扩展加的 */ native: boolean }
+
+/** 酒馆自带的扩展在菜单里的位置（酒馆的 wandMenu.html）；同一个文件里的其他位置是留给另外安装的官方扩展的 */
+const NATIVE = new Set(['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'token_counter', 'translate'].map((x) => `${x}_wand_container`));
+/** 酒馆自带里常用的：默认留在外面 */
+const COMMON = new Set(['attachFile', 'sd_gen']);
 
 export const wandEditing = signal(false);
 /** 菜单里展开的组；'' = 更多 */
@@ -43,13 +49,25 @@ export function wandEntries(): WandEntry[] {
       const n = used.get(base) ?? 0;
       used.set(base, n + 1);
       const ic = el.matches('[class*="fa-"]') ? el : el.querySelector('[class*="fa-"]');
-      out.push({ key: n ? `${base}#${n}` : base, name, icon: [...(ic?.classList ?? [])].filter((c) => /^fa([srb]|-.+)?$/.test(c)).join(' ') || 'fa-solid fa-puzzle-piece', el });
+      out.push({ key: n ? `${base}#${n}` : base, name, icon: [...(ic?.classList ?? [])].filter((c) => /^fa([srb]|-.+)?$/.test(c)).join(' ') || 'fa-solid fa-puzzle-piece', el, native: NATIVE.has(child.id) });
     }
   }
   return out;
 }
 
-export const wandLayout = (keys: string[]): WandLayout => fullLayout(settings().wandMenu, keys);
+export const wandLayout = (all: WandEntry[]): WandLayout => {
+  const keys = all.map((e) => e.key);
+  return settings().wandMenu ? fullLayout(settings().wandMenu, keys) : defaultLayout(keys, all.filter((e) => e.native && !COMMON.has(e.key)).map((e) => e.key));
+};
+export function resetWand(): void { delete settings().wandMenu; saveSettings(); applyWand(); }
+
+/** 这个条目是谁加的；认不出返回 ''。只认条目自己的 id：类名常是几家共用的，会认错 */
+export async function wandSource(e: WandEntry): Promise<string> {
+  if (e.native) return t('酒馆自带');
+  if (/^rbt_/.test(e.el.id)) return APP_NAME;
+  const ids = [e.el, ...e.el.querySelectorAll<HTMLElement>('[id]')].flatMap((x) => [x.id, x.dataset.actionId ?? '']).filter((x) => x.length > 4);
+  return ids.length ? sourceOf(ids) : '';
+}
 export function saveWand(l: WandLayout): void { settings().wandMenu = l; saveSettings(); applyWand(); }
 
 function row(cls: string, icon: string, text: string, order: number, click: (e: MouseEvent) => void): HTMLButtonElement {
@@ -73,18 +91,19 @@ export function applyWand(): void {
   // 原版界面：把加过的东西都拿掉，菜单和酒馆原来的一样
   if (!shellOn.value) {
     menu.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
-    menu.querySelectorAll<HTMLElement>('.rbt-wand-it').forEach((x) => { x.classList.remove('rbt-wand-it', 'rbt-wand-in', 'rbt-wand-out'); x.style.removeProperty('--rbt-o'); });
+    menu.querySelectorAll<HTMLElement>('.rbt-wand-it').forEach((x) => { x.classList.remove('rbt-wand-it', 'rbt-wand-ext', 'rbt-wand-in', 'rbt-wand-out'); x.style.removeProperty('--rbt-o'); });
     return;
   }
   const focus = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.rbt-wand-x')?.dataset.g;
   menu.querySelectorAll('.rbt-wand-x').forEach((x) => x.remove());
   const all = wandEntries();
-  const byKey = new Map(all.map((e) => [e.key, e.el]));
-  const { blocks, more } = wandView(wandLayout([...byKey.keys()]), [...byKey.keys()]);
+  const byKey = new Map(all.map((e) => [e.key, e]));
+  const { blocks, more } = wandView(wandLayout(all), [...byKey.keys()]);
   let o = 1;
   const put = (id: string, inner: boolean, shown: boolean) => {
-    const el = byKey.get(id)!;
+    const { el, native } = byKey.get(id)!;
     el.classList.add('rbt-wand-it');
+    el.classList.toggle('rbt-wand-ext', !native);
     el.classList.toggle('rbt-wand-in', inner);
     el.classList.toggle('rbt-wand-out', !shown);
     el.style.setProperty('--rbt-o', String(o++));

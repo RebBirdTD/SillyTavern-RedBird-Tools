@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fullLayout, moveWand, ungroupWand, wandRows, wandView, type WandLayout } from './wand';
+import { defaultLayout, fullLayout, MORE, moreRows, moveWand, ungroupWand, wandRows, wandView, type WandLayout } from './wand';
 import { nudgeRow } from './rows';
 
 const open = () => true;
@@ -11,6 +11,11 @@ describe('fullLayout', () => {
   it('没排过时和菜单原来的顺序一样', () => {
     const l = fullLayout(undefined, ['q', 'w']);
     expect(wandView(l, ['q', 'w'])).toEqual({ blocks: [{ ids: ['q'] }, { ids: ['w'] }], more: [] });
+  });
+  it('没整理过：不常用的在「更多」，其余照原来的顺序', () => {
+    const v = wandView(defaultLayout(['a', 'b', 'c'], ['b']), ['a', 'b', 'c']);
+    expect(v.blocks.flatMap((b) => b.ids)).toEqual(['a', 'c']);
+    expect(v.more).toEqual(['b']);
   });
   it('新装的扩展排在最后，不会被藏起来', () => expect(fullLayout(lay, [...keys, 'new']).list.at(-1)).toEqual({ ids: ['new'] }));
   it('坏的、重复的数据不会弄丢条目', () => {
@@ -39,6 +44,23 @@ describe('moveWand', () => {
     const r = moveWand(e, rowsOf(e), 0, 2, open)!;
     expect(r.list).toEqual([{ g: 'n', name: '新', ids: ['a'] }]);
     expect(moveWand(e, rowsOf(e), 1, 0, open)!.list[0].g).toBe('n');
+  });
+  it('「更多」能拖进拖出、里面能排序', () => {
+    const l: WandLayout = { list: ['a', 'b', 'x', 'y'].map((i) => ({ ids: [i] })), off: ['x', 'y'] };
+    const v = wandView(l, ['a', 'b', 'x', 'y']);
+    const rows = [...wandRows(v.blocks, open), ...moreRows(v.more, true)]; // a, b, 更多, x, y
+    expect(rows[2]).toEqual({ kind: 'group', id: MORE });
+    expect(moveWand(l, rows, 0, 4, open)).toEqual({ ...l, off: ['x', 'a', 'y'] }); // a 拖到 y 前面
+    expect(moveWand(l, rows, 4, 3, open)!.off).toEqual(['y', 'x']);
+    const out = moveWand(l, rows, 4, 1, open)!; // y 拖到 b 前面
+    expect(wandView(out, ['a', 'b', 'x', 'y'])).toEqual({ blocks: [{ ids: ['a'] }, { ids: ['y'] }, { ids: ['b'] }], more: ['x'] });
+    expect(moveWand(l, rows, 3, 3, open)).toBeNull();
+    expect(moveWand(l, rows, 3, 4, open)).toBeNull();
+    expect(moveWand(l, [...rows.slice(0, 2), ...moreRows(v.more, false)], 0, 3, open)!.off).toEqual(['x', 'y', 'a']); // 收着也能放进去
+  });
+  it('组拖到最下面也在「更多」前面', () => {
+    const rows = [...rowsOf(lay), ...moreRows(['x'], true)];
+    expect(moveWand(lay, rows, 1, rows.length, open)!.list.map((b) => b.g ?? b.ids[0])).toEqual(['a', 'd', 'g']);
   });
   it('方向键挪组：越过整组', () => {
     const rows = rowsOf(lay); // a, g, b, c, d
