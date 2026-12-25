@@ -8,7 +8,7 @@ import { chatBusy, ctx, toast } from '../st/st';
 import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { buttonSource } from '../tools/buttonSource';
 import { compact, shellOn } from './Shell';
-import { addRedSwitch, canPickSwipe, canUseSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
+import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
 /** 酒馆自己的按钮：常用的直接列，其余收进「酒馆自带功能」 */
 const MAIN: [cls: string, label: () => string, icon: string, sub?: () => string][] = [
@@ -99,7 +99,8 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
         : { okButton: t('只删这条回复'), cancelButton: t('取消'), customButtons: [t('删除整条消息')] });
       if (!r || !same() || busy()) return;
       const only = swipe !== undefined && r === c.POPUP_RESULT.AFFIRMATIVE;
-      if (only && (Number(m.swipe_id ?? 0) !== swipe || !canUseSwipe(id))) { toast('info', t('现在不能换回复，稍后再试')); return; }
+      // 确认期间来了新消息或换了回复：不删
+      if (only && (id !== c.chat.length - 1 || Number(m.swipe_id ?? 0) !== swipe)) { toast('info', t('这条消息刚更新过，请重新打开')); return; }
       await c.deleteMessage(id, only ? swipe : undefined, false);
     } });
   }

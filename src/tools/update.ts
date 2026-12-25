@@ -212,8 +212,8 @@ export async function updatePlugins(list: { id: string; name: string }[]): Promi
   } finally { if (own) updating = false; }
 }
 
-/** 正在删：删完会刷新页面，这时再删一批会把前一批打断 */
-let deleting = false;
+/** 正在删：这时刷新页面会把它打断，所以面板里的更新、删除、保存并刷新都先不能点 */
+export const deletingPlugins = signal(false);
 
 /**
  * 删除一个插件：先问一句，再用酒馆自己的删除（和「管理扩展程序」里点删除一样，会先跑插件自己的 delete 钩子），
@@ -227,9 +227,9 @@ export async function deletePlugin(id: string, name: string, before?: () => Prom
     return;
   }
   if (!(await confirmText(t('删除扩展「{name}」？', { name }), t('将删除扩展文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
-  if (deleting) return;
-  deleting = true;
-  try { await before?.(); await ext.deleteExtension(`/${id}`); } finally { deleting = false; }
+  if (deletingPlugins.value) return;
+  deletingPlugins.value = true;
+  try { await before?.(); await ext.deleteExtension(`/${id}`); } finally { setTimeout(() => { deletingPlugins.value = false; }, 1500); } // 酒馆删完 1 秒后刷新页面
 }
 
 /**
@@ -248,8 +248,8 @@ export async function deletePlugins(list: { id: string; name: string }[], after?
   const shared = can.filter((x) => isGlobal(x.id)).length;
   const note = shared ? t('其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。', { n: shared }) : kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
   if (!(await confirmText(t('删除 {n} 个扩展？', { n: can.length }), `${names}　${t('将删除扩展文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
-  if (deleting) return;
-  deleting = true;
+  if (deletingPlugins.value) return;
+  deletingPlugins.value = true;
   const hook = async (id: string): Promise<void> => {
     try {
       const dir = `/scripts/extensions/third-party/${id}`;
@@ -270,8 +270,8 @@ export async function deletePlugins(list: { id: string; name: string }[], after?
   }
   // 没删掉的先说清楚：刷新后提示就看不到了
   if (failed.length) await ctx().Popup?.show?.text?.(escHtml(t('没能删除：{names}', { names: failed.join(t('、')) })), escHtml(t('请再试一次，或在酒馆的「管理扩展程序」里删除。')));
-  deleting = false;
-  if (gone.length) { try { await after?.(gone); } catch (e) { console.warn('[RedBird] save switches', e); } await (await stModule('/script.js'))?.saveSettings?.(); location.reload(); }
+  if (!gone.length) deletingPlugins.value = false;
+  else { try { await after?.(gone); } catch (e) { console.warn('[RedBird] save switches', e); } await (await stModule('/script.js'))?.saveSettings?.(); location.reload(); }
 }
 
 /** 问一句要不要更新到这个版本，点「更新」就更新。 */
