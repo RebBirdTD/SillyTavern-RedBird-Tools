@@ -26,6 +26,7 @@ import { CheckMark, CheckRow, useBatch } from './common';
 import { TitleBar } from './TitleBar';
 import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
+import { LongField } from './LongField';
 
 const draft = signal<ImportItem[] | null>(null);
 /** The window is open on its first step: nothing picked yet. */
@@ -549,7 +550,7 @@ function SourceFields({ src, set, count }: { src: Source; set: (s: Source) => vo
         <input class="text_pole rbt-input" placeholder={t('链接，比如 discord.com/channels/…')} value={src.url} onInput={(e) => set({ ...src, url: (e.currentTarget as HTMLInputElement).value })} />
       </div>
       {bad && <small class="rbt-warn-text">{t('这不像一个网址。')}</small>}
-      <textarea class="text_pole rbt-textarea" rows={2} placeholder={t('备注：推荐设置、这一版改了什么、怎么用')} value={src.notes} onInput={(e) => set({ ...src, notes: (e.currentTarget as HTMLTextAreaElement).value })} />
+      <LongField title={t('备注')} head={<small class="rbt-muted">{t('备注')}</small>} cls="rbt-textarea" rows={2} placeholder={t('推荐设置、这一版改了什么、怎么用')} value={src.notes} onInput={(notes) => set({ ...src, notes })} />
     </div>
   );
 }

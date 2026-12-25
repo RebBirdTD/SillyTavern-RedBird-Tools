@@ -36,6 +36,7 @@ import {
 import { buildUnits, dropRow, filterUnits, flatten, sends, type Filter, type Group, type GroupUnit, type Item, type Prompt, type Row, type Unit } from './model';
 import { Params, paramsOpen } from './Params';
 import { savedUnits, ViewPrompts } from './View';
+import { LongField } from '../ui/LongField';
 
 const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
@@ -564,7 +565,6 @@ const TRIGGERS: [string, string][] = [['normal', t('普通发送')], ['continue'
 function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; acts: ItemActs }) {
   const p = it.p;
   const [more, setMore] = useState(false);
-  const [big, setBig] = useState(false);
   const [showSent, setShowSent] = useState(false);
   const count = useTokenCount(p.marker ? '' : String(p.content ?? ''));
   const sent = sentText(p.identifier);
@@ -572,7 +572,6 @@ function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; act
   const trig = p.injection_trigger ?? [];
   const close = () => flip(openItems, p.identifier);
   const edit = (patch: Partial<Prompt>, typing = false) => editPrompt(p, patch, typing);
-  const box = (rows: number) => <textarea class="text_pole rbt-input rbt-wi-content" rows={rows} data-macros aria-label={t('内容')} value={String(p.content ?? '')} onInput={(e) => edit({ content: (e.currentTarget as HTMLTextAreaElement).value }, true)} />;
   return (
     <div class={`rbt-ps-card ${sends(it, g) ? '' : 'off'} ${g ? 'inner' : ''}`} role="listitem" data-id={p.identifier}>
       <div class="rbt-ps-cardhead">
@@ -585,11 +584,8 @@ function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; act
       <div class="rbt-ps-cardbody">
         {g?.enabled === false && it.on && <small class="rbt-muted">{t('所在的分组「{name}」关着，这一条不会发送。', { name: g.name })}</small>}
         {p.marker ? <small class="rbt-muted">{SOURCE[p.identifier] ?? t('内容由酒馆自动填写。')}</small> : <>
-          <div class="rbt-ps-labelrow">
-            <span class="rbt-wi-label">{t('内容')}{count !== null && <span class="rbt-wi-tok">{t('（{n} Token）', { n: count })}</span>}</span>
-            <button type="button" class="rbt-iconbtn" title={t('放大编辑')} aria-label={t('放大编辑')} onClick={() => setBig(true)}><i class="fa-solid fa-maximize" /></button>
-          </div>
-          {box(6)}
+          <LongField title={nameOf(p)} sub={count !== null ? `${num(count)} Token` : undefined} head={<span class="rbt-wi-label">{t('内容')}{count !== null && <span class="rbt-wi-tok">{t('（{n} Token）', { n: count })}</span>}</span>}
+            cls="rbt-input rbt-wi-content" rows={6} macros value={String(p.content ?? '')} onInput={(content) => edit({ content }, true)} />
         </>}
         {overridden(p.identifier) && <small class="rbt-muted">{t('这一轮用的是角色卡里写的内容，不是上面这段。')}</small>}
         <div class="rbt-ps-links">
@@ -613,7 +609,6 @@ function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; act
           {['main', 'jailbreak'].includes(p.identifier) && <CheckRow label={t('禁止角色卡覆盖')} checked={!!p.forbid_overrides} onChange={(v) => edit({ forbid_overrides: v })} />}
         </div>}
       </div>
-      {big && <Sheet title={nameOf(p)} sub={count !== null ? `${num(count)} Token` : undefined} wide onClose={() => setBig(false)}><div class="rbt-ps-big">{box(20)}</div></Sheet>}
     </div>
   );
 }

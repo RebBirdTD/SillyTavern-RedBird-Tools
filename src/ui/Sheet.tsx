@@ -18,6 +18,8 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, chi
   useEffect(() => {
     // Esc 只关这一块，不要连带关掉下面的酒馆面板
     const esc = (e: KeyboardEvent) => {
+      // 上面又开了一块（比如在备注里放大编辑）：按键归最上面那块
+      if ([...document.querySelectorAll('.rbt-sheet2')].at(-1) !== box.current) return;
       if (e.key === 'Tab' && box.current) {
         // 手机上选择框盖在这一块上面：开着时 Tab 在选择框里转
         const root = document.querySelector<HTMLElement>('.rbt-menu-portal .rbt-menu') ?? box.current;

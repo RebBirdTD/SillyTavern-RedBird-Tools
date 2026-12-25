@@ -109,15 +109,12 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-cardhead input.rbt-wi-titlein:focus { box-shadow: 0 0 0 2px var(--accent) !important; }
 .rbt-ps-cardbody { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 14px 30px; }
 .rbt-ps-cardbody .rbt-wi-label { color: var(--t2); font-size: 12px; }
-.rbt-ps-labelrow { display: flex; align-items: center; justify-content: space-between; }
-.rbt-ps-labelrow > .rbt-iconbtn { background: transparent; }
 .rbt-ps-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .rbt-ps-links:empty { display: none; }
 pre.rbt-ps-sent { margin: 0; max-height: 320px; overflow: auto; padding: 10px 12px; border-radius: var(--rbd-r-s); background: var(--g3); color: var(--t2); font: inherit; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rbt-ps-fields { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 4px; }
 .rbt-ps-more { display: flex; flex-direction: column; gap: 8px; }
 .rbt-ps-card .rbt-wi-moretoggle { margin-top: 4px; }
-.rbt-ps-big textarea.rbt-wi-content { min-height: 62vh; }
 
 /* 管理 */
 .rbt-ps-pick { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 4px 0 calc(8px + var(--rbt-ps-in, 0px)); }

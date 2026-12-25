@@ -12,6 +12,7 @@ import { CheckLine, OptNum, Row } from '../wi/Editor';
 import { applies, bump, field, oai, psTick, setField } from './bridge';
 import { openDrawer } from '../shell/drawers';
 import { psMode } from './mode';
+import { LongField } from '../ui/LongField';
 
 /** 从别处要求打开「参数」标签；'context' / 'reply'：滚到那一项让它亮一下（花费明细里的「修改 ↗」）。打开后清空 */
 export const paramsOpen = signal<'' | 'open' | 'context' | 'reply'>('');
@@ -62,7 +63,7 @@ function Text({ id, label, restore }: { id: string; label: string; restore?: str
         <span><b>{label}</b>{!open && <small>{v.trim().split('\n')[0] || t('未填写')}</small>}</span><i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
       </button>
       {open && <>
-        <textarea class="text_pole rbt-input rbt-wi-content" rows={4} data-macros aria-label={label} value={v} onInput={(e) => setField(id, (e.currentTarget as HTMLTextAreaElement).value)} />
+        <LongField title={label} head={<span class="rbt-wi-label">{t('内容')}</span>} cls="rbt-input rbt-wi-content" rows={4} macros value={v} onInput={(x) => setField(id, x)} />
         {restore && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { document.getElementById(restore)?.click(); bump(); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</button>}
       </>}
     </div>

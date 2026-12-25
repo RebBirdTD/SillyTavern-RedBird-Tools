@@ -51,6 +51,7 @@ import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
 import { currentStTheme, lookOn, stThemes, themeHasCss, themesLoading, useStTheme } from '../../look/look';
 import { GlobalLook, RedbirdLooks, Swatches, useThemes } from './Looks';
+import { LongField } from '../LongField';
 
 // ------------------------------------------------------------ shared ---
 
@@ -643,11 +644,10 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
               <span class="rbt-field-label">{t('名字')}</span>
               <input class="text_pole" disabled={busy} placeholder={t('比如：旅人')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
             </label>
-            <label class="rbt-field">
-              <span class="rbt-field-label">{t('描述')}</span>
-              <textarea class="text_pole" rows={6} disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={(e) => setDesc((e.currentTarget as HTMLTextAreaElement).value)} />
+            <div class="rbt-field">
+              <LongField title={t('描述')} head={<span class="rbt-field-label">{t('描述')}</span>} rows={6} macros disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={setDesc} />
               <small class="rbt-muted">{t('这段会发给 AI。可以先空着，以后再写。')}</small>
-            </label>
+            </div>
             <div class="rbt-form-row">
               <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !name.trim()} onClick={() => void create()}>{t('创建')}</button>
               <button type="button" class="rbt-btn" disabled={busy} onClick={goBack}>{t('取消')}</button>

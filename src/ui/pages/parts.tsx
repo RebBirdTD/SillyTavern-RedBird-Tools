@@ -29,6 +29,7 @@ import { openDrawer } from '../../shell/drawers';
 import { closeSheet, useFocusSection } from '../views';
 import { openBookInEditor } from '../../shell/worldNote';
 import { t } from '../../i18n/i18n';
+import { LongField } from '../LongField';
 
 export const OK = '#2fbf8f';
 export const WARN = '#f0a43a';
@@ -163,10 +164,9 @@ function NotesForm({ kind, id, sub, startEditing, onDone }: NotesProps) {
             <span class="rbt-field-label">{t('作者')}</span>
             <input class="text_pole" placeholder={v.autoAuthor ? t('{name}（扩展自带，可改）', { name: v.autoAuthor }) : t('作者名字')} value={author} onInput={(e) => setAuthor((e.currentTarget as HTMLInputElement).value)} />
           </label>
-          <label class="rbt-field">
-            <span class="rbt-field-label">{t('备注')}</span>
-            <textarea class="text_pole" rows={5} placeholder={t('链接、这一版改了什么、怎么用……想记什么都行')} value={notes} onInput={(e) => setNotes((e.currentTarget as HTMLTextAreaElement).value)} />
-          </label>
+          <div class="rbt-field">
+            <LongField title={t('备注')} head={<span class="rbt-field-label">{t('备注')}</span>} rows={5} placeholder={t('链接、这一版改了什么、怎么用……想记什么都行')} value={notes} onInput={setNotes} />
+          </div>
           <div class="rbt-row rbt-notes-btns">
             <button type="button" class="rbt-btn rbt-btn-small" onClick={() => setEditing(false)}>{t('取消')}</button>
             <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" onClick={save}>{t('完成')}</button>
@@ -349,15 +349,15 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
       </div>
 
       <div class="rbt-card-sub">
-        {(rec?.notes || editing) && (
+        {rec?.notes && !editing && (
           <div class="rbt-row-between">
             <small class="rbt-muted">{t('作者说明')}</small>
-            {!editing && <IconBtn icon="fa-pen" title={t('编辑作者说明')} onClick={() => { setDraft(rec?.notes ?? ''); setEditing(true); }} />}
+            <IconBtn icon="fa-pen" title={t('编辑作者说明')} onClick={() => { setDraft(rec?.notes ?? ''); setEditing(true); }} />
           </div>
         )}
         {editing ? (
           <>
-            <textarea class="text_pole rbt-textarea" rows={10} value={draft} placeholder={t('把发布帖里的推荐设置、玩法和注意事项粘进来。网址会自动变成链接。')} onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)} />
+            <LongField title={t('作者说明')} sub={info.name} head={<small class="rbt-muted">{t('作者说明')}</small>} cls="rbt-textarea" rows={10} value={draft} placeholder={t('把发布帖里的推荐设置、玩法和注意事项粘进来。网址会自动变成链接。')} onInput={setDraft} />
             <div class="rbt-row">
               <button class="rbt-btn rbt-btn-primary" onClick={() => { updateRecord(info.avatar, info.name, { notes: draft }); setEditing(false); }}>{t('保存')}</button>
               <button class="rbt-btn" onClick={() => setEditing(false)}>{t('取消')}</button>

@@ -36,6 +36,7 @@ import {
   readCheck, readNum, readSelect, saveBook, savedEntries, wiTick, writeCheck, writeNum, writeSelect,
 } from './bridge';
 import { setWiMode } from './mount';
+import { LongField } from '../ui/LongField';
 
 const STEP = 80;
 
@@ -847,9 +848,8 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
           <div class="rbt-wi-label">{t('关键字')}</div>
           <KeyInput keys={e.key ?? []} onChange={(key) => a.edit(e, { key }, true)} />
         </>}
-        <div class="rbt-wi-label">{t('内容')}{tokens !== null && <span class="rbt-wi-tok">{t('（{n} Token）', { n: tokens })}</span>}</div>
-        <textarea class="text_pole rbt-input rbt-wi-content" rows={6} value={String(e.content ?? '')} aria-label={t('内容')}
-          onInput={(ev) => a.edit(e, { content: (ev.currentTarget as HTMLTextAreaElement).value })} />
+        <LongField title={String(e.comment ?? '').trim() || t('内容')} sub={tokens !== null ? `${tokens} Token` : undefined} head={<span class="rbt-wi-label">{t('内容')}{tokens !== null && <span class="rbt-wi-tok">{t('（{n} Token）', { n: tokens })}</span>}</span>}
+          cls="rbt-input rbt-wi-content" rows={6} value={String(e.content ?? '')} onInput={(content) => a.edit(e, { content })} />
         <div class="rbt-wi-fields">
           <div class="rbt-wi-f">
             <span class="rbt-wi-label">{t('插入位置')}</span>

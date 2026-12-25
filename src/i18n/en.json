@@ -157,7 +157,6 @@
   "备份失败：{status}": "Backup failed: {status}",
   "备份失败：{status} {text}": "Backup failed: {status} {text}",
   "备注": "Notes",
-  "备注：推荐设置、这一版改了什么、怎么用": "Notes: recommended settings, what changed, how to use",
   "备注名": "Title",
   "背景": "Background",
   "本存档": "This chat only",
@@ -2317,5 +2316,7 @@
   "没能检查更新。请检查网络后再试一次。": "Couldn't check for updates. Check your network and try again.",
   "没能检查：{names}": "Couldn't check: {names}",
   "来自@@扩展": "From",
-  "其他扩展": "another extension"
+  "其他扩展": "another extension",
+  "推荐设置、这一版改了什么、怎么用": "Recommended settings, what changed, how to use it",
+  "{name} · 约 {n} Token": "{name} · about {n} tokens"
 }
