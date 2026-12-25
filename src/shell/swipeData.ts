@@ -1,6 +1,7 @@
 /** 「切换回复」窗口的数据和操作：换回复、开分支、删回复都用酒馆自己的函数。界面在 Swipes.tsx。 */
 import { signal } from '@preact/signals';
-import { ctx, stModule } from '../st/st';
+import { t } from '../i18n/i18n';
+import { ctx, saveSettings, settings, stModule } from '../st/st';
 
 /** 正在看哪一楼的回复 */
 export const swipesOf = signal<number | null>(null);
@@ -22,7 +23,42 @@ export function canPickSwipe(id: number): boolean {
 /** 能不能直接换：酒馆只让最新一楼换，生成时也不行 */
 export const canUseSwipe = (id: number): boolean => !!picker?.canJumpToSwipeForMessage?.(id);
 
-export function openSwipes(id: number): void { swipesOf.value = id; }
+/** 用哪个窗口：红鸟版，还是酒馆自己的（和预设、世界书等面板的「原版界面」一样，记住上次选的） */
+export const ownSwipes = (): boolean => (settings() as { swipeWindow?: string }).swipeWindow !== 'st';
+export function setSwipeWindow(id: number, mode: 'red' | 'st'): void {
+  (settings() as { swipeWindow?: string }).swipeWindow = mode;
+  saveSettings();
+  swipesOf.value = null;
+  openSwipes(id);
+}
+
+export function openSwipes(id: number): void {
+  if (ownSwipes()) { swipesOf.value = id; return; }
+  document.querySelector<HTMLElement>(`#chat .mes[mesid="${id}"] .mes_swipe_picker`)?.click();
+}
+
+/** 三栏界面里打开了酒馆自己的窗口：标题旁边放一个换回红鸟版的按钮 */
+export function addRedSwitch(dlg: Element): void {
+  const head = dlg.querySelector('.swipe_picker_header');
+  const id = Number(/^swipe_picker_id_(\d+)$/.exec(dlg.querySelector('input[id^="swipe_picker_id_"]')?.id ?? '')?.[1] ?? NaN);
+  if (!head || Number.isNaN(id) || head.querySelector('.rbt-wi-modebtn')) return;
+  const slot = document.createElement('span');
+  slot.className = 'rbt-scope rbt-swp-red';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'rbt-wi-modebtn cta';
+  b.title = t('换回红鸟版的切换回复窗口');
+  b.innerHTML = '<i class="fa-solid fa-right-left" aria-hidden="true"></i>';
+  b.append(t('红鸟版界面'));
+  b.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dlg.querySelector<HTMLElement>('.popup-button-close')?.click();
+    setSwipeWindow(id, 'red');
+  });
+  slot.append(b);
+  head.querySelector('h3')?.after(slot);
+}
 
 export async function useSwipe(id: number, swipeId: number): Promise<void> {
   const now = Number(ctx().chat[id]?.swipe_id ?? 0);

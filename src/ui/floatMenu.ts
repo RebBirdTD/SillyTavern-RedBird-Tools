@@ -17,11 +17,26 @@ export interface FloatMenuItem {
   subWait?: string;
   /** 上面画一条线，和前一组分开 */
   sep?: boolean;
-  /** 收起来的几项，点了在原处展开 */
+  /** 里面还有一页：点了在同一张菜单里换成这几项，菜单不会越撑越长 */
   items?: FloatMenuItem[];
 }
 
 let closeOpen: (() => void) | null = null;
+
+/** 上面下面都差一点放不下整张菜单：把聊天挪一点腾出地方，菜单还是贴着按钮。挪不够就不挪。返回按钮的新位置 */
+function makeRoom(anchor: HTMLElement, r: DOMRect, need: number): DOMRect {
+  const chat = anchor.closest<HTMLElement>('#chat');
+  const below = need - (window.innerHeight - r.bottom);
+  const above = need - r.top;
+  if (!chat || below <= 0 || above <= 0) return r;
+  const box = chat.getBoundingClientRect();
+  const canDown = Math.min(chat.scrollHeight - chat.clientHeight - chat.scrollTop, r.top - Math.max(box.top, 0) - 8);
+  const canUp = Math.min(chat.scrollTop, Math.min(box.bottom, window.innerHeight) - r.bottom - 8);
+  const by = canDown >= below ? Math.ceil(below) : canUp >= above ? -Math.ceil(above) : 0;
+  if (!by) return r;
+  chat.scrollBy({ top: by, behavior: 'instant' as ScrollBehavior });
+  return anchor.getBoundingClientRect();
+}
 
 export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMenuItem[], anchored = false): void {
   closeOpen?.();
@@ -56,24 +71,15 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
     } else b.append(it.label);
     box.append(b);
     if (it.items) {
-      const inner = document.createElement('div');
-      inner.className = 'rbt-float-in';
-      inner.hidden = true;
-      for (const x of it.items) add(inner, x);
       const n = document.createElement('small');
       n.className = 'rbt-float-n';
       n.textContent = String(it.items.length);
-      b.append(n);
-      b.setAttribute('aria-expanded', 'false');
-      box.append(inner);
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        inner.hidden = !inner.hidden;
-        i.className = `fa-solid ${inner.hidden ? 'fa-chevron-right' : 'fa-chevron-down'} fa-fw`;
-        b.setAttribute('aria-expanded', String(!inner.hidden));
-        place();
-        if (!inner.hidden) inner.lastElementChild?.scrollIntoView({ block: 'nearest' });
-      });
+      const go = document.createElement('i');
+      go.className = 'fa-solid fa-chevron-right rbt-float-go';
+      go.setAttribute('aria-hidden', 'true');
+      b.append(n, go);
+      b.setAttribute('aria-haspopup', 'menu');
+      b.addEventListener('click', (e) => { e.stopPropagation(); show(it.items!, it.label); });
       return;
     }
     b.addEventListener('click', (e) => {
@@ -82,8 +88,27 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
       void it.run?.();
     });
   };
-  for (const it of items) add(list, it);
+  /** 换成这一页的内容；back：里面一页的名字，点它回第一页 */
+  const show = (page: FloatMenuItem[], back = '') => {
+    list.replaceChildren();
+    if (back) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rbt-float-back';
+      b.setAttribute('role', 'menuitem');
+      b.setAttribute('aria-label', t('返回'));
+      b.innerHTML = '<i class="fa-solid fa-chevron-left fa-fw" aria-hidden="true"></i> ';
+      b.append(back);
+      b.addEventListener('click', (e) => { e.stopPropagation(); show(items); });
+      list.append(b);
+    }
+    for (const it of page) add(list, it);
+    place();
+    menu.scrollTop = 0;
+  };
+  show(items);
   let root: HTMLElement;
+  let r = anchor.getBoundingClientRect();
   if (isPhone() && !anchored) {
     root = document.createElement('div');
     root.className = 'rbt-asheet-wrap rbt-float-asheet';
@@ -108,14 +133,15 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
     menu.append(list);
     document.body.append(menu);
     // 按钮的位置只量一次：菜单开着时按钮可能被别处藏起来
-    const r = anchor.getBoundingClientRect();
+    r = anchor.getBoundingClientRect();
+    if (anchored) r = makeRoom(anchor, r, menu.offsetHeight + 12);
     let up: boolean | null = null;
     place = () => {
       const below = window.innerHeight - r.bottom - 12;
       const above = r.top - 12;
       menu.style.maxHeight = '';
       const h = menu.offsetHeight;
-      // 下面放不下、上面更宽敞就往上弹；定了方向就不变，展开一组时菜单不会跳到另一边
+      // 下面放不下、上面更宽敞就往上弹；定了方向就不变，换到里面一页时菜单不会跳到另一边
       up ??= h > below && above > below;
       const max = Math.max(120, up ? above : below);
       menu.style.maxHeight = `${Math.floor(max)}px`;
@@ -128,7 +154,7 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
   const away = (e: Event) => { if (!menu.contains(e.target as Node) && !anchor.contains(e.target as Node)) close(); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
   // 贴着消息的菜单：聊天一滚就和按钮分开了，关掉
-  const scrolled = (e: Event) => { if (anchored && !menu.contains(e.target as Node) && (e.target as Node).contains(anchor)) close(); };
+  const scrolled = (e: Event) => { if (anchored && !menu.contains(e.target as Node) && (e.target as Node).contains(anchor) && Math.abs(anchor.getBoundingClientRect().top - r.top) > 2) close(); };
   function close(): void {
     root.remove();
     document.removeEventListener('pointerdown', away, true);

@@ -156,8 +156,43 @@ function injectHeaders(): void {
     const note = document.createElement('span');
     note.className = 'rbt-sheet-note';
     head.insertBefore(note, head.querySelector('.rbt-titlebar-x'));
+    if (GUIDES[d.key]) head.append(helpLink(d));
     node.prepend(head);
   }
+}
+
+/** 酒馆官方文档里讲这个面板的那一页。没有对应页面的（预设、背景、角色）不放「?」 */
+const DOCS = 'https://docs.sillytavern.app/';
+const GUIDES: Partial<Record<DrawerKey, string>> = {
+  api: 'usage/api-connections/',
+  persona: 'usage/core-concepts/personas/',
+  extensions: 'extensions/',
+  settings: 'usage/user-settings/',
+  formatting: 'usage/core-concepts/advancedformatting/',
+  worldinfo: 'usage/core-concepts/worldinfo/',
+};
+
+function pointGuide(a: HTMLAnchorElement, page: string, name: string): void {
+  a.href = DOCS + page;
+  a.title = t('酒馆官方说明：{name}（英文网页）', { name });
+  a.setAttribute('aria-label', a.title);
+}
+
+/** 一个面板里有几块内容时，换「?」打开的页面 */
+export function setGuide(key: DrawerKey, page: string, name: string): void {
+  GUIDES[key] = page;
+  const a = el(drawerByKey[key])?.querySelector<HTMLAnchorElement>(':scope > .rbt-sheet-head > .rbt-titlebar-help');
+  if (a) pointGuide(a, page, name);
+}
+
+function helpLink(d: DrawerDef): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.className = 'rbt-titlebar-btn rbt-titlebar-help';
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  pointGuide(a, GUIDES[d.key]!, d.label);
+  a.innerHTML = '<i class="fa-regular fa-circle-question" aria-hidden="true"></i>';
+  return a;
 }
 
 /** 某个面板标题栏里的那句说明（标题和 ✕ 之间） */

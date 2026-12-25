@@ -7,7 +7,7 @@ import { createPortal } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 
-export function Sheet({ title, sub, onClose, wide, cls, onBack, tools, children }: { title: string; sub?: string; onClose: () => void; wide?: boolean; cls?: string; /** 从里面一层回上一层 */ onBack?: () => void; /** ✕ 左边的按钮 */ tools?: ComponentChildren; children: ComponentChildren }) {
+export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, children }: { title: string; sub?: string; onClose: () => void; wide?: boolean; cls?: string; /** 从里面一层回上一层 */ onBack?: () => void; /** 标题后面的按钮 */ lead?: ComponentChildren; /** ✕ 左边的按钮 */ tools?: ComponentChildren; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // 键盘：打开时焦点进到这一块，Tab 只在里面转，关掉后回到原来的按钮
@@ -48,6 +48,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, tools, children 
         <div class="rbt-sheet2-head">
           {onBack && <button type="button" class="rbt-iconbtn" aria-label={t('返回')} onClick={onBack}><i class="fa-solid fa-chevron-left" /></button>}
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>
+          {lead}
           {tools}
           <button type="button" class="rbt-iconbtn rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
         </div>

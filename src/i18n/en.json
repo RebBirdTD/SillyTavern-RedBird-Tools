@@ -2294,5 +2294,9 @@
   "来自其他插件": "From another extension",
   "来自 {name}": "From {name}",
   "酒馆自带功能": "SillyTavern tools",
-  "复制@@文字": "Copy"
+  "复制@@文字": "Copy",
+  "酒馆官方说明：{name}（英文网页）": "SillyTavern docs: {name}",
+  "更多插件按钮": "More extension buttons",
+  "换回红鸟版的切换回复窗口": "Back to RedBird’s Switch reply window",
+  "酒馆原来的切换回复窗口": "SillyTavern’s own window for switching replies"
 }

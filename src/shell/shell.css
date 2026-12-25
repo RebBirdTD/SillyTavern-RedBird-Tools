@@ -1754,14 +1754,18 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-float-menu .rbt-menu-two > small { color: var(--rbd-text3, #8a8f98); }
 .rbt-float-n { margin-left: auto; padding-left: 12px; color: var(--rbd-text3, #8a8f98); font-size: 12px; opacity: 1; }
 .rbt-float-sep { height: 1px; margin: 4px 8px; background: var(--rbd-hairline, rgba(255, 255, 255, 0.08)); }
-.rbt-float-in { display: flex; flex-direction: column; padding-left: 20px; }
-.rbt-float-in[hidden] { display: none; }
+.rbt-float-menu button > .rbt-float-go { color: var(--rbd-text3, #8a8f98); font-size: 11px; }
+/* 里面一页的标题：滚动时留在顶上，随时能返回 */
+.rbt-float-menu > div > button.rbt-float-back { position: sticky; top: 0; z-index: 1; border-radius: var(--rbd-r-s) var(--rbd-r-s) 0 0; background: var(--rbd-menu, #2c2c30); font-weight: 600; }
 .rbt-float-menu button {
   display: flex; align-items: center; gap: var(--rbd-s-2); height: 34px; padding: 0 var(--rbd-s-2);
   border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--rbd-text1, inherit); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
 }
 .rbt-float-menu button:hover { background: var(--rbd-bg2, rgba(255, 255, 255, 0.08)); }
 .rbt-float-menu button.danger { color: #ff453a; }
+/* 菜单太长要滚动时，红色的删除一直留在底部，不会被切掉 */
+.rbt-float-menu > div > button.danger:last-child { position: sticky; bottom: 0; background: var(--rbd-menu, #2c2c30); }
+.rbt-float-menu > div > button.danger:last-child:hover { background: color-mix(in srgb, var(--rbd-text1, #fff) 8%, var(--rbd-menu, #2c2c30)); }
 .rbt-float-asheet { z-index: 10050; }
 @media (max-width: 1000px) {
   .rbt-float-menu { min-width: 248px; }
@@ -1773,6 +1777,10 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp .rbt-sheet2-head { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.08)); }
 .rbt-swp .rbt-sheet2-t { flex-direction: row; align-items: baseline; gap: 8px; }
 .rbt-swp .rbt-sheet2-body { flex: 1; min-height: 0; flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
+/* 「原版界面」跟在标题后面，✕ 靠右（和其他面板一样） */
+.rbt-swp .rbt-sheet2-head:has(> .rbt-wi-modebtn) > .rbt-sheet2-t { flex: none; }
+.rbt-swp .rbt-sheet2-head > .rbt-wi-modebtn + .rbt-sheet2-x { margin-left: auto; }
+.rbt-swp-red { margin-right: auto; }
 .rbt-swp .rbt-iconbtn:disabled { opacity: 0.35; }
 .rbt-swp-list { flex: none; width: 300px; box-sizing: border-box; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--rbd-hairline, rgba(255, 255, 255, 0.08)); }
 .rbt-swp-row { flex: none; display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 12px 14px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--rbd-text1, #fff) 5%, transparent); color: var(--rbd-text1, inherit); font: inherit; text-align: left; cursor: pointer; }

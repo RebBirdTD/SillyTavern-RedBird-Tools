@@ -8,7 +8,7 @@ import { Fragment, h, render } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useLayoutEffect } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { openDrawers } from '../shell/drawers';
+import { openDrawers, setGuide } from '../shell/drawers';
 import { compact, shellOn } from '../shell/Shell';
 import { ctx, saveSettings, settings } from '../st/st';
 import { sheetOpen } from '../ui/views';
@@ -99,6 +99,11 @@ export function installExtPanel(): void {
     // 关掉面板：手机上下次从列表看起；改过正则的，这时才重画聊天
     if (was && !on) { rxDetail.value = false; extDetail.value = false; flushChat(); }
     was = on;
+  });
+  // 「?」跟着标签走：看正则时打开正则的说明
+  effect(() => {
+    const regex = extMode.value === 'red' && extTab.value === 'regex';
+    setGuide('extensions', regex ? 'extensions/regex/' : 'extensions/', regex ? t('正则') : t('扩展'));
   });
   let shellWas = shellOn.peek();
   effect(() => { const on = shellOn.value; if (shellWas && !on) redrawStRegex(); shellWas = on; });

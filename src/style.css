@@ -1145,6 +1145,10 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 }
 .rbt-titlebar-x { order: 99; margin-left: auto; background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1, #ececf1) 8%, transparent)); color: var(--SmartThemeBodyColor, var(--rbd-text1)); }
 .rbt-titlebar-x:hover, .rbt-titlebar-btn:hover { background: var(--rbd-bg2-hover, color-mix(in srgb, var(--rbd-text1, #ececf1) 12%, transparent)); color: var(--SmartThemeBodyColor, var(--rbd-text1)); }
+/* 「?」：酒馆官方说明，总在 ✕ 左边 */
+.rbt-titlebar-help { order: 98; margin-left: auto; font-size: 15px; text-decoration: none; }
+.rbt-titlebar:has(> .rbt-titlebar-help) > .rbt-titlebar-x { margin-left: 0 !important; }
+.rbt-titlebar:has(> :is(.rbt-wi-headright, .rbt-pe-headright):not(:empty)) > .rbt-titlebar-help { margin-left: 0; }
 .rbt-titlebar-pill {
   flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0 0 0 auto; padding: 0 12px;
   border: 0; border-radius: 8px; background: var(--rbd-bg2, color-mix(in srgb, var(--rbd-text1, #ececf1) 8%, transparent));

@@ -9,7 +9,7 @@ import { copyText } from '../st/copy';
 import { Sheet } from '../ui/Sheet';
 import { closeFloatMenu, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { compact } from './Shell';
-import { branchFrom, canPickSwipe, canUseSwipe, removeSwipe, swipesOf, useSwipe } from './swipeData';
+import { branchFrom, canPickSwipe, canUseSwipe, removeSwipe, setSwipeWindow, swipesOf, useSwipe } from './swipeData';
 
 export function SwipesHost() {
   const id = swipesOf.value;
@@ -118,6 +118,7 @@ function Swipes({ id }: { id: number }) {
   return (
     <Sheet wide cls="rbt-swp" onClose={close}
       title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('切换回复')} sub={t('共 {n} 条', { n: list.length })}
+      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的切换回复窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
       onBack={inFull ? () => setFull(false) : undefined}
       tools={inFull && <>
         <button type="button" class="rbt-iconbtn" aria-label={t('上一条')} disabled={i === 0} onClick={() => go(-1)}><i class="fa-solid fa-arrow-left" /></button>

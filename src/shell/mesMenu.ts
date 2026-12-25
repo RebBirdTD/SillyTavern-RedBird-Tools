@@ -8,7 +8,7 @@ import { ctx, toast } from '../st/st';
 import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from '../ui/floatMenu';
 import { buttonSource } from '../tools/buttonSource';
 import { shellOn } from './Shell';
-import { canPickSwipe, loadSwipePicker, openSwipes } from './swipeData';
+import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
 /** 酒馆自己的按钮：常用的直接列，其余收进「酒馆自带功能」 */
 const MAIN: [cls: string, label: () => string, icon: string, sub?: () => string][] = [
@@ -28,6 +28,8 @@ const MORE: [cls: string, label: () => string, icon: string][] = [
   ['mes_media_list', () => t('图片改成全部列出'), 'fa-table-cells-large'],
 ];
 const NATIVE = new Set([...MAIN.map((x) => x[0]), ...MORE.map((x) => x[0]), 'mes_swipe_picker', 'mes_edit']);
+
+const PLUGIN_ROWS = 3;
 
 const usable = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && getComputedStyle(el).display !== 'none' && !el.classList.contains('disabled');
 
@@ -61,12 +63,18 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const n = canPickSwipe(id) ? ctx().chat[id].swipes.length : 0;
   if (n) items.push({ label: t('切换回复（{n}）', { n }), icon: 'fa-layer-group', sub: t('查看左右滑能选的回复'), run: () => openSwipes(id) });
   const others = [...extra.children].filter((el): el is HTMLElement => usable(el) && ![...el.classList].some((c) => NATIVE.has(c)));
-  others.forEach((el, i) => items.push({
-    label: nameOf(el) || t('没有名字的按钮'), icon: iconOf(el), sep: i === 0, run: () => click(el),
+  const plugins = others.map((el): FloatMenuItem => ({
+    label: nameOf(el) || t('没有名字的按钮'), icon: iconOf(el), run: () => click(el),
     subWait: t('来自其他插件'), sub: buttonSource(el).then((s) => (s ? t('来自 {name}', { name: s }) : '')),
   }));
+  // 插件按钮最多占三行：装得再多，菜单也不会跟着变长
+  const open = plugins.length > PLUGIN_ROWS ? plugins.slice(0, PLUGIN_ROWS - 1) : plugins;
+  const rest = plugins.slice(open.length);
+  if (rest.length) open.push({ label: t('更多插件按钮'), icon: 'fa-puzzle-piece', items: rest });
+  if (open.length) open[0].sep = true;
+  items.push(...open);
   const more = MORE.flatMap(([cls, label, icon]) => item(cls, label(), icon));
-  if (more.length) items.push({ label: t('酒馆自带功能'), icon: 'fa-chevron-right', sep: true, items: more });
+  if (more.length) items.push({ label: t('酒馆自带功能'), icon: 'fa-toolbox', sep: true, items: more });
   if (typeof ctx().deleteMessage === 'function') {
     items.push({ label: t('删除这条消息'), icon: 'fa-trash-can', danger: true, sep: true, run: () => {
       // 有好几条回复时，酒馆的确认框会问删这条回复还是整条消息
@@ -98,14 +106,19 @@ export function installMesMenu(): void {
     // 回复数字「1/3」和酒馆的「回复历史」按钮：都打开同一个窗口
     const swipes = el?.closest<HTMLElement>('#chat .swipes-counter.swipe-picker-enabled, #chat .mes_swipe_picker')?.closest('.mes');
     const id = Number(swipes?.getAttribute('mesid'));
-    if (swipes && canPickSwipe(id)) {
+    if (swipes && ownSwipes() && canPickSwipe(id)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       openSwipes(id);
     }
   }, true);
+  // 换成原版窗口后：酒馆每次打开它都是新的弹窗，直接放在 body 下
+  new MutationObserver((list) => {
+    if (!shellOn.value) return;
+    for (const r of list) for (const n of r.addedNodes) if (n instanceof Element && n.matches('dialog.swipe_picker_popup')) addRedSwitch(n);
+  }).observe(document.body, { childList: true });
   // 手机上酒馆是长按数字才打开它自己的窗口；这里点一下就开，长按不再另开一个
   window.addEventListener('touchstart', (e) => {
-    if (shellOn.value && canPickSwipe(-1) && e.target instanceof Element && e.target.closest('#chat .swipes-counter.swipe-picker-enabled')) e.stopPropagation();
+    if (shellOn.value && ownSwipes() && canPickSwipe(-1) && e.target instanceof Element && e.target.closest('#chat .swipes-counter.swipe-picker-enabled')) e.stopPropagation();
   }, { capture: true, passive: true });
 }
