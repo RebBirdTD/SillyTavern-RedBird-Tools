@@ -47,8 +47,9 @@ async function writeFile(snap: StoreSnapshot): Promise<void> {
   if (!res.ok) throw new Error(`${res.status}`);
 }
 
-let running: Promise<void> | null = null;
+let running: Promise<boolean> | null = null;
 let again = false;
+let againAuth = false;
 /** What the file held after the last sync; a save that did not touch any of it needs no request. */
 let lastSynced = '';
 
@@ -57,30 +58,65 @@ let lastSynced = '';
  * `authoritative`: this page's data replaces the file (after 导入并覆盖).
  */
 export async function syncStore(authoritative = false): Promise<boolean> {
-  if (running) { again = true; await running; return false; }
+  if (running) {
+    again = true;
+    if (authoritative) againAuth = true;
+    return running;
+  }
   let changed = false;
-  running = (async () => {
+  let nextAuth = authoritative;
+  let task: Promise<boolean> | null = null;
+  task = (async (): Promise<boolean> => {
     try {
-      const local = localSnapshot();
-      const remote = authoritative ? null : await readFile();
-      const merged = remote ? mergeStores(local, remote) : local;
-      if (!sameStore(merged, local)) {
-        applySnapshot(merged);
-        changed = true;
-        // Bring settings.json up to date too (without re-triggering this sync).
-        ctx().saveSettingsDebounced();
+      for (;;) {
+        again = false;
+        againAuth = false;
+        const auth = nextAuth;
+        const remote = auth ? null : await readFile();
+        // 读旧文件期间触发了覆盖导入（authoritative）：放弃把旧远端合并进来，直接跑下一轮覆盖写入
+        if (!auth && againAuth) {
+          nextAuth = true;
+          continue;
+        }
+        // 在 await readFile() 之后再读本页快照，避免冲掉读取期间发生的编辑或合并导入
+        const local = localSnapshot();
+        const merged = remote ? mergeStores(local, remote) : local;
+        if (!sameStore(merged, local)) {
+          applySnapshot(merged);
+          changed = true;
+          // Bring settings.json up to date too (without re-triggering this sync).
+          ctx().saveSettingsDebounced();
+        }
+        // 在上传前锁定本次写出的本页快照，防止上传期间的新改动被当成「已同步」而跳过
+        const writtenLocal = JSON.stringify(localSnapshot());
+        if (!remote || !sameStore(merged, remote) || JSON.stringify(merged.deleted) !== JSON.stringify(remote.deleted)) {
+          await writeFile(merged);
+        }
+        // 和 scheduleSync 比的是本页的快照，所以这里也记本次写出时的本页快照（merged 里的 deleted 总是七类都在，和本页的永远不相等）
+        lastSynced = writtenLocal;
+        if (again) {
+          nextAuth = againAuth;
+          continue;
+        }
+        if (JSON.stringify(localSnapshot()) !== writtenLocal) scheduleSync();
+        break;
       }
-      if (!remote || !sameStore(merged, remote) || JSON.stringify(merged.deleted) !== JSON.stringify(remote.deleted)) await writeFile(merged);
-      // 和 scheduleSync 比的是本页的快照，所以这里也记本页的（merged 里的 deleted 总是七类都在，和本页的永远不相等）
-      lastSynced = JSON.stringify(localSnapshot());
     } catch (e) {
       console.warn('[RedBird] could not sync redbird-tools.json', e);
+      if (again) {
+        const retryAuth = againAuth;
+        again = false;
+        againAuth = false;
+        if (running === task) running = null;
+        return syncStore(retryAuth);
+      }
+    } finally {
+      if (running === task) running = null;
     }
+    return changed;
   })();
-  await running;
-  running = null;
-  if (again) { again = false; await syncStore(); }
-  return changed;
+  running = task;
+  return task;
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
