@@ -283,7 +283,7 @@ export function UseRow({ name, on, sub, lead, action, onToggle, onEdit }: {
   return (
     <ListRow lead={lead} name={name} sub={sub} off={!on}>
       {action && <button type="button" class="rbt-btn rbt-btn-small" onClick={action.onClick}>{action.label}</button>}
-      {onToggle && <Toggle checked={on} onChange={onToggle} title={on ? t('停用「{name}」', { name }) : t('启用「{name}」', { name })} />}
+      {onToggle && <Toggle checked={on} onChange={onToggle} label={name} title={on ? t('停用「{name}」', { name }) : t('启用「{name}」', { name })} />}
       {onEdit && <button type="button" class="rbt-iconbtn" title={t('编辑「{name}」', { name })} aria-label={t('编辑「{name}」', { name })} onClick={onEdit}><i class="fa-solid fa-pen" /></button>}
     </ListRow>
   );
@@ -294,8 +294,8 @@ export const GroupHead = ({ title, count, note }: { title: string; /** 数量，
   return <div class="rbt-group-head"><span>{title}</span>{small && <small>{small}</small>}</div>;
 };
 /** 一段里出了问题（没允许运行）：一句话 + 去改的按钮。 */
-export const GroupIssue = ({ text, button, onClick }: { text: string; button?: string; onClick?: () => void }) => (
-  <div class="rbt-group-issue"><span>{text}</span>{button && onClick && <button type="button" class="rbt-btn rbt-btn-small" onClick={onClick}>{button}</button>}</div>
+export const GroupIssue = ({ text, button, label, onClick }: { text: string; button?: string; /** 读屏念的：允许的是谁的 */ label?: string; onClick?: () => void }) => (
+  <div class="rbt-group-issue"><span>{text}</span>{button && onClick && <button type="button" class="rbt-btn rbt-btn-small" aria-label={label} onClick={onClick}>{button}</button>}</div>
 );
 
 /** 同一时间只开一个选择框。 */

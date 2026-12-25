@@ -168,12 +168,13 @@ function ScriptsSetupSection({ info }: { info: CardInfo }) {
           return (
             <div key={x.kind} class="rbt-use-group">
               {x.kind === 'global' ? <GroupHead title={t('全局')} count={count} note={t('所有卡共用')} /> : <GroupHead title={t('预设「{name}」里的', { name: x.label })} count={count} note={t('改了会存进预设')} />}
-              {!x.allowed && <GroupIssue text={t('没允许运行')} button={t('允许运行')} onClick={() => { void setGroupAllowed(x, true); }} />}
+              {!x.allowed && <GroupIssue text={t('没允许运行')} button={t('允许运行')} label={x.kind === 'global' ? t('允许全局脚本运行') : t('允许这个预设的脚本运行')} onClick={() => { void setGroupAllowed(x, true); }} />}
               <NodeRows g={x} />
             </div>
           );
         })}
-        {orbsReady.value && <div class="rbt-use-group"><ListRow lead={<RowIcon icon="fa-circle-dot" />} name={t('悬浮球收纳')} onClick={openOrbs} /></div>}
+        {/* 先关上工具箱：它会盖住悬浮球，看不到也点不到 */}
+        {orbsReady.value && <div class="rbt-use-group"><ListRow lead={<RowIcon icon="fa-circle-dot" />} name={t('悬浮球收纳')} onClick={() => { panelOpen.value = false; openOrbs(); }} /></div>}
       </>}
     </FoldSection>
   );

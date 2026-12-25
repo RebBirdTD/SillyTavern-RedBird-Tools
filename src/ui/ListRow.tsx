@@ -7,7 +7,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { thumbnailUrl } from '../tools/cards/cards';
-import './listRow.css';
 
 export type OwnerKind = 'global' | 'preset' | 'card';
 const OWNER_ICON: Record<OwnerKind, string> = { global: 'fa-globe', preset: 'fa-sliders', card: 'fa-id-card' };
@@ -37,10 +36,13 @@ export function ListRow({ lead, name, sub, clamp, off, nested, onClick, children
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const subRef = useRef<HTMLElement>(null);
-  // 画完再量（useEffect）：画之前量，每一行都会让浏览器把整页样式重算一遍，换到带大美化的卡时会卡一下
+  // 收起时看有没有被截断。用 ResizeObserver：浏览器排好版才量，不会逐行逼它重排（换到带大美化的卡时会卡）；拉窄窗口后也会再量
   useEffect(() => {
     const el = subRef.current;
-    if (clamp && el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
+    if (!clamp || !el || open) return;
+    const ro = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 1));
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [sub, open, clamp]);
   const cls = `rbt-lrow ${off ? 'off' : ''} ${nested ? 'nested' : ''}`;
   const body = <>

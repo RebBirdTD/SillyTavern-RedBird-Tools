@@ -12,7 +12,6 @@ import { again, setHiding } from './hide';
 import { Orbs, orbsOpen } from './Orbs';
 import { cancelPick } from './pick';
 import { inQr, setQrButton } from './qr';
-import './orbs.css';
 
 /** 设置里的开关。没设过 = 开 */
 export const orbsOn = signal(true);

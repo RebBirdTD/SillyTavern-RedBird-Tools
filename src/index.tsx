@@ -15,7 +15,9 @@ import { installAvatarRefresh } from './st/avatarRefresh';
 import { installUploadProgress } from './st/upload';
 import { installSlowLoadNotice } from './tools/diag';
 import { render } from 'preact';
+// 样式只在这里引入，顺序就是谁盖过谁。组件里不要自己引入：别处一用到那个组件，它的样式就会跑到最前面
 import './style.css';
+import './ui/listRow.css';
 import './shell/shell.css';
 import './look/look.css';
 import { installErrorLog } from './st/errorLog';
@@ -23,6 +25,7 @@ import './wi/wi.css';
 import './persona/persona.css';
 import './ui/side.css';
 import './preset/preset.css';
+import './orbs/orbs.css';
 import { LOOK_COPY } from './ui/copy';
 import { installOrbs, orbsOn, setOrbsOn } from './orbs';
 import { installLongTaskLog, installStartupLog, mark, slow, withTimeout, READY } from './st/perf';

@@ -39,7 +39,7 @@ const FOLD_OVER = 5;
 export function NodeRows({ g }: { g: ThGroup }) {
   const lead = <OwnerIcon kind={g.kind === 'character' ? 'card' : g.kind} avatar={g.key} />;
   // 不能改的（别的卡）开关是灰的
-  const sw = (n: { id: string; name: string; enabled: boolean }) => <Toggle checked={n.enabled} disabled={!g.editable} onChange={(v) => { void setNodeEnabled(g, n.id, v); }} title={t('开 / 关「{name}」', { name: n.name })} />;
+  const sw = (n: { id: string; name: string; enabled: boolean }) => <Toggle checked={n.enabled} disabled={!g.editable} onChange={(v) => { void setNodeEnabled(g, n.id, v); }} label={n.name} title={t('开 / 关「{name}」', { name: n.name })} />;
   const script = (s: ThScript, runs: boolean, nested?: boolean) => (
     <ListRow key={s.id} lead={lead} name={s.name} sub={scriptSub(s)} clamp nested={nested} off={!runs || !s.enabled}>{sw(s)}</ListRow>
   );
@@ -68,7 +68,7 @@ const ALLOW: Record<ThGroup['kind'], [string, string]> = {
 export function AllowRow({ g }: { g: ThGroup }) {
   return (
     <ListRow name={ALLOW[g.kind][0]} sub={ALLOW[g.kind][1]}>
-      <Toggle checked={g.allowed} onChange={(v) => { void setGroupAllowed(g, v); }} title={ALLOW[g.kind][0]} />
+      <Toggle checked={g.allowed} onChange={(v) => { void setGroupAllowed(g, v); }} label={ALLOW[g.kind][0]} title={ALLOW[g.kind][0]} />
     </ListRow>
   );
 }

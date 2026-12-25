@@ -9,7 +9,7 @@ button.rbt-lrow:focus-visible { outline: 2px solid var(--accent); outline-offset
 .rbt-lrow-lead { flex: none; width: 18px; height: 20px; display: grid; place-items: center; color: var(--t3); font-size: 13px; }
 .rbt-lrow-lead > img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
 .rbt-lrow-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.rbt-lrow-t > small { margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--t3); }
+.rbt-lrow-t > small { margin-top: 2px; font-size: 12px; line-height: 17px; color: var(--t3); opacity: 1; /* 酒馆给 small 加了 0.7 的透明 */ }
 .rbt-lrow-t > small:not(.rbt-clamp2) { display: block; }
 /* 停用：图标和名字变淡；灰字常常写着为什么停用，保持看得清 */
 .rbt-lrow.off > .rbt-lrow-t { color: var(--t3); }
