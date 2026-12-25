@@ -47,22 +47,34 @@ async function writeFile(snap: StoreSnapshot): Promise<void> {
   if (!res.ok) throw new Error(`${res.status}`);
 }
 
-let running: Promise<void> | null = null;
-let again = false;
+let running: Promise<boolean> | null = null;
+/** 排着的下一次同步：merge 先读文件再合并；replace 用这一页的整个换掉文件 */
+let next: 'merge' | 'replace' | null = null;
+const takeNext = (): 'merge' | 'replace' | null => { const n = next; next = null; return n; };
+const replaceWaiting = (): boolean => next === 'replace';
 /** What the file held after the last sync; a save that did not touch any of it needs no request. */
 let lastSynced = '';
 
 /**
  * Read the file, merge it with what this page has, keep the result here and write it back.
  * `authoritative`: this page's data replaces the file (after 导入并覆盖).
+ * 已经在同步时排到后面；排着的只要有一次是「替换」，就按替换做。
  */
-export async function syncStore(authoritative = false): Promise<boolean> {
-  if (running) { again = true; await running; return false; }
+export function syncStore(authoritative = false): Promise<boolean> {
+  if (authoritative || !next) next = authoritative ? 'replace' : 'merge';
+  return running ??= run();
+}
+
+async function run(): Promise<boolean> {
+  await null; // 先让 running 记上，下面再同步出错也不会一直占着
   let changed = false;
-  running = (async () => {
+  for (let job = takeNext(); job; job = takeNext()) {
     try {
+      const remote = job === 'replace' ? null : await readFile();
+      // 读文件时来了「替换」：读到的旧数据不要了
+      if (replaceWaiting()) continue;
+      // 读完再取这一页的数据：读的时候改了、导入了的也算上
       const local = localSnapshot();
-      const remote = authoritative ? null : await readFile();
       const merged = remote ? mergeStores(local, remote) : local;
       if (!sameStore(merged, local)) {
         applySnapshot(merged);
@@ -70,16 +82,17 @@ export async function syncStore(authoritative = false): Promise<boolean> {
         // Bring settings.json up to date too (without re-triggering this sync).
         ctx().saveSettingsDebounced();
       }
+      // 和 scheduleSync 比的是本页的快照，所以这里也记本页的（merged 里的 deleted 总是七类都在，和本页的永远不相等）。
+      // 写之前就记下来：写的时候又改了的，不能当成已经写进去了
+      const sent = JSON.stringify(localSnapshot());
       if (!remote || !sameStore(merged, remote) || JSON.stringify(merged.deleted) !== JSON.stringify(remote.deleted)) await writeFile(merged);
-      // 和 scheduleSync 比的是本页的快照，所以这里也记本页的（merged 里的 deleted 总是七类都在，和本页的永远不相等）
-      lastSynced = JSON.stringify(localSnapshot());
+      lastSynced = sent;
+      if (JSON.stringify(localSnapshot()) !== sent) scheduleSync();
     } catch (e) {
       console.warn('[RedBird] could not sync redbird-tools.json', e);
     }
-  })();
-  await running;
+  }
   running = null;
-  if (again) { again = false; await syncStore(); }
   return changed;
 }
 

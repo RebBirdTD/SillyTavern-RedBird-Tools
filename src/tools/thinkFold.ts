@@ -40,7 +40,12 @@ function generating(id: number): boolean {
 /** 想的时候：前面一个小圈在转、后面浅色的字数一直在涨，看得出没卡住。
  * 每来一段字消息就整条重画，动画会从头开始；按现在的时间往回拨，重画了也接着转。 */
 const SPIN_MS = 900;
+/** 底部的小红鸟正在写这一轮的进度（tools/flow/usage.ts，安装时传进来） */
+let birdLive: () => boolean = () => false;
+
 function thinkingLabel(think: string): string {
+  // 小红鸟已经在写「正在思考 · 用时 · 字数」：这里不再写一遍，只留能点开看的标题
+  if (birdLive()) return t('思考过程');
   const n = think.replace(/\s/g, '').length;
   return `<span class="rbt-think-spin" style="animation-delay:-${Date.now() % SPIN_MS}ms"></span>${t('思考中…')}`
     + (n ? `<span class="rbt-think-count">${t('{n} 字@@思考', { n })}</span>` : '');
@@ -80,7 +85,8 @@ export function refreshThinkFold(oldTags: readonly string[] = thinkTags()): void
   });
 }
 
-export function installThinkFold(): void {
+export function installThinkFold(live: () => boolean): void {
+  birdLive = live;
   const c = ctx();
   const mf = c.messageFormatter;
   if (!thinkFoldSupported()) {

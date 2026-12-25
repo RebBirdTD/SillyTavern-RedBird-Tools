@@ -321,9 +321,10 @@ export async function switchPreset(name: string): Promise<boolean> {
 
 export async function checkWorld(info: CardInfo): Promise<BookDiff | null> {
   if (info.world.state !== 'ok' || info.world.embedded === null) return null;
+  await ensureFullCharacter(info.avatar);
   const f = findChar(info.avatar);
   const data = await loaded.worldInfo?.loadWorldInfo?.(info.world.name);
-  if (!f || !data) return null;
+  if (!f || f.char.shallow || !data) return null;
   return diffBooks(cardBookEntries(f.char.data?.character_book), worldBookEntries(data));
 }
 
@@ -387,12 +388,42 @@ function worldToCharacterBook(name: string, entries: Record<string, Any>): Any {
   };
 }
 
+/** 和酒馆服务器的 deepMerge 一样：对象逐层合并，数组和其他值整个换掉。让内存里的卡和磁盘上的一样。 */
+function mergeLikeServer(target: Any, source: Any): Any {
+  if (!target || typeof target !== 'object' || Array.isArray(target)) return source;
+  const out: Any = { ...target };
+  for (const [k, v] of Object.entries(source ?? {})) {
+    out[k] = v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k]) ? mergeLikeServer(out[k], v) : v;
+  }
+  return out;
+}
+
+/** 服务器已经把 book 合并进这张卡：内存里的也改成一样 */
+export function keepCardBook(f: { char: Any; chid: number }, book: Any): void {
+  const merged = mergeLikeServer(f.char.data?.character_book, book);
+  if (f.char.data) f.char.data.character_book = merged;
+  // 酒馆下次保存这张卡时用 json_data 打底（和它自己的 writeExtensionField 一样），不改的话会把旧的写回去
+  if (!f.char.json_data) return;
+  try {
+    const j = JSON.parse(f.char.json_data);
+    j.data = { ...(j.data ?? {}), character_book: merged };
+    f.char.json_data = JSON.stringify(j);
+    if (Number(ctx().characterId) === f.chid) {
+      const el = document.getElementById('character_json_data') as HTMLTextAreaElement | null;
+      if (el) el.value = f.char.json_data;
+    }
+  } catch { /* json_data 坏了就不动它 */ }
+}
+
 /**
  * 「用现在的更新卡里的」：把绑定的世界书写回卡里自带的那份（之后导出、分享这张卡带的就是它）。
  * 写之前把卡里原来那份存一个备份文件。
  */
 export async function updateCardBook(avatar: string): Promise<boolean> {
+  // 酒馆开了「延迟加载角色」时，没打开过的卡读不到里面的世界书：先读完整，不然会漏掉备份
+  try { await ensureFullCharacter(avatar); } catch { /* 下面按没读完整处理 */ }
   const f = findChar(avatar);
+  if (f?.char?.shallow) { toast('error', t('没能更新「{name}」卡里的世界书，因为读不到这张卡的完整内容。请刷新后再试。', { name: f.char.name })); return false; }
   const name: string = f?.char?.data?.extensions?.world ?? '';
   const data = name ? await loaded.worldInfo?.loadWorldInfo?.(name) : null;
   if (!f || !data?.entries) { toast('error', name ? t('卡里的世界书没有更新，因为读不到世界书「{name}」。', { name }) : t('卡里的世界书没有更新，因为这张卡没有绑世界书。')); return false; }
@@ -402,7 +433,7 @@ export async function updateCardBook(avatar: string): Promise<boolean> {
     const book = worldToCharacterBook(name, data.entries);
     const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { character_book: book } }) });
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    if (f.char.data) f.char.data.character_book = book;
+    keepCardBook(f, book);
     toast('success', t('已更新卡里的世界书。原来的版本已备份。'));
     bump();
     return true;
@@ -426,7 +457,7 @@ export async function bindCardWorld(avatar: string, name: string): Promise<boole
     const book = worldToCharacterBook(name, data.entries);
     const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { character_book: book } }) });
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    if (f.char.data) f.char.data.character_book = book;
+    keepCardBook(f, book);
     skipWorldPrompt(avatar);
     toast('success', t('已把世界书「{name}」绑定给「{char}」。', { name, char: f.char.name }), t('角色档案'));
     refreshEnv();

@@ -64,7 +64,7 @@ import { installEnvWatch, refreshEnv } from './tools/env/env';
 import { migrateAll, migrateGlobalModel, migratePresetModels } from './tools/env/setup';
 import { refreshStatus } from './shell/EnvStatus';
 import { captures, installFlowCapture } from './tools/flow/capture';
-import { installUsage } from './tools/flow/usage';
+import { birdLive, installUsage } from './tools/flow/usage';
 import { installKeep } from './tools/flow/keep';
 import { installVarsWatch } from './tools/vars/vars';
 import { Panel, openPanel, panelOpen } from './ui/Panel';
@@ -480,7 +480,7 @@ async function init(): Promise<void> {
   // 往上翻时自动加载更早的消息，回到最新后收掉
   installOlder();
   // 回复开头的思考过程收进框里，也不再发给 AI（只改显示和发出去的那份）
-  installThinkFold();
+  installThinkFold(birdLive);
   installThWatch();
   installScriptNotice();
   // 存档页每一条：存档名 + ⋯、两行预览、时间和大小

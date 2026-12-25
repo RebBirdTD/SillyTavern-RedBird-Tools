@@ -10,6 +10,8 @@ import { effect, signal } from '@preact/signals';
 import { lookShown } from '../../look/look';
 import { floorStats, fmtDuration, fmtMoney, parseUsage, phaseOf, readSide, readTiming, readUsage, sideCost, splitClock, usageFrom, type FloorStat, type GenClock, type ReplyUsage } from '../../core/usage';
 import { cacheBreak, type Price } from '../../core/costSplit';
+import { streamLengths } from '../../core/think';
+import { thinkTags } from '../thinkFold';
 import { captures, flowFocus, mainPrompt, setRoundUsage } from './capture';
 import { openView } from '../../ui/views';
 import { fmtTokens } from '../../ui/common';
@@ -47,6 +49,9 @@ export const birdOn = (): boolean => settings().showBird !== false;
 export function setBirdOn(v: boolean): void { settings().showBird = v; saveSettings(); paintRow(); usageTick.value++; }
 
 // ------------------------------------------------------------ 正在生成 ---
+
+/** 小红鸟那一行正在写这一轮的进度 */
+export const birdLive = (): boolean => birdOn() && !!cur && !cur.endAt;
 
 interface Gen {
   clock: GenClock;
@@ -237,20 +242,14 @@ function genIndex(g: Gen): number {
   return i >= g.startLen || ['swipe', 'regenerate', 'continue'].includes(g.type) ? i : -1;
 }
 
-/** 开头的 <think>…</think> 是思考，不算正文（酒馆会把它挪进思考块） */
-const THINK_HEAD = /^\s*<(think|thinking|reasoning)>[\s\S]*?(<\/\1>|$)/i;
-
 function onToken(text: unknown): void {
   const g = cur;
   if (!g || g.endAt) return;
   const now = Date.now();
   const raw = typeof text === 'string' ? text : '';
-  const body = raw.replace(THINK_HEAD, '').trim();
-  const len = body.length;
   const i = genIndex(g);
   const m = i >= 0 ? ctx().chat[i] : null;
-  const reasoning = typeof m?.extra?.reasoning === 'string' ? m.extra.reasoning.length : 0;
-  const think = Math.max(reasoning, raw.trim().length - len);
+  const { think, body: len } = streamLengths(raw, typeof m?.extra?.reasoning === 'string' ? m.extra.reasoning : '', thinkTags());
   const before = phaseOf(g.clock);
   if (len > g.textLen) { g.textLen = len; g.clock.lastAt = now; if (g.clock.writeAt == null) g.clock.writeAt = now; }
   if (think > g.thinkLen) { g.thinkLen = think; g.clock.lastAt = now; if (g.clock.thinkAt == null && g.clock.writeAt == null) g.clock.thinkAt = now; }

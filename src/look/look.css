@@ -548,13 +548,14 @@ html.rbt-look .popup::backdrop { background-color: rgba(0, 0, 0, 0.5); }
 
 /* 通知：像系统通知一样的圆角卡片，一圈细边；类型用左边一个有颜色的图标表示（不再用左边那条色条）；右上角 ✕ 可以关掉 */
 /* 底色和字色都加 !important：开着红鸟适配美化时，提示的颜色全由这里定。
-   别的样式（留下来的美化 CSS、插件、脚本）只盖掉其中一样的话，会变成深色底配深色字，看不清（玩家截图：深红底、正文几乎看不见） */
+   别的样式（留下来的美化 CSS、插件、脚本）只盖掉其中一样的话，底和字就配不上，看不清（玩家截图：深红底深色字；浅色底浅色字）。
+   对方也常写 !important，所以颜色单独放一组、把 id 写三遍抬高优先级：几样总是一起生效 */
+html.rbt-look #toast-container#toast-container#toast-container > div { background-color: var(--rbd-bg2) !important; background-image: none !important; color: var(--rbd-text1) !important; }
+html.rbt-look #toast-container#toast-container#toast-container .toast-title { color: var(--rbd-text1) !important; }
+html.rbt-look #toast-container#toast-container#toast-container .toast-message { color: var(--rbd-text2) !important; }
 html.rbt-look #toast-container > div {
   position: relative;
   padding: 12px 38px 12px 46px;
-  background-color: var(--rbd-bg2) !important;
-  background-image: none !important;
-  color: var(--rbd-text1) !important;
   border: 1px solid var(--rbd-line);
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -564,8 +565,7 @@ html.rbt-look #toast-container > div {
   line-height: 1.5;
 }
 html.rbt-look #toast-container > div:hover { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
-html.rbt-look #toast-container .toast-title { margin-bottom: 2px; font-size: 13.5px; font-weight: 600; color: var(--rbd-text1) !important; }
-html.rbt-look #toast-container .toast-message { color: var(--rbd-text2) !important; }
+html.rbt-look #toast-container .toast-title { margin-bottom: 2px; font-size: 13.5px; font-weight: 600; }
 html.rbt-look #toast-container > div::before {
   position: absolute; left: 16px; top: 13px;
   font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 17px; line-height: 1;

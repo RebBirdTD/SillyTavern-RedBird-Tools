@@ -59,3 +59,18 @@ export function prefixTag(prefix: string): string | null {
   const m = /<([A-Za-z][\w-]*)(?:\s[^>]*)?>\s*$/.exec(prefix ?? '');
   return m ? m[1].toLowerCase() : null;
 }
+
+/**
+ * 生成中的字数：思考多少、正文多少。reasoning 是酒馆思考块里的文字。
+ * 开头的思考标签和收进思考框的是同一份名单，两处说的状态才一致。
+ */
+export function streamLengths(raw: string, reasoning: string, tags: readonly string[]): { think: number; body: number } {
+  const s = splitThink(raw, tags);
+  const own = reasoning.trim();
+  if (!s) return { think: own.length, body: partialThinkOpen(raw, tags) ? 0 : raw.trim().length };
+  const tag = s.think.trim();
+  // 酒馆「自动解析」会把标签里的同一段挪进思考块，不算两遍；模型自己的思考之外又写了一段的，加在一起
+  const head = Math.min(own.length, tag.length, 32);
+  const same = own.slice(0, head) === tag.slice(0, head);
+  return { think: same ? Math.max(own.length, tag.length) : own.length + tag.length, body: s.rest.trim().length };
+}

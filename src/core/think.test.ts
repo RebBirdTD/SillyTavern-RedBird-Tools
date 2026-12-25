@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THINK_TAGS, parseThinkTags, partialThinkOpen, prefixTag, splitThink } from './think';
+import { DEFAULT_THINK_TAGS, parseThinkTags, partialThinkOpen, prefixTag, splitThink, streamLengths } from './think';
 
 const T = DEFAULT_THINK_TAGS;
 
@@ -57,5 +57,19 @@ describe('prefixTag', () => {
     expect(prefixTag('<!-- Intrusion Rejected --> <think>\n')).toBe('think');
     expect(prefixTag('')).toBeNull();
     expect(prefixTag('思考：')).toBeNull();
+  });
+});
+
+describe('streamLengths', () => {
+  it('counts every tag that goes into the box as thinking, not as reply', () => {
+    expect(streamLengths('<cot>先构思', '', T)).toEqual({ think: 3, body: 0 });
+    expect(streamLengths('<!-- x -->\n<thinking>想完</thinking>\n正文开始', '', T)).toEqual({ think: 2, body: 4 });
+    expect(streamLengths('<thin', '', T)).toEqual({ think: 0, body: 0 });
+    expect(streamLengths('普通正文', '', T)).toEqual({ think: 0, body: 4 });
+  });
+  it('counts the same thinking once, and adds up two different ones', () => {
+    expect(streamLengths('<think>同一段内容</think>', '同一段内容', T)).toEqual({ think: 5, body: 0 });
+    expect(streamLengths('<think>同一段内', '同一段内容', T)).toEqual({ think: 5, body: 0 });
+    expect(streamLengths('<think>另一段', '原生思考', T)).toEqual({ think: 7, body: 0 });
   });
 });
