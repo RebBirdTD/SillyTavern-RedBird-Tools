@@ -8,6 +8,7 @@ import { askFirstRun } from './shell/welcome';
 import { guideUrl } from './ui/copy';
 import { installKeyGuard } from './st/keyGuard';
 import { installSwipeGuard } from './st/swipeGuard';
+import { installNoteExpand } from './shell/noteExpand';
 import { installChatGuard } from './st/chatGuard';
 import { langChoice, setLangChoice, t, type LangChoice } from './i18n/i18n';
 import { installAvatarRefresh } from './st/avatarRefresh';
@@ -477,6 +478,7 @@ async function init(): Promise<void> {
   installMesMenu();
   installKeyGuard();
   installSwipeGuard();
+  installNoteExpand();
   // 聊天往上翻了以后，输入区上方的「↓」：回到最新消息
   installToLatest();
   // 往上翻时自动加载更早的消息，回到最新后收掉
