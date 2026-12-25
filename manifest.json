@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "扩展列表最下面多了一行「自动检查更新」和「检查更新」。去掉勾，打开面板时就不再联网检查，想查时再点按钮；连不上 GitHub 的话，酒馆后台也不会再因此报错。查到新版本后，同一个按钮会变成「全部更新」。停用的扩展不再检查。",
-  "rbt_whats_new_en": "The extension list has a new row at the bottom: Check automatically and Check now. Clear the checkbox and the panel no longer goes online when you open it, so SillyTavern's server window won't fill with errors when GitHub can't be reached. When updates are found, the same button becomes Update all. Extensions that are off are no longer checked."
+  "rbt_whats_new": "写长内容更方便：人设描述、世界书、正则等多行输入框，右上角都有「放大编辑」，手机上会铺满整屏。手机上左右滑动快捷回复那一行时，不会再误触重新生成。自定义菜单时，能看到每一项来自哪个扩展。",
+  "rbt_whats_new_en": "Long text is easier to edit: persona descriptions, lorebook entries, regex, and other multi-line boxes now have an Expand editor button at the top right. On phones it fills the screen. Swiping the quick reply row on a phone no longer rerolls the reply. When you customize a menu, you can see which extension each item is from."
 }
