@@ -25,7 +25,7 @@ import { openOrbs, orbsReady } from '../../orbs';
 import { FoldSection, GroupHead, GroupIssue, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
 import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
-import { GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } from '../views';
+import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } from '../views';
 import { extStatus, installedExtensions, requiredExtensions } from '../../tools/cards/cards';
 import { t } from '../../i18n/i18n';
 
@@ -173,8 +173,8 @@ function ScriptsSetupSection({ info }: { info: CardInfo }) {
             </div>
           );
         })}
-        {/* 先关上工具箱：它会盖住悬浮球，看不到也点不到 */}
-        {orbsReady.value && <div class="rbt-use-group"><ListRow lead={<RowIcon icon="fa-circle-dot" />} name={t('悬浮球收纳')} onClick={() => { panelOpen.value = false; openOrbs(); }} /></div>}
+        {/* 先关上两个工具箱：它们会盖住悬浮球，看不到也点不到 */}
+        {orbsReady.value && <div class="rbt-use-group"><ListRow lead={<RowIcon icon="fa-circle-dot" />} name={t('悬浮球收纳')} onClick={() => { panelOpen.value = false; closeSheet(); openOrbs(); }} /></div>}
       </>}
     </FoldSection>
   );
