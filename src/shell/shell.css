@@ -1516,22 +1516,24 @@ body.rbt-shell.rbt-tidy-settings .rbt-set-nav::-webkit-scrollbar { display: none
 body.rbt-shell.rbt-tidy-settings #user-settings-block [name="userSettingsRowOne"] h3.margin0,
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1 > h3 { display: none !important; }
 /* 背景面板的工具栏：控件还是酒馆的，样子和我们的列表工具栏（ListBar）一样。
-   电脑上一行：搜索、排序、填充方式、自动选择……新建文件夹、添加背景；手机上搜索和新建一行，其他一行 */
+   按管什么分两组。图片列表：搜索、排序、新建文件夹、添加背景，下一行是全局 / 聊天、管理、缩略图大小。
+   当前背景：填充方式、自动选择，电脑上在最右边，手机上单独一行放最上面。
+   间距：同组 8，两组之间至少 16，行与行 12 */
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-header-fixed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0 12px; border: 0; background: none; box-sizing: border-box; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.bg-header-row-1, .bg-header-row-2) { display: contents; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1 > .expander { display: none; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-filter { order: 1; flex: 0 1 300px; width: auto; min-width: 0; height: 32px; margin: 0; padding: 0 10px 0 32px; box-sizing: border-box; border: 0; border-radius: 8px; font-size: 13.5px;
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-filter { order: 1; flex: 0 1 300px; width: auto; min-width: 140px; height: 32px; margin: 0; padding: 0 10px 0 32px; box-sizing: border-box; border: 0; border-radius: 8px; font-size: 13.5px;
   background: var(--rbd-well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='M10.6 10.6L14 14'/%3E%3C/svg%3E") 10px center / 14px no-repeat; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-filter:focus { outline: none; box-shadow: 0 0 0 1px var(--rbd-accent, #0a84ff); }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-2::before { content: '排序'; order: 2; margin-left: 8px; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-sort { order: 3; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { content: '填充方式'; order: 4; margin-left: 8px; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #background_fitting { order: 5; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { content: '填充方式'; order: 6; margin-left: auto; padding-left: 8px; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #background_fitting { order: 7; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.bg-header-row-1, .bg-header-row-2)::before { flex: none; font-size: 12.5px; white-space: nowrap; color: var(--rbd-text2, inherit); }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-sort, #background_fitting) { flex: none; width: auto; min-width: 72px; max-width: 9em; height: 32px; margin: 0; padding: 0 26px 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background-color: var(--rbd-bg3); font-size: 13px; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #auto_background { order: 6; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button { order: 8; margin-left: auto !important; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top { order: 9; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #auto_background { order: 8; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button { order: 4; margin-left: 8px !important; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top { order: 5; }
 /* 按钮：和 .rbt-side-act 一样 */
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-header-fixed, .heading-controls, .bg_folder_breadcrumb) .menu_button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; width: auto; min-width: 32px; height: 32px; margin: 0; padding: 0 11px; box-sizing: border-box; border: 0; border-radius: 8px; background: var(--rbd-raise); font-family: var(--mainFontFamily, sans-serif); font-size: 13px; line-height: 1; white-space: nowrap; filter: none; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-header-fixed, .heading-controls, .bg_folder_breadcrumb) .menu_button:hover { background: var(--rbd-raise-hover); }
@@ -1552,7 +1554,12 @@ body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode #bg_selection
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode #bg_tabs:has(#bg_global_tab[aria-hidden="false"]) #bg_group_add_to_folder_button[style*="none"] { display: inline-flex !important; opacity: 0.45; pointer-events: none; }
 /* 「全局 / 聊天」：分段控件，和 .rbt-seg2 一样 */
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_tabs, #bg_tabs .bg_tab_panel) { padding: 0; border: 0 !important; box-shadow: none; background: none; }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tabs_list { align-items: center; gap: 0; margin: 0 0 10px; padding: 0; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tabs_list { align-items: center; gap: 0; margin: 0 0 5px; padding: 0; } /* 加上酒馆的 5px 间隔和图片区的 2px，正好 12 */
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_thumb_zoom_out { margin-left: 8px !important; border-radius: 8px 0 0 8px !important; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_thumb_zoom_in { margin-left: -7px !important; border-radius: 0 8px 8px 0 !important; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_menu_content, #bg_custom_content, .bg_folder_grid) { gap: 8px; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg_folder_grid { margin-bottom: 16px; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg_folder_breadcrumb { gap: 8px; margin: 0 0 12px; padding: 0; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button { min-width: 0; height: 32px; padding: 2px; border: 0; border-radius: 0; background: var(--rbd-bg3); opacity: 1; box-sizing: border-box; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button:first-child { border-radius: 9px 0 0 9px; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button:nth-child(2) { border-radius: 0 9px 9px 0; }
@@ -1574,19 +1581,22 @@ html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_folder_remove_s
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_selection_mode_button > i::after { content: 'Manage'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode #bg_selection_mode_button > i::after { content: 'Done'; }
 @media (max-width: 1000px) {
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-filter { flex: 1 1 0; height: 38px; font-size: 16px; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button { order: 2; margin-left: 0 !important; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button > span { display: none !important; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top { order: 3; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-header-fixed::after { content: ''; order: 4; flex: 0 0 100%; height: 0; margin-top: -8px; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { order: 1; margin-left: 0; padding-left: 0; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #background_fitting { order: 2; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #auto_background { order: 3; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-header-fixed::after { content: ''; order: 4; flex: 0 0 100%; height: 0; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-filter { order: 5; flex: 1 1 0; min-width: 0; height: 38px; font-size: 16px; }
   html body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-2::before { content: none !important; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-sort { order: 5; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { order: 6; margin-left: 4px; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #background_fitting { order: 7; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #auto_background { order: 8; margin-left: auto; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-sort { order: 6; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button { order: 7; margin-left: 0 !important; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button > span { display: none !important; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top { order: 8; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top > span { font-size: 0 !important; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top > span::after { content: '添加'; font-size: 13px; }
+  html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top > span::after { content: 'Add'; }
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-sort, #background_fitting) { height: 36px; }
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-header-fixed, .heading-controls, .bg_folder_breadcrumb) .menu_button { height: 36px; min-width: 38px; }
-  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_add_folder_button, #add_background_button_top) { height: 38px !important; }
+  body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg_add_folder_button, #add_background_button_top, #bg-sort) { height: 38px !important; }
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button { height: 36px; }
   body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button a { height: 32px; font-size: 13px; }
 }
