@@ -103,18 +103,18 @@ export function Section({ title, tag, hint, actions, children, lintSpacing, sub 
 
 /** 一段文字超过样式里定的行数就截断：真的截断了才有「展开」（more） */
 export function useClamp(text: string) {
-  const ref = useRef<HTMLDivElement>(null);
+  // 元素换了一个（编辑完又显示出来）要重新量，所以记在 state 里
+  const [el, ref] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   // 收起时才量得出有没有被截断；宽度变了（转屏、拉窗口）再量一次
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el || open) return;
     const ro = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 2));
     ro.observe(el);
     setLong(el.scrollHeight > el.clientHeight + 2);
     return () => ro.disconnect();
-  }, [text, open]);
+  }, [el, text, open]);
   const more = long && <button type="button" class="rbt-linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('收起') : t('展开')}</button>;
   return { ref, open, more };
 }

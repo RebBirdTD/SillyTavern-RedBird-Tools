@@ -2345,5 +2345,6 @@
   "左边导航，中间聊天，右边工具箱": "Navigation, chat and toolbox side by side",
   "从魔法棒菜单打开，隐藏挡住聊天的悬浮球。关掉后，隐藏的会重新显示": "Hide buttons that cover the chat, from the wand menu. Turning this off shows them again",
   "收进可以展开的框里，不再发给 AI。消息原文不变": "Moves reasoning into an expandable box and stops sending it to the AI. The message itself isn’t changed",
-  "头像放到名字旁边，正文铺满屏幕宽。只在用{look}时生效": "Avatar beside the name, text across the full screen width. Works with {look} only"
+  "头像放到名字旁边，正文铺满屏幕宽。只在用{look}时生效": "Avatar beside the name, text across the full screen width. Works with {look} only",
+  "打开脚本列表": "Open the script list"
 }

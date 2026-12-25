@@ -2,7 +2,7 @@
  * 把球藏起来：只加一条样式（裁成看不见，也点不到），不搬、不删、不改球的内容，所以它的功能照常，随时能放回来。
  * 认得出名字的存进设置，刷新后还藏着；每次名字都不一样的，只在这次打开的页面里藏着。
  */
-import { signal } from '@preact/signals';
+import { signal, untracked } from '@preact/signals';
 import { saveSettings, settings } from '../st/st';
 import { live, resolve, rootOf, type Orb, type OrbPath } from './find';
 
@@ -40,7 +40,7 @@ function sheetFor(root: Document | ShadowRoot): (css: string) => void {
 }
 
 function apply(): void {
-  for (const root of sheets.keys()) if (root !== document && !(root as ShadowRoot).host.isConnected) sheets.delete(root);
+  for (const root of sheets.keys()) if (root !== document && !(root as ShadowRoot).host.isConnected) { sheets.get(root)!(''); sheets.delete(root); } // 外壳以后可能又放回页面：先清空，不留下没人管的样式
   const css = new Map<Document | ShadowRoot, string>([...sheets.keys()].map((r) => [r, '']));
   if (on && !allShown.value) {
     for (const path of saved()) {
@@ -49,7 +49,7 @@ function apply(): void {
       try { root = rootOf(path); } catch { /* 存的写法坏了：跳过 */ }
       if (root) css.set(root, `${css.get(root) ?? ''}${path.at(-1)}${RULE}\n`);
     }
-    for (const el of marked()) if (el !== glimpse?.el) { const r = el.getRootNode() as Document | ShadowRoot; css.set(r, `${css.get(r) ?? ''}[${MARK}]${RULE}\n`); }
+    for (const el of marked()) { const r = el.getRootNode() as Document | ShadowRoot; css.set(r, `${css.get(r) ?? ''}[${MARK}]${RULE}\n`); }
   }
   for (const [root, text] of css) sheetFor(root)(text);
 }
@@ -59,7 +59,7 @@ const marked = () => [...session].filter((e) => { if (!e.isConnected) session.de
 
 export const isHidden = (o: Orb): boolean => { void tick.value; return session.has(o.el) || saved().some((p) => same(p, o.path)); };
 
-const changed = () => { apply(); tick.value++; };
+const changed = () => { apply(); tick.value = tick.peek() + 1; };
 
 function store(list: OrbPath[]): void {
   const o = settings().orbs ?? {};
@@ -94,7 +94,13 @@ export function show(o: Orb): void {
   changed();
 }
 
-export function setGlimpse(o: Orb | null): void { glimpse = o; apply(); }
+export function setGlimpse(o: Orb | null): void {
+  // 没有名字的几个球共用一条样式：露出来的那个先摘掉记号，看完再挂回去
+  if (glimpse && session.has(glimpse.el)) glimpse.el.setAttribute(MARK, '');
+  glimpse = o;
+  if (o && session.has(o.el)) o.el.removeAttribute(MARK);
+  apply();
+}
 export function setAllShown(v: boolean): void { allShown.value = v; changed(); }
 
 /** 藏着的、现在就在屏幕上的（面板里要列出来，才能放回来） */
@@ -118,9 +124,12 @@ function follow(): void {
 }
 tick.subscribe(() => { if (on) follow(); });
 
+/** 会在 effect 里调用：里面读的 signal 不能算进那个 effect，不然自己改、自己又触发，停不下来 */
 export function setHiding(v: boolean): void {
-  on = v;
-  if (!v) { allShown.value = false; glimpse = null; marked().forEach(unmark); }
-  changed();
-  follow();
+  untracked(() => {
+    on = v;
+    if (!v) { allShown.value = false; glimpse = null; marked().forEach(unmark); }
+    changed(); // 开着时 tick 的订阅会去 follow
+    if (!v) follow();
+  });
 }

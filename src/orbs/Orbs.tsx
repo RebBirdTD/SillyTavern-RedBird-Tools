@@ -2,9 +2,10 @@
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { rxDetail, rxSel, showExtension, showRegexPanel } from '../ext/state';
-import { setOn } from '../ext/regex';
+import { scriptsOf, setOn } from '../ext/regex';
+import { setCardUse } from '../tools/env/setup';
 import { t } from '../i18n/i18n';
-import { confirmText, loaded, toast } from '../st/st';
+import { confirmText, currentCharacter, loaded, toast } from '../st/st';
 import { setNodeEnabled } from '../tools/scripts/th';
 import { Toggle } from '../ui/common';
 import { MoreMenu, OverlayHost, type MoreItem } from '../ui/Menu';
@@ -44,7 +45,12 @@ async function turnOff(s: Source): Promise<void> {
     return;
   }
   if (s.kind === 'script') await setNodeEnabled(s.group, s.id, false);
-  else await setOn(s.scope, [s.id], false);
+  else {
+    await setOn(s.scope, [s.id], false);
+    // 这张卡单独开着这条全局正则：全局关了它还在用，把这张卡的也关掉
+    const c = currentCharacter();
+    if (s.scope === 'global' && c && scriptsOf('global').some((x) => String(x.id) === s.id && !x.disabled)) await setCardUse(String(c.avatar), String(c.name ?? ''), `r:${s.id}`, false);
+  }
   toast('success', t('已停用「{name}」。如果悬浮球还在，请刷新页面。', { name: s.name }), t('悬浮球收纳'));
 }
 
@@ -162,7 +168,7 @@ function Panel() {
               const off = isHidden(o), name = src?.name || (code ? t('来源未知') : t('悬浮球')), kind = src && kindOf(src);
               const tip = off ? t('显示「{name}」', { name }) : t('隐藏「{name}」', { name });
               const items: MoreItem[] = src ? [
-                { icon: 'fa-gear', text: t('打开它的设置'), next: true, onClick: () => openSettings(src) },
+                { icon: 'fa-gear', text: src.kind === 'script' ? t('打开脚本列表') : t('打开它的设置'), next: true, onClick: () => openSettings(src) },
                 { icon: 'fa-power-off', text: offLabel[src.kind], next: src.kind === 'ext', danger: true, onClick: () => { void turnOff(src).then(() => setTimeout(() => { void refresh(); }, 800)); } },
               ] : [];
               return (

@@ -10,13 +10,16 @@ import { currentGroups, type ThNode } from './scripts/th';
 
 const BASE = '/scripts/extensions/third-party/';
 const MAX_FILES = 150;
+/** 一个文件这么久还没读完就先跳过，不让后面的都等着 */
+const FILE_MS = 15_000;
 
 const known = new Map<string, string>();
 
-/** 一个扩展的每个代码文件：从清单里的入口文件开始，顺着 import 往下读。读完就放手，不把代码留在内存里（手机上装几十个扩展时很占地方） */
-async function readFiles(id: string, cache: RequestCache, each: (text: string) => void): Promise<void> {
+/** 一个扩展的每个代码文件：从清单里的入口文件开始，顺着 import 往下读。返回有没有读全。读完就放手，不把代码留在内存里（手机上装几十个扩展时很占地方） */
+async function readFiles(id: string, cache: RequestCache, each: (text: string) => void): Promise<boolean> {
+  let whole = true;
   const js = loaded.extensions?.getExtensionManifest?.(`third-party/${id}`)?.js;
-  if (!js) return;
+  if (!js) return true;
   const root = new URL(`${BASE}${encodeURIComponent(id)}/`, location.href).href;
   const seen = new Set<string>();
   let queue = [new URL(String(js), root).href];
@@ -25,7 +28,12 @@ async function readFiles(id: string, cache: RequestCache, each: (text: string) =
     const now = queue.filter((u) => { const at = new URL(u).pathname; return !seen.has(at) && seen.size < MAX_FILES && !!seen.add(at); });
     queue = [];
     const texts = await Promise.all(now.map(async (u) => {
-      try { const r = await fetch(u, { cache }); return r.ok ? await r.text() : ''; } catch { return ''; }
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), FILE_MS);
+      try {
+        const r = await fetch(u, { cache, signal: stop.signal });
+        if (r.status >= 500) whole = false;
+        return r.ok ? await r.text() : ''; // 没有这个文件（404）就是没有，不用再试
+      } catch { whole = false; return ''; } finally { clearTimeout(timer); }
     }));
     texts.forEach((text, i) => {
       each(text);
@@ -35,37 +43,46 @@ async function readFiles(id: string, cache: RequestCache, each: (text: string) =
       }
     });
   }
+  return whole;
 }
 
 type Found = Map<string, Set<string>>;
-/** 每个扩展的代码里提到了哪些问过的名字。问过的不再查 */
+/** 每个扩展的代码里提到了哪些问过的名字 */
 const found: Found = new Map();
-const asked = new Set<string>();
+/** 每个扩展已经查过的名字：读全了才算查过，没读全的下次再查 */
+const asked = new Map<string, Set<string>>();
+let missing = false;
 let waiting = new Set<string>();
 let next: Promise<Found> | null = null;
 let last: Promise<unknown> = Promise.resolve();
 
+/** 自己装的、开着的扩展，不算红鸟 */
+function running(): string[] {
+  const off: string[] = ctx().extensionSettings?.disabledExtensions ?? [];
+  const own = new URL(import.meta.url).pathname;
+  return ((loaded.extensions?.extensionNames ?? []) as string[])
+    .filter((k) => k.startsWith('third-party/') && !off.includes(k)).map((k) => k.slice(12))
+    .filter((id) => !own.startsWith(`${BASE}${encodeURIComponent(id)}/`));
+}
+
 /** 开着的扩展（文件夹名）→ 它的代码里提到了这些名字里的哪些。同时来问的合成一次读 */
 export function extensionsNaming(names: string[]): Promise<Found> {
-  for (const n of names) if (!asked.has(n)) waiting.add(n);
+  const ids = running();
+  for (const n of names) if (ids.some((id) => !asked.get(id)?.has(n))) waiting.add(n);
   if (!waiting.size) return last.then(() => found);
   if (next) return next;
   const run = last.then(() => new Promise((go) => setTimeout(go, 0))).then(async () => {
-    const want = [...waiting].filter((n) => !asked.has(n));
-    waiting = new Set(); next = null;
-    if (!want.length) return found;
-    const pick = namesIn(want), first = !asked.size;
-    const off: string[] = ctx().extensionSettings?.disabledExtensions ?? [];
-    const own = new URL(import.meta.url).pathname;
+    const names = [...waiting];
+    waiting = new Set(); next = null; missing = false;
     // 一个一个读，不一下子发几百个请求
-    for (const key of (loaded.extensions?.extensionNames ?? []) as string[]) {
-      const id = key.slice(12);
-      if (!key.startsWith('third-party/') || off.includes(key) || own.startsWith(`${BASE}${encodeURIComponent(id)}/`)) continue;
-      const has = found.get(id) ?? new Set<string>();
+    for (const id of running()) {
+      const done = asked.get(id) ?? new Set<string>(), want = names.filter((n) => !done.has(n));
+      if (!want.length) continue;
+      const has = found.get(id) ?? new Set<string>(), pick = namesIn(want);
       found.set(id, has);
-      await readFiles(id, first ? 'default' : 'force-cache', (text) => pick(text).forEach((n) => has.add(n)));
+      const whole = await readFiles(id, done.size ? 'force-cache' : 'default', (text) => pick(text).forEach((n) => has.add(n)));
+      if (whole) asked.set(id, new Set([...done, ...want])); else missing = true;
     }
-    want.forEach((n) => asked.add(n));
     return found;
   });
   last = run.catch(() => {});
@@ -97,8 +114,8 @@ export async function sourceOf(names: string[]): Promise<string> {
     const who = new Set([...ext, ...mine].filter(([, code]) => code.has(name)).map(([n]) => n));
     if (who.size !== 1) continue;
     const n = [...who][0];
-    // 脚本跟着角色卡和预设变，不记
-    if (ext.some(([x]) => x === n)) known.set(key, n);
+    // 脚本跟着角色卡和预设变，不记；有扩展没读全时，可能还有别家也提到，也不记
+    if (!missing && ext.some(([x]) => x === n)) known.set(key, n);
     return n;
   }
   return '';

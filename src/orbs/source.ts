@@ -1,11 +1,11 @@
 /** 球是谁加的：先看酒馆助手脚本自己留的标记，再到开着的扩展、脚本、正则的代码里找它的名字。只有一家提到才算，认不出就说来源未知。 */
-import { isAllowed, isOn, RX_SCOPES, scriptsOf, type RxScope } from '../ext/regex';
+import { isAllowed, RX_SCOPES, scriptsOf, type RxScope } from '../ext/regex';
 import { namesIn } from '../core/findNames';
 import { extensionsNaming } from '../tools/buttonSource';
 import { pluginName } from '../tools/flow/usage';
 import { currentGroups, type ThGroup, type ThNode } from '../tools/scripts/th';
 import { chain } from './find';
-import { ownerOf, prefixes } from './names';
+import { isState, ownerOf, prefixes } from './names';
 
 export type Source =
   | { kind: 'ext'; key: string; name: string }
@@ -41,14 +41,15 @@ function scripts(pick: Pick): Code {
 
 function regexes(pick: Pick): Code {
   try {
-    return RX_SCOPES.filter(isAllowed).flatMap((scope) => scriptsOf(scope).filter((s) => isOn(scope, s))
+    return RX_SCOPES.filter(isAllowed).flatMap((scope) => scriptsOf(scope).filter((s) => !s.disabled) // 现在真的在用的：卡单独开关过的，按这张卡的算
+     
       .map((s): Code[number] => [{ kind: 'regex', scope, id: String(s.id), name: String(s.scriptName ?? '') }, new Set(pick(String(s.replaceString ?? '')))]));
   } catch { return []; }
 }
 
 /** 到现在开着的所有东西的代码里找这些球的名字。扩展的查过就记住；脚本和正则跟着角色卡、预设变，每次重查 */
 export async function readCode(all: Labels[]): Promise<Code> {
-  const own = all.flatMap((l) => [...l.names, ...l.tags]);
+  const own = all.flatMap((l) => [...l.names, ...l.tags]).filter((n) => !isState(n));
   const names = [...new Set([...own, ...own.flatMap(prefixes)])], pick = namesIn(names);
   const ext = [...(await extensionsNaming(names))].map(([id, w]): Code[number] => [{ kind: 'ext', key: `third-party/${id}`, name: pluginName(`third-party/${id}`) }, w]);
   return [...ext, ...scripts(pick), ...regexes(pick)];

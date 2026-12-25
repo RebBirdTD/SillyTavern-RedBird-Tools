@@ -54,9 +54,11 @@ export function chain(el: Element): Element[] {
 
 const SKIP = /^(SCRIPT|STYLE|LINK|DIALOG|TEMPLATE|NOSCRIPT)$/;
 export const isOurs = (el: Element): boolean => /^rbt/.test(el.id) || [...el.classList].some((c) => /^rbt-/.test(c));
+/** 酒馆运行时才放上来的窗口和菜单：不是悬浮球，点到也不算 */
+const NATIVE = 'dialog, .popup, .drawer-content, .zoomed_avatar, .select2-container, .ui-autocomplete, .ui-tooltip, .ctx-blocker, #qr--popout, #movingDivs > .draggable';
 /** 页面最外层里不是酒馆、也不是红鸟的那些 */
 const foreign = (ids: Set<string>): Element[] => [...document.body.children, ...document.documentElement.children]
-  .filter((e) => e !== document.body && e !== document.head && !ids.has(e.id) && !isOurs(e) && !e.matches('.popup, .zoomed_avatar, .select2-container, .ui-autocomplete, .ui-tooltip'));
+  .filter((e) => e !== document.body && e !== document.head && !ids.has(e.id) && !isOurs(e) && !e.matches(NATIVE));
 
 const onScreen = (b: DOMRect) => b.right > 0 && b.left < innerWidth && b.bottom > 0 && b.top < innerHeight;
 const drawn = (c: CSSStyleDeclaration) => c.visibility !== 'hidden' && Number(c.opacity) > 0.05;
@@ -93,7 +95,7 @@ export function orbAt(x: number, y: number, ids: Set<string>): Element | null {
   if (!el) return null;
   const up = chain(el);
   const top = up.at(-1);
-  if (!top || isOurs(top) || up.some((e) => e.matches('dialog, .popup, .drawer-content'))) return null;
+  if (!top || isOurs(top) || up.some((e) => e.matches(NATIVE))) return null;
   const small = (e: Element) => { const b = e.getBoundingClientRect(); return b.width < innerWidth * 0.95 || b.height < innerHeight * 0.6; };
   const own = (e: Element) => !ids.has(e.id) && small(e);
   // 最近的自己定位的一层如果是酒馆的（聊天区、顶栏），点到的就是酒馆的东西
@@ -107,6 +109,13 @@ export function orbAt(x: number, y: number, ids: Set<string>): Element | null {
   return !ids.has(top.id) && at ? at : null;
 }
 
+/** 从页面最外层到它外面一层的标签（html > body > div > ）。在影子里不用：里面都是它自己的东西 */
+function placeOf(el: Element): string {
+  if (el.getRootNode() !== document) return '';
+  let out = '';
+  for (let k = el.parentElement; k; k = k.parentElement) out = `${CSS.escape(k.localName)} > ${out}`;
+  return out;
+}
 const one = (root: ParentNode, sel: string, el: Element) => { try { const r = root.querySelectorAll(sel); return r.length === 1 && r[0] === el; } catch { return false; } };
 
 function selectorIn(root: ParentNode, el: Element, inCode: (n: string) => boolean): string | null {
@@ -114,17 +123,20 @@ function selectorIn(root: ParentNode, el: Element, inCode: (n: string) => boolea
     if (e.id && isFixed(e.id, inCode) && one(root, `#${CSS.escape(e.id)}`, e)) return `#${CSS.escape(e.id)}`;
     const cls = [...e.classList].filter((c) => !isState(c) && isFixed(c, inCode)).sort((a, b) => Number(inCode(b)) - Number(inCode(a)));
     const c = cls.find((x) => one(root, `.${CSS.escape(x)}`, e));
-    if (c) return `.${CSS.escape(c)}`;
+    // 类名以后可能被别处用上：连它在页面里的位置一起记，聊天里、窗口里同名的不会被藏
+    if (c) return `${placeOf(e)}.${CSS.escape(c)}`;
     // 自己起名的标签（<某某-layer>）也是名字
     return e.localName.includes('-') && isFixed(e.localName, inCode) && one(root, e.localName, e) ? e.localName : null;
   };
   const mine = own(el);
   if (mine) return mine;
   // 球自己没有名字：靠外面有名字的那层认
-  let up = el.parentElement;
+  // 一层一层写清楚，每层都要是同类里唯一的：里面以后多了别的东西，这条就不再生效，宁可球重新出现，也不藏错
+  let up = el.parentElement, rest = ` > ${el.localName}:only-of-type`;
   for (let i = 0; up && up !== document.body && i < 4; i++, up = up.parentElement) {
     const s = own(up);
-    if (s && one(root, `${s} ${el.localName}`, el)) return `${s} ${el.localName}`;
+    if (s && one(root, s + rest, el)) return s + rest;
+    rest = ` > ${up.localName}:only-of-type${rest}`;
   }
   return null;
 }

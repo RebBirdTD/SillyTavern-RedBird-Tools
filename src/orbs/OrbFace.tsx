@@ -25,7 +25,7 @@ function readFace(el: Element): Face {
       if (fa.length > 1) { face.icon = fa.join(' '); face.color = c.color; }
     }
   }
-  const text = (el.textContent ?? '').trim();
+  const text = (el.textContent ?? '').trim().slice(0, 40);
   if (!face.img && !face.icon && text && !el.querySelector('style')) face.text = [...new Intl.Segmenter().segment(text)][0]?.segment;
   return face;
 }

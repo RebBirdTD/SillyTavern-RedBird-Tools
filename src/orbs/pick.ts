@@ -30,6 +30,10 @@ function placeBar(bar: HTMLElement, avoid: Element[]): void {
   bar.style.top = `${spots.reduce((a, b) => (cost(b) < cost(a) ? b : a))}px`;
 }
 
+let stop: (() => void) | null = null;
+/** 正在点的时候功能被关掉、换成原版界面：马上撤掉遮罩，不再拦点击 */
+export const cancelPick = (): void => stop?.();
+
 /** 返回点到的球；取消返回 null。遮罩和提示马上出现，酒馆的名单在后面等 */
 export function pickOrb(known: Element[]): Promise<Element | null> {
   return new Promise((done) => {
@@ -63,12 +67,14 @@ export function pickOrb(known: Element[]): Promise<Element | null> {
       placeBar(bar, all);
     }, () => { /* 点的时候再试 */ });
 
+    const clear = () => { EVENTS.forEach((x) => window.removeEventListener(x, on, true)); window.removeEventListener('keydown', key, true); cover.remove(); stop = null; };
+    stop = () => { over = true; clear(); done(null); };
     const finish = (el: Element | null) => {
       if (over) return;
       over = true;
       cover.style.opacity = '0';
       // 手机上抬起手指后还会补发一次点击：再拦一小会儿
-      setTimeout(() => { EVENTS.forEach((x) => window.removeEventListener(x, on, true)); window.removeEventListener('keydown', key, true); cover.remove(); done(el); }, 350);
+      setTimeout(() => { if (!cover.isConnected) return; clear(); done(el); }, 350);
     };
     /** 没点中：提示变色抖一下，点的地方闪一个叉 */
     const miss = (x: number, y: number, say: string) => {

@@ -10,6 +10,7 @@ import { shellOn } from '../shell/Shell';
 import { nativeIds, useBodyFont } from './find';
 import { setHiding } from './hide';
 import { Orbs, orbsOpen } from './Orbs';
+import { cancelPick } from './pick';
 import { inQr, setQrButton } from './qr';
 import './orbs.css';
 
@@ -66,6 +67,7 @@ export function installOrbs(): void {
           document.getElementById('extensionsMenuButton')?.addEventListener('click', warmUp);
         } else if (!on && root) {
           orbsOpen.value = false;
+          cancelPick();
           render(null, root.firstElementChild!);
           root.remove(); item?.remove();
           document.getElementById('extensionsMenuButton')?.removeEventListener('click', warmUp);
