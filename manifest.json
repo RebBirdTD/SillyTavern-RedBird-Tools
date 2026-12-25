@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "聊天工具箱的「正则」和「脚本」里，每一条左边多了来源图标：头像是角色卡的，地球是全局的，滑杆是预设的，不用翻回小标题就知道是哪里来的。在三栏界面，「脚本」最下面还能直接打开「悬浮球收纳」。",
-  "rbt_whats_new_en": "In the chat toolbox, each regex and script now shows where it comes from: a portrait for the character card, a globe for global, sliders for the preset. In the three-column layout, you can also open the Floating button manager from the bottom of Scripts."
+  "rbt_whats_new": "三栏界面里：1. 输入框上方多了「悬浮球收纳」按钮，不需要时点开它，在面板底部关掉「加到快速回复栏」。2. 魔法棒、☰ 和消息「⋯」这三个菜单，可以分别换回酒馆原来的：在「扩展 › 红鸟工具箱」的「红鸟版菜单」里取消勾选，排好的顺序会保留。",
+  "rbt_whats_new_en": "In the three-column layout: 1. The Floating button manager button is now above the message box. To remove it, open it and turn off “Add to the Quick Reply bar” at the bottom. 2. You can switch the magic wand, ☰, and message ⋯ menus back to SillyTavern's own, one by one: go to Extensions › RedBird Toolbox › RedBird menus and clear a box. Your arrangement is kept."
 }
