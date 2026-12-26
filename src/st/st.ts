@@ -123,6 +123,13 @@ export function canSwitchChat(): boolean {
   return false;
 }
 
+/**
+ * TauriTavern 开了「聊天 DOM 虚拟化」：聊天里只留屏幕附近的几楼，滚动时由 TT 换上换下、保持位置。
+ * 这时 #chat 里直接放的只能是 TT 管的东西，插件往里放别的，虚拟化就会停（TT 的 docs/API/ChatSurface.md）。
+ * 凡是往 #chat 里直接放东西、加载旧楼层、替玩家补滚动位置的功能，都要先看这个。
+ */
+export const hostManagesChat = (): boolean => (window as Any).__TAURITAVERN__?.api?.chatSurface?.isManagedOwnershipRequired?.() === true;
+
 export function chatBusy(): boolean {
   if (ctx().isGenerating?.()) return true;
   if (document.querySelector('#chat :is(.edit_textarea, .reasoning_edit_textarea)')) return true;
@@ -147,6 +154,7 @@ async function redrawChat(): Promise<void> {
   const seen = rows.find((el) => el.getBoundingClientRect().bottom > top);
   const from = seen?.getBoundingClientRect().top ?? 0;
   const keepPlace = (): void => {
+    if (hostManagesChat()) return; // 楼层变高变矮时 TT 自己会补，两边各补一次就跳走了
     if (atEnd) box.scrollTop = box.scrollHeight;
     else if (seen) box.scrollTop += seen.getBoundingClientRect().top - from;
   };

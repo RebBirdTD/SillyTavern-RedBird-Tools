@@ -16,7 +16,7 @@ import { captures, flowFocus, mainPrompt, setRoundUsage } from './capture';
 import { openView } from '../../ui/views';
 import { fmtTokens } from '../../ui/common';
 import { USAGE_COPY as T } from '../../ui/copy';
-import { chatId, ctx, loaded, saveSettings, settings, type Any } from '../../st/st';
+import { chatId, ctx, hostManagesChat, loaded, saveSettings, settings, type Any } from '../../st/st';
 import { slow } from '../../st/perf';
 
 const GEN_URL = /\/api\/(backends\/chat-completions\/generate|plugins\/reply-keeper\/(generate|replay))/;
@@ -434,13 +434,6 @@ function paintRow(): void {
 
 let placing = 0;
 
-/**
- * TauriTavern 开了「聊天 DOM 虚拟化」：聊天里直接放的只能是 TT 管的楼层，放别的东西虚拟化就会停
- * （TT 的 docs/API/ChatSurface.md）。这时小红鸟放到聊天外面、输入栏正上方。这个开关改了 TT 会重新加载页面，查一次就够
- */
-let ttBounded: boolean | undefined;
-const outsideChat = () => ttBounded ??= (window as Any).__TAURITAVERN__?.api?.chatSurface?.isManagedOwnershipRequired?.() === true;
-
 function placeRow(): void {
   const t0 = performance.now();
   const g = cur;
@@ -482,7 +475,8 @@ function placeRow(): void {
   const msgs = chat?.querySelectorAll(':scope > .mes');
   const lastMes = msgs?.[msgs.length - 1];
   const below = document.getElementById('form_sheld');
-  if (outsideChat()) {
+  // TT 虚拟化时聊天里不能放：放到聊天外面、输入栏正上方
+  if (hostManagesChat()) {
     // 放进来聊天区就矮一行：本来看着最底下的话，放完还滚到底
     if (below && row.nextElementSibling !== below) {
       const atBottom = !!chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 160;

@@ -1789,7 +1789,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 #chat .rbt-mes-usage, .rbt-gen { cursor: pointer; }
 .rbt-gen { display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: 13px; line-height: 1.5; color: var(--rbd-text2); font-variant-numeric: tabular-nums; }
 #chat > .rbt-gen, #sheld > .rbt-gen { padding-top: 6px; padding-bottom: 6px; box-sizing: border-box; }
-/* TT 虚拟化时在聊天外面、输入栏正上方（见 usage.ts outsideChat）：不被聊天区挤扁 */
+/* TT 虚拟化时在聊天外面、输入栏正上方（见 usage.ts hostManagesChat）：不被聊天区挤扁 */
 #sheld > .rbt-gen { flex: none; margin: 0; }
 /* 和聊天区同一个底色（酒馆的 #chat 就是这么铺的），不然直接压在背景图上 */
 #sheld > .rbt-gen { background-color: var(--SmartThemeChatTintColor); backdrop-filter: blur(var(--SmartThemeBlurStrength)); -webkit-backdrop-filter: blur(var(--SmartThemeBlurStrength)); }

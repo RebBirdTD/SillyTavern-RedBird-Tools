@@ -247,7 +247,7 @@ html.rbt-look.rbt-has-bg #bg1::after { content: ''; position: absolute; inset: 0
    浏览器不让 iframe 透明，垫一层白底；大多数美化的页面没写 color-scheme，按浅色算，于是整块变白。
    iframe 换回酒馆原来的值（酒馆在 body 上写的 only light），和不开红鸟美化时一样 */
 html.rbt-look iframe { color-scheme: only light; }
-/* TT 虚拟化时小红鸟那一行在聊天外面（见 usage.ts outsideChat），也压在图上 */
+/* TT 虚拟化时小红鸟那一行在聊天外面（见 usage.ts hostManagesChat），也压在图上 */
 html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
   /* 压在图上的次要字（时间、楼层号、顶栏的存档名、图标）：图有亮有暗，灰字比平时调亮一档，不然像按不了 */
   color-scheme: dark;

@@ -6,8 +6,9 @@
  * 只用酒馆自己的 showMoreMessages 加载，聊天里始终是连着的一段、最后一楼是最新的，酒馆和别的插件不用改。
  * 每次只加载几楼：一楼可以有几千字和前端界面，酒馆点一次加载 100 楼，手机会卡十几秒。
  * 只在三栏界面里做；没开三栏时完全是酒馆原样。
+ * TauriTavern 开了聊天虚拟化时也不做：旧楼层和停在哪都由 TT 管，这里只告诉它聊天区变宽变窄了。
  */
-import { APP_NAME, chatId, ctx, saveSettings, settings, stModule, toast } from '../st/st';
+import { APP_NAME, chatId, ctx, hostManagesChat, saveSettings, settings, stModule, toast } from '../st/st';
 import { t } from '../i18n/i18n';
 import { compact, shellOn } from './Shell';
 import { autoCount } from '../core/older';
@@ -142,7 +143,7 @@ function putBack(): void {
 
 /** 宽度有动画，会连着变很多次：盯楼层的 observer 只建一次，每变一次只重新计时 */
 let extend: (() => void) | null = null;
-export function widthChanged(): void {
+function widthChanged(): void {
   const w = widthNow();
   if (!chat?.clientWidth || w === width) return;
   width = w;
@@ -267,11 +268,35 @@ function fewFloorsTip(): void {
   });
 }
 
+/** 聊天区或正文可能变宽变窄了 */
+function watchWidth(run: () => void): void {
+  new ResizeObserver(run).observe(chat);
+  new MutationObserver(run).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // 「自己调」的阅读宽度写在 html 的 style 上，上面两个都看不到；等这一帧把新宽度用上再对
+  readChars.subscribe(() => requestAnimationFrame(run));
+}
+
+/**
+ * TT 虚拟化时它记着每一楼的高度，但只在窗口变宽变窄时重新量。开关左栏和工具箱、换阅读宽度时窗口没变，要告诉它一声：
+ * 这是 TT 自己换聊天宽度时用的事件，收到后它重新量，并停在正在看的那一楼。宽度有动画，变完再说一次就够。
+ */
+function tellHostWidth(): void {
+  let timer = 0;
+  watchWidth(() => {
+    const w = widthNow();
+    if (!chat.clientWidth || w === width) return;
+    width = w;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => window.dispatchEvent(new Event('sillytavern:chat-layout-changed')), QUIET_MS);
+  });
+}
+
 export function installOlder(): void {
   const el = document.getElementById('chat');
   if (!el) { setTimeout(installOlder, 1000); return; }
   chat = el;
   width = widthNow();
+  if (hostManagesChat()) { tellHostWidth(); return; }
   chat.addEventListener('scroll', () => {
     if (heldTop !== null && Math.abs(chat.scrollTop - heldTop) > 1) release?.();
     if (place && Math.abs(chat.scrollTop - ownTop) > 1 && shapeNow() === shape) {
@@ -280,10 +305,7 @@ export function installOlder(): void {
     }
     wait();
   }, { passive: true });
-  new ResizeObserver(widthChanged).observe(chat);
-  new MutationObserver(widthChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  // 「自己调」的阅读宽度写在 html 的 style 上，上面两个都看不到；等这一帧把新宽度用上再对
-  readChars.subscribe(() => requestAnimationFrame(widthChanged));
+  watchWidth(widthChanged);
   // 玩家自己动了：不再替他补滚动位置
   const mine = () => { moved = true; moves++; release?.(); };
   // 真的在滚：记下的位置也作废，停稳了再记
