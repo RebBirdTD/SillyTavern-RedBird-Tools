@@ -35,7 +35,7 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')}
         filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${nAll}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: nAll - nOn }) }]} />
       <div class="rbt-ps-list view" role="list">
-        {!shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
+        {!shown.length && <Empty>{t('没有符合的提示词')}</Empty>}
         {shown.map((u, i) => {
           if (u.kind === 'one') {
             // 没分组的，连着的几条是一块底板

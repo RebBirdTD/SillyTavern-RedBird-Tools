@@ -90,8 +90,6 @@ body.rbt-shell #rm_extensions_block.rbt-ext-own > :not(.rbt-sheet-head):not(#rbt
 .rbt-side-row.off .rbt-side-rt b { color: var(--t3); }
 .rbt-side-go { flex: none; font-size: 11px; color: var(--t3); }
 .rbt-side-row > input.rbt-side-check { flex: none; width: 20px; height: 20px; margin: 0 7px; border-radius: 50%; }
-.rbt-side-none { padding: 16px 10px; font-size: 13px; color: var(--t3); }
-.rbt-side-r .rbt-side-none { padding: 8px 0; }
 .rbt-side-l > .rbt-mbar, .rbt-side-l > .rbt-side-reload { margin-top: auto; }
 .rbt-side-l > .rbt-mbar { bottom: 0; }
 .rbt-mbar .rbt-more-trigger { width: auto; margin: 0; padding: 0; }

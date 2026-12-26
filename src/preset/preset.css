@@ -145,7 +145,7 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
 
 /* 手机，和酒馆原版界面里窄窄的工具箱 */
 .rbt-ps.phone .rbt-ps-tabs { align-self: stretch; }
-.rbt-ps.phone .rbt-ps-tabs > button { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 6px; }
+.rbt-ps.phone .rbt-ps-tabs > button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 .rbt-ps.phone .rbt-ps-row { min-height: 44px; }
 .rbt-ps.phone .rbt-ps-names { flex-direction: column; align-items: flex-start; gap: 2px; }
 .rbt-ps.phone .rbt-ps-names > * { max-width: 100%; }

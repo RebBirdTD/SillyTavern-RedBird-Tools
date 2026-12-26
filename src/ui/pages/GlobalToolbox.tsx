@@ -320,7 +320,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
           <Folder key={g.series} kind={kind} name={g.series} count={g.names.length} managing={managing}>{g.names.map(row)}</Folder>
         ))}
         <SideRows list={searching ? names : loose} render={row} />
-        {!names.length && <small class="rbt-muted">{searching ? t('没有符合的{label}。', { label }) : t('暂无{label}。', { label })}</small>}
+        {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('还没有{label}', { label })}</Empty>}
       </div>
       {managing && (
         <ManageBar label={t('对选中的{label}', { label })}

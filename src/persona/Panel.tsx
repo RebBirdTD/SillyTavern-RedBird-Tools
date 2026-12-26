@@ -12,7 +12,7 @@ import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, Empty, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
 import { SideBar, SideFilter, SideRow, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -105,7 +105,7 @@ export function PersonaPanel({ embedded, onCard }: { key?: string; embedded?: bo
   return (
     <div class={`rbt-pe ${embedded ? 'embedded' : ''}`}>
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} stay={stayPick} /></div>
-      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建」建一个。')}</div>}</div>
+      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <Empty>{t('还没有人设。点左边「新建」建一个。')}</Empty>}</div>
     </div>
   );
 }
@@ -201,7 +201,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         );
       })}
       {end}
-      {!shown.length && ids.length > 0 && <div class="rbt-pe-none">{q && f === 'all' ? t('没有名字里带「{q}」的人设。', { q }) : t('没有符合的人设。')}</div>}
+      {!shown.length && ids.length > 0 && <Empty>{t('没有符合的人设')}</Empty>}
       {managing && (
         <ManageBar label={t('对选中的人设')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, shown.length), disabled: busy || !shown.length, onClick: () => setPicked(chosen.length === shown.length ? [] : shown) }}>

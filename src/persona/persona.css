@@ -19,7 +19,6 @@ body.rbt-shell #PersonaManagement.rbt-pe-own > :not(.rbt-sheet-head):not(#rbt-pe
 .rbt-pe.embedded > .rbt-pe-side { min-height: 0; padding: 14px 12px 0; }
 .rbt-pe.embedded > .rbt-pe-side > .rbt-pe-list { position: static; height: 100%; max-height: none; }
 .rbt-pe.embedded > .rbt-pe-main { min-height: 0; overflow-y: auto; padding: 0 20px; }
-.rbt-pe-none { color: var(--t3); font-size: 13px; padding: 16px 4px; }
 
 /* 两块：全局人设、人设库，和预设、世界书那两页一样 */
 .rbt-pe-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }

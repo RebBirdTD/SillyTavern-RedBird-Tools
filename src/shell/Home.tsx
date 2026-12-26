@@ -8,7 +8,7 @@ import { matchSearch } from '../core/text';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openCardUpdate, openImport } from '../ui/ImportDialog';
 import { Menu } from '../ui/Menu';
-import { ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
+import { Empty, ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
 import { mark } from '../st/perf';
 import { ctx } from '../st/st';
 import { openDrawer } from './drawers';
@@ -457,15 +457,15 @@ export function HomeGallery() {
       </div>
       {more}
       {!shown.length && (query || filter !== 'all'
-        ? <div class="rbt-home-empty">{t('没有符合的角色。')}</div>
+        ? <Empty>{t('没有符合的角色')}</Empty>
         // 不写按钮在哪（手机和电脑位置不一样），直接把按钮放在这里
-        : <div class="rbt-home-empty">
+        : <Empty>
             <p>{t('还没有角色。')}</p>
             <div class="rbt-empty-actions">
               <Btn kind="primary" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</Btn>
               <Btn onClick={() => createCharacter()}><i class="fa-solid fa-user-plus" /> {t('新建角色')}</Btn>
             </div>
-          </div>)}
+          </Empty>)}
       {managing && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}
     </main>
   );

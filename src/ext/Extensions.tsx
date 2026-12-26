@@ -9,7 +9,7 @@ import { loose } from '../tools/cards/cards';
 import { installPlugin } from '../tools/importer';
 import { sourceFor, sourcesTick } from '../tools/sources';
 import { autoCheckOn, beforeReload, checkPluginUpdates, deletePlugin, deletePlugins, deletingPlugins, installedId, isGlobal, openManager, pluginCheck, pluginRemotes, pluginStates, skipGlobal, updatePlugins, type PluginState } from '../tools/update';
-import { CheckMark, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
+import { CheckMark, Empty, ManageBar, ManageBtn, pickState, Toggle } from '../ui/common';
 import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection, useClamp } from '../ui/pages/parts';
 import { Sheet } from '../ui/Sheet';
@@ -157,7 +157,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
           pick={on && !isBlock(x) ? { on: picked.includes(x.key), toggle: () => setPicked((c) => (c.includes(x.key) ? c.filter((k) => k !== x.key) : [...c, x.key])) } : undefined}
           onClick={() => onPick(x.key)} />
       ))}
-      {!shown.length && <div class="rbt-side-none">{filter.value === 'off' && !q.value ? t('没有停用的扩展。') : t('没有符合的扩展。')}</div>}
+      {!shown.length && <Empty>{filter.value === 'off' && !q.value ? t('没有停用的扩展') : t('没有符合的扩展')}</Empty>}
       {on && (
         <ManageBar label={t('对选中的扩展')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, real.length), disabled: !real.length, onClick: () => setPicked(chosen.length === real.length ? [] : real.map((x) => x.key)) }}>
@@ -271,10 +271,10 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
             <div class="rbt-ext-kv"><span>{t('我的备注')}</span><div class="rbt-ext-note">{note ? <><div ref={clamp.ref} class={clamp.open ? 'open' : ''}><LinkText text={note} /></div>{clamp.more}</> : <small>{t('没有备注')}</small>}</div><button type="button" class="rbt-iconbtn" title={t('编辑备注')} aria-label={t('编辑备注')} onClick={() => setEditing(true)}><i class="fa-solid fa-pen" /></button></div>
           </div>
         ))}
-      {!x.enabled ? <div class="rbt-side-none">{t('这个扩展停用着。启用并刷新页面后，这里会显示它的设置。')}</div>
+      {!x.enabled ? <Empty note>{t('这个扩展停用着。启用并刷新页面后，这里会显示它的设置。')}</Empty>
         : <>
           {(x.blocks.length > 0 || !own) && !isBlock(x) && x.key !== installedId() && <h3 class="rbt-ext-h">{t('这个扩展自己的设置')}</h3>}
-          {x.blocks.length > 0 ? <Settings blocks={x.blocks} /> : !own && <div class="rbt-side-none">{t('这里没有它的设置。有些扩展没有设置，有些放在自己的窗口或聊天框的魔法棒里。')}</div>}
+          {x.blocks.length > 0 ? <Settings blocks={x.blocks} /> : !own && <Empty note>{t('这里没有它的设置。有些扩展没有设置，有些放在自己的窗口或聊天框的魔法棒里。')}</Empty>}
           {own && <Btn class="rbt-ext-openown" onPointerDown={() => extButtonHandlers(own).onPointerDown()} onClick={() => { closeSheet(); extButtonHandlers(own).onClick(); }}>{t('打开「{name}」的面板', { name: own.label })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>}
         </>}
     </div>
@@ -296,5 +296,5 @@ function Settings({ blocks }: { blocks: HTMLElement[] }) {
     return () => { mo.disconnect(); giveBack(host); };
   }, []);
   useLayoutEffect(() => { if (away) giveBack(ref.current!); else { borrow(ref.current!); markShown(blocks); } });
-  return <><div class="rbt-ext-host" ref={ref} hidden={away} />{away && <div class="rbt-side-none">{t('它的设置正显示在酒馆的「扩展」面板里。关掉那个面板，这里就会显示。')}</div>}</>;
+  return <><div class="rbt-ext-host" ref={ref} hidden={away} />{away && <Empty note>{t('它的设置正显示在酒馆的「扩展」面板里。关掉那个面板，这里就会显示。')}</Empty>}</>;
 }

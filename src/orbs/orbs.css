@@ -33,7 +33,7 @@
 .rbt-orb-nomore { flex: none; width: 44px; }
 /* 找的时候、没找到、列表，三种都至少有三行高：列表出来时面板不跳 */
 .rbt-orbs { --rbt-orb-min: 170px; }
-.rbt-orb-none { min-height: var(--rbt-orb-min); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 14px; color: var(--t2); }
+.rbt-orb-none { min-height: var(--rbt-orb-min); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .rbt-orb-none > .rbt-spin { width: 32px; height: 32px; border-width: 3px; }
 .rbt-orb-wait { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t3); }
 .rbt-orbs .rbt-btn.rbt-orb-all { flex: none; align-self: stretch; }

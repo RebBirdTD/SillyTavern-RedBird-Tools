@@ -310,7 +310,7 @@ export function CardsTablePage() {
   return (
     <div class="rbt-page rbt-ct">
       <Toolbar q={q} setQ={setQ} sort={sort} setSort={setSort} count={shown.length} />
-      {!shown.length && <Empty>{t('没有符合的角色。')}</Empty>}
+      {!shown.length && <Empty>{t('没有符合的角色')}</Empty>}
       {/* 换了搜索词或排序：从头画起，回到最上面 */}
       {shown.length > 0 && <Table key={`${sort}|${q}`} rows={shown} />}
     </div>

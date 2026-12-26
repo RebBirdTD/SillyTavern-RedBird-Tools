@@ -80,7 +80,7 @@ export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板�
       side={<>{tabs}<RegexList phone={phone} cur={sel} onPick={open} extra={extra} /></>}
       main={sel
         ? <RegexDetail key={keyOf(sel.scope, sel.id) + ownerOf(sel.scope)} scope={sel.scope} id={sel.id} onOpen={(id) => open(sel!.scope, id)} onGone={() => { rxDetail.value = false; rxSel.value = null; }} />
-        : <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>} />
+        : <Empty>{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</Empty>} />
   );
 }
 
@@ -151,9 +151,9 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
             onClick={() => onPick(scope, id)} />
         );
       }} />
-      {total > 0 && !shown.length && <div class="rbt-side-none">{q.value ? t('没有符合的正则') : f === 'preset' ? t('当前预设没有带正则。') : f === 'card' ? t('正在聊的卡没有带正则。') : f === 'off' ? t('没有停用的正则。') : t('还没有全局正则。')}</div>}
+      {total > 0 && !shown.length && <Empty>{q.value ? t('没有符合的正则') : f === 'preset' ? t('当前预设没有带正则') : f === 'card' ? t('正在聊的卡没有带正则') : f === 'off' ? t('没有停用的正则') : t('还没有全局正则')}</Empty>}
       {!on && !q.value && (f === 'preset' || f === 'card') && extra?.(f)}
-      {!total && phone && <div class="rbt-side-none">{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</div>}
+      {!total && phone && <Empty>{t('还没有正则。点「新建」建一条，或者导入别人分享的文件。')}</Empty>}
       {on && (
         <ManageBar label={t('对选中的正则')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
@@ -233,7 +233,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
             pick={on ? { on: picked.includes(id), toggle: () => setPicked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])) } : undefined}
             onClick={() => (using ? open(id) : setView(s))} />;
         }} />
-        {!shown.length && <Empty>{all.length ? t('没有符合的正则') : t('这个预设没有自带正则。')}</Empty>}
+        {!shown.length && <Empty>{all.length ? t('没有符合的正则') : t('这个预设没有自带正则')}</Empty>}
       </div>
       {on && (
         <ManageBar label={t('对选中的正则')} count={chosen.length ? t('已选 {n} 条', { n: chosen.length }) : undefined} onExit={() => setManaging(false)}

@@ -326,7 +326,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
           : <Btn title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
         filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-list" role="list" ref={list}>
-        {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
+        {!found.length && !shown.length && <Empty>{t('没有符合的提示词')}</Empty>}
         {drawn}
         {end}
       </div>
