@@ -1,6 +1,7 @@
 /** 让玩家在屏幕上点一下悬浮球来指定它。盖一层透明的板子，点到的球不会真的被按下去。 */
 import { t } from '../i18n/i18n';
 import { findOrbs, nativeIds, orbAt, useBodyFont } from './find';
+import { btnClass } from '../ui/Btn';
 
 const EVENTS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'contextmenu'];
 
@@ -50,7 +51,7 @@ export function pickOrb(known: Element[]): Promise<Element | null> {
     text.textContent = t('点一下屏幕上的悬浮球');
     const cancel = document.createElement('button');
     cancel.type = 'button';
-    cancel.className = 'rbt-btn';
+    cancel.className = btnClass({ large: true });
     cancel.textContent = t('取消');
     bar.append(icon, text, cancel);
     let shade = dim(known);

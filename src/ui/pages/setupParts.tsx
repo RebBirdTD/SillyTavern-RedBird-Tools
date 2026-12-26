@@ -21,21 +21,23 @@ import { bindPersona, boundPersonas, personaTick, unbindPersona, watchPersonas }
 import { lockChatPersona, personaIds, personaLabel, personaName, personaThumb, personaTitle } from '../../st/personas';
 import { editRegex } from './GlobalPage';
 import { GLOBAL_TAB_LABELS, openDetail, openGlobal, useFocusSection, type Detail } from '../views';
-import { Toggle, useBatch } from '../common';
+import { GlobalTag, Toggle, useBatch } from '../common';
 import { ListRow, OwnerIcon } from '../ListRow';
 import { t } from '../../i18n/i18n';
+import { Btn } from '../Btn';
 
 // --------------------------------------------------------------- bits ---
 
 export type PillKind = 'global' | 'card' | 'chat' | 'preset' | 'persona';
-const PILL_TEXT: Record<PillKind, string> = { global: t('全局'), card: t('本卡'), chat: t('本存档'), preset: t('本预设'), persona: t('本人设') };
+const PILL_TEXT: Record<Exclude<PillKind, 'global'>, string> = { card: t('本卡'), chat: t('本存档'), preset: t('本预设'), persona: t('本人设') };
 
-/** 谁在用这一项：灰色「全局」，其余蓝色带图标。 */
+/** 谁在用这一项：金色「全局」，其余蓝色带图标。 */
 export function Pill({ kind, img }: { kind: PillKind; img?: string }) {
+  if (kind === 'global') return <GlobalTag />;
   const icon = kind === 'chat' ? <i class="fa-regular fa-message" aria-hidden="true" />
     : kind === 'preset' ? <i class="fa-solid fa-sliders" aria-hidden="true" />
       : (kind === 'card' || kind === 'persona') && img ? <img src={img} alt="" /> : null;
-  return <span class={`rbt-tag ${kind === 'global' ? '' : 'tone-accent'}`}>{icon}{PILL_TEXT[kind]}</span>;
+  return <span class="rbt-tag tone-accent">{icon}{PILL_TEXT[kind]}</span>;
 }
 
 
@@ -189,9 +191,9 @@ export function Select<T extends string | number>({ title, value, options, onCha
     <Popup title={title} open={open} onClose={() => setOpen(false)} cls={`rbt-select ${end ? 'end' : ''} ${cls ?? ''}`} noSearch={options.length <= 12}
       options={options.map((o) => ({ key: String(o.value), title: o.label, sub: o.sub, lead: o.lead, selected: o.value === value, onPick: () => { setOpen(false); if (o.value !== value) onChange(o.value); } }))}>
       {button ? (
-        <button type="button" class="rbt-btn rbt-btn-small rbt-pick-btn" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen(!open)}>
+        <Btn small class="rbt-pick-btn" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen(!open)}>
           {button} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-        </button>
+        </Btn>
       ) : (
       <button type="button" class={`rbt-pick-box sm ${open ? 'open' : ''}`} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen(!open)}>
         {cur?.lead && <img class="rbt-pick-lead" src={cur.lead} alt="" />}
@@ -229,12 +231,12 @@ export function MenuAct({ icon, title, sub, next, onPick }: { icon: string; titl
 const MenuAll = ({ name, onPick }: { name: string; onPick: () => void }) => <MenuAct icon="fa-arrow-right" title={t('让所有卡都用「{name}」', { name })} sub={t('现在用全局的角色卡也会换成它')} onPick={onPick} />;
 /** 菜单底部的按钮。`inside`：在工具箱里打开详情（结尾 ›），否则去酒馆面板（结尾 ↗）。 */
 export function MenuFoot({ label, onClick, inside }: { label: string; onClick: () => void; inside?: boolean }) {
-  return <div class="rbt-menu-foot"><button type="button" class="rbt-btn rbt-btn-small" onClick={onClick}><span class="rbt-menu-foot-t">{label}</span> <i class={`fa-solid ${inside ? 'fa-chevron-right' : 'fa-arrow-up-right-from-square'}`} aria-hidden="true" /></button></div>;
+  return <div class="rbt-menu-foot"><Btn small onClick={onClick}><span class="rbt-menu-foot-t">{label}</span> <i class={`fa-solid ${inside ? 'fa-chevron-right' : 'fa-arrow-up-right-from-square'}`} aria-hidden="true" /></Btn></div>;
 }
 
 /** 去酒馆面板的入口（分区右上角）。 */
 export function PanelBtn({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button type="button" class="rbt-btn rbt-btn-small" onClick={(e) => { e.stopPropagation(); onClick(); }}>{label} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /></button>;
+  return <Btn small onClick={(e) => { e.stopPropagation(); onClick(); }}>{label} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /></Btn>;
 }
 
 /**
@@ -282,7 +284,7 @@ export function UseRow({ name, on, sub, lead, action, onToggle, onEdit }: {
 }) {
   return (
     <ListRow lead={lead} name={name} sub={sub} off={!on}>
-      {action && <button type="button" class="rbt-btn rbt-btn-small" onClick={action.onClick}>{action.label}</button>}
+      {action && <Btn small onClick={action.onClick}>{action.label}</Btn>}
       {onToggle && <Toggle checked={on} onChange={onToggle} label={name} title={on ? t('停用「{name}」', { name }) : t('启用「{name}」', { name })} />}
       {onEdit && <button type="button" class="rbt-iconbtn" title={t('编辑「{name}」', { name })} aria-label={t('编辑「{name}」', { name })} onClick={onEdit}><i class="fa-solid fa-pen" /></button>}
     </ListRow>
@@ -295,7 +297,7 @@ export const GroupHead = ({ title, count, note }: { title: string; /** 数量，
 };
 /** 一段里出了问题（没允许运行）：一句话 + 去改的按钮。 */
 export const GroupIssue = ({ text, button, label, onClick }: { text: string; button?: string; /** 读屏念的：允许的是谁的 */ label?: string; onClick?: () => void }) => (
-  <div class="rbt-group-issue"><span>{text}</span>{button && onClick && <button type="button" class="rbt-btn rbt-btn-small" aria-label={label} onClick={onClick}>{button}</button>}</div>
+  <div class="rbt-group-issue"><span>{text}</span>{button && onClick && <Btn small aria-label={label} onClick={onClick}>{button}</Btn>}</div>
 );
 
 /** 同一时间只开一个选择框。 */
@@ -394,7 +396,7 @@ export function ModelForm({ initial, onUse }: { initial?: ModelChoice; onUse: (m
         options={[...(sources.includes(source) ? [] : [{ value: source, label: source }]), ...sources.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))]} />
       <input class="text_pole rbt-input" placeholder={t('模型名，和「API 设置」里的一样')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse(picked()); }} />
-      <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={!ok} onClick={() => onUse(picked())}>{t('用这个')}</button>
+      <Btn kind="primary" small disabled={!ok} onClick={() => onUse(picked())}>{t('用这个')}</Btn>
     </div>
   );
 }
@@ -557,7 +559,7 @@ export function WorldSetupSection({ info, openWorld, cardBook }: { info: CardInf
       {guess && (
         <div class="rbt-use-guess">
           <span>{t('世界书「{name}」看起来是这张卡的，绑定给它？', { name: guess })}</span>
-          <button type="button" class="rbt-btn rbt-btn-small" onClick={() => bind(guess)}>{t('绑定')}</button>
+          <Btn small onClick={() => bind(guess)}>{t('绑定')}</Btn>
         </div>
       )}
       {attached.length > 0 && <div class="rbt-use-group">
@@ -584,7 +586,7 @@ export function WorldSetupSection({ info, openWorld, cardBook }: { info: CardInf
           {addOpts.length ? <MenuLine /> : <div class="rbt-menu-empty">{t('还没有世界书。')}</div>}
           <MenuAct icon="fa-plus" title={t('从文件导入并绑定')} onPick={() => { setOpen(false); fileRef.current?.click(); }} />
         </>}>
-        <div class="rbt-use-add"><button type="button" class="rbt-btn rbt-btn-small" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('绑定世界书')}</button></div>
+        <div class="rbt-use-add"><Btn small aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('绑定世界书')}</Btn></div>
       </Popup>
       <input ref={fileRef} type="file" accept=".json,.png,application/json,image/png" style={{ display: 'none' }} onChange={(e) => {
         const input = e.currentTarget as HTMLInputElement;

@@ -38,6 +38,7 @@ import {
   type CharItem,
   type CharSort,
 } from './characters';
+import { Btn } from '../ui/Btn';
 
 const SORT_KEY = 'rbt-shell-char-sort';
 /** 首页怎么排：大图（默认）或列表（一屏看到更多卡，找卡快）。两种用同一个卡片，只是样式不同（shell.css「列表」） */
@@ -276,7 +277,7 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
     <Menu title={t('给 {n} 张卡加减标签', { n: picked.length })} cls="rbt-tag-menu" menuRef={ref} onClose={onClose} closeLabel={t('完成')}>
       <div class="rbt-tag-new">
         <input class="text_pole rbt-input" placeholder={t('新标签')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
-        <button type="button" class="rbt-btn rbt-btn-small" disabled={!name.trim()} onClick={() => { void add(); }}>{t('添加')}</button>
+        <Btn small disabled={!name.trim()} onClick={() => { void add(); }}>{t('添加')}</Btn>
       </div>
       <div class="rbt-tag-list">
         {all.map((t) => {
@@ -448,7 +449,7 @@ export function HomeGallery() {
       {/* 管理时这一行钉在顶上：列表再长，「退出管理」也一直看得到 */}
       {(!phone || managing) && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
       {!apiOnline.value && !recentLoading.value && !recentFailed.value && !recentChats.value.length && (
-        <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><button type="button" class="rbt-btn rbt-side-act" onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
+        <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><Btn onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div>
       )}
       {filter === 'problem' && (
         <div class="rbt-home-note">{t('这些卡缺扩展或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
@@ -463,8 +464,8 @@ export function HomeGallery() {
         : <div class="rbt-home-empty">
             <p>{t('还没有角色。')}</p>
             <div class="rbt-empty-actions">
-              <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>
-              <button type="button" class="rbt-btn" onClick={() => createCharacter()}><i class="fa-solid fa-user-plus" /> {t('新建角色')}</button>
+              <Btn kind="primary" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</Btn>
+              <Btn onClick={() => createCharacter()}><i class="fa-solid fa-user-plus" /> {t('新建角色')}</Btn>
             </div>
           </div>)}
       {managing && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}

@@ -17,6 +17,7 @@ import { Section } from './parts';
 import { ScopePage } from './scope';
 import { GLOBAL_TAB_LABELS, openDetail } from '../views';
 import { t } from '../../i18n/i18n';
+import { Btn } from '../Btn';
 
 const KIND_TITLE = (g: ThGroup) => (g.kind === 'global' ? t('全局脚本') : g.kind === 'preset' ? t('当前预设：{name}', { name: g.label }) : t('正在聊的角色卡：{name}', { name: g.label }));
 const KIND_HINT = (g: ThGroup) => (g.kind === 'global' ? t('酒馆助手（JS-Slash-Runner）的脚本，装了酒馆助手才会运行 · 所有聊天都运行') : g.kind === 'preset' ? t('使用此预设时运行') : t('与这个角色聊天时运行'));
@@ -80,7 +81,7 @@ export function ScriptGroupSection({ g, title, hint }: { g: ThGroup; title?: str
   return (
     <Section title={title ?? KIND_TITLE(g)} hint={hint ?? `${KIND_HINT(g)}${total ? ` · ${t('{running} / {total} 个在运行', { running, total })}` : ''}`} actions={
       // 别的卡：酒馆助手只能编辑正在聊的卡，所以不放「编辑」
-      g.editable ? <button type="button" class="rbt-btn rbt-btn-small" title={t('在酒馆助手里编辑、新建或导入脚本')} onClick={openScriptManager}>{t('编辑脚本')} <i class="fa-solid fa-arrow-up-right-from-square" /></button> : undefined
+      g.editable ? <Btn small title={t('在酒馆助手里编辑、新建或导入脚本')} onClick={openScriptManager}>{t('编辑脚本')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn> : undefined
     }>
       {total === 0 ? <small class="rbt-muted">{t('没有脚本。')}</small> : <>
         <AllowRow g={g} />

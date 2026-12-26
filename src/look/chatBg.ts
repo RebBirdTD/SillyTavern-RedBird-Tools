@@ -42,6 +42,20 @@ export function currentChatBg(): ChatBg {
   return { url, name: file.replace(/\.[^.]+$/, ''), thumb, locked: !!lockedUrl };
 }
 
+/** 酒馆的全局背景存在它的 backgrounds.js 里（和背景面板同一份），没给扩展的接口。读不到时是 null */
+const stBg = signal<{ background_settings?: { url?: string } } | null>(null);
+export async function loadGlobalBg(): Promise<void> {
+  if (stBg.value) return;
+  const path = '/scripts/backgrounds.js';
+  try { stBg.value = await import(/* @vite-ignore */ path); } catch { /* 读不到就按屏幕上的图算 */ }
+}
+
+/** 全局背景图的 url(...)。聊天单独设了背景图时，屏幕上的不是它；这时又读不到酒馆的设置，就是 null（不知道） */
+export function globalBg(): string | null {
+  void bgTick.value;
+  return stBg.value?.background_settings?.url ?? (ctx().chatMetadata?.custom_background ? null : document.getElementById('bg1')?.style.backgroundImage ?? '');
+}
+
 /** 酒馆里的背景图（文件名）。只读一次，换背景面板里上传了新的，下次打开角色档案时会重读。 */
 export const bgFiles = signal<string[]>([]);
 let loading = false;

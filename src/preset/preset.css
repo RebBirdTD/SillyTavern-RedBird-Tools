@@ -18,7 +18,7 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
 .rbt-ps .rbt-wi-headwrap { gap: 6px; }
 .rbt-ps-note { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: var(--rbd-r-m); background: var(--g2); }
 /* 没保存的改动：钉在面板最下面，左右铺满（--rbt-ps-edge 是面板两边的留白） */
-.rbt-ps-dirty { position: sticky; bottom: calc(-1 * var(--rbt-ps-foot, 0px)); z-index: 6; display: flex; align-items: center; gap: 8px; margin: auto calc(-1 * var(--rbt-ps-edge, 0px)) calc(-1 * var(--rbt-ps-foot, 0px)); padding: 10px var(--rbt-ps-edge, 12px); background: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1, #1e1e21); }
+.rbt-ps-dirty { position: sticky; bottom: calc(-1 * var(--rbt-ps-foot, 0px)); z-index: 6; display: flex; align-items: center; gap: 8px; margin: auto calc(-1 * var(--rbt-ps-edge, 0px)) calc(-1 * var(--rbt-ps-foot, 0px)); padding: 10px var(--rbt-ps-edge, 12px); background: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1); }
 .rbt-ps:has(> .rbt-ps-dirty) { padding-bottom: 0; }
 /* 左栏的预设面板：两边留 24（手机 16），下面留 32。内容很短时这一条也在面板最下面 */
 #rbt-ps-root .rbt-ps { --rbt-ps-edge: 24px; --rbt-ps-foot: 32px; }
@@ -31,8 +31,7 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
   #rbt-ps-root .rbt-ps:has(> .rbt-ps-dirty) { min-height: calc(100dvh - 106px); }
 }
 /* 在全局工具箱里：和管理条一样，是浮在底部的一条 */
-.rbt-ps.embedded .rbt-ps-dirty { margin-top: 0; border-radius: var(--rbd-r-l, 14px); box-shadow: 0 0 0 1px var(--rbd-hairline, rgba(255, 255, 255, 0.08)), 0 12px 32px rgba(0, 0, 0, 0.45); }
-:is(.rbt-panel, .rbt-scope) .rbt-ps-dirty .rbt-btn.rbt-btn-primary.rbt-side-act { background: var(--rbd-accent, #0a84ff); color: #fff; }
+.rbt-ps.embedded .rbt-ps-dirty { margin-top: 0; border-radius: var(--rbd-r-l); box-shadow: var(--rbd-shadow-menu); }
 /* 管理条叠在「改动未保存」上面，隔 8。sticky 的 bottom 从面板的留白里面算起，所以要减掉 --rbt-ps-foot */
 .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(58px - var(--rbt-ps-foot, 0px)); }
 :is(.rbt-ps-dirty, .rbt-ps-note) > span { flex: 1; min-width: 0; font-size: 13px; color: var(--t1); }
@@ -62,7 +61,7 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
 .rbt-ps > .rbt-lb { margin-bottom: -4px; }
 
 /* 每一行：箭头、开关、序号和名字、Token。组的标题也是这个开头，三样上下对齐 */
-.rbt-ps-list { position: relative; display: flex; flex-direction: column; gap: 6px; --rbt-ps-bar-bg: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1, #1e1e21); }
+.rbt-ps-list { position: relative; display: flex; flex-direction: column; gap: 6px; --rbt-ps-bar-bg: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1); }
 .rbt-ps-row { display: grid; grid-template-columns: 14px 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 12px 0 8px; }
 .rbt-ps-row { min-height: 42px; }
 .rbt-ps-c.end { text-align: right; }

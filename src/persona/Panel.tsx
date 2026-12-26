@@ -12,7 +12,7 @@ import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, ManageBar, ManageBtn, pickState, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
 import { SideBar, SideFilter, SideRow, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -27,6 +27,7 @@ import { personaStatus } from '../shell/StatusBar';
 import { bookNames } from '../wi/bridge';
 import { setPeMode } from './mount';
 import { LongField } from '../ui/LongField';
+import { Btn } from '../ui/Btn';
 
 /** 正在看的人设；手机上是不是在详情页 */
 const selected = signal('');
@@ -178,7 +179,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}
           options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
         <SideBar count={t('{n} 个人设', { n: shown.length })} managing={managing} onManage={busy ? undefined : () => manage(!managing)}>
-          <button type="button" class="rbt-btn rbt-side-act rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
+          <Btn class="rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
         </SideBar>
       </div>
       {shown.slice(0, n).map((x) => {
@@ -187,8 +188,8 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         const title = personaTitle(x);
         const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
         const mark = (x === now || x === def) && <>
-          {x === now && <span class="rbt-pe-live sm">{t('当前')}</span>}
-          {x === def && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}
+          {x === now && <NowTag />}
+          {x === def && <GlobalTag />}
         </>;
         return (
           <SideRow key={x} id={x} name={personaName(x)} img={personaThumb(x)} tags={mark} selected={x === cur} nav={nav} onClick={() => onPick(x)}
@@ -267,17 +268,17 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
             {personaTitle(id) && <div class="rbt-pe-nick">{personaTitle(id)}</div>}
             {(isNow || isGlobal || cards.length > 0 || locked) && (
               <div class="rbt-pe-uses">
-                {isNow && <span class="rbt-pe-use now"><i class="fa-solid fa-check" aria-hidden="true" />{t('当前人设')}</span>}
-                {isGlobal && <span class="rbt-pe-use"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局人设')}</span>}
-                {cards.map((c) => <span key={c.avatar} class="rbt-pe-use"><img src={thumbnailUrl(c.avatar)} alt="" />{t('绑定：{name}', { name: c.name })}</span>)}
-                {locked && <span class="rbt-pe-use"><i class="fa-solid fa-lock" aria-hidden="true" />{t('锁定在存档「{name}」', { name: chatName() })}</span>}
+                {isNow && <NowTag big>{t('当前人设')}</NowTag>}
+                {isGlobal && <GlobalTag big>{t('全局人设')}</GlobalTag>}
+                {cards.map((c) => <Tag key={c.avatar} class="big"><img src={thumbnailUrl(c.avatar)} alt="" /><span>{t('绑定：{name}', { name: c.name })}</span></Tag>)}
+                {locked && <Tag class="big"><i class="fa-solid fa-lock" aria-hidden="true" /><span>{t('锁定在存档「{name}」', { name: chatName() })}</span></Tag>}
               </div>
             )}
             {!isNow && pu().personas?.[now] !== undefined && <div class="rbt-pe-cur"><img src={personaImage(now)} alt="" />{t('当前人设：{name}', { name: personaName(now) })}</div>}
             <div class="rbt-pe-acts">
-              {now && !isNow && <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy} onClick={() => void use()}><i class="fa-solid fa-check" aria-hidden="true" /> {t('当前聊天换成这个人设')}</button>}
-              <button type="button" class={`rbt-btn ${isGlobal ? 'rbt-pe-undo' : ''}`} disabled={busy} title={t('没有绑定人设、也没锁定的聊天都用它')} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</button>
-              <button type="button" class="rbt-btn" disabled={busy} onClick={() => void copy()}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</button>
+              {now && !isNow && <Btn kind="primary" disabled={busy} onClick={() => void use()}><i class="fa-solid fa-check" aria-hidden="true" /> {t('当前聊天换成这个人设')}</Btn>}
+              <Btn disabled={busy} title={t('没有绑定人设、也没锁定的聊天都用它')} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</Btn>
+              <Btn disabled={busy} onClick={() => void copy()}><i class="fa-regular fa-copy" aria-hidden="true" /> {t('复制一份')}</Btn>
             </div>
           </div>
           <div class="rbt-pe-pic">
@@ -291,10 +292,10 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
         <Where id={id} run={runHere} isGlobal={isGlobal} toggleGlobal={toggleGlobal} onCard={onCard} />
         <More id={id} />
         <div class="rbt-pe-foot">
-          <button type="button" class="rbt-btn rbt-btn-danger" disabled={busy} onClick={async () => {
+          <Btn kind="danger" disabled={busy} onClick={async () => {
             const rest = personaIds().filter((x) => x !== id);
             if ((await deletePersonas([id], () => { personaTick.value++; })).length) { onGone(currentPersona() && currentPersona() !== id ? currentPersona() : rest[0] ?? ''); personaTick.value++; }
-          }}><i class="fa-regular fa-trash-can" aria-hidden="true" /> {t('删除人设')}</button>
+          }}><i class="fa-regular fa-trash-can" aria-hidden="true" /> {t('删除人设')}</Btn>
         </div>
       </div>
     </div>
@@ -420,9 +421,9 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
               : lockedOther ? t('已锁定{other}，所以不会用{name}', { other: lockedOther, name })
                 : t('没有锁定人设。锁定后一直用{name}，{card}的其他存档不受影响', { name, card: target.name })}</small>
           {target && (
-            <button type="button" class={`rbt-btn rbt-btn-small rbt-pe-act ${isLocked ? 'rbt-pe-undo' : ''}`} onClick={() => void run(() => lock(!isLocked))}>
+            <Btn small class="rbt-pe-act" onClick={() => void run(() => lock(!isLocked))}>
               <i class={`fa-solid ${isLocked ? 'fa-xmark' : 'fa-lock'}`} aria-hidden="true" /> {isLocked ? t('取消锁定') : lockedOther ? t('改为锁定{name}', { name }) : t('锁定{name}', { name })}
-            </button>
+            </Btn>
           )}
         </div>
       </div>
@@ -448,7 +449,7 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
             </div>
           )}
           <Popup title={t('添加角色卡')} placeholder={t('搜角色卡')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-pe-addpick">
-            <button type="button" class="rbt-btn rbt-btn-small rbt-pe-act rbt-pe-addcard" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加角色卡')}</button>
+            <Btn small class="rbt-pe-act rbt-pe-addcard" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加角色卡')}</Btn>
           </Popup>
         </div>
       </div>
@@ -457,7 +458,7 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
         <div class="rbt-pe-wt">
           <b>{t('全局')}</b>
           <small>{def && pu().personas?.[def] !== undefined ? t('其他所有聊天都用{name}', { name: personaName(def) }) : t('没有设全局人设')}</small>
-          <button type="button" class={`rbt-btn rbt-btn-small rbt-pe-act ${isGlobal ? 'rbt-pe-undo' : ''}`} onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</button>
+          <Btn small class="rbt-pe-act" onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</Btn>
         </div>
       </div>
     </section>
@@ -529,12 +530,12 @@ function More({ id }: { id: string }) {
           </div>
           <div class="rbt-pe-mrow">
             <span class="rbt-pe-ml">{t('旧消息的名字')}</span>
-            <button type="button" class="rbt-btn rbt-btn-small" disabled={!isNow || !inChat} onClick={syncNames}>{t('把这个存档里旧消息的名字改成它')}</button>
+            <Btn small disabled={!isNow || !inChat} onClick={syncNames}>{t('把这个存档里旧消息的名字改成它')}</Btn>
             {(!isNow || !inChat) && <small class="rbt-muted">{!inChat ? t('先进入要改的存档') : t('先换成这个人设')}</small>}
           </div>
           <div class="rbt-pe-mrow">
             <span class="rbt-pe-ml">{t('原版高级设置')}</span>
-            <button type="button" class="rbt-btn rbt-btn-small" onClick={() => void original()}><i class="fa-solid fa-right-left" aria-hidden="true" /> {t('打开原版界面')}</button>
+            <Btn small onClick={() => void original()}><i class="fa-solid fa-right-left" aria-hidden="true" /> {t('打开原版界面')}</Btn>
           </div>
         </div>
       )}
@@ -579,8 +580,8 @@ function PersonaSettings() {
       </div>
       <h4>{t('备份')}</h4>
       <div class="rbt-pe-gsbtns">
-        <button type="button" class="rbt-btn" onClick={() => document.getElementById('personas_backup')?.click()}><i class="fa-solid fa-file-export" aria-hidden="true" /> {t('备份所有人设')}</button>
-        <button type="button" class="rbt-btn" onClick={() => document.getElementById('personas_restore')?.click()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('从备份恢复')}</button>
+        <Btn onClick={() => document.getElementById('personas_backup')?.click()}><i class="fa-solid fa-file-export" aria-hidden="true" /> {t('备份所有人设')}</Btn>
+        <Btn onClick={() => document.getElementById('personas_restore')?.click()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('从备份恢复')}</Btn>
       </div>
       <small class="rbt-muted">{t('备份是一个文件，里面有所有人设的名字、描述和设置，不含头像图片。')}</small>
     </div>

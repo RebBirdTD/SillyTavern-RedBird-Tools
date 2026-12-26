@@ -18,9 +18,10 @@ export const bgImage = signal('');
 /** 盖在图上的颜色和字的深浅，「美化」页的预览用 */
 export const bgMaskNow = signal<ReturnType<typeof maskFor> | null>(null);
 
-function bgUrl(): string {
+/** 从 url("…") 里取出地址；没有图、酒馆自带的透明和纯色「背景」是 '' */
+export function cssImage(css: string): string {
   // 带引号的读到配对的引号为止：文件名里可以有括号（「夜景 (1).jpg」）
-  const m = document.getElementById('bg1')?.style.backgroundImage.match(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/);
+  const m = css.match(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/);
   const url = m?.[1] ?? m?.[2] ?? m?.[3] ?? '';
   if (!url) return '';
   let name = url;
@@ -70,7 +71,7 @@ export function refreshShade(): void {
 }
 
 async function check(): Promise<void> {
-  const url = bgUrl();
+  const url = cssImage(document.getElementById('bg1')?.style.backgroundImage ?? '');
   if (url === lastUrl) return;
   lastUrl = url;
   bgImage.value = url;

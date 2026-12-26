@@ -13,13 +13,13 @@ const SPACE = new Set([0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32]);
 const KNOWN: Record<string, [number, number, number]> = {
   'look/look.css': [4, 1, 6],
   'orbs/orbs.css': [0, 7, 3],
-  'persona/persona.css': [5, 13, 10],
-  'preset/preset.css': [0, 4, 6],
-  'shell/shell.css': [37, 36, 56],
-  'style.css': [58, 58, 77],
-  'ui/listRow.css': [0, 0, 3],
-  'ui/side.css': [12, 12, 30],
-  'wi/wi.css': [12, 29, 25],
+  'persona/persona.css': [4, 10, 8],
+  'preset/preset.css': [0, 3, 6],
+  'shell/shell.css': [37, 26, 54],
+  'style.css': [56, 40, 74],
+  'ui/listRow.css': [0, 0, 2],
+  'ui/side.css': [10, 12, 27],
+  'wi/wi.css': [12, 28, 24],
 };
 
 export function count(css: string): [number, number, number] {
@@ -40,5 +40,13 @@ describe('样式尺寸', () => {
   const files = import.meta.glob<string>('./**/*.css', { query: '?raw', import: 'default', eager: true });
   it.each(Object.keys(files))('%s 没有多出规定以外的字号、圆角、间距', (f) => {
     expect(count(files[f])).toEqual(KNOWN[f.slice(2)] ?? [0, 0, 0]);
+  });
+});
+
+describe('按钮', () => {
+  const code = import.meta.glob<string>('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+  it('都用 ui/Btn.tsx，不自己写 rbt-btn', () => {
+    // 自己写 class 就会又冒出新的大小和颜色
+    expect(Object.keys(code).filter((f) => !/\.test\.|\/Btn\.tsx$/.test(f) && /['"`\s]rbt-btn(?=['"`\s-])/.test(code[f]))).toEqual([]);
   });
 });

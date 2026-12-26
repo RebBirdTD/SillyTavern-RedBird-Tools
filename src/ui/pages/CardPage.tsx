@@ -5,6 +5,7 @@
  */
 import { mayRevertCard } from '../../preset/leave';
 import { LOOK_NAME } from '../copy';
+import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { APP_NAME, confirmBox, confirmText, ctx, currentCharacter, toast } from '../../st/st';
 import { panelOpen } from '../Panel';
@@ -23,11 +24,13 @@ import { boundPersonas, CardHeader, DiffList, ExtSection, openWorldInST, persona
 import { ListRow, RowIcon } from '../ListRow';
 import { openOrbs, orbsReady } from '../../orbs';
 import { FoldSection, GroupHead, GroupIssue, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
-import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
+import { currentStTheme, loadThemes, lookOn, lookShown, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
-import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } from '../views';
+import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, openView, shellActive } from '../views';
 import { extStatus, installedExtensions, requiredExtensions } from '../../tools/cards/cards';
 import { t } from '../../i18n/i18n';
+import { Btn, btnClass } from '../Btn';
+import { openMask } from './Looks';
 
 // ------------------------------------------------------------ 卡面 ---
 
@@ -61,10 +64,10 @@ function AttentionBox({ char }: { char: unknown }) {
           <span class="rbt-attn-text"><small>{section}</small> {line.text}{line.detail && <small class="rbt-muted"> · {line.detail}</small>}</span>
           {line.edit && <EditButton title={t('编辑')} onClick={line.edit} />}
           {line.action && (
-            <button class="rbt-btn rbt-btn-small" disabled={busy} onClick={async () => {
+            <Btn small disabled={busy} onClick={async () => {
               setBusy(true);
               try { await line.action!.run(); } finally { setBusy(false); statusTick.value++; archiveVersion.value++; }
-            }}>{line.action.label}</button>
+            }}>{line.action.label}</Btn>
           )}
         </div>
       ))}
@@ -113,8 +116,8 @@ function CardBook({ info }: { info: CardInfo }) {
       {(w.state === 'missing' || w.state === 'unbound') && w.embedded !== null && (
         <div class="rbt-pick-hint">
           {taken
-            ? <>{t('已有一本同名世界书「{name}」，所以没有自动导入。', { name: w.importName })} <button class="rbt-btn rbt-btn-small" disabled={busy} onClick={overwrite}>{t('用角色卡版本覆盖当前世界书')}</button></>
-            : <button class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={busy} onClick={() => run(() => importCardWorld(info.avatar))}>{busy ? t('正在导入…') : t('导入')}</button>}
+            ? <>{t('已有一本同名世界书「{name}」，所以没有自动导入。', { name: w.importName })} <Btn small disabled={busy} onClick={overwrite}>{t('用角色卡版本覆盖当前世界书')}</Btn></>
+            : <Btn kind="primary" small disabled={busy} onClick={() => run(() => importCardWorld(info.avatar))}>{busy ? t('正在导入…') : t('导入')}</Btn>}
         </div>
       )}
       {differs && d && (
@@ -130,8 +133,8 @@ function CardBook({ info }: { info: CardInfo }) {
           <DiffList title={t('只在角色卡版本里')} entries={d.onlyCard} />
           <DiffList title={t('只在当前版本里')} entries={d.onlyWorld} />
           <div class="rbt-book-diff-btns">
-            <button class="rbt-btn rbt-btn-small" disabled={busy} onClick={overwrite}>{t('用角色卡版本覆盖当前世界书')}</button>
-            <button class="rbt-btn rbt-btn-small" disabled={busy} onClick={update}>{t('用当前世界书更新角色卡')}</button>
+            <Btn small disabled={busy} onClick={overwrite}>{t('用角色卡版本覆盖当前世界书')}</Btn>
+            <Btn small disabled={busy} onClick={update}>{t('用当前世界书更新角色卡')}</Btn>
           </div>
         </div>
       )}
@@ -145,7 +148,7 @@ function ScriptsSetupSection({ info }: { info: CardInfo }) {
   void thTick.value;
   if (!thInstalled()) {
     return info.scripts.total > 0 ? <FoldSection title={t('脚本')} summary={t('{n} 个 · 要先装酒馆助手', { n: info.scripts.total })} tone="warn">
-      <div class="rbt-pick-hint">{t('这张卡的脚本要用酒馆助手运行。')} <a class="rbt-btn rbt-btn-small" href="https://github.com/N0VI028/JS-Slash-Runner" target="_blank" rel="noopener noreferrer">{t('怎么装酒馆助手 ↗')}</a></div>
+      <div class="rbt-pick-hint">{t('这张卡的脚本要用酒馆助手运行。')} <a class={btnClass({ small: true })} href="https://github.com/N0VI028/JS-Slash-Runner" target="_blank" rel="noopener noreferrer">{t('怎么装酒馆助手 ↗')}</a></div>
     </FoldSection> : null;
   }
   const g = cardGroup(info.avatar);
@@ -198,6 +201,10 @@ function PluginsSetupSection({ info }: { info: CardInfo }) {
 
 // ----------------------------------------------------------- 美化 ---
 
+/** 从「全局工具箱 › 美化」来换这个聊天的背景图：打开现在这张卡的档案，展开「美化」 */
+const wantLook = signal(false);
+export function openChatBg(): void { archiveTarget.value = null; wantLook.value = true; openView('card'); }
+
 function LookSetupSection({ info }: { info: CardInfo }) {
   void cardLookTick.value;
   void archiveVersion.value;
@@ -208,6 +215,7 @@ function LookSetupSection({ info }: { info: CardInfo }) {
   const global = globalLookLabel();
   const shown = info.isCurrent && appliedCardTheme.value ? lookLabel(appliedCardTheme.value) : own ? lookLabel(own) : global;
   // 现在显示的这套是酒馆里的美化（不是红鸟自带的）：菜单里给一个去它详情的入口，看作者和链接
+  useEffect(() => { wantLook.value = false; }, [wantLook.value]);
   const shownRaw = info.isCurrent && appliedCardTheme.value ? appliedCardTheme.value : own ?? (lookOn.value ? RBT_LOOK : currentStTheme());
   const shownTheme = shownRaw && !shownRaw.startsWith(RBT_LOOK) && names.includes(shownRaw) ? shownRaw : '';
   const pick = (v: string | null) => { setOpen(false); setCardTheme(info.avatar, info.name, v); };
@@ -219,7 +227,7 @@ function LookSetupSection({ info }: { info: CardInfo }) {
     ...names.map((n) => ({ key: n, title: n, selected: own === n, onPick: () => pick(n) })),
   ];
   return (
-    <FoldSection title={t('美化')} summary={shown} defaultOpen action={<PanelBtn label={t('美化库')} onClick={goAll} />}>
+    <FoldSection title={t('美化')} summary={shown} defaultOpen want={wantLook.value} action={<PanelBtn label={t('美化库')} onClick={goAll} />}>
       <PickRow k={t('美化')} value={shown} pill={<Pill kind={own ? 'card' : 'global'} img={thumbnailUrl(info.avatar)} />} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: global })} selected={!own} onPick={() => pick(null)} />}
         head={t('绑定到「{name}」', { name: info.name })} options={options}
@@ -281,12 +289,13 @@ function ChatBgRow() {
           {/* 背景库可能有几十张，放最上面不用往下翻 */}
           <MenuAct icon="fa-upload" title={t('上传图片')} next onPick={() => fileRef.current?.click()} />
         </>}
-        head={t('只给这个存档用')} options={options} />
+        head={t('只给这个存档用')} options={options}
+        bottom={lookShown() && <MenuFoot inside label={t('背景图遮罩')} onClick={() => { setOpen(false); openMask(); }} />} />
       {hasAvatar && locked !== AVATAR_BG && (
         <div class="rbt-bg-quick">
-          <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { void pick(AVATAR_BG); }}>
+          <Btn small disabled={busy} onClick={() => { void pick(AVATAR_BG); }}>
             <img src={thumbnailUrl(avatar)} alt="" />{t('用卡图')}
-          </button>
+          </Btn>
         </div>
       )}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const i = e.currentTarget as HTMLInputElement; void upload(i.files?.[0]); i.value = ''; }} />
@@ -352,7 +361,7 @@ function RevertRow({ info }: { info: CardInfo }) {
       <ul class="rbt-revert-list">
         {lines.map(([k, n, a, b]) => <li key={k}><span class="rbt-revert-k">{t('{name}：', { name: n })}</span>{a}<small>{b}</small></li>)}
       </ul>
-      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={go}><i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('全部改回全局')}</button>
+      <Btn small disabled={busy} onClick={go}><i class="fa-solid fa-rotate-left" aria-hidden="true" /> {t('全部改回全局')}</Btn>
     </div>
   );
 }
@@ -396,7 +405,7 @@ export function CardPage({ avatar: forced, embedded }: { avatar?: string; embedd
       <Empty>
         <p>{t('先打开一张角色卡，这里会显示它的档案。')}</p>
         <div class="rbt-empty-actions">
-          <button type="button" class="rbt-btn" onClick={() => {
+          <Btn onClick={() => {
             panelOpen.value = false;
             // 原版界面没有角色首页：打开酒馆的角色列表
             if (!shellActive.value) {
@@ -407,7 +416,7 @@ export function CardPage({ avatar: forced, embedded }: { avatar?: string; embedd
             }
             // 回到首页（关掉现在的聊天），收起工具箱，首页就是角色库
             (document.querySelector('#option_close_chat') as HTMLElement | null)?.click();
-          }}>{shellActive.value ? t('去首页选卡') : t('打开角色列表')}</button>
+          }}>{shellActive.value ? t('去首页选卡') : t('打开角色列表')}</Btn>
         </div>
       </Empty>
     );

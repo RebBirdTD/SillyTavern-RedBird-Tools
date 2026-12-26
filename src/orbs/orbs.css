@@ -36,9 +36,8 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-orbs { --rbt-orb-min: 170px; }
 .rbt-orb-none { min-height: var(--rbt-orb-min); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 14px; color: var(--t2); }
 .rbt-orb-none > .rbt-spin { width: 32px; height: 32px; border-width: 3px; }
-.rbt-orbs .rbt-orb-none > .rbt-btn { height: auto; min-height: 44px; padding-inline: 24px; }
 .rbt-orb-wait { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t3); }
-.rbt-orbs .rbt-btn.rbt-orb-all { height: auto; flex: none; align-self: stretch; justify-content: center; min-height: 44px; }
+.rbt-orbs .rbt-btn.rbt-orb-all { flex: none; align-self: stretch; }
 /* 列表自己滚，底部这块一直在 */
 .rbt-sheet2.rbt-orbs { max-height: 86vh; max-height: 86dvh; }
 .rbt-orbs > .rbt-sheet2-body { flex: 0 1 auto; min-height: 0; padding-bottom: 12px; overscroll-behavior: contain; }
@@ -49,23 +48,23 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 /* 开关周围也点得到 */
 .rbt-sheet2-foot .rbt-switch { box-sizing: content-box; padding: 12px 4px; }
 .rbt-sheet2-foot .rbt-switch > span { inset: 12px 4px; }
-.rbt-orbs .rbt-btn.rbt-orb-pick { width: 100%; height: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rbt-orbs .rbt-btn.rbt-orb-pick { width: 100%; }
 @media (max-width: 1000px) {
   .rbt-orbs > .rbt-sheet2-foot { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
 }
 /* 盖在最上面：比任何悬浮球都高 */
-.rbt-orb-ring { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; border: 3px solid var(--rbd-accent, #0a84ff); animation: rbt-orb-in 0.2s ease-out; }
+.rbt-orb-ring { position: fixed; z-index: 2147483647; pointer-events: none; box-sizing: border-box; border: 3px solid var(--rbd-accent); animation: rbt-orb-in 0.2s ease-out; }
 @keyframes rbt-orb-in { from { opacity: 0; transform: scale(1.4); } }
 .rbt-orb-cover { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; touch-action: none; cursor: crosshair; transition: opacity 0.15s; }
-.rbt-orb-cover > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: rgba(0, 0, 0, 0.45); }
+.rbt-orb-cover > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: var(--rbd-scrim); }
 /* 点选时的提示：要大，一眼看到。放在哪由 pick.ts 算，不压到球 */
-.rbt-orb-hint { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-radius: 18px; background: var(--rbd-accent, #0a84ff); color: #fff; font-size: 17px; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45); transition: background 0.15s; }
+.rbt-orb-hint { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-radius: 18px; background: var(--rbd-accent); color: var(--rbd-on-accent); font-size: 17px; font-weight: 600; line-height: 1.35; box-shadow: var(--rbd-shadow-menu); transition: background 0.15s; }
 .rbt-orb-hint > i { flex: none; font-size: 20px; }
 .rbt-orb-hint > span { min-width: 0; }
-.rbt-orb-cover .rbt-orb-hint > .rbt-btn { height: auto; flex: none; min-height: 44px; padding-inline: 16px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: #fff; }
+.rbt-orb-cover .rbt-orb-hint > .rbt-btn { flex: none; border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--rbd-on-accent); }
 .rbt-orb-hint.miss { background: #c2410c; animation: rbt-orb-shake 0.35s; }
 @keyframes rbt-orb-shake { 25% { transform: translateX(calc(-50% - 8px)); } 50% { transform: translateX(calc(-50% + 8px)); } 75% { transform: translateX(calc(-50% - 4px)); } }
-.rbt-orb-miss { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #c2410c; color: #fff; font-size: 20px; pointer-events: none; animation: rbt-orb-in 0.2s ease-out; }
+.rbt-orb-miss { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #c2410c; color: var(--rbd-on-accent); font-size: 20px; pointer-events: none; animation: rbt-orb-in 0.2s ease-out; }
 /* 排在最前面：手机上按钮多时，排在后面要滑动才看得到。只改显示顺序，酒馆助手会按元素顺序找它要用的那组 */
 .qr--buttons.rbt-orb-qr, .rbt-orb-qr > .qr--button { order: -1; }
 /* 快速回复关着时自己放的那一排，和酒馆的同一个样子 */
@@ -74,7 +73,7 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-orb-qrrow .qr--button { display: flex; align-items: center; justify-content: center; flex: none; margin: 0; padding: 2px 8px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 10px; color: var(--SmartThemeBodyColor); font-size: 12px; line-height: 20px; white-space: nowrap; cursor: pointer; }
 /* 手机上按屏幕底边定位不准：先铺一层和屏幕一样大的，再放在它里面 */
 .rbt-orb-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; pointer-events: none; }
-.rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text1, #ececf1); font-size: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+.rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1); color: var(--rbd-text1); font-size: 14px; box-shadow: var(--rbd-shadow-menu); }
 .rbt-orb-bar > span { min-width: 0; }
-.rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; min-height: 36px; }
+.rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { .rbt-orb-ring, .rbt-orb-hint.miss, .rbt-orb-miss { animation: none; } .rbt-sheet2.rbt-orbs, .rbt-orb-cover, .rbt-orb-hint, .rbt-orb-row .rbt-we-eye { transition: none; } .rbt-orb-row .rbt-we-eye:active { transform: none; } }

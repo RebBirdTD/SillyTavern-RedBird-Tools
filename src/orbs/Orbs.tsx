@@ -17,6 +17,7 @@ import { faceOf, OrbFace } from './OrbFace';
 import { pickOrb } from './pick';
 import { inQr, setInQr } from './qr';
 import { labelsOf, readCode, sourceOfOrb, type Code, type Source } from './source';
+import { Btn } from '../ui/Btn';
 
 export const orbsOpen = signal(false);
 /** 玩家在屏幕上点出来的：这次打开页面期间一直列着 */
@@ -155,11 +156,11 @@ function Panel() {
             <div class="rbt-switch-text"><span>{t('加到快速回复栏')}</span><small>{t('在输入框上方显示「悬浮球收纳」按钮')}</small></div>
             <Toggle checked={inQr.value} onChange={setInQr} label={t('加到快速回复栏')} />
           </div>
-          <button type="button" class="rbt-btn rbt-orb-pick" onClick={() => { void pick(); }}><i class="fa-solid fa-hand-pointer" aria-hidden="true" /> {orbs && !orbs.length ? t('在屏幕上点它') : t('没列出来？在屏幕上点它')}</button>
+          <Btn large class="rbt-orb-pick" onClick={() => { void pick(); }}><i class="fa-solid fa-hand-pointer" aria-hidden="true" /> {orbs && !orbs.length ? t('在屏幕上点它') : t('没列出来？在屏幕上点它')}</Btn>
         </>}>
-        {gone > 0 && <button type="button" class="rbt-btn rbt-orb-all" onClick={() => { setAllShown(true); orbsOpen.value = false; }}>{t('暂时显示隐藏的 {n} 个', { n: gone })}</button>}
+        {gone > 0 && <Btn large class="rbt-orb-all" onClick={() => { setAllShown(true); orbsOpen.value = false; }}>{t('暂时显示隐藏的 {n} 个', { n: gone })}</Btn>}
         {wait && <div class="rbt-orb-none" role="status"><span class="rbt-spin" aria-hidden="true" />{t('正在找屏幕上的悬浮球…')}</div>}
-        {!orbs && failed && <div class="rbt-orb-none" role="alert">{t('没能找到悬浮球')}<button type="button" class="rbt-btn" onClick={() => { void refresh(true); }}>{t('重试')}</button></div>}
+        {!orbs && failed && <div class="rbt-orb-none" role="alert">{t('没能找到悬浮球')}<Btn onClick={() => { void refresh(true); }}>{t('重试')}</Btn></div>}
         {orbs?.length === 0 && <div class="rbt-orb-none">{t('屏幕上没有找到悬浮球')}</div>}
         {!!orbs?.length && (
           <div class="rbt-orb-list" role="list" onTouchStart={noop}>
@@ -201,7 +202,7 @@ export function Orbs({ host }: { host: HTMLElement }) {
     <div class="rbt-orb-stage">
       <div class="rbt-orb-bar" role="status">
         <span>{t('已显示隐藏的 {n} 个悬浮球', { n: hiddenNow().length })}</span>
-        <button type="button" class="rbt-btn rbt-btn-small" onClick={() => setAllShown(false)}>{t('重新隐藏')}</button>
+        <Btn small onClick={() => setAllShown(false)}>{t('重新隐藏')}</Btn>
       </div>
     </div>
   );

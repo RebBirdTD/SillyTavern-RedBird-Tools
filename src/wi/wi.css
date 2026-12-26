@@ -28,8 +28,8 @@ button.rbt-wi-modebtn { all: unset; box-sizing: border-box; display: inline-flex
 button.rbt-wi-modebtn > i { font-size: 10px; }
 button.rbt-wi-modebtn:hover { background: var(--g2h); color: var(--t1); }
 /* 在原版界面里：换回红鸟版的按钮醒目一点 */
-button.rbt-wi-modebtn.cta { height: 28px; padding: 0 12px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 600; }
-button.rbt-wi-modebtn.cta:hover { background: color-mix(in srgb, var(--accent) 86%, #fff); color: #fff; }
+button.rbt-wi-modebtn.cta { height: 28px; padding: 0 12px; border-radius: 14px; background: var(--accent); color: var(--rbd-on-accent); font-weight: 600; }
+button.rbt-wi-modebtn.cta:hover { background: var(--rbd-accent-hover); color: var(--rbd-on-accent); }
 button.rbt-wi-modebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .rbt-wi-field { display: flex; align-items: center; gap: 8px; min-height: 34px; }
@@ -162,19 +162,18 @@ h2.rbt-wi-title-h { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 0; font-size: 
 /* 还放不下的：点一下名字看全，再点收起 */
 h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-head > .rbt-pick { flex: none; width: auto; }
-button.rbt-wi-switch { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); font-size: 13px; cursor: pointer; white-space: nowrap; }
-button.rbt-wi-switch > i { font-size: 10px; color: var(--t2); }
-button.rbt-wi-switch:hover { background: var(--rbd-raise-hover); }
-button.rbt-wi-switch.open { background: var(--accent-soft); color: var(--accent-ink); }
-button.rbt-wi-switch.open > i { color: inherit; }
-button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rbt-wi-head .rbt-more-btn { width: 40px; height: 32px; min-height: 32px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); }
 .rbt-wi-head .rbt-more-btn:hover { background: var(--rbd-raise-hover); }
-.rbt-wi-owner { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
+/* 手机：⋯ 和「切换」一样高，名字的第一行和它们对齐中线（按钮 34px，字 32px） */
+@media (max-width: 1000px) {
+  .rbt-wi-head .rbt-more-btn { height: 34px; min-height: 34px; }
+  .rbt-wi-head > h2.rbt-wi-title-h { margin-top: 1px; }
+}
+.rbt-wi-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
 .rbt-wi-bio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rbt-wi-owner-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-owner-n { flex: none; }
-.rbt-wi-ownerbtn + .rbt-wi-owner-n { margin-left: 5px; color: var(--t3); }
+.rbt-wi-ownerbtn + .rbt-wi-owner-n { color: var(--t3); }
 .rbt-wi-gs .rbt-wi-grow-row.chk > .rbt-check-row:has(.rbt-check-text > small) { align-items: flex-start; }
 /* 「绑定：卡名 ›」点了打开备注和角色卡；按钮看着就是一行字，上下留出手指点的地方，不撑高这一行 */
 .rbt-wi-ownerbtn { display: flex; align-items: center; gap: 7px; min-width: 0; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -183,7 +182,7 @@ button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-o
 @media (max-width: 1000px) { .rbt-wi-ownerbtn { margin: -8px 0; min-height: 40px; } }
 .rbt-wi-owner-ic { color: var(--t3); font-size: 12px; }
 .rbt-wi-avs { display: inline-flex; flex: none; }
-.rbt-wi-avs > img, .rbt-wi-avs > .more { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rbd-bg1, #1e1e21); margin-left: -7px; box-sizing: content-box; }
+.rbt-wi-avs > img, .rbt-wi-avs > .more { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rbd-bg1); margin-left: -7px; box-sizing: content-box; }
 .rbt-wi-avs > :first-child { margin-left: 0; }
 .rbt-wi-avs > .more { display: inline-grid; place-items: center; background: var(--g3); color: var(--t2); font-size: 9px; }
 .rbt-wi-bookpop .rbt-menu { min-width: 340px; }
@@ -219,14 +218,14 @@ button.rbt-wi-globalbtn:focus-visible { outline: 2px solid var(--accent); outlin
 
 /* ===== 浮在最上面的面板（全局设置、备注和绑定的角色卡）：电脑上在中间，手机上从底部弹出 ===== */
 .rbt-sheet2-wrap { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 10050; display: flex; align-items: flex-start; justify-content: center; }
-.rbt-sheet2-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
-.rbt-sheet2 { position: relative; margin-top: 7vh; width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--rbd-bg1, #1e1e21); color: var(--rbd-text1, #ececf1); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); border: 1px solid var(--rbd-line, rgba(255, 255, 255, 0.08)); }
+.rbt-sheet2-scrim { position: absolute; inset: 0; background: var(--rbd-scrim); }
+.rbt-sheet2 { position: relative; margin-top: 7vh; width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: 14px; background: var(--rbd-bg1); color: var(--rbd-text1); box-shadow: var(--rbd-shadow-modal); border: 1px solid var(--rbd-line); }
 .rbt-sheet2.wide { width: min(900px, 94vw); }
 .rbt-sheet2-grab { display: none; }
 .rbt-sheet2-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 8px 20px; }
 .rbt-sheet2-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rbt-sheet2-t > b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-sheet2-t > small { font-size: 12px; color: var(--rbd-text3, #6e737c); }
+.rbt-sheet2-t > small { font-size: 12px; color: var(--rbd-text3); }
 .rbt-sheet2-body { overflow: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
 
 /* 全局设置：分组的底板，每行左边名字、右边控件 */
@@ -250,7 +249,7 @@ button.rbt-wi-globalbtn:focus-visible { outline: 2px solid var(--accent); outlin
 .rbt-ruler-ticks > i { width: 3px; height: 3px; border-radius: 50%; background: color-mix(in srgb, var(--t1) 30%, transparent); }
 .rbt-ruler-ticks > i.end { width: 2px; height: 10px; border-radius: 1px; }
 .rbt-ruler-thumb { position: absolute; top: 6px; bottom: 6px; left: var(--x); width: 3px; transform: translateX(-50%); border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); pointer-events: none; }
-.rbt-ruler-bubble { position: absolute; bottom: calc(100% + 6px); left: var(--x); transform: translateX(-50%); padding: 2px 9px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.rbt-ruler-bubble { position: absolute; bottom: calc(100% + 6px); left: var(--x); transform: translateX(-50%); padding: 2px 9px; border-radius: 12px; background: var(--accent); color: var(--rbd-on-accent); font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 button.rbt-ruler-val { all: unset; box-sizing: border-box; position: absolute; right: 4px; top: 4px; bottom: 4px; min-width: 72px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--t1); font-variant-numeric: tabular-nums; cursor: text; white-space: nowrap; }
 button.rbt-ruler-val > small { font-weight: 400; font-size: 11px; color: var(--t3); }
 button.rbt-ruler-val.none { color: var(--t2); }
@@ -265,7 +264,7 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
   /* 手机：面板从底部弹出 */
   .rbt-sheet2-wrap { align-items: flex-end; }
   .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90vh; border-radius: 16px 16px 0 0; border-bottom: 0; }
-  .rbt-sheet2-grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--rbd-text1, #fff) 25%, transparent); margin: 8px auto 0; }
+  .rbt-sheet2-grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--rbd-text1) 25%, transparent); margin: 8px auto 0; }
   .rbt-sheet2-head { padding: 8px 12px 6px 16px; }
   .rbt-sheet2-body { padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
   .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); }
@@ -293,7 +292,7 @@ button.rbt-wi-moretoggle:hover { color: var(--accent-ink, var(--t1)); }
 button.rbt-wi-moretoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 /* 里面和全局设置同一套：分组的底板，每行左边名字、右边控件。卡片本身是浅一层的底色，所以底板用面板的深色，看得出一块块 */
 .rbt-wi-more { padding: 2px 0 4px; }
-.rbt-wi-card .rbt-wi-more .rbt-wi-grp { background: var(--rbd-bg1, #1e1e21); }
+.rbt-wi-card .rbt-wi-more .rbt-wi-grp { background: var(--rbd-bg1); }
 .rbt-wi-ctl { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .rbt-wi-ctl .rbt-pick { min-width: 150px; }
 /* 一项一行：左边名字，右边现在的值，点开是它的设置 */

@@ -3,12 +3,13 @@
  */
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
-import { bgImage, bgMaskNow } from '../../look/bgShade';
-import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
+import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
+import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
@@ -19,6 +20,8 @@ import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { Ruler } from '../Ruler';
 import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
+import { openGlobal } from '../views';
+import { openChatBg } from './CardPage';
 
 /** 几个关键颜色的小色块：面板底色、正文、斜体、引号。 */
 export function Swatches({ t, big }: { t: StTheme; big?: boolean }) {
@@ -102,7 +105,7 @@ function Dot({ c, label, on, onClick }: { c: string; label: string; on: boolean;
   return <button type="button" class={`rbt-accent-dot ${on ? 'on' : ''}`} title={label} aria-label={label} aria-pressed={on} style={{ '--c': c }} onClick={onClick} />;
 }
 
-const bgUrl = () => `url("${bgImage.value.replace(/["\\\n]/g, encodeURIComponent)}")`;
+const cssUrl = (u: string) => `url("${u.replace(/["\\\n]/g, encodeURIComponent)}")`;
 
 /** 手机沉浸阅读开着：头像 32px 宽、在名字旁边，正文占满 */
 const immersive = () => compact.value && shellOn.value && mesLayoutOn.value;
@@ -114,7 +117,7 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
   const kind: LookKind = m ? (m.light ? 'dark' : 'light') : (look.id as LookKind);
   const text = m ? (m.light ? ON_IMAGE_TEXT : '#1d1d1f') : look.preview.text;
   const style = m
-    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${bgUrl()}`, color: text }
+    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${cssUrl(bgImage.value)}`, color: text }
     : { backgroundColor: look.preview.canvas, color: text };
   return (
     <div class={`rbt-look-pv av${avatar} ${immersive() ? 'flow' : ''}`} style={style} aria-hidden="true">
@@ -129,30 +132,43 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
 
 const MASK_NAMES = [t('黑'), t('白'), t('米白')];
 
-/** 背景图：点开酒馆的「背景」面板；有图时下面调盖在图上的颜色和浓度 */
+/**
+ * 全局背景图：点开酒馆的「背景」面板。聊天单独设了背景图时，在那个面板里换到的是聊天的图，所以改去聊天工具箱
+ * （群聊在聊天工具箱里没有档案，还是去背景面板）。
+ */
 function BackgroundRow() {
-  void bgMaskNow.value; // 图的亮度是读完图才算出来的：算好以后再画一次，「自己调」从真的深浅开始
+  useEffect(() => { void loadGlobalBg(); }, []);
+  const css = globalBg();
+  const img = cssImage(css ?? '');
+  const own = currentChatBg().locked && !!currentCharacter();
   // 图的名字：酒馆背景的地址最后一段就是文件名
   let name = '';
-  try { name = decodeURIComponent(bgImage.value.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
-  const row = (
-    <LookRow k={t('背景图')}>
-      <button type="button" class="rbt-look-bg" title={name} onClick={() => openDrawer('backgrounds')}>
-        <span class="im" style={bgImage.value ? { backgroundImage: bgUrl() } : undefined} aria-hidden="true">{!bgImage.value && <i class="fa-regular fa-image" />}</span>
-        <span class="tx"><span>{bgImage.value ? name || t('背景图') : t('没有设')}</span><small>{t('和酒馆「背景」面板是同一张')}</small></span>
+  try { name = decodeURIComponent(img.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
+  return (
+    <LookRow k={t('全局背景图')}>
+      <button type="button" class="rbt-look-bg" title={name} onClick={() => (own ? openChatBg() : openDrawer('backgrounds'))}>
+        <span class="im" style={img ? { backgroundImage: cssUrl(img) } : undefined} aria-hidden="true">{!img && <i class="fa-regular fa-image" />}</span>
+        <span class="tx"><span>{img || css === null ? name || t('背景图') : t('没有设')}</span><small class={own ? 'wrap' : ''}>{own ? t('这个聊天单独设了背景图，在聊天工具箱里换') : t('和酒馆「背景」面板是同一张')}</small></span>
         <i class="fa-solid fa-chevron-right" aria-hidden="true" />
       </button>
     </LookRow>
   );
-  if (!bgImage.value) return row;
+}
+
+/**
+ * 背景图遮罩：盖在图上的颜色和浓度。所有背景图共用，现在没显示图也能调：图可能只设在某个聊天里，在首页看不到。
+ */
+function MaskRow() {
+  const maskRow = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (toMask) { toMask = false; maskRow.current?.scrollIntoView({ block: 'center' }); } });
+  void bgMaskNow.value; // 图的亮度是读完图才算出来的：算好以后再画一次，「自己调」从真的深浅开始
   const m = currentMask();
   const custom = !(MASK_COLORS as readonly string[]).includes(m.color);
   // 从自动、原图第一次切过来时，从现在盖的深浅开始调
   const pick = (mode: MaskMode) => setBgMask({ ...m, mode });
-  return (<>
-    {row}
+  return (
     <LookRow k={t('背景图遮罩')}>
-      <div class="rbt-look-mask">
+      <div class="rbt-look-mask" ref={maskRow}>
         <Seg<MaskMode> label={t('背景图遮罩')} value={m.mode} onChange={pick} options={[{ id: 'auto', label: t('自动') }, { id: 'none', label: t('原图') }, { id: 'custom', label: t('自己调') }]} />
         {m.mode === 'custom' && <>
           <div class="rbt-look-dots">
@@ -164,9 +180,10 @@ function BackgroundRow() {
           </div>
           <Ruler label={t('浓度')} value={m.alpha} min={0} max={100} unit="%" onChange={(v) => setBgMask({ ...m, alpha: Math.min(100, Math.max(0, Math.round(v))) })} />
         </>}
+        {!bgImage.value && <small class="rbt-look-note">{t('显示背景图时生效，聊天里单独设的背景图也算')}</small>}
       </div>
     </LookRow>
-  </>);
+  );
 }
 
 /** 其他美化的阅读宽度：就是酒馆「用户设置 › 聊天宽度」，两边改哪个都一样。 */
@@ -199,6 +216,9 @@ function AvatarRow({ value, onChange }: { value: string; onChange: () => void })
 
 /** 「自定义」开着没有。没点过时：手机上收着，不把美化库推到下面；电脑上美化库在旁边，直接打开。去选背景图再回来还是原样 */
 const customOpen = signal<boolean | null>(null);
+/** 从聊天工具箱来调遮罩：打开「自定义」，滚到遮罩那一行 */
+let toMask = false;
+export function openMask(): void { customOpen.value = true; toMask = true; openGlobal('looks'); }
 
 export function GlobalLook({ list }: { list: StTheme[] }) {
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;
@@ -229,6 +249,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
               </div>
             </LookRow>
             <BackgroundRow />
+            <MaskRow />
             {/* 手机屏幕本来就窄，正文总是铺满，这一项只在电脑上有用 */}
             {!compact.value && <LookRow k={t('阅读宽度')}>
               <div class="rbt-look-mask">
@@ -236,7 +257,11 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
                 {readWidth.value === 'custom' && <Ruler label={t('一行约多少字')} value={readChars.value} min={READ_CHARS.min} max={READ_CHARS.max} unit={t('字')} onChange={setReadChars} />}
               </div>
             </LookRow>}
-          </> : shellOn.value && !compact.value && <ChatWidthRow />}
+          </> : <>
+            {/* 全局用别的美化，现在这张卡单独用红鸟适配美化：遮罩在起作用，也要能调 */}
+            {lookShown() && <MaskRow />}
+            {shellOn.value && !compact.value && <ChatWidthRow />}
+          </>}
           <FontScaleRow key={`f:${theme}`} />
           <AvatarRow value={avatar} onChange={() => redraw((n) => n + 1)} />
           {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}

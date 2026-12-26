@@ -10,6 +10,7 @@ import { MoreMenu } from '../ui/Menu';
 import { Sheet } from '../ui/Sheet';
 import { Chev } from '../wi/Editor';
 import { layoutOf, menuEditing, resetLayout, saveLayout, type EditableMenu } from './menuLayout';
+import { Btn } from '../ui/Btn';
 
 export function MenuEditorHost() {
   const menu = menuEditing.value;
@@ -117,7 +118,7 @@ function MenuEditor({ menu }: { menu: EditableMenu }) {
   return (
     <Sheet title={menu.title()} sub={t('拖动排序，点击眼睛图标切换显示')} onClose={() => { menuEditing.value = null; }}>
       <div class="rbt-we">
-        <div class="rbt-we-bar"><span class="rbt-we-n">{count}</span>{settings()[menu.store] && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void reset(); }}>{t('恢复默认')}</button>}<button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建分组')}</button></div>
+        <div class="rbt-we-bar"><span class="rbt-we-n">{count}</span>{settings()[menu.store] && <Btn small onClick={() => { void reset(); }}>{t('恢复默认')}</Btn>}<Btn small onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建分组')}</Btn></div>
         <div class="rbt-ps-list" role="list" ref={list}>
           {drawn}
           <div key="more" class="rbt-ps-wrap">

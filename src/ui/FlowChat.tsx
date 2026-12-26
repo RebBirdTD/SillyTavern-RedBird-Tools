@@ -12,12 +12,12 @@ import { ctx } from '../st/st';
 import { fmtTokens } from './common';
 import { t } from '../i18n/i18n';
 
-const C_REPLY = 'var(--rbd-accent, #0a84ff)';
+const C_REPLY = 'var(--rbd-accent)';
 const C_PLUGIN = 'color-mix(in srgb, var(--t1) 45%, transparent)';
-const C_HOT = 'var(--warnc, #e0a040)';
-const C_CACHE = 'color-mix(in srgb, var(--rbd-accent, #0a84ff) 45%, var(--t1))';
-const C_WAIT = 'color-mix(in srgb, var(--rbd-accent, #0a84ff) 25%, var(--t1))';
-const C_THINK = 'color-mix(in srgb, var(--rbd-accent, #0a84ff) 55%, var(--t1))';
+const C_HOT = 'var(--rbd-warn)';
+const C_CACHE = 'color-mix(in srgb, var(--rbd-accent) 45%, var(--t1))';
+const C_WAIT = 'color-mix(in srgb, var(--rbd-accent) 25%, var(--t1))';
+const C_THINK = 'color-mix(in srgb, var(--rbd-accent) 55%, var(--t1))';
 /** 一屏最多几根柱子，多了分页 */
 const PAGE = 60;
 
