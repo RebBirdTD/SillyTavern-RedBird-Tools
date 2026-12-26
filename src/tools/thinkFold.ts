@@ -9,7 +9,7 @@ import { extensionItems } from '../ext/blocks';
 import { ownPanel, showExtension } from '../ext/state';
 import { t } from '../i18n/i18n';
 import { DEFAULT_THINK_TAGS, partialThinkOpen, prefixTag, splitThink } from '../core/think';
-import { ctx, escHtml, settings, type Any } from '../st/st';
+import { ctx, escHtml, reloadChatSafe, settings, type Any } from '../st/st';
 import { openDrawer } from '../shell/drawers';
 
 /** 正则之后到 Markdown 之后，思考块先换成这个记号，Markdown 不会改动它 */
@@ -44,10 +44,11 @@ const SPIN_MS = 900;
 let birdLive: () => boolean = () => false;
 
 function thinkingLabel(think: string): string {
-  // 小红鸟已经在写「正在思考 · 用时 · 字数」：这里不再写一遍，只留能点开看的标题
-  if (birdLive()) return t('思考过程');
+  const spin = `<span class="rbt-think-spin" style="animation-delay:-${Date.now() % SPIN_MS}ms"></span>`;
+  // 小红鸟已经在写「正在思考 · 用时 · 字数」：这里不再写一遍，只留转圈和能点开看的标题
+  if (birdLive()) return spin + t('思考过程');
   const n = think.replace(/\s/g, '').length;
-  return `<span class="rbt-think-spin" style="animation-delay:-${Date.now() % SPIN_MS}ms"></span>${t('思考中…')}`
+  return `${spin}${t('思考中…')}`
     + (n ? `<span class="rbt-think-count">${t('{n} 字@@思考', { n })}</span>` : '');
 }
 
@@ -74,15 +75,19 @@ function openThinkSettings(): void {
   }, 300);
 }
 
-/** 设置改了：重画开头是思考块的消息（只重画这些，别的消息里有前端界面，重画会重新加载）。 */
+/**
+ * 设置改了：有开头是思考块的消息时，重画聊天。
+ * 不能只用 updateMessageBlock 换掉那几条的字：酒馆助手画好的前端（状态栏这类）就在里面，换掉后它不知道要再画，会露出代码。
+ */
 export function refreshThinkFold(oldTags: readonly string[] = thinkTags()): void {
   const c = ctx();
   const tags = thinkTags();
-  (c.chat as Any[] ?? []).forEach((m, id) => {
-    if (m?.is_user || m?.is_system) return;
+  const hit = (c.chat as Any[] ?? []).some((m) => {
+    if (m?.is_user || m?.is_system) return false;
     const text = String(m?.extra?.display_text ?? m?.mes ?? '');
-    if (splitThink(text, oldTags) || splitThink(text, tags)) c.updateMessageBlock?.(id, m);
+    return !!(splitThink(text, oldTags) || splitThink(text, tags));
   });
+  if (hit) void reloadChatSafe();
 }
 
 export function installThinkFold(live: () => boolean): void {
@@ -145,6 +150,9 @@ export function installThinkFold(live: () => boolean): void {
     const ev = c.eventTypes?.[k];
     if (ev) c.eventSource?.on(ev, redrawLast);
   }
-  // 工具箱加载前已经画好的消息
-  refreshThinkFold();
+  // 工具箱加载前已经画好的消息。酒馆可能还在载入这个聊天，等一下再画；之后才画的会经过上面的钩子，不用管
+  if (settings().thinkFold && document.querySelector('#chat > .mes')) {
+    const id = c.getCurrentChatId?.();
+    setTimeout(() => { if (ctx().getCurrentChatId?.() === id) refreshThinkFold(); }, 1000);
+  }
 }

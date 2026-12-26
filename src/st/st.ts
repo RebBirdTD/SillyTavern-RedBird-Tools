@@ -125,7 +125,7 @@ export function canSwitchChat(): boolean {
 
 export function chatBusy(): boolean {
   if (ctx().isGenerating?.()) return true;
-  if (document.querySelector('#chat .edit_textarea')) return true;
+  if (document.querySelector('#chat :is(.edit_textarea, .reasoning_edit_textarea)')) return true;
   const stop = document.getElementById('mes_stop');
   return !!stop && getComputedStyle(stop).display !== 'none';
 }
@@ -133,20 +133,39 @@ export function chatBusy(): boolean {
 let reloadWaiting = false;
 
 /**
- * 用内存里的聊天把消息重画一遍（让正则的显示效果马上生效）。不从磁盘重新读：
- * 酒馆重新读聊天时如果网络断一下，会把存档覆盖成只剩开场白（见 chatGuard.ts），也会取消还没到点的自动保存。
+ * 显示方式变了（正则、思考过程）：按内存里的聊天，把页面上每条消息的内容就地换一遍。
+ * 不把消息拆掉再画：楼数没变，拆掉会丢掉看到的位置和点「显示更多」加载的楼层，TauriTavern 的长聊天优化也不许插件拆。
+ * 不从磁盘重新读：酒馆重新读聊天时如果网络断一下，会把存档覆盖成只剩开场白（见 chatGuard.ts），也会取消还没到点的自动保存。
  */
 async function redrawChat(): Promise<void> {
   const c = ctx();
-  if (typeof c.printMessages === 'function') {
-    // 先把现在的消息和「显示更多消息」都拿掉再画：点过「显示更多」时，前面多出来的消息不会被重画，按钮还会跑到中间
-    document.querySelectorAll('#chat > .mes, #show_more_messages').forEach((el) => el.remove());
-    await c.printMessages();
-    // 告诉插件消息重新画过了：酒馆助手收到这个会把前端（状态栏、小手机这类）重新画出来。
-    // 用的是酒馆点「显示更多消息」时发的事件；不发「这条消息画好了」，免得自动朗读这类插件当成新消息
-    if (c.eventTypes?.MORE_MESSAGES_LOADED) await c.eventSource?.emit(c.eventTypes.MORE_MESSAGES_LOADED);
+  const box = document.getElementById('chat');
+  if (!box || typeof c.updateMessageBlock !== 'function') { await c.reloadCurrentChat?.(); return; }
+  const rows = [...box.querySelectorAll<HTMLElement>(':scope > .mes[mesid]')];
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 5;
+  const top = box.getBoundingClientRect().top;
+  const seen = rows.find((el) => el.getBoundingClientRect().bottom > top);
+  const from = seen?.getBoundingClientRect().top ?? 0;
+  const keepPlace = (): void => {
+    if (atEnd) box.scrollTop = box.scrollHeight;
+    else if (seen) box.scrollTop += seen.getBoundingClientRect().top - from;
+  };
+  let media = false;
+  for (const el of rows) {
+    const id = Number(el.getAttribute('mesid'));
+    const m = c.chat?.[id];
+    // 酒馆自己的系统消息（临时聊天的提示、/help 的列表）不走正则和折叠，里面的按钮和搜索框换掉就坏了
+    if (!m || (m.is_system && m.name === 'SillyTavern System')) continue;
+    if (m.extra?.media?.length || m.extra?.files?.length) media = true;
+    c.updateMessageBlock(id, m);
   }
-  else await c.reloadCurrentChat();
+  keepPlace();
+  // 有图片时，酒馆最多等 0.2 秒把图片放好，再按旧位置滚一次：等它滚完再对回来
+  if (media) setTimeout(() => { if (box.contains(seen ?? null)) keepPlace(); }, 300);
+  // 换内容时，酒馆助手画在消息里的前端（状态栏、小手机这类）也没了。发酒馆自己打开聊天时的「聊天已载入」，它收到后会全部再画一遍。
+  // 不发「显示更多消息」：那时它只补没画过的楼层，以为画过的还在，状态栏就空了。
+  // 也不逐条发「消息改了」「画好了」：自动翻译、自动总结、自动朗读会当成新内容再做一遍
+  if (c.eventTypes?.CHAT_LOADED) await c.eventSource?.emit(c.eventTypes.CHAT_LOADED, { detail: { id: c.characterId, character: c.characters?.[c.characterId] } });
 }
 
 /**
@@ -155,8 +174,9 @@ async function redrawChat(): Promise<void> {
  */
 export async function reloadChatSafe(): Promise<void> {
   const c = ctx();
+  // 临时聊天没有聊天名，也要能重画
+  if (!document.querySelector('#chat > .mes')) return;
   const id = c.getCurrentChatId?.();
-  if (!id) return;
   if (!chatBusy()) { await redrawChat(); return; }
   if (reloadWaiting) return;
   reloadWaiting = true;

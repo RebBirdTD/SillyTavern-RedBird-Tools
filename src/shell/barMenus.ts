@@ -121,7 +121,7 @@ const chatMenu: BarMenu = {
   close: () => document.getElementById('options_button')?.click(),
 };
 
-function row(cls: string, icon: string, text: string, order: number, click: (e: MouseEvent) => void): HTMLButtonElement {
+function row(cls: string, icon: string, text: string, order: number, click?: () => void): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `rbt-wand-x ${cls}`;
@@ -132,7 +132,7 @@ function row(cls: string, icon: string, text: string, order: number, click: (e: 
   const s = document.createElement('span');
   s.textContent = text;
   b.append(i, s);
-  b.addEventListener('click', click);
+  if (click) b.addEventListener('click', click);
   return b;
 }
 
@@ -167,11 +167,7 @@ function apply(menu: BarMenu): void {
   };
   const group = (g: string, name: string, ids: string[]) => {
     const open = menu.opened.has(g);
-    const b = row('rbt-wand-g', open ? 'fa-chevron-down' : 'fa-chevron-right', name, o++, (e) => {
-      e.stopPropagation(); // 点别处会关菜单，展开一组不算
-      if (open) menu.opened.delete(g); else menu.opened.add(g);
-      apply(menu);
-    });
+    const b = row('rbt-wand-g', open ? 'fa-chevron-down' : 'fa-chevron-right', name, o++); // 点击在 toggleGroup 里接
     b.dataset.g = g;
     b.setAttribute('aria-expanded', String(open));
     const n = document.createElement('small');
@@ -189,6 +185,20 @@ function apply(menu: BarMenu): void {
   if (focus !== undefined) box.querySelector<HTMLElement>(`.rbt-wand-x[data-g="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
+/**
+ * 展开、收起一组。菜单什么时候关由酒馆决定：酒馆等点击处理完才关，TauriTavern 在点击送到按钮之前就关了。
+ * 所以在最外层先接住，不再往里传：两边都不会把它当成「选了一项」。
+ */
+function toggleGroup(e: MouseEvent): void {
+  const b = e.target instanceof Element ? e.target.closest<HTMLElement>('.rbt-wand-g') : null;
+  const menu = b && [wandMenu, chatMenu].find((m) => m.box()?.contains(b));
+  if (!menu) return;
+  e.stopPropagation();
+  const g = b.dataset.g ?? '';
+  if (!menu.opened.delete(g)) menu.opened.add(g);
+  apply(menu);
+}
+
 function install(menu: BarMenu): void {
   const btn = document.getElementById(menu.button);
   if (!btn || !menu.box()) { setTimeout(() => install(menu), 1000); return; }
@@ -201,6 +211,7 @@ function install(menu: BarMenu): void {
 }
 export function installBarMenus(): void {
   install(wandMenu); install(chatMenu);
+  document.addEventListener('click', toggleGroup, true);
   // 换到原版界面、在设置里关掉时马上还原，不等下次打开菜单
   for (const m of [wandMenu, chatMenu]) effect(() => { if (!menuOn(m.store)) apply(m); });
 }
