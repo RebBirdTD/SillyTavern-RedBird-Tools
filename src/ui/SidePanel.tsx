@@ -75,8 +75,16 @@ export interface FilterOption<T extends string> { value: T; label: string; /** �
 
 /** 筛选：只放筛选。在 ListBar 里左右滑，单独用时放不下就换行 */
 export function SideFilter<T extends string>({ value, options, onChange }: { value: T; options: FilterOption<T>[]; onChange: (v: T) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // 左右滑的那一行：选中的总在看得见的地方（搜索时筛选会收起，条数的位数也会变）
+  useLayoutEffect(() => {
+    const box = ref.current; const on = box?.querySelector<HTMLElement>('.rbt-side-pill.on');
+    if (!box || !on || box.scrollWidth <= box.clientWidth) return;
+    const b = box.getBoundingClientRect(); const r = on.getBoundingClientRect();
+    if (r.left < b.left) box.scrollLeft -= b.left - r.left; else if (r.right > b.right) box.scrollLeft += r.right - b.right;
+  }, [value, options.map((o) => o.label).join()]);
   return (
-    <div class="rbt-side-filter" role="group" aria-label={t('筛选')}>
+    <div class="rbt-side-filter" ref={ref} role="group" aria-label={t('筛选')}>
       {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.dot && <span class={`rbt-wi-dot ${o.dot}`} aria-hidden="true" />}{o.label}</button>)}
     </div>
   );

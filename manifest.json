@@ -10,6 +10,6 @@
   "version": "0.7.12",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "扩展、正则、人设库、预设库和世界书库的列表上面少了一行：搜索、「管理」和「新建」排在一起，总数写在「全部」后面。电脑上，扩展、正则和人设左边的列表加宽了，名字能多显示几个字。",
-  "rbt_whats_new_en": "The extension, regex, persona, preset and lorebook lists have one less row on top: search, Manage and New share a line, and the total is shown next to All. On desktop, the extension, regex and persona lists are wider, so longer names fit."
+  "rbt_whats_new": "扩展、正则、人设库、预设库和世界书库的列表上面少了一行：搜索框和「管理」「新建」「安装」这些按钮排在一起，总数写在「全部」后面。电脑上，扩展、正则和人设左边的列表加宽了，名字能多显示几个字。",
+  "rbt_whats_new_en": "The extension, regex, persona, preset and lorebook lists have one less row on top: the search box and buttons share a line, and the total is shown next to All. On desktop, the extension, regex and persona lists are wider, so longer names fit."
 }

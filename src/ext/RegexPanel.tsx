@@ -96,10 +96,10 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const f = filter.value;
   // 顺序就是运行的先后，停用的留在原位，不挪到最后
   const hits = all.filter(({ s }) => matchText(q.value, nameOf(s)));
-  const shown = hits.filter(({ scope, s }) => f === 'all' || (f === 'off' ? !isOn(scope, s) : f === scope));
+  const shown = hits.filter(({ scope, s }) => f === 'all' || (f === 'off' ? !(isAllowed(scope) && isOn(scope, s)) : f === scope));
   const seen = shown.map((x) => x.k);
   /** 有正则、还没允许运行的预设或角色卡：提醒一次；单看这一组时换成一个总开关，允许过的也能关 */
-  const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || (f === 'all' && !isAllowed(x))));
+  const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || ((f === 'all' || f === 'off') && !isAllowed(x))));
   const chosen = picked.filter((k) => seen.includes(k));
   const byScope = (scope: RxScope) => chosen.filter((k) => k.startsWith(`${scope}:`)).map((k) => k.slice(scope.length + 1));
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
