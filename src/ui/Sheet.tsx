@@ -54,7 +54,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>
           {lead}
           {tools}
-          <button type="button" class="rbt-iconbtn rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
+          <button type="button" class="rbt-titlebar-x rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
         </div>
         <div class="rbt-sheet2-body">{children}</div>
         {foot && <div class="rbt-sheet2-foot">{foot}</div>}
