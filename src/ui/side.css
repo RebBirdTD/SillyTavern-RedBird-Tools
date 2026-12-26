@@ -60,7 +60,7 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 @media (max-width: 1000px) { .rbt-lb.managing { top: 56px; } }
 
 /* 列表的表头：每一列都写名字，同一个字号、同一个灰 */
-.rbt-wi-colhead { color: var(--t3); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
+.rbt-wi-colhead { color: var(--t3); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .rbt-wi-colhead .end { text-align: right; }
 .rbt-btn.rbt-btn:is(.up, .rbt-side-up) { color: var(--accent-ink); font-weight: 600; }
 .rbt-btn.rbt-side-up { flex: none; }
@@ -105,7 +105,7 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 }
 .rbt-side-upd > div { display: flex; align-items: center; gap: 8px; }
 .rbt-side-upd label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0; padding-left: 10px; font-size: 13px; color: var(--t1); cursor: pointer; }
-.rbt-side-upd > .rbt-side-upd-err { padding: 0 0 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--t1); }
+.rbt-side-upd > .rbt-side-upd-err { padding: 0 0 8px 10px; font-size: 12px; line-height: 1.45; color: var(--t1); }
 .rbt-side-upd-err > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rbt-side-upd-ok { color: var(--rbd-ok); }
 .rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--rbd-menu); font-size: 12.5px; color: var(--t1); }

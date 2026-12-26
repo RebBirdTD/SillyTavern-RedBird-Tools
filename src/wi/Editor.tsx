@@ -367,7 +367,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       )}
 
       <div class="rbt-wi-list" ref={listRef} role="list">
-        {loading && <Empty>{t('正在打开「{name}」', { name: book })}</Empty>}
+        {loading && <Empty busy>{t('正在打开「{name}」', { name: book })}</Empty>}
         {!loading && !total && <Empty>{t('这本世界书还没有条目。')}</Empty>}
         {total > 0 && !list.length && <Empty>{t('没有符合的条目')}</Empty>}
         {shown.map((e) => (managing

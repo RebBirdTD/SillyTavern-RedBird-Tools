@@ -284,7 +284,7 @@ button.rbt-wi-sechead:hover > i { color: var(--t1); }
 .rbt-wi-grow-row.keys { padding: 8px 0; }
 .rbt-wi-grow-row.keys > .rbt-wi-keys { flex: 1; min-width: 0; }
 input.rbt-wi-textin { width: 220px !important; max-width: 100%; margin: 0 !important; }
-.rbt-wi-filtersum { margin-left: 0; flex: 1 1 auto; color: var(--t2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-wi-filtersum { margin-left: 0; flex: 1 1 auto; color: var(--t2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-filterlink { flex: none; font-size: 12.5px; }
 @media (max-width: 1000px) {
   button.rbt-wi-moretoggle { min-height: 44px; }

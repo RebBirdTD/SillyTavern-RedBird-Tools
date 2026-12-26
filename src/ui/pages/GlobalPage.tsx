@@ -11,7 +11,7 @@ import { bookOwners, globalValue, heldByCard, keepForOwner, setGlobal, trueGloba
 import { currentBookScopes } from '../../tools/flow/capture';
 import { openDrawer } from '../../shell/drawers';
 import { refreshEnv, type EnvItem, type EnvSubItem } from '../../tools/env/env';
-import { CheckMark, Tag, Toggle } from '../common';
+import { CheckMark, Empty, Tag, Toggle } from '../common';
 import { ListRow } from '../ListRow';
 import { Popup, Select, type Opt } from './setupParts';
 import { extensionItems } from '../../ext/blocks';
@@ -114,7 +114,7 @@ export function SubItemList({ items, groupOff, scope }: { items: EnvSubItem[]; g
         </div>
       )}
       {shown.map((s) => <SubItemRow key={s.id} sub={s} scope={scope} />)}
-      {!shown.length && <small class="rbt-muted">{t('没有符合的正则')}</small>}
+      {!shown.length && <Empty>{t('没有符合的正则')}</Empty>}
     </div>
   );
 }
@@ -187,7 +187,7 @@ export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */
   });
   return (
     <div class={`rbt-side-tools rbt-side-rows rbt-grows ${isPhone() ? 'phone' : ''}`}>
-      {!books.length && <small class="rbt-muted">{t('暂无全局世界书。')}</small>}
+      {!books.length && <Empty>{t('暂无全局世界书。')}</Empty>}
       {books.map((w) => {
         const owner = owners.get(w);
         return (

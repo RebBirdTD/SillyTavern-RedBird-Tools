@@ -83,7 +83,7 @@ export function ScriptGroupSection({ g, title, hint }: { g: ThGroup; title?: str
       // 别的卡：酒馆助手只能编辑正在聊的卡，所以不放「编辑」
       g.editable ? <Btn small title={t('在酒馆助手里编辑、新建或导入脚本')} onClick={openScriptManager}>{t('编辑脚本')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn> : undefined
     }>
-      {total === 0 ? <small class="rbt-muted">{t('没有脚本。')}</small> : <>
+      {total === 0 ? <Empty>{t('没有脚本。')}</Empty> : <>
         <AllowRow g={g} />
         {!g.editable && <small class="rbt-muted">{t('打开这张角色卡后，可开关单个脚本。')}</small>}
         <NodeRows g={g} />
@@ -124,7 +124,7 @@ export function ScriptsPage() {
             <NavRow key={p.name} title={p.name} sub={t('{n} 个脚本', { n: p.count })} trailing={!p.allowed ? <Tag tone="bad">{t('未允许运行')}</Tag> : undefined}
               onClick={() => openDetail({ kind: 'preset', name: p.name }, back, 'tab:scripts')} />
           ))}
-          {!otherPresets.length && <small class="rbt-muted">{curPreset ? t('没有其他含脚本的预设。') : t('暂无含脚本的预设。')}</small>}
+          {!otherPresets.length && <Empty>{curPreset ? t('没有其他含脚本的预设。') : t('暂无含脚本的预设。')}</Empty>}
         </Section>
       </>}
       cards={<>
@@ -134,7 +134,7 @@ export function ScriptsPage() {
             <NavRow key={c.avatar} img={thumbnailUrl(c.avatar)} title={c.name} sub={t('{n} 个脚本', { n: c.count })} trailing={!c.allowed ? <Tag tone="bad">{t('未允许运行')}</Tag> : undefined}
               onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back, t('脚本'))} />
           ))}
-          {!otherCards.length && <small class="rbt-muted">{curCard ? t('没有其他含脚本的角色卡。') : t('暂无含脚本的角色卡。')}</small>}
+          {!otherCards.length && <Empty>{curCard ? t('没有其他含脚本的角色卡。') : t('暂无含脚本的角色卡。')}</Empty>}
         </Section>
       </>}
     />

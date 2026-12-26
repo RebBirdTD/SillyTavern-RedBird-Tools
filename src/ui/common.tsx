@@ -56,9 +56,9 @@ export function Tip({ children, action, onDismiss }: { children: ComponentChildr
   );
 }
 
-/** 列表是空的、搜不到、还在读：都用这一个。note = 详情页里的一段说明，靠左排 */
-export function Empty({ children, note, class: cls, role }: { children: ComponentChildren; note?: boolean; class?: string; role?: 'status' | 'alert' }) {
-  return <div class={`rbt-empty${note ? ' note' : ''}${cls ? ` ${cls}` : ''}`} role={role}>{children}</div>;
+/** 列表是空的、搜不到、还在读：都用这一个，上面有只灰色小鸟（左上角的品牌标志）。busy = 还在读，不放小鸟；role 有值（进行中、出错）也不放。note = 详情页里的一段说明，靠左排 */
+export function Empty({ children, note, busy, class: cls, role }: { children: ComponentChildren; note?: boolean; busy?: boolean; class?: string; role?: 'status' | 'alert' }) {
+  return <div class={`rbt-empty${note ? ' note' : ''}${cls ? ` ${cls}` : ''}`} role={role}>{!note && !busy && !role && <i class="rbt-empty-bird fa-solid fa-crow" aria-hidden="true" />}{children}</div>;
 }
 
 export function Toggle({ checked, onChange, title, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; title?: string; /** 读屏念的名字 */ label?: string; disabled?: boolean }) {

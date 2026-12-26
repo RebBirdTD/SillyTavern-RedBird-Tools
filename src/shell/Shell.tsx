@@ -340,7 +340,7 @@ function ChatList({ q, auto }: { q: string; auto?: boolean }) {
         </section>
       ))}
       {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
-      {!groups.length && <Empty>{recentLoading.value ? t('读取中…') : q ? t('没有符合的聊天') : t('还没有聊天')}</Empty>}
+      {!groups.length && <Empty busy={recentLoading.value}>{recentLoading.value ? t('读取中…') : q ? t('没有符合的聊天') : t('还没有聊天')}</Empty>}
     </div>
   );
 }

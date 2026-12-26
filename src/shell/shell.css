@@ -356,7 +356,7 @@ body.rbt-shell.rbt-shell-lcollapsed .rbt-left { display: none; }
 .rbt-brand:hover { background: var(--rbd-bg2); }
 .rbt-brand-mark { font-size: 16px; color: var(--rbd-brand); } /* 品牌标志：红色小鸟（字体图标，各系统显示一致，不用 emoji） */
 .rbt-left-brand { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.rbt-ver { font-size: 11.5px; color: var(--rbd-text3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rbt-ver { font-size: 12px; color: var(--rbd-text3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 有新版本：普通按钮（浅底、细边、圆角矩形），右上角一个红点 */
 button.rbt-ver.new {
   position: relative; display: inline-flex; align-items: center; margin: 0 0 0 4px; padding: 3px 10px;
@@ -1089,7 +1089,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 }
 .rbt-foot-menu a:hover { background: var(--rbd-bg2-hover); }
 .rbt-foot-menu a i { font-size: 12px; opacity: 0.75; }
-.rbt-menu-caption { padding: 6px var(--rbd-s-2) 4px; font-size: 11.5px; color: var(--rbd-text3); }
+.rbt-menu-caption { padding: 6px var(--rbd-s-2) 4px; font-size: 12px; color: var(--rbd-text3); }
 .rbt-foot-menu a + .rbt-menu-caption { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--rbd-line); }
 .rbt-asheet-items .rbt-menu-caption { padding: 12px 16px 6px; font-size: 13px; }
 /* 装好后问一次的弹窗 */
@@ -1912,7 +1912,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-float-menu.tight button:has(> .rbt-menu-two) { height: auto; min-height: 40px; padding-block: 3px; }
 .rbt-float-menu.tight .rbt-menu-two { min-width: 0; line-height: 1.3; }
 .rbt-float-menu.tight .rbt-menu-two > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-float-menu.tight .rbt-menu-two > small { font-size: 11.5px; }
+.rbt-float-menu.tight .rbt-menu-two > small { font-size: 12px; }
 .rbt-float-menu.tight .rbt-float-sep { margin-block: 3px; }
 
 .rbt-swp-raw { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -1935,7 +1935,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp .rbt-swp-jump input { width: 52px; height: 30px; box-sizing: border-box; margin: 0; padding: 0 6px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--rbd-text1) 9%, transparent); color: var(--rbd-text1); font: inherit; text-align: center; appearance: textfield; -moz-appearance: textfield; }
 .rbt-swp .rbt-swp-jump input::-webkit-inner-spin-button { display: none; }
 .rbt-swp-facts { color: var(--rbd-text3); font-size: 12px; opacity: 1; }
-.rbt-swp-why { flex: none; padding: 10px 16px 0; color: var(--rbd-text2); font-size: 12.5px; opacity: 1; }
+.rbt-swp-why { flex: none; padding: 10px 16px 0; color: var(--rbd-text2); font-size: 12px; opacity: 1; }
 .rbt-swp-keys { color: var(--rbd-text3); font-size: 12px; opacity: 1; white-space: nowrap; }
 .rbt-swp-row { flex: none; scroll-margin: 52px 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--rbd-text1) 5%, transparent); }
 .rbt-swp-row.on { background: color-mix(in srgb, var(--rbd-text1) 14%, transparent); }

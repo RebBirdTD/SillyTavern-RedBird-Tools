@@ -405,7 +405,7 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
           })}
         </div>
       )}
-      {!cards.length && <small class="rbt-muted">{empty}</small>}
+      {!cards.length && <Empty>{empty}</Empty>}
     </Section>
   );
 }
@@ -525,9 +525,9 @@ function ModelsPage() {
               {filters.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={f === id} class={f === id ? 'active' : ''} onClick={() => { modelFilter.value = id; }}>{label} {n}</button>)}
             </div>
             {rows}
-            {!rows.length && f === 'all' && <small class="rbt-muted">{t('还没有绑定的模型。在预设详情、角色档案或「角色」标签里可以设。')}</small>}
-            {!rows.length && f === 'cards' && <small class="rbt-muted">{t('还没有角色卡绑定模型。在角色档案或「角色」标签里可以设。')}</small>}
-            {!rows.length && f === 'presets' && presetBindsConnection() && <small class="rbt-muted">{t('还没有预设绑定模型。在预设详情里可以设。')}</small>}
+            {!rows.length && f === 'all' && <Empty>{t('还没有绑定的模型。在预设详情、角色档案或「角色」标签里可以设。')}</Empty>}
+            {!rows.length && f === 'cards' && <Empty>{t('还没有角色卡绑定模型。在角色档案或「角色」标签里可以设。')}</Empty>}
+            {!rows.length && f === 'presets' && presetBindsConnection() && <Empty>{t('还没有预设绑定模型。在预设详情里可以设。')}</Empty>}
             {f !== 'cards' && !presetBindsConnection() && <small class="rbt-muted">{t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型。')}</small>}
           </Section>
         </div>
@@ -557,7 +557,7 @@ function PersonaLibrary() {
   return (
     <div class="rbt-page" ref={pageRef}>
       <PersonaList ids={all} nav keep={at} stay={stayMark} onPick={(id) => openDetail({ kind: 'persona', id }, GLOBAL_TAB_LABELS.personas, undefined, { ...at, top: box()?.scrollTop ?? 0 })} />
-      {!all.length && <small class="rbt-muted">{t('还没有人设。')}</small>}
+      {!all.length && <Empty>{t('还没有人设。')}</Empty>}
     </div>
   );
 }
@@ -836,15 +836,13 @@ function BackupPage() {
     <div class="rbt-page">
       <div class="rbt-page-cols">
         <div class="rbt-page-group">
-          <Section title={t('导出和导入')}>
-            <small class="rbt-muted">{t('导出工具箱设置，用于备份或换电脑。文件包含角色卡的来源、说明和绑定的设置，以及预设、世界书和扩展的备注。')}</small>
+          <Section title={t('导出和导入')} hint={t('把角色档案，以及预设、世界书和扩展的备注存成文件，用于备份或换电脑。合并时保留较新的记录。')}>
             <div class="rbt-row">
               <Btn kind="primary" onClick={() => exportArchive()}>{t('导出')}</Btn>
               <Btn onClick={() => pickFile('merge')}>{t('导入并合并')}</Btn>
               <Btn onClick={() => pickFile('overwrite')}>{t('导入并覆盖')}</Btn>
               <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onFile} />
             </div>
-            <small class="rbt-muted">{t('合并：同一条记录保留较新的版本。覆盖：全部换成文件里的内容。')}</small>
           </Section>
           {ov.orphans.length > 0 && (
             <Section title={t('未匹配角色卡的档案')} hint={t('角色卡可能已删除，或重新导入后文件名变了。')}>
@@ -861,11 +859,11 @@ function BackupPage() {
         <div class="rbt-page-group">
           <Section title={t('角色卡备份')} hint={t('更新角色卡前自动备份原卡，每张卡保留最近 3 份')}>
             {cardList.map((b) => <CardBackupRow key={b.file} b={b} />)}
-            {!cardList.length && <small class="rbt-muted">{t('还没有备份。')}</small>}
+            {!cardList.length && <Empty>{t('还没有备份。')}</Empty>}
           </Section>
           <Section title={t('世界书备份')} hint={t('替换世界书或更新角色卡前，都会自动备份原版本')}>
             {backups.map((b) => <BackupRow key={b.file} b={b} />)}
-            {!backups.length && <small class="rbt-muted">{t('还没有备份。')}</small>}
+            {!backups.length && <Empty>{t('还没有备份。')}</Empty>}
           </Section>
         </div>
       </div>
@@ -949,7 +947,7 @@ function LooksPage() {
             {!org && (
               <RedbirdLooks />
             )}
-            {themesLoading.value && !list.length ? <Section sub title={t('其他美化')}><small class="rbt-muted">{t('读取中…')}</small></Section> : (
+            {themesLoading.value && !list.length ? <Section sub title={t('其他美化')}><Empty busy>{t('读取中…')}</Empty></Section> : (
             <FolderList
               embed
               kind="theme"
