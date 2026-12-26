@@ -39,6 +39,30 @@
   /* 唯一强调色：当前 / 焦点 / 可操作。脚本会把它写在 <html> 上 */
   --rbd-accent: #0a84ff;
   --rbd-accent-soft: color-mix(in srgb, var(--rbd-accent) 18%, transparent);
+  --rbd-accent-hover: color-mix(in srgb, var(--rbd-accent) 88%, #fff);
+  --rbd-on-accent: #fff;     /* 强调色、状态色实底上的字 */
+  /* 状态色只有这三种：好了 / 要留意 / 出错和删除。字、图标、圆点都用它，淡底用 -soft。
+     别的主题下和正文色混，所以浅色主题会自动变深；自带美化在下面各写一份。字放在 -soft 上也有 4.5:1 */
+  --rbd-ok: color-mix(in srgb, #30d158 28%, var(--SmartThemeBodyColor));
+  --rbd-warn: color-mix(in srgb, #f0a43a 30%, var(--SmartThemeBodyColor));
+  --rbd-bad: color-mix(in srgb, #ff453a 55%, var(--SmartThemeBodyColor));
+  --rbd-ok-soft: color-mix(in srgb, var(--rbd-ok) 14%, transparent);
+  --rbd-warn-soft: color-mix(in srgb, var(--rbd-warn) 14%, transparent);
+  --rbd-bad-soft: color-mix(in srgb, var(--rbd-bad) 14%, transparent);
+  --rbd-badge: #f0a43a;      /* 角上的数字：固定亮橙底深色字，哪套美化都一样醒目 */
+  --rbd-on-badge: #1d1d1f;
+  --rbd-brand: #e5484d;      /* 小红鸟自己的红，只给标志用 */
+  /* 盖住后面的内容；浮在上面的菜单、弹窗的阴影 */
+  --rbd-scrim: rgba(0, 0, 0, 0.5);
+  --rbd-shadow-menu: 0 0 0 1px var(--rbd-hairline), 0 12px 32px rgba(0, 0, 0, 0.4);
+  --rbd-shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.25); /* 分段里选中的那一段、开关的圆点 */
+  --rbd-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.5);
+  /* 直接压在图片上的字和按钮：图片深浅不定，所以固定深底白字，不跟着美化变 */
+  --rbd-img-text: #fff;
+  --rbd-img-ink: #141418;
+  --rbd-img-ok: #7bed98;
+  --rbd-img-bad: #ff8a80;
+  --rbd-img-star: #ffd45e;
   /* 你的消息的底色：中性的一点点，只用来分清轮次。不用强调色——强调色只表示「当前 / 可以点」 */
   --rbd-user-tint: color-mix(in srgb, var(--SmartThemeBodyColor) 2.5%, transparent);
   /* 圆角只有这一套：小标记 4 / 按钮、输入框、列表行 8 / 卡片、消息、提示 12 / 弹窗、大面板、输入栏 16 / 首页角色卡 20。
@@ -78,6 +102,9 @@ html.rbt-look {
   --rbd-bg2-hover: #2c2c30;
   --rbd-bg3: rgba(118, 118, 128, 0.16);  /* 输入框：半透明填充，放在哪层上都比那层亮一点 */
   --rbd-text1: #ececf1;
+  --rbd-ok: #6ad49c;
+  --rbd-warn: #f0a43a;
+  --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.7);
   --rbd-text3: rgba(235, 235, 245, 0.62);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
@@ -104,6 +131,9 @@ html.rbt-look.rbt-look-light {
   --rbd-bg2-hover: #f6f5f2;
   --rbd-bg3: rgba(118, 118, 128, 0.12);
   --rbd-text1: #1d1d1f;
+  --rbd-ok: #176629;
+  --rbd-warn: #8f4000;
+  --rbd-bad: #ad0011;
   --rbd-text2: rgba(60, 60, 67, 0.86);
   --rbd-text3: rgba(60, 60, 67, 0.74);
   --rbd-hairline: rgba(0, 0, 0, 0.08);
@@ -135,6 +165,9 @@ html.rbt-look.rbt-look-warm {
   --rbd-bg2-hover: #f3ebd6;
   --rbd-bg3: rgba(91, 70, 40, 0.1);
   --rbd-text1: #3b2f22;
+  --rbd-ok: #125c23;
+  --rbd-warn: #8a3d00;
+  --rbd-bad: #a30010;
   --rbd-text2: rgba(59, 47, 34, 0.86);
   --rbd-text3: rgba(59, 47, 34, 0.72);
   --rbd-hairline: rgba(59, 47, 34, 0.1);
@@ -156,10 +189,6 @@ html.rbt-look.rbt-look-warm {
   --white60a: rgba(59, 47, 34, 0.6);
   --white70a: rgba(59, 47, 34, 0.7);
 }
-/* 浅底上，提醒 / 正常 / 出错这几个状态色要深一点才看得清 */
-html.rbt-look:is(.rbt-look-light, .rbt-look-warm) .rbt-scope,
-html.rbt-look:is(.rbt-look-light, .rbt-look-warm) .rbt-panel { --ok: #248a3d; --warnc: #b25000; --bad: #d70015; }
-
 /* ---------- 2. 把酒馆的主题变量换成这一套 ----------
    酒馆把主题颜色直接写在 <html style="…"> 上，所以这里要 !important 才压得过。
    酒馆里由这些变量算出来的颜色（思考过程的字色等）会跟着一起变。 */
@@ -211,6 +240,9 @@ html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
   /* 压在图上的次要字（时间、楼层号、顶栏的存档名、图标）：图有亮有暗，灰字比平时调亮一档，不然像按不了 */
   color-scheme: dark;
   --rbd-text1: #ececf1;
+  --rbd-ok: #6ad49c;
+  --rbd-warn: #f0a43a;
+  --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
@@ -332,7 +364,7 @@ html.rbt-look .menu_button:not(.disabled):not([disabled]).active {
   background-color: var(--rbd-bg2-hover);
 }
 html.rbt-look .menu_button.redWarningBG,
-html.rbt-look .menu_button.caution { background-color: color-mix(in srgb, #ff453a 70%, var(--rbd-bg2)); }
+html.rbt-look .menu_button.caution { background-color: color-mix(in srgb, var(--rbd-bad) 70%, var(--rbd-bg2)); }
 
 /* 勾选框：没勾是浅填充，勾上是强调色 + 白勾 */
 html.rbt-look input[type='checkbox'] {
@@ -424,6 +456,9 @@ html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav { background: rg
 html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav {
   color-scheme: dark;
   --rbd-text1: #ececf1;
+  --rbd-ok: #6ad49c;
+  --rbd-warn: #f0a43a;
+  --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-bg2: rgba(255, 255, 255, 0.08);
@@ -444,6 +479,9 @@ html.rbt-look #send_form {
 html.rbt-look.rbt-has-bg #send_form {
   color-scheme: dark;
   --rbd-text1: #ececf1;
+  --rbd-ok: #6ad49c;
+  --rbd-warn: #f0a43a;
+  --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --SmartThemeBodyColor: #ececf1 !important;
@@ -468,6 +506,9 @@ html.rbt-look.rbt-has-bg.rbt-bg-light :is(#chat, #sheld > .rbt-gen, #send_form),
 html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav {
   color-scheme: light;
   --rbd-text1: #1d1d1f;
+  --rbd-ok: #176629;
+  --rbd-warn: #8f4000;
+  --rbd-bad: #ad0011;
   --rbd-text2: rgba(40, 40, 46, 0.88);
   --rbd-text3: rgba(40, 40, 46, 0.76);
   --rbd-hairline: rgba(0, 0, 0, 0.09);
@@ -500,7 +541,7 @@ html.rbt-look.rbt-has-bg.rbt-bg-light #send_form {
   border-color: rgba(0, 0, 0, 0.1);
 }
 html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell .rbt-to-latest { --rbt-ink: #1d1d1f; --rbt-paper: #ffffff; }
-html.rbt-look #send_form.no-connection, html.rbt-look.rbt-has-bg.rbt-bg-light #send_form.no-connection { border-color: color-mix(in srgb, #ff453a 50%, transparent); }
+html.rbt-look #send_form.no-connection, html.rbt-look.rbt-has-bg.rbt-bg-light #send_form.no-connection { border-color: color-mix(in srgb, var(--rbd-bad) 50%, transparent); }
 html.rbt-look #send_textarea { background-color: transparent; border-color: transparent; }
 /* 输入栏两边的图标保持一行，不要因为栏变窄就挤成两行把输入栏撑高 */
 html.rbt-look #leftSendForm, html.rbt-look #rightSendForm { flex-wrap: nowrap; flex-shrink: 0; width: auto; }
@@ -571,9 +612,9 @@ html.rbt-look #toast-container > div::before {
   font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 17px; line-height: 1;
   content: "\f05a"; color: var(--rbd-accent);
 }
-html.rbt-look #toast-container > .toast-success::before { content: "\f058"; color: #30d158; }
-html.rbt-look #toast-container > .toast-warning::before { content: "\f071"; color: #ff9f0a; }
-html.rbt-look #toast-container > .toast-error::before { content: "\f057"; color: #ff453a; }
+html.rbt-look #toast-container > .toast-success::before { content: "\f058"; color: var(--rbd-ok); }
+html.rbt-look #toast-container > .toast-warning::before { content: "\f071"; color: var(--rbd-warn); }
+html.rbt-look #toast-container > .toast-error::before { content: "\f057"; color: var(--rbd-bad); }
 html.rbt-look #toast-container .toast-close-button {
   position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; margin: 0; padding: 0;
   border-radius: 50%; background: none; color: var(--rbd-text3); text-shadow: none; opacity: 1;
@@ -666,7 +707,7 @@ html.rbt-look :is(#openai_api-presets, #range_block_openai, #openai_settings > d
 /* 卡片里：标题条不再自己是一块（卡片就是它的底） */
 html.rbt-look #openai_api-presets .standoutHeader { background-color: transparent; padding-left: 0; padding-right: 0; }
 /* 卡片里的输入框比卡片亮一档 */
-html.rbt-look :is(#openai_api-presets, #range_block_openai, #openai_settings) :is(.text_pole, select, textarea, .range-block-counter input) { background-color: var(--rbd-bg3, color-mix(in srgb, var(--rbd-text1) 10%, transparent)); }
+html.rbt-look :is(#openai_api-presets, #range_block_openai, #openai_settings) :is(.text_pole, select, textarea, .range-block-counter input) { background-color: var(--rbd-bg3); }
 
 /* 小标题 */
 /* 上面卡片那条规则里有更具体的选择器，这里把 id 写两遍，才能盖过它的上内边距 */
@@ -710,6 +751,9 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
 :is(body.rbt-ink-dark, body.rbt-ink-light) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) {
   --SmartThemeBodyColor: rgb(var(--rbt-ink));
   --rbd-text1: rgb(var(--rbt-ink));
+  --rbd-ok: color-mix(in srgb, #30d158 28%, rgb(var(--rbt-ink)));
+  --rbd-warn: color-mix(in srgb, #f0a43a 30%, rgb(var(--rbt-ink)));
+  --rbd-bad: color-mix(in srgb, var(--rbd-bad) 60%, rgb(var(--rbt-ink)));
   --rbd-text2: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t2, 66%), transparent);
   --rbd-text3: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: rgba(var(--rbt-ink), 0.08);

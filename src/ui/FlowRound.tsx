@@ -21,9 +21,9 @@ import { labelText, t, type Label } from '../i18n/i18n';
 
 // ------------------------------------------------------------- 公共 ---
 
-const C_THINK = 'color-mix(in srgb, var(--rbd-accent, #0a84ff) 55%, var(--t1))';
-const C_WRITE = 'var(--rbd-accent, #0a84ff)';
-const C_WAIT = 'color-mix(in srgb, var(--rbd-accent, #0a84ff) 25%, var(--t1))';
+const C_THINK = 'color-mix(in srgb, var(--rbd-accent) 55%, var(--t1))';
+const C_WRITE = 'var(--rbd-accent)';
+const C_WAIT = 'color-mix(in srgb, var(--rbd-accent) 25%, var(--t1))';
 const C_INPUT = 'color-mix(in srgb, var(--t1) 60%, transparent)';
 
 /** 上限条上面一行：左边是设置名和上限（后面可以跟「修改 ↗」），右边是已用多少。 */

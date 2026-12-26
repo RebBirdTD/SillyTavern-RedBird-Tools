@@ -209,7 +209,7 @@ export function FlowView() {
           {/* 标题只写这一页是什么；是哪一轮、哪个预设写在下面 */}
           <div class="rbt-sec-h">
             <b>{t('输入明细')}</b>
-            {!result.aligned && <Tag color="#c98a00" title={t('拿不到预设的结构，来源是按文字推测的')}>{t('推测')}</Tag>}
+            {!result.aligned && <Tag color="var(--rbd-warn)" title={t('拿不到预设的结构，来源是按文字推测的')}>{t('推测')}</Tag>}
             <span class="rbt-push"><UnitToggle /></span>
           </div>
           {/* 一行一件事：哪一楼（谁写的）、什么时候发给 AI 的、用的哪个预设 */}

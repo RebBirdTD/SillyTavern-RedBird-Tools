@@ -31,9 +31,9 @@ import { openBookInEditor } from '../../shell/worldNote';
 import { t } from '../../i18n/i18n';
 import { LongField } from '../LongField';
 
-export const OK = '#2fbf8f';
-export const WARN = '#f0a43a';
-export const BAD = '#e5484d';
+export const OK = 'var(--rbd-ok)';
+export const WARN = 'var(--rbd-warn)';
+export const BAD = 'var(--rbd-bad)';
 
 // --------------------------------------------------------------- bits ---
 
