@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.11",
+  "version": "0.7.12",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复：拨动「收起回复开头的思考过程」或开关正则后，用酒馆助手画的状态栏会变成代码或消失。在 TauriTavern 里，点魔法棒菜单的「更多」会关掉整个菜单，现在可以展开。AI 思考时，「思考过程」前面的转圈也回来了。",
-  "rbt_whats_new_en": "Fixed: status bars drawn by TavernHelper turned into code or disappeared after you changed the thinking option or switched a regex on or off. In TauriTavern, tapping More in the magic wand menu closed the whole menu; it now opens. While the AI is thinking, the spinner in front of Reasoning is back."
+  "rbt_whats_new": "扩展、正则、人设库、预设库和世界书库的列表上面少了一行：搜索、「管理」和「新建」排在一起，总数写在「全部」后面。电脑上，扩展、正则和人设左边的列表加宽了，名字能多显示几个字。",
+  "rbt_whats_new_en": "The extension, regex, persona, preset and lorebook lists have one less row on top: search, Manage and New share a line, and the total is shown next to All. On desktop, the extension, regex and persona lists are wider, so longer names fit."
 }
