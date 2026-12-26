@@ -9,7 +9,7 @@ import { extensionItems } from '../ext/blocks';
 import { ownPanel, showExtension } from '../ext/state';
 import { t } from '../i18n/i18n';
 import { DEFAULT_THINK_TAGS, partialThinkOpen, prefixTag, splitThink } from '../core/think';
-import { ctx, escHtml, settings, type Any } from '../st/st';
+import { ctx, escHtml, reloadChatSafe, settings, type Any } from '../st/st';
 import { openDrawer } from '../shell/drawers';
 
 /** 正则之后到 Markdown 之后，思考块先换成这个记号，Markdown 不会改动它 */
@@ -74,15 +74,19 @@ function openThinkSettings(): void {
   }, 300);
 }
 
-/** 设置改了：重画开头是思考块的消息（只重画这些，别的消息里有前端界面，重画会重新加载）。 */
+/**
+ * 设置改了：有开头是思考块的消息时，重画聊天。
+ * 不能只用 updateMessageBlock 换掉那几条的字：酒馆助手画好的前端（状态栏这类）就在里面，换掉后它不知道要再画，会露出代码。
+ */
 export function refreshThinkFold(oldTags: readonly string[] = thinkTags()): void {
   const c = ctx();
   const tags = thinkTags();
-  (c.chat as Any[] ?? []).forEach((m, id) => {
-    if (m?.is_user || m?.is_system) return;
+  const hit = (c.chat as Any[] ?? []).some((m) => {
+    if (m?.is_user || m?.is_system) return false;
     const text = String(m?.extra?.display_text ?? m?.mes ?? '');
-    if (splitThink(text, oldTags) || splitThink(text, tags)) c.updateMessageBlock?.(id, m);
+    return !!(splitThink(text, oldTags) || splitThink(text, tags));
   });
+  if (hit) void reloadChatSafe();
 }
 
 export function installThinkFold(live: () => boolean): void {

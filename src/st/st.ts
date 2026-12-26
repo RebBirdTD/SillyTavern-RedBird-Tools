@@ -142,9 +142,10 @@ async function redrawChat(): Promise<void> {
     // 先把现在的消息和「显示更多消息」都拿掉再画：点过「显示更多」时，前面多出来的消息不会被重画，按钮还会跑到中间
     document.querySelectorAll('#chat > .mes, #show_more_messages').forEach((el) => el.remove());
     await c.printMessages();
-    // 告诉插件消息重新画过了：酒馆助手收到这个会把前端（状态栏、小手机这类）重新画出来。
-    // 用的是酒馆点「显示更多消息」时发的事件；不发「这条消息画好了」，免得自动朗读这类插件当成新消息
-    if (c.eventTypes?.MORE_MESSAGES_LOADED) await c.eventSource?.emit(c.eventTypes.MORE_MESSAGES_LOADED);
+    // 告诉插件消息全部重新画过了：用酒馆自己重新载入聊天时发的「聊天已载入」，酒馆助手收到后会把前端（状态栏、小手机这类）从头再画一遍。
+    // 不能发「显示更多消息」：那时酒馆助手只补没画过的楼层，以为画过的还在，状态栏就空了。
+    // 也不逐条发「这条消息画好了」，免得自动朗读这类插件当成新消息
+    if (c.eventTypes?.CHAT_LOADED) await c.eventSource?.emit(c.eventTypes.CHAT_LOADED, { detail: { id: c.characterId, character: c.characters?.[c.characterId] } });
   }
   else await c.reloadCurrentChat();
 }
