@@ -12,7 +12,7 @@ import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, ManageBar, ManageBtn, NowTag, GlobalTag, pickState, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
 import { SideBar, SideFilter, SideRow, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -270,8 +270,8 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
               <div class="rbt-pe-uses">
                 {isNow && <NowTag big>{t('当前人设')}</NowTag>}
                 {isGlobal && <GlobalTag big>{t('全局人设')}</GlobalTag>}
-                {cards.map((c) => <span key={c.avatar} class="rbt-pe-use"><img src={thumbnailUrl(c.avatar)} alt="" />{t('绑定：{name}', { name: c.name })}</span>)}
-                {locked && <span class="rbt-pe-use"><i class="fa-solid fa-lock" aria-hidden="true" />{t('锁定在存档「{name}」', { name: chatName() })}</span>}
+                {cards.map((c) => <Tag key={c.avatar} class="big"><img src={thumbnailUrl(c.avatar)} alt="" /><span>{t('绑定：{name}', { name: c.name })}</span></Tag>)}
+                {locked && <Tag class="big"><i class="fa-solid fa-lock" aria-hidden="true" /><span>{t('锁定在存档「{name}」', { name: chatName() })}</span></Tag>}
               </div>
             )}
             {!isNow && pu().personas?.[now] !== undefined && <div class="rbt-pe-cur"><img src={personaImage(now)} alt="" />{t('当前人设：{name}', { name: personaName(now) })}</div>}

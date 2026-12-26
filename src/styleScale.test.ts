@@ -13,7 +13,7 @@ const SPACE = new Set([0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32]);
 const KNOWN: Record<string, [number, number, number]> = {
   'look/look.css': [4, 1, 6],
   'orbs/orbs.css': [0, 7, 3],
-  'persona/persona.css': [5, 11, 9],
+  'persona/persona.css': [4, 10, 8],
   'preset/preset.css': [0, 3, 6],
   'shell/shell.css': [37, 26, 54],
   'style.css': [56, 40, 74],

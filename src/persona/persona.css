@@ -48,9 +48,6 @@ body.rbt-shell #PersonaManagement > .rbt-sheet-head > .rbt-pe-headright:not(:emp
 h2.rbt-pe-name { margin: 4px 0 0; font-size: 36px; line-height: 1.15; font-weight: 800; color: var(--rbd-text1); overflow-wrap: anywhere; }
 .rbt-pe-nick { color: color-mix(in srgb, var(--rbd-text1) 80%, transparent); font-size: 14px; }
 .rbt-pe-uses { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.rbt-pe-use { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 4px; border-radius: 15px; background: color-mix(in srgb, var(--rbd-text1) 12%, transparent); color: var(--rbd-text1); font-size: 12.5px; max-width: 100%; }
-.rbt-pe-use > img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
-.rbt-pe-use > i { width: 22px; text-align: center; font-size: 11px; opacity: 0.75; }
 .rbt-pe-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .rbt-pe-pic { position: relative; flex: none; height: 300px; max-width: 46%; border-radius: 14px; overflow: hidden; box-shadow: var(--rbd-shadow-menu); }
 .rbt-pe-pic > img { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; }
