@@ -197,7 +197,7 @@ export function VarsView() {
       </div>
 
       {shown.map((g) => <GroupBlock key={g.key || '_'} g={g} sources={sources} onlyChanged={onlyChanged} />)}
-      {!shown.length && <Empty>{t('没有符合的变量。')}</Empty>}
+      {!shown.length && <Empty>{t('没有符合的变量')}</Empty>}
       <LocalVars data={local} />
     </div>
   );

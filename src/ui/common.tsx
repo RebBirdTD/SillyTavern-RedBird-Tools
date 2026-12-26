@@ -56,8 +56,9 @@ export function Tip({ children, action, onDismiss }: { children: ComponentChildr
   );
 }
 
-export function Empty({ children }: { children: ComponentChildren }) {
-  return <div class="rbt-empty">{children}</div>;
+/** 列表是空的、搜不到、还在读：都用这一个。note = 详情页里的一段说明，靠左排 */
+export function Empty({ children, note, class: cls, role }: { children: ComponentChildren; note?: boolean; class?: string; role?: 'status' | 'alert' }) {
+  return <div class={`rbt-empty${note ? ' note' : ''}${cls ? ` ${cls}` : ''}`} role={role}>{children}</div>;
 }
 
 export function Toggle({ checked, onChange, title, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; title?: string; /** 读屏念的名字 */ label?: string; disabled?: boolean }) {

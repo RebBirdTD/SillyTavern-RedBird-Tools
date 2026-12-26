@@ -93,12 +93,9 @@ body.rbt-resizing #sheld { transition: none !important; }
 
 .rbt-body { flex: 1; overflow-y: auto; padding: var(--rbd-s-3) var(--rbd-s-4) var(--rbd-s-5); }
 
-.rbt-empty {
-  padding: 32px 12px;
-  text-align: center;
-  color: var(--rbt-muted);
-  line-height: 1.8;
-}
+/* 空列表、搜不到、读取中（common.tsx 的 Empty）：全工具箱一个样子，在它那块地方居中 */
+.rbt-empty { padding: 24px 12px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--rbd-text3); text-wrap: balance; }
+.rbt-empty.note { padding: 8px 0; text-align: left; text-wrap: wrap; }
 .rbt-muted { color: var(--rbt-muted); }
 .rbt-danger { color: var(--rbd-bad); }
 .rbt-ok { color: var(--rbd-ok); }
@@ -404,7 +401,7 @@ body.rbt-resizing #sheld { transition: none !important; }
   background: var(--rbd-seg-on); color: var(--rbd-text1); font-weight: 600; box-shadow: var(--rbd-shadow-knob);
 }
 :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) button:is(.active, .on)::after { display: none; }
-@media (max-width: 1000px) { :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) button { height: 32px; font-size: 13px; } }
+@media (max-width: 1000px) { :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) button { height: 36px; font-size: 13px; } }
 .rbt-header { gap: 10px; border-bottom: 1px solid var(--hair); }
 
 /* ---- 分区：一块浅一层的圆角底色，没有边框 ---- */
@@ -475,7 +472,6 @@ body.rbt-resizing #sheld { transition: none !important; }
   color: var(--t2);
   padding: var(--rbd-s-3) var(--rbd-s-4);
 }
-.rbt-empty { padding: 16px 8px; font-size: 12px; color: var(--t3); line-height: 1.7; }
 .rbt-var-changes .rbt-empty { padding: 4px 0; text-align: left; }
 
 /* ---- 信息流：来源用小色点，不用左侧色条 ---- */
@@ -869,7 +865,6 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-imp-choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-top: 1px solid var(--rbd-hairline); border-radius: 0; background: none; color: var(--t1); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .rbt-imp-choice b { font-weight: 600; }
 @media (hover: hover) { .rbt-imp-pickrow:hover, .rbt-imp-choice:hover { background: color-mix(in srgb, var(--rbd-text1) 4%, transparent); } }
-.rbt-imp-none { margin: 24px 0; text-align: center; font-size: 14px; color: var(--t2); }
 .rbt-imp-actions, .rbt-imp-alert, .rbt-imp-group { margin-left: calc(var(--imp-ico) + 12px); }
 .rbt-imp-actions { display: flex; flex-direction: column; }
 .rbt-imp-actions .rbt-check-row { font-size: 13px; padding: 6px 8px; }
@@ -1565,7 +1560,7 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 .rbt-lookrow-go { color: var(--t3); font-size: 12px; }
 
 /* 空状态：一句话 + 按钮（不写「点左上角…」这种位置，手机和电脑位置不一样） */
-.rbt-empty p, .rbt-home-empty p { margin: 0; }
+.rbt-empty p { margin: 0; }
 .rbt-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--rbd-s-2); margin-top: var(--rbd-s-3); }
 
 /* 角色档案「美化」里的背景一行：下拉框选这个存档的背景，右边缩略图；下面一行灰字说明只对这个存档 */

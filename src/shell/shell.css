@@ -476,7 +476,6 @@ button.rbt-ver.new:hover { background: color-mix(in srgb, var(--rbd-text1) 12%, 
   border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--rbd-text3); font: inherit; font-size: 13px; cursor: pointer;
 }
 .rbt-recent-showmore:hover { background: color-mix(in srgb, var(--rbd-text1) 5%, transparent); color: var(--rbd-text1); }
-.rbt-recent-empty { padding: 24px 8px; text-align: center; color: var(--rbd-text3); }
 
 .rbt-left-foot {
   flex-shrink: 0;
@@ -881,7 +880,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-api > .rbt-btn { flex: none; }
 .rbt-home-note { margin: -8px 0 20px; font-size: 13px; color: var(--rbd-text2); line-height: 1.6; }
 .rbt-linkbtn { padding: 0 2px; border: 0; background: none; color: var(--rbd-accent); font: inherit; cursor: pointer; }
-.rbt-home-empty { padding: 80px 0; text-align: center; color: var(--rbd-text3); }
+.rbt-home-gallery .rbt-empty { padding-block: 80px; }
 
 /* ---- 卡片 ---- */
 .rbt-home-grid {

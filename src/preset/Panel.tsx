@@ -15,7 +15,7 @@ import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pi
 import { isPhone, MoreMenu, type MoreItem } from '../ui/Menu';
 import { nudgeRow } from '../core/rows';
 import { dragRow } from '../ui/dragRow';
-import { ListBar, scrollBox, SideBar, SideFilter } from '../ui/SidePanel';
+import { countAll, ListBar, scrollBox, SideBar, SideFilter } from '../ui/SidePanel';
 import { MenuAct, MenuLine, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { NotesBio, NotesSection } from '../ui/pages/parts';
 import { PresetSettings, presetCards } from '../ui/pages/GlobalToolbox';
@@ -324,9 +324,9 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
         add={canEditGroups()
           ? <MoreMenu title={t('新建')} items={[{ icon: 'fa-file-lines', text: t('新建提示词'), onClick: add }, { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
           : <Btn title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
-        filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
+        filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-list" role="list" ref={list}>
-        {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
+        {!found.length && !shown.length && <Empty>{t('没有符合的提示词')}</Empty>}
         {drawn}
         {end}
       </div>

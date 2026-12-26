@@ -7,7 +7,7 @@ import { setCardUse } from '../tools/env/setup';
 import { t } from '../i18n/i18n';
 import { confirmText, currentCharacter, loaded, toast } from '../st/st';
 import { setNodeEnabled } from '../tools/scripts/th';
-import { Toggle } from '../ui/common';
+import { Empty, Toggle } from '../ui/common';
 import { MoreMenu, OverlayHost, type MoreItem } from '../ui/Menu';
 import { Sheet } from '../ui/Sheet';
 import { openGlobal } from '../ui/views';
@@ -159,9 +159,9 @@ function Panel() {
           <Btn large class="rbt-orb-pick" onClick={() => { void pick(); }}><i class="fa-solid fa-hand-pointer" aria-hidden="true" /> {orbs && !orbs.length ? t('在屏幕上点它') : t('没列出来？在屏幕上点它')}</Btn>
         </>}>
         {gone > 0 && <Btn large class="rbt-orb-all" onClick={() => { setAllShown(true); orbsOpen.value = false; }}>{t('暂时显示隐藏的 {n} 个', { n: gone })}</Btn>}
-        {wait && <div class="rbt-orb-none" role="status"><span class="rbt-spin" aria-hidden="true" />{t('正在找屏幕上的悬浮球…')}</div>}
-        {!orbs && failed && <div class="rbt-orb-none" role="alert">{t('没能找到悬浮球')}<Btn onClick={() => { void refresh(true); }}>{t('重试')}</Btn></div>}
-        {orbs?.length === 0 && <div class="rbt-orb-none">{t('屏幕上没有找到悬浮球')}</div>}
+        {wait && <Empty class="rbt-orb-none" role="status"><span class="rbt-spin" aria-hidden="true" />{t('正在找屏幕上的悬浮球…')}</Empty>}
+        {!orbs && failed && <Empty class="rbt-orb-none" role="alert">{t('没能找到悬浮球')}<Btn onClick={() => { void refresh(true); }}>{t('重试')}</Btn></Empty>}
+        {orbs?.length === 0 && <Empty class="rbt-orb-none">{t('屏幕上没有找到悬浮球')}</Empty>}
         {!!orbs?.length && (
           <div class="rbt-orb-list" role="list" onTouchStart={noop}>
             {orbs.map((o, i) => {

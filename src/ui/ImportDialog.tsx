@@ -22,7 +22,7 @@ import { Select } from './pages/setupParts';
 import { KIND_LABEL, KIND_TAB, markSameName, prepareImport, runImport, type CardTarget, type ImportItem } from '../tools/importer';
 import { refreshStatus } from '../shell/EnvStatus';
 import { importCharacterUrl, lastChatText, listCharacters, type CharItem } from '../shell/characters';
-import { CheckMark, CheckRow, useBatch } from './common';
+import { CheckMark, CheckRow, Empty, useBatch } from './common';
 import { TitleBar } from './TitleBar';
 import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
@@ -452,7 +452,7 @@ function CardPicker({ it, taken, onPick }: { it: ImportItem; taken: Set<string>;
         <div class="rbt-sheet-body" ref={scroller}>
           {a.length > 0 && <div><h3 class="rbt-imp-sub">{t('名字很像')}</h3>{a.map(row)}</div>}
           {b.length > 0 && <div><h3 class="rbt-imp-sub">{key ? t('其他角色') : t('最近聊过')}</h3>{b.slice(0, n).map(row)}{end}</div>}
-          {!a.length && !b.length && <p class="rbt-imp-none">{t('没有找到')}</p>}
+          {!a.length && !b.length && <Empty>{t('没有符合的角色')}</Empty>}
         </div>
       </section>
     </>

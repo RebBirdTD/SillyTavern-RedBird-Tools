@@ -12,8 +12,8 @@ import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
-import { SideBar, SideFilter, SideRow, SideTop } from '../ui/SidePanel';
+import { CheckRow, Empty, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
+import { countAll, ListBar, SideRow } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
@@ -105,7 +105,7 @@ export function PersonaPanel({ embedded, onCard }: { key?: string; embedded?: bo
   return (
     <div class={`rbt-pe ${embedded ? 'embedded' : ''}`}>
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} stay={stayPick} /></div>
-      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <div class="rbt-pe-none">{t('还没有人设。点左边「新建」建一个。')}</div>}</div>
+      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <Empty>{t('还没有人设。点左边「新建」建一个。')}</Empty>}</div>
     </div>
   );
 }
@@ -146,7 +146,8 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   const rank = (x: string) => (x === now ? 0 : x === def ? 1 : 2);
   // 绑了角色卡或群组的都算绑定
   const linked = (x: string) => personaCards(x).length > 0 || personaGroups(x).length > 0;
-  const shown = ids.filter((x) => matchText(q, personaName(x), personaTitle(x)) && (f === 'all' || linked(x) === (f === 'linked'))).sort((a, b) => rank(a) - rank(b));
+  const hits = ids.filter((x) => matchText(q, personaName(x), personaTitle(x)));
+  const shown = hits.filter((x) => f === 'all' || linked(x) === (f === 'linked')).sort((a, b) => rank(a) - rank(b));
   // 只对看得到的这些操作：勾了以后又搜索、筛选掉的不算
   const chosen = managing ? shown.filter((x) => picked.includes(x)) : [];
   const manage = (v: boolean) => { setManaging(v); setPicked([]); };
@@ -176,14 +177,10 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
       {!managing && ids.length > 0 && <GlobalPick ids={ids} />}
       <Section title={t('人设库')}>
         <div class="rbt-pe-rows">
-      <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
-        <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} />
-        <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}
-          options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
-        <SideBar count={t('{n} 个人设', { n: shown.length })} managing={managing} onManage={busy ? undefined : () => manage(!managing)}>
-          <Btn class="rbt-pe-new" disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
-        </SideBar>
-      </div>
+      <ListBar side phone={isPhone()} q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} managing={managing} noManage={busy} onManage={() => manage(!managing)}
+        add={<Btn disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
+        filter={f} onFilter={(v) => { setF(v); setN(60); }}
+        filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
       {shown.slice(0, n).map((x) => {
         const cards = personaCards(x);
         const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
@@ -201,7 +198,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         );
       })}
       {end}
-      {!shown.length && ids.length > 0 && <div class="rbt-pe-none">{q && f === 'all' ? t('没有名字里带「{q}」的人设。', { q }) : t('没有符合的人设。')}</div>}
+      {!shown.length && ids.length > 0 && <Empty>{t('没有符合的人设')}</Empty>}
       {managing && (
         <ManageBar label={t('对选中的人设')} count={t('全选@@短')}
           all={{ state: pickState(chosen.length, shown.length), disabled: busy || !shown.length, onClick: () => setPicked(chosen.length === shown.length ? [] : shown) }}>

@@ -9,6 +9,7 @@ import { effect, signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Empty } from '../ui/common';
 import { Menu } from '../ui/Menu';
 import { askUpdate, installedVersion, newVersion } from '../tools/update';
 import { ctx, currentCharacter, saveSettings, settings, confirmText } from '../st/st';
@@ -339,7 +340,7 @@ function ChatList({ q, auto }: { q: string; auto?: boolean }) {
         </section>
       ))}
       {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
-      {!groups.length && <div class="rbt-recent-empty">{recentLoading.value ? t('读取中…') : q ? t('没有符合的聊天') : t('还没有聊天')}</div>}
+      {!groups.length && <Empty>{recentLoading.value ? t('读取中…') : q ? t('没有符合的聊天') : t('还没有聊天')}</Empty>}
     </div>
   );
 }
@@ -403,7 +404,7 @@ function CharList({ q, by }: { q: string; by: 'chars' | 'added' }) {
         </section>
       ))}
       {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
-      {!groups.length && <div class="rbt-recent-empty">{q ? t('没有符合的角色') : t('还没有角色卡')}</div>}
+      {!groups.length && <Empty>{q ? t('没有符合的角色') : t('还没有角色卡')}</Empty>}
     </div>
   );
 }
