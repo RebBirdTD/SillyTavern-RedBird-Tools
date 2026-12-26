@@ -5,6 +5,7 @@
  */
 import { mayRevertCard } from '../../preset/leave';
 import { LOOK_NAME } from '../copy';
+import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { APP_NAME, confirmBox, confirmText, ctx, currentCharacter, toast } from '../../st/st';
 import { panelOpen } from '../Panel';
@@ -23,7 +24,7 @@ import { boundPersonas, CardHeader, DiffList, ExtSection, openWorldInST, persona
 import { ListRow, RowIcon } from '../ListRow';
 import { openOrbs, orbsReady } from '../../orbs';
 import { FoldSection, GroupHead, GroupIssue, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
-import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
+import { currentStTheme, loadThemes, lookOn, lookShown, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
 import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, openView, shellActive } from '../views';
 import { extStatus, installedExtensions, requiredExtensions } from '../../tools/cards/cards';
@@ -200,6 +201,10 @@ function PluginsSetupSection({ info }: { info: CardInfo }) {
 
 // ----------------------------------------------------------- 美化 ---
 
+/** 从「全局工具箱 › 美化」来换这个聊天的背景图：打开现在这张卡的档案，展开「美化」 */
+const wantLook = signal(false);
+export function openChatBg(): void { archiveTarget.value = null; wantLook.value = true; openView('card'); }
+
 function LookSetupSection({ info }: { info: CardInfo }) {
   void cardLookTick.value;
   void archiveVersion.value;
@@ -210,6 +215,7 @@ function LookSetupSection({ info }: { info: CardInfo }) {
   const global = globalLookLabel();
   const shown = info.isCurrent && appliedCardTheme.value ? lookLabel(appliedCardTheme.value) : own ? lookLabel(own) : global;
   // 现在显示的这套是酒馆里的美化（不是红鸟自带的）：菜单里给一个去它详情的入口，看作者和链接
+  useEffect(() => { wantLook.value = false; }, [wantLook.value]);
   const shownRaw = info.isCurrent && appliedCardTheme.value ? appliedCardTheme.value : own ?? (lookOn.value ? RBT_LOOK : currentStTheme());
   const shownTheme = shownRaw && !shownRaw.startsWith(RBT_LOOK) && names.includes(shownRaw) ? shownRaw : '';
   const pick = (v: string | null) => { setOpen(false); setCardTheme(info.avatar, info.name, v); };
@@ -221,7 +227,7 @@ function LookSetupSection({ info }: { info: CardInfo }) {
     ...names.map((n) => ({ key: n, title: n, selected: own === n, onPick: () => pick(n) })),
   ];
   return (
-    <FoldSection title={t('美化')} summary={shown} defaultOpen action={<PanelBtn label={t('美化库')} onClick={goAll} />}>
+    <FoldSection title={t('美化')} summary={shown} defaultOpen want={wantLook.value} action={<PanelBtn label={t('美化库')} onClick={goAll} />}>
       <PickRow k={t('美化')} value={shown} pill={<Pill kind={own ? 'card' : 'global'} img={thumbnailUrl(info.avatar)} />} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: global })} selected={!own} onPick={() => pick(null)} />}
         head={t('绑定到「{name}」', { name: info.name })} options={options}
@@ -244,13 +250,7 @@ function uploadTitle(path: string): string {
  * 这个存档的背景（酒馆的「锁定到这个聊天」）：选一张只给这个存档用，「跟着全局背景」就解开。
  * 菜单里每张带缩略图，最上面能「上传图片…」（只给这个存档用）。下面一个「用卡图」按钮，一点就换上。
  */
-let toBg = false;
-/** 从「全局工具箱 › 美化」来换这个聊天的背景图：打开角色档案，滚到这一行 */
-export function openChatBg(): void { toBg = true; openView('card'); }
-
 function ChatBgRow() {
-  const row = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (toBg) { toBg = false; row.current?.scrollIntoView({ block: 'center' }); } });
   const bg = currentChatBg();
   const locked = lockedFile();
   const files = bgFiles.value;
@@ -282,7 +282,7 @@ function ChatBgRow() {
     try { await uploadChatBg(file); } catch (e) { toast('error', t('没能上传背景。请再试一次。（{msg}）', { msg: (e as Error).message })); } finally { setBusy(false); }
   };
   return (
-    <div class="rbt-bg-row" ref={row}>
+    <div class="rbt-bg-row">
       <PickRow k={t('背景')} value={label} pill={<Pill kind={locked ? 'chat' : 'global'} />} thumb={bg.thumb || undefined} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<>
           <MenuOpt title={t('跟着全局背景')} selected={!locked} onPick={() => { void pick(null); }} />
@@ -290,7 +290,7 @@ function ChatBgRow() {
           <MenuAct icon="fa-upload" title={t('上传图片')} next onPick={() => fileRef.current?.click()} />
         </>}
         head={t('只给这个存档用')} options={options}
-        bottom={lookOn.value && <MenuFoot inside label={t('背景图遮罩')} onClick={() => { setOpen(false); openMask(); }} />} />
+        bottom={lookShown() && <MenuFoot inside label={t('背景图遮罩')} onClick={() => { setOpen(false); openMask(); }} />} />
       {hasAvatar && locked !== AVATAR_BG && (
         <div class="rbt-bg-quick">
           <Btn small disabled={busy} onClick={() => { void pick(AVATAR_BG); }}>
