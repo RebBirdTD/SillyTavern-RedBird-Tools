@@ -274,6 +274,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-sub-list { margin: 0 0 8px 12px; padding-left: 8px; border-left: 2px solid var(--rbt-border); }
 .rbt-sub-list > .rbt-hint { margin: 0 0 6px; }
 .rbt-sub-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rbt-sub-tools > .rbt-search { flex: 1; min-width: 0; }
 .rbt-sub-tools .rbt-check { margin: 0; white-space: nowrap; }
 
 /* ---- 角色档案 ---- */
@@ -529,7 +530,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 
 /* 输入框和正文同一字号，不要比周围大一圈 */
 .rbt-panel .text_pole, .rbt-scope .text_pole,
-.rbt-panel select, .rbt-scope select { font-size: 12.5px !important; min-height: 32px; padding: var(--rbd-s-1) var(--rbd-s-2) !important; }
+.rbt-panel select, .rbt-scope select { font-size: 13px !important; min-height: 32px; padding: var(--rbd-s-1) var(--rbd-s-2) !important; }
 /* 手机上所有能打字、能选的框都是 16px：小于 16px，iPhone 点进去会自动放大页面 */
 @media (max-width: 1000px) {
   :is(.rbt-panel, .rbt-scope) :is(.text_pole, select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])) { font-size: 16px !important; }
@@ -566,8 +567,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-panel .rbt-vfloor, .rbt-scope .rbt-vfloor { width: auto !important; margin-left: auto !important; max-width: 200px; }
 
 .rbt-vtools { display: flex; align-items: center; gap: var(--rbd-s-2); margin-bottom: var(--rbd-s-4); }
-.rbt-vsearch { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 var(--rbd-s-3); height: 32px; border-radius: var(--rbd-r-s); background: var(--g3); color: var(--t3); }
-.rbt-vsearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; font-size: 12.5px; }
+.rbt-vtools > .rbt-search { flex: 1; min-width: 0; }
 
 .rbt-vgroup { margin-bottom: var(--rbd-s-4); }
 .rbt-vgroup-title { display: flex; align-items: center; gap: var(--rbd-s-2); margin: 0 0 var(--rbd-s-2) var(--rbd-s-1); font-size: 12px; font-weight: 600; color: var(--t2); font-family: var(--rbd-mono); }
@@ -897,7 +897,6 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-sheet.rbt-imp-choose { height: min(86dvh, 820px); }
 .rbt-imp-choose > .rbt-sheet-bar.rbt-titlebar h2.rbt-titlebar-title { flex: 1 1 auto; }
 .rbt-imp-find { flex: none; padding: var(--rbd-s-3) var(--rbd-s-4) 0; }
-.rbt-imp-find > .rbt-input { width: 100%; height: 40px; margin: 0; }
 .rbt-imp-choose .rbt-imp-sub { margin: 0 0 6px; }
 .rbt-imp-choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-top: 1px solid var(--rbd-hairline); border-radius: 0; background: none; color: var(--t1); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .rbt-imp-choice b { font-weight: 600; }
@@ -1512,10 +1511,10 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 
 /* ============================================================ 全局工具箱 › 角色（配套总表） === */
 .rbt-ct-bar { display: flex; align-items: center; gap: var(--rbd-s-3); flex-wrap: wrap; margin-bottom: var(--rbd-s-3); }
-.rbt-ct-search.text_pole { flex: 0 1 260px; min-width: 140px; margin: 0; }
+.rbt-ct-search { flex: 0 1 260px; min-width: 140px; }
 .rbt-ct-bar > * { margin-top: 0; margin-bottom: 0; }
 .rbt-ct-count { margin-left: auto; }
-@media (max-width: 1000px) { .rbt-ct-search.text_pole { flex: 1 1 100%; } }
+@media (max-width: 1000px) { .rbt-ct-search { flex: 1 1 100%; } }
 /* 表格自己滚动：在全局工具箱窗口里占满剩下的高度，横向滚动条一直在窗口底部（不用滚到最后一行才看到）。
    表头钉在上面，「角色」列钉在左边、⋯ 列钉在右边；左右还有没露出来的列时，钉住的列加一道阴影 */
 .rbt-sheet-body > .rbt-ct:has(> .rbt-ct-scroll) { height: 100%; }
@@ -1720,7 +1719,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-env-item > .rbt-move + .rbt-row-edit { margin-left: 4px; }
 .rbt-group-issue { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 4px; font-size: 13px; color: var(--rbd-warn); }
 .rbt-group-issue span { flex: 1; min-width: 0; }
-.rbt-search { margin: 4px 0 !important; }
+.rbt-search-gap { margin: 4px 0 !important; }
 .rbt-sub-list { margin-top: var(--rbd-s-3); }
 .rbt-book-diff { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--rbd-r-s); }
 .rbt-book-diff-t { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--t1); }
@@ -1766,7 +1765,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
   background: var(--rbd-menu); border: 1px solid var(--hair); box-shadow: var(--rbd-shadow-menu);
 }
 .rbt-menu-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
-.rbt-menu-search { margin: 4px 8px 6px !important; width: auto !important; }
+.rbt-menu-search { flex: none; margin: 4px 8px 6px !important; }
 .rbt-menu-empty { padding: 10px 12px 10px 32px; font-size: 13px; color: var(--t3); }
 .rbt-menu-title, .rbt-menu-scrim { display: none; }
 .rbt-revert { flex-direction: column; align-items: stretch; }

@@ -17,6 +17,7 @@ import { installSlowLoadNotice } from './tools/diag';
 import { render } from 'preact';
 // 样式只在这里引入，顺序就是谁盖过谁。组件里不要自己引入：别处一用到那个组件，它的样式就会跑到最前面
 import './ui/btn.css'; // 最先引入，别处的排版规则才能盖过它
+import './ui/field.css';
 import './style.css';
 import './ui/listRow.css';
 import './shell/shell.css';
@@ -170,7 +171,7 @@ function addSettingsDrawer(): void {
             <button type="button" class="rbt-set-link" id="rbt_think_tags_edit">${t('修改')}</button>
           </div>
           <div class="rbt-set-edit" id="rbt_think_tags_form" hidden>
-            <input type="text" class="text_pole" id="rbt_think_tags_input" />
+            <input type="text" class="text_pole rbt-in" id="rbt_think_tags_input" />
             <small>${t('用逗号分开。只看回复最开头的那一段。')}</small>
             <div class="rbt-set-btns">
               <button type="button" class="menu_button" id="rbt_think_tags_save">${t('保存')}</button>

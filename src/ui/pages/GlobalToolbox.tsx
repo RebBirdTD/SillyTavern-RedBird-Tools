@@ -53,6 +53,7 @@ import { currentStTheme, lookOn, stThemes, themeHasCss, themesLoading, useStThem
 import { GlobalLook, RedbirdLooks, Swatches, useThemes } from './Looks';
 import { LongField } from '../LongField';
 import { Btn, btnClass } from '../Btn';
+import { TextInput } from '../Field';
 
 // ------------------------------------------------------------ shared ---
 
@@ -300,7 +301,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       {!news && <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />}
       {news && (
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
-          <SideTop q={q} setQ={setQ} placeholder={search} label={search} />
+          <SideTop q={q} setQ={setQ} placeholder={search} />
           {filters && !searching && <SideFilter value={String(fi)} onChange={(v) => setFi(Number(v))} options={filters.map((f, i) => ({ value: String(i), label: f.label }))} />}
           <SideBar count={counted?.(names.length) ?? ''} managing={managing} onManage={managing ? done : org.start}>
             {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
@@ -643,7 +644,7 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
             </div>
             <label class="rbt-field">
               <span class="rbt-field-label">{t('名字')}</span>
-              <input class="text_pole" disabled={busy} placeholder={t('比如：旅人')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
+              <TextInput  disabled={busy} placeholder={t('比如：旅人')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
             </label>
             <div class="rbt-field">
               <LongField title={t('描述')} head={<span class="rbt-field-label">{t('描述')}</span>} rows={6} disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={setDesc} />

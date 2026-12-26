@@ -15,10 +15,11 @@ const KNOWN: Record<string, [number, number, number]> = {
   'orbs/orbs.css': [0, 7, 3],
   'persona/persona.css': [4, 10, 8],
   'preset/preset.css': [0, 3, 6],
-  'shell/shell.css': [37, 26, 54],
-  'style.css': [56, 40, 74],
+  'shell/shell.css': [35, 26, 54],
+  'style.css': [54, 40, 74],
+  'ui/field.css': [2, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
   'ui/listRow.css': [0, 0, 2],
-  'ui/side.css': [10, 12, 27],
+  'ui/side.css': [10, 12, 26],
   'wi/wi.css': [12, 28, 24],
 };
 
@@ -48,5 +49,20 @@ describe('按钮', () => {
   it('都用 ui/Btn.tsx，不自己写 rbt-btn', () => {
     // 自己写 class 就会又冒出新的大小和颜色
     expect(Object.keys(code).filter((f) => !/\.test\.|\/Btn\.tsx$/.test(f) && /['"`\s]rbt-btn(?=['"`\s-])/.test(code[f]))).toEqual([]);
+  });
+});
+
+describe('输入框', () => {
+  const code = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });
+  /** 不是普通输入框的几处：滑杆上改数字、跳到第几条、关键字小标签里的；index.tsx 是写成文字的 HTML */
+  const OWN: Record<string, number> = { './ui/Ruler.tsx': 1, './shell/Swipes.tsx': 1, './wi/Editor.tsx': 1, './index.tsx': 1 };
+  it('单行的都用 ui/Field.tsx，多行的都用 ui/LongField.tsx', () => {
+    const found: Record<string, number> = {};
+    for (const [f, s] of Object.entries(code)) {
+      if (/\/(Field|LongField)\.tsx$/.test(f)) continue;
+      const own = [...s.matchAll(/<(input|textarea)\b/g)].filter((m) => !/^<input[^>]*type="(checkbox|radio|range|color|file)"/.test(s.slice(m.index)));
+      if (own.length) found[f] = own.length;
+    }
+    expect(found).toEqual(OWN);
   });
 });

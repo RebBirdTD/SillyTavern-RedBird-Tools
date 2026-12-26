@@ -38,6 +38,7 @@ import {
 import { setWiMode } from './mount';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
+import { TextInput } from '../ui/Field';
 
 const STEP = 80;
 
@@ -675,7 +676,7 @@ export function NumBox({ value, min, max, none, onChange, label }: { value: numb
   const shown = none && !value ? '' : String(value);
   return (
     // 不受控（defaultValue）：受控的话，打到一半有别的原因重画（Token 数、存完重读），框里的字会被换回原来的值。存下的值变了才换一个新框
-    <input key={shown} type="number" class="text_pole rbt-input rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={shown} placeholder={none ? t('不限') : ''}
+    <TextInput key={shown} type="number" class="rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={shown} placeholder={none ? t('不限') : ''}
       // 离开输入框或按回车时才存：工具箱载入了 preact/compat，onChange 会变成每打一个字就触发
       onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }}
       onBlur={(e) => {
@@ -831,7 +832,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
       <div class="rbt-wi-cardhead">
         <Chev open onClick={onClose} />
         <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
-        <span class="rbt-wi-cardname"><Dot e={e} /><input class="text_pole rbt-input rbt-wi-titlein" value={String(e.comment ?? '')} placeholder={titleOf(e)} aria-label={t('标题')}
+        <span class="rbt-wi-cardname"><Dot e={e} /><TextInput class="rbt-wi-titlein" value={String(e.comment ?? '')} placeholder={titleOf(e)} aria-label={t('标题')}
           onInput={(ev) => a.edit(e, { comment: (ev.currentTarget as HTMLInputElement).value })} /></span>
         <MoveTo book={a.book} open={moving} onClose={() => setMoving(false)} onPick={a.onMove}>{rowMenu(e, a, () => setMoving(true))}</MoveTo>
       </div>
@@ -866,7 +867,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
           )}
           {e.position === POS.outlet && (
             <div class="rbt-wi-f"><span class="rbt-wi-label">{t('出口名称')}</span>
-              <input class="text_pole rbt-input rbt-wi-outlet" value={String(e.outletName ?? '')} onInput={(ev) => a.edit(e, { outletName: (ev.currentTarget as HTMLInputElement).value })} /></div>
+              <TextInput class="rbt-wi-outlet" value={String(e.outletName ?? '')} onInput={(ev) => a.edit(e, { outletName: (ev.currentTarget as HTMLInputElement).value })} /></div>
           )}
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('顺序')}</span><NumBox label={t('顺序')} value={Number(e.order ?? 100)} onChange={(n) => a.edit(e, { order: n }, true)} /></div>
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('触发概率')}</span>
@@ -930,7 +931,7 @@ function filterSummary(f: unknown): string {
 export function OptNum({ label, value, empty, min = 0, max = 10000, onChange }: { label: string; value: unknown; empty: string; min?: number; max?: number; onChange: (n: number | null) => void }) {
   const n = value === null || value === undefined || value === '' ? null : Number(value);
   return (
-    <input key={String(n)} type="number" class="text_pole rbt-input rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={n === null || !Number.isFinite(n) ? '' : String(n)} placeholder={empty}
+    <TextInput key={String(n)} type="number" class="rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={n === null || !Number.isFinite(n) ? '' : String(n)} placeholder={empty}
       onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }}
       onBlur={(ev) => {
         const raw = (ev.currentTarget as HTMLInputElement).value.trim();
@@ -1039,7 +1040,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
       {delayOn && <Row label={t('递归层级')}><OptNum label={t('递归层级')} value={e.delayUntilRecursion === true ? null : Number(e.delayUntilRecursion) || null} empty="1" min={1} max={100} onChange={(n) => set({ delayUntilRecursion: n ?? true })} /></Row>}
     </>,
     group: () => <>
-      <Row label={t('组名')}><input key={String(e.group ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
+      <Row label={t('组名')}><TextInput key={String(e.group ?? '')} class="rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
       <Row label={t('权重')}><NumBox label={t('权重')} value={Number(e.groupWeight ?? 100)} min={1} max={10000} onChange={(n) => set({ groupWeight: n })} /></Row>
       <Row label={t('使用群组评分')}><TriSeg label={t('使用群组评分')} value={e.useGroupScoring} onChange={(v) => set({ useGroupScoring: v })} /></Row>
       <CheckLine label={t('组内优先')} detail={t('同组好几条都触发时，按顺序挑（大的优先），不按权重随机抽')} checked={!!e.groupOverride} onChange={(v) => set({ groupOverride: v })} />
@@ -1064,7 +1065,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
     </>,
     other: () => <>
       <CheckLine label={t('不受预算限制')} detail={t('超出世界书预算时也照样放进去')} checked={!!e.ignoreBudget} onChange={(v) => set({ ignoreBudget: v })} />
-      <Row label={t('自动化 ID')}><input key={String(e.automationId ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.automationId ?? '')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ automationId: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
+      <Row label={t('自动化 ID')}><TextInput key={String(e.automationId ?? '')} class="rbt-wi-textin" defaultValue={String(e.automationId ?? '')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ automationId: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
     </>,
   };
   return (

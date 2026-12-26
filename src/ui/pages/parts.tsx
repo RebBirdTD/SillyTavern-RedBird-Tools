@@ -31,6 +31,7 @@ import { openBookInEditor } from '../../shell/worldNote';
 import { t } from '../../i18n/i18n';
 import { LongField } from '../LongField';
 import { Btn } from '../Btn';
+import { SearchBox, TextInput } from '../Field';
 
 export const OK = 'var(--rbd-ok)';
 export const WARN = 'var(--rbd-warn)';
@@ -170,7 +171,7 @@ function NotesForm({ kind, id, sub, startEditing, onDone }: NotesProps) {
         <div class="rbt-notes-edit">
           <label class="rbt-field">
             <span class="rbt-field-label">{t('作者')}</span>
-            <input class="text_pole" placeholder={v.autoAuthor ? t('{name}（扩展自带，可改）', { name: v.autoAuthor }) : t('作者名字')} value={author} onInput={(e) => setAuthor((e.currentTarget as HTMLInputElement).value)} />
+            <TextInput  placeholder={v.autoAuthor ? t('{name}（扩展自带，可改）', { name: v.autoAuthor }) : t('作者名字')} value={author} onInput={(e) => setAuthor((e.currentTarget as HTMLInputElement).value)} />
           </label>
           <div class="rbt-field">
             <LongField title={t('备注')} head={<span class="rbt-field-label">{t('备注')}</span>} rows={5} placeholder={t('链接、这一版改了什么、怎么用……想记什么都行')} value={notes} onInput={setNotes} />
@@ -325,8 +326,8 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
           <div class="rbt-linklist">
             {links.map((l, i) => (editIdx === i ? (
               <div key={i} class="rbt-form-row rbt-linkitem-edit">
-                <input class="text_pole rbt-input rbt-w-label" placeholder={t('名称，如发布帖')} aria-label={t('链接名称')} value={editLabel} onInput={(e) => setEditLabel(inputValue(e))} />
-                <input class="text_pole rbt-input" placeholder="https://…" aria-label={t('网址')} value={editUrl} autoFocus onInput={(e) => setEditUrl(inputValue(e))} onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditIdx(null); }} />
+                <TextInput class="rbt-w-label" placeholder={t('名称，如发布帖')} aria-label={t('链接名称')} value={editLabel} onInput={(e) => setEditLabel(inputValue(e))} />
+                <TextInput  placeholder="https://…" aria-label={t('网址')} value={editUrl} autoFocus onInput={(e) => setEditUrl(inputValue(e))} onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditIdx(null); }} />
                 <Btn kind="primary" disabled={!editOk} onClick={saveEdit}>{t('保存')}</Btn>
                 <Btn onClick={() => setEditIdx(null)}>{t('取消')}</Btn>
               </div>
@@ -346,8 +347,8 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
         )}
         {adding ? (
           <div class="rbt-form-row">
-            <input class="text_pole rbt-input rbt-w-label" placeholder={t('名称，如发布帖')} value={label} onInput={(e) => setLabel(inputValue(e))} />
-            <input class="text_pole rbt-input" placeholder="https://…" value={url} autoFocus onInput={(e) => setUrl(inputValue(e))} onKeyDown={(e) => { if (e.key === 'Enter') addLink(); if (e.key === 'Escape') setAdding(false); }} />
+            <TextInput class="rbt-w-label" placeholder={t('名称，如发布帖')} value={label} onInput={(e) => setLabel(inputValue(e))} />
+            <TextInput  placeholder="https://…" value={url} autoFocus onInput={(e) => setUrl(inputValue(e))} onKeyDown={(e) => { if (e.key === 'Enter') addLink(); if (e.key === 'Escape') setAdding(false); }} />
             <Btn kind="primary" disabled={!urlOk} onClick={addLink}>{t('添加')}</Btn>
             <Btn onClick={() => { setAdding(false); setLabel(''); setUrl(''); }}>{t('取消')}</Btn>
           </div>
@@ -504,8 +505,8 @@ export function ExtSection({ info, bare }: { info: CardInfo; bare?: boolean }) {
       </div>
       {pick === '__other' && (
         <div class="rbt-form-row">
-          <input class="text_pole rbt-input rbt-w-label" placeholder={t('扩展名')} value={name} onInput={(e) => setName(inputValue(e))} />
-          <input class="text_pole rbt-input" placeholder={t('安装地址（选填）')} value={url} onInput={(e) => setUrl(inputValue(e))} />
+          <TextInput class="rbt-w-label" placeholder={t('扩展名')} value={name} onInput={(e) => setName(inputValue(e))} />
+          <TextInput  placeholder={t('安装地址（选填）')} value={url} onInput={(e) => setUrl(inputValue(e))} />
           <Btn disabled={!name.trim()} onClick={add}>{t('添加')}</Btn>
         </div>
       )}
@@ -537,5 +538,5 @@ export const matchText = (q: string, ...texts: string[]): boolean => {
 /** 列表上面的搜索框。8 项以内一眼看得完，不显示（和选择菜单一样）。 */
 export function ListSearch({ q, setQ, count, placeholder }: { q: string; setQ: (v: string) => void; count: number; placeholder: string }) {
   if (count <= 8) return null;
-  return <input class="text_pole rbt-input rbt-list-search" type="search" placeholder={placeholder} aria-label={placeholder} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />;
+  return <SearchBox placeholder={placeholder} value={q} onInput={setQ} />;
 }

@@ -427,26 +427,6 @@ button.rbt-ver.new:hover { background: color-mix(in srgb, var(--rbd-text1) 12%, 
 .rbt-newchat-alt { width: 38px; color: var(--rbd-text2); }
 .rbt-newchat-main:hover, .rbt-newchat-alt:hover { background: var(--rbd-bg2-hover); color: var(--SmartThemeBodyColor); }
 
-.rbt-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  border-radius: var(--rbd-r-s);
-  background: var(--rbd-bg3);
-  color: var(--rbd-text3);
-}
-.rbt-search:focus-within { box-shadow: 0 0 0 1px var(--rbd-accent); }
-.rbt-search input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--SmartThemeBodyColor);
-  font: inherit;
-}
 
 .rbt-recent { flex: 1; overflow-y: auto; padding: var(--rbd-s-1) var(--rbd-s-1) var(--rbd-s-3); }
 .rbt-recent-group h4 {
@@ -1197,7 +1177,6 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   .rbt-gtool { height: 42px; font-size: 14px; }
   .rbt-recent-row { padding: var(--rbd-s-3) var(--rbd-s-2); }
   .rbt-recent-avatar { width: 38px; height: 38px; }
-  .rbt-search input { height: 38px; font-size: 16px; } /* 16px：iPhone 点进输入框时不会自动放大页面 */
   .rbt-foot-btn { padding: 9px 8px; font-size: 13px; }
 
   /* ---- 导航条：一行 ---- */
@@ -1617,7 +1596,7 @@ body.rbt-shell #WorldInfo > .flex-container.gap10px:has(> #WI_panel_pin_div) { d
 @media (max-width: 1000px) {
   .rbt-home-btn { min-height: 36px; }
   .rbt-home-select { min-height: 32px !important; }
-  .rbt-left-search .rbt-home-picker { width: 38px !important; height: 38px; min-height: 38px !important; }
+  .rbt-left-search .rbt-home-picker { width: 38px !important; height: 34px; min-height: 34px !important; }
   .rbt-brand { min-height: 36px; }
   .rbt-foot-btn { min-height: 36px; }
   .rbt-foot-more .rbt-foot-btn { min-width: 36px; justify-content: center; }
@@ -1749,7 +1728,6 @@ body.rbt-shell .rbt-nav .rbt-nav-opening, body.rbt-shell .rbt-nav .rbt-nav-openi
 }
 /* 手机底部菜单里的标签列表：和别的底部菜单项（居中、蓝字）不一样，是左对齐的勾选列表 */
 .rbt-asheet-items .rbt-tag-new { display: flex; align-items: center; gap: var(--rbd-s-2); padding: var(--rbd-s-3); border-bottom: 1px solid var(--rbd-hairline); }
-.rbt-asheet-items .rbt-tag-new .rbt-input { flex: 1; min-width: 0; height: 40px; margin: 0; font-size: 16px; }
 .rbt-asheet-items .rbt-tag-new button { flex: none; width: auto; min-height: 40px; padding: 0 var(--rbd-s-4); border: 0; border-radius: var(--rbd-r-s); justify-content: center; font-size: 15px; }
 .rbt-asheet-items .rbt-tag-list { padding: 0; overflow-y: auto; }
 .rbt-asheet-items .rbt-tag-list .rbt-tag-row { justify-content: flex-start; gap: 12px; padding: 0 var(--rbd-s-4); color: var(--rbd-text1); text-align: left; }

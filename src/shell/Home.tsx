@@ -39,6 +39,7 @@ import {
   type CharSort,
 } from './characters';
 import { Btn } from '../ui/Btn';
+import { SearchBox, TextInput } from '../ui/Field';
 
 const SORT_KEY = 'rbt-shell-char-sort';
 /** 首页怎么排：大图（默认）或列表（一屏看到更多卡，找卡快）。两种用同一个卡片，只是样式不同（shell.css「列表」） */
@@ -276,7 +277,7 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
   return (
     <Menu title={t('给 {n} 张卡加减标签', { n: picked.length })} cls="rbt-tag-menu" menuRef={ref} onClose={onClose} closeLabel={t('完成')}>
       <div class="rbt-tag-new">
-        <input class="text_pole rbt-input" placeholder={t('新标签')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
+        <TextInput  placeholder={t('新标签')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
         <Btn small disabled={!name.trim()} onClick={() => { void add(); }}>{t('添加')}</Btn>
       </div>
       <div class="rbt-tag-list">
@@ -428,10 +429,7 @@ export function HomeGallery() {
       <header class="rbt-home-head">
         <h1>{t('角色')} <small>{all.length}</small></h1>
         <div class="rbt-home-searchrow">
-          <label class="rbt-search rbt-home-search">
-            <i class="fa-solid fa-magnifying-glass" />
-            <input type="search" placeholder={t('搜索角色、备注、标签')} value={q} onInput={(e) => { setQ((e.currentTarget as HTMLInputElement).value); setN(HOME_STEP); }} />
-          </label>
+          <SearchBox class="rbt-home-search" placeholder={t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />
           {/* 大图 / 列表：两个图标，亮的是现在的 */}
           <div class="rbt-home-view" role="group" aria-label={t('显示方式')}>
             <button type="button" class={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} title={t('大图')} aria-label={t('大图')} onClick={() => setView('grid')}><i class="fa-solid fa-table-cells-large" /></button>

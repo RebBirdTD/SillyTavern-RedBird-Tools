@@ -28,6 +28,7 @@ import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
 import { LongField } from './LongField';
 import { Btn } from './Btn';
+import { SearchBox, TextInput } from './Field';
 
 const draft = signal<ImportItem[] | null>(null);
 /** The window is open on its first step: nothing picked yet. */
@@ -447,7 +448,7 @@ function CardPicker({ it, taken, onPick }: { it: ImportItem; taken: Set<string>;
       <div class="rbt-sheet-backdrop rbt-imp-backdrop" onMouseDown={back} {...dropHandlers} />
       <section class="rbt-sheet rbt-scope rbt-imp rbt-imp-choose" role="dialog" aria-label={t('更新哪张卡')} {...dropHandlers}>
         <TitleBar class="rbt-sheet-bar" title={t('更新哪张卡')} onBack={back} />
-        <div class="rbt-imp-find"><input class="text_pole rbt-input" type="search" placeholder={t('搜索角色')} aria-label={t('搜索角色')} value={q} onInput={(e) => { setQ(e.currentTarget.value); setN(60); }} /></div>
+        <div class="rbt-imp-find"><SearchBox placeholder={t('搜索角色')} value={q} onInput={(v) => { setQ(v); setN(60); }} /></div>
         <div class="rbt-sheet-body" ref={scroller}>
           {a.length > 0 && <div><h3 class="rbt-imp-sub">{t('名字很像')}</h3>{a.map(row)}</div>}
           {b.length > 0 && <div><h3 class="rbt-imp-sub">{key ? t('其他角色') : t('最近聊过')}</h3>{b.slice(0, n).map(row)}{end}</div>}
@@ -545,10 +546,10 @@ function SourceFields({ src, set, count }: { src: Source; set: (s: Source) => vo
         <b>{t('来源')}</b>
         <small>{count > 1 ? t('会记在这次导入的 {n} 个东西上，以后在全局工具箱和角色档案里能看到', { n: count }) : t('以后在全局工具箱和角色档案里能看到')}</small>
       </div>
-      <div class="rbt-form-row"><small class="rbt-muted rbt-source-k">{t('作者')}</small><input class="text_pole rbt-input" placeholder={t('作者名字')} value={src.author} onInput={(e) => set({ ...src, author: (e.currentTarget as HTMLInputElement).value })} /></div>
+      <div class="rbt-form-row"><small class="rbt-muted rbt-source-k">{t('作者')}</small><TextInput  placeholder={t('作者名字')} value={src.author} onInput={(e) => set({ ...src, author: (e.currentTarget as HTMLInputElement).value })} /></div>
       <div class="rbt-form-row">
-        <input class="text_pole rbt-input rbt-w-label" placeholder={t('名称，如：发布帖')} value={src.linkLabel} onInput={(e) => set({ ...src, linkLabel: (e.currentTarget as HTMLInputElement).value })} />
-        <input class="text_pole rbt-input" placeholder={t('链接，比如 discord.com/channels/…')} value={src.url} onInput={(e) => set({ ...src, url: (e.currentTarget as HTMLInputElement).value })} />
+        <TextInput class="rbt-w-label" placeholder={t('名称，如：发布帖')} value={src.linkLabel} onInput={(e) => set({ ...src, linkLabel: (e.currentTarget as HTMLInputElement).value })} />
+        <TextInput  placeholder={t('链接，比如 discord.com/channels/…')} value={src.url} onInput={(e) => set({ ...src, url: (e.currentTarget as HTMLInputElement).value })} />
       </div>
       {bad && <small class="rbt-warn-text">{t('这不像一个网址。')}</small>}
       <LongField title={t('备注')} head={<small class="rbt-muted">{t('备注')}</small>} cls="rbt-textarea" rows={2} placeholder={t('推荐设置、这一版改了什么、怎么用')} value={src.notes} onInput={(notes) => set({ ...src, notes })} />

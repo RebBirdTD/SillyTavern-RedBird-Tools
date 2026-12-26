@@ -1,0 +1,21 @@
+/* 单行输入框和搜索框（ui/Field.tsx）。高度、字号、底色只在这里定；别处只写宽度和怎么排。
+   酒馆和 style.css 给 .text_pole 的规则带 !important，所以这里也要带。 */
+input.text_pole.rbt-in.rbt-in { box-sizing: border-box; height: 32px; min-height: 0; padding: 0 10px !important; font-size: 13px !important; line-height: normal; }
+/* 多行的文字和单行的左边对齐 */
+:is(.rbt-panel, .rbt-scope) textarea.text_pole { padding: 8px 10px !important; }
+
+/* 搜索框：底色比周围深，和按钮、列表行分得开 */
+.rbt-search.rbt-search { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 10px; border-radius: var(--rbd-r-s); background: var(--rbd-well); color: var(--rbd-text3); cursor: text; }
+.rbt-search.rbt-search:focus-within { box-shadow: 0 0 0 1px var(--rbd-accent); }
+.rbt-search > i { flex: none; font-size: 12px; }
+.rbt-search.rbt-search > input { flex: 1; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--rbd-text1); font: inherit; font-size: 13px !important; }
+.rbt-search.rbt-search > input::placeholder { color: var(--rbd-text2); opacity: 1; }
+
+/* 手机：16px，不然 iPhone 点进去会放大页面 */
+@media (max-width: 1000px) {
+  input.text_pole.rbt-in.rbt-in { height: 34px; font-size: 16px !important; }
+  .rbt-search.rbt-search { height: 34px; }
+  .rbt-search.rbt-search > input { font-size: 16px !important; }
+  .rbt-search::after { content: ''; position: absolute; inset: -3px 0; } /* 能点的范围 40px */
+  .rbt-search > input { position: relative; z-index: 1; }
+}

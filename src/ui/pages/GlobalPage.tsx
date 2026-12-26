@@ -19,6 +19,7 @@ import { findScript, ownerOf, type RxScope } from '../../ext/regex';
 import { extMode, ownPanel, rxSheet, showExtension, showRegexPanel } from '../../ext/state';
 import type { ComponentChildren } from 'preact';
 import { t } from '../../i18n/i18n';
+import { SearchBox } from '../Field';
 
 const KIND_LABEL: Record<EnvItem['kind'], string> = {
   worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('扩展@@类型'), preset: t('预设'),
@@ -108,7 +109,7 @@ export function SubItemList({ items, groupOff, scope }: { items: EnvSubItem[]; g
       {groupOff && <div class="rbt-hint">{t('上面的总开关关着，所以下面这些都不会运行。')}</div>}
       {items.length > 10 && (
         <div class="rbt-sub-tools">
-          <input class="text_pole rbt-input" placeholder={t('搜索正则')} value={filter} onInput={(e) => setFilter((e.currentTarget as HTMLInputElement).value)} />
+          <SearchBox placeholder={t('搜索正则')} value={filter} onInput={setFilter} />
           <label class="rbt-check-row rbt-check-inline"><CheckMark checked={onlyOn} onChange={setOnlyOn} /><span class="rbt-check-text"><span>{t('只看开着的')}</span></span></label>
         </div>
       )}

@@ -43,6 +43,7 @@ import {
   togglePinnedChat,
   type RecentChat,
 } from './recent';
+import { SearchBox } from '../ui/Field';
 
 export const shellOn = signal(false);
 export const leftCollapsed = signal(false);
@@ -507,10 +508,7 @@ function LeftColumn() {
         {/* 标题写的就是现在的看法；换看法点搜索框右边的排序 */}
         <h3 class="rbt-left-title">{LEFT_MODE_TEXT[leftMode.value]}</h3>
         <div class="rbt-left-search">
-          <label class="rbt-search">
-            <i class="fa-solid fa-magnifying-glass" />
-            <input type="search" placeholder={leftMode.value === 'chats' ? t('搜索存档') : leftMode.value === 'auto' ? t('搜索存档和角色') : t('搜索角色')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-          </label>
+          <SearchBox placeholder={leftMode.value === 'chats' ? t('搜索存档') : leftMode.value === 'auto' ? t('搜索存档和角色') : t('搜索角色')} value={q} onInput={setQ} />
           {/* 只显示图标；不是默认的看法时亮起来 */}
           <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={LEFT_MODE_TEXT[leftMode.value]} title={t('排序方式')} value={leftMode.value} active={leftMode.value !== 'auto'}
             options={(Object.keys(LEFT_MODE_TEXT) as LeftMode[]).map((k) => ({ value: k, text: LEFT_MODE_TEXT[k] }))} onChange={(v) => setLeftMode(v as LeftMode)} />
