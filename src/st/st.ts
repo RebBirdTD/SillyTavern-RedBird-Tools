@@ -146,13 +146,22 @@ async function redrawChat(): Promise<void> {
   const top = box.getBoundingClientRect().top;
   const seen = rows.find((el) => el.getBoundingClientRect().bottom > top);
   const from = seen?.getBoundingClientRect().top ?? 0;
+  const keepPlace = (): void => {
+    if (atEnd) box.scrollTop = box.scrollHeight;
+    else if (seen) box.scrollTop += seen.getBoundingClientRect().top - from;
+  };
+  let media = false;
   for (const el of rows) {
     const id = Number(el.getAttribute('mesid'));
     const m = c.chat?.[id];
-    if (m) c.updateMessageBlock(id, m);
+    // 酒馆自己的系统消息（临时聊天的提示、/help 的列表）不走正则和折叠，里面的按钮和搜索框换掉就坏了
+    if (!m || (m.is_system && m.name === 'SillyTavern System')) continue;
+    if (m.extra?.media?.length || m.extra?.files?.length) media = true;
+    c.updateMessageBlock(id, m);
   }
-  if (atEnd) box.scrollTop = box.scrollHeight;
-  else if (seen) box.scrollTop += seen.getBoundingClientRect().top - from;
+  keepPlace();
+  // 有图片时，酒馆最多等 0.2 秒把图片放好，再按旧位置滚一次：等它滚完再对回来
+  if (media) setTimeout(() => { if (box.contains(seen ?? null)) keepPlace(); }, 300);
   // 换内容时，酒馆助手画在消息里的前端（状态栏、小手机这类）也没了。发酒馆自己打开聊天时的「聊天已载入」，它收到后会全部再画一遍。
   // 不发「显示更多消息」：那时它只补没画过的楼层，以为画过的还在，状态栏就空了。
   // 也不逐条发「消息改了」「画好了」：自动翻译、自动总结、自动朗读会当成新内容再做一遍
