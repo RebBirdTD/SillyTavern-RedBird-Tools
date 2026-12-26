@@ -49,7 +49,7 @@ describe('颜色', () => {
 
   it('换正文色的地方，状态色也一起换', () => {
     const missing = [...look.matchAll(/([^{}]+)\{([^{}]*--rbd-text1:[^{}]*)\}/g)]
-      .filter(([, , body]) => !['ok', 'warn', 'bad'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
+      .filter(([, , body]) => !['ok', 'ok-soft', 'warn', 'bad', 'gold', 'gold-soft'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
     expect(missing).toEqual([]);
   });
 });

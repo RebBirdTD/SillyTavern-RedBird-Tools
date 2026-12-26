@@ -12,7 +12,7 @@ import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
-import { CheckRow, ManageBar, ManageBtn, pickState, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, ManageBar, ManageBtn, NowTag, GlobalTag, pickState, useBatch, useTokenCount } from '../ui/common';
 import { SideBar, SideFilter, SideRow, SideTop } from '../ui/SidePanel';
 import { isPhone } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -187,8 +187,8 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         const title = personaTitle(x);
         const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
         const mark = (x === now || x === def) && <>
-          {x === now && <span class="rbt-pe-live sm">{t('当前')}</span>}
-          {x === def && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}
+          {x === now && <NowTag />}
+          {x === def && <GlobalTag />}
         </>;
         return (
           <SideRow key={x} id={x} name={personaName(x)} img={personaThumb(x)} tags={mark} selected={x === cur} nav={nav} onClick={() => onPick(x)}
@@ -267,8 +267,8 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
             {personaTitle(id) && <div class="rbt-pe-nick">{personaTitle(id)}</div>}
             {(isNow || isGlobal || cards.length > 0 || locked) && (
               <div class="rbt-pe-uses">
-                {isNow && <span class="rbt-pe-use now"><i class="fa-solid fa-check" aria-hidden="true" />{t('当前人设')}</span>}
-                {isGlobal && <span class="rbt-pe-use"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局人设')}</span>}
+                {isNow && <NowTag big>{t('当前人设')}</NowTag>}
+                {isGlobal && <GlobalTag big>{t('全局人设')}</GlobalTag>}
                 {cards.map((c) => <span key={c.avatar} class="rbt-pe-use"><img src={thumbnailUrl(c.avatar)} alt="" />{t('绑定：{name}', { name: c.name })}</span>)}
                 {locked && <span class="rbt-pe-use"><i class="fa-solid fa-lock" aria-hidden="true" />{t('锁定在存档「{name}」', { name: chatName() })}</span>}
               </div>

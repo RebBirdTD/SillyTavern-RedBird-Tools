@@ -21,7 +21,7 @@ import { compareVersions, renameSeries, setSeries, sourceFor, sourcesTick, sugge
 import { openDrawer } from '../../shell/drawers';
 import { shortSaveName } from '../../shell/recent';
 import { openBookInEditor } from '../../shell/worldNote';
-import { Empty, NavRow, ManageBar, ManageBtn, Tag, Tip, pickState } from '../common';
+import { Empty, NavRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tip, pickState } from '../common';
 import { BookFaces, bookOwner, WiEditor, WorldSettingsButton } from '../../wi/Editor';
 import { bookActions, wiTick } from '../../wi/bridge';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
@@ -449,7 +449,7 @@ function PresetsPage() {
             <Section title={t('全局预设')} hint={t('默认应用于所有角色卡，单独绑定的预设优先。')} actions={<PresetPicker button />}>
               {/* 一条显眼的栏：写着是哪个预设，点进去就是它的页面（提示词、正则、模型和角色卡） */}
               {names.includes(global)
-                ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <Tag tone="now">{t('当前')}</Tag>}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
+                ? <button type="button" class="rbt-navrow rbt-gbar" onClick={() => openDetail({ kind: 'preset', name: global }, back)}><span class="rbt-navrow-main"><span class="rbt-navrow-title">{global}{global === cur && <NowTag />}</span><span class="rbt-navrow-sub">{sub(global)}</span></span><i class="fa-solid fa-chevron-right rbt-navrow-icon" aria-hidden="true" /></button>
                 : <div class="rbt-gbar rbt-muted">{global}</div>}
               <PresetHeldNote />
             </Section>
@@ -477,7 +477,7 @@ function PresetsPage() {
               { label: t('已绑定角色'), test: (n) => !!ov.byPreset.get(n)?.length },
               { label: t('未绑定角色'), test: (n) => !ov.byPreset.get(n)?.length },
             ]}
-            mark={(n) => <>{n === cur && <Tag tone="now">{t('当前')}</Tag>}{n === global && <span class="rbt-pe-global"><i class="fa-solid fa-crown" aria-hidden="true" />{t('全局')}</span>}</>}
+            mark={(n) => <>{n === cur && <NowTag />}{n === global && <GlobalTag />}</>}
             sub={sub}
             locked={(n) => (n === cur ? t('当前') : n === global ? t('全局预设') : null)}
             deleteNote={(list) => { const used = list.filter((n) => ov.byPreset.get(n)?.length); return used.length ? t('这些预设有绑定角色卡：{names}。删除后这些卡改用全局预设。', { names: quoteNames(used) }) : ''; }}
@@ -969,7 +969,7 @@ function LooksPage() {
               }}
               trail={(n) => {
                 const th = list.find((x) => x.name === n);
-                return <>{!builtIn && n === cur && <Tag tone="now">{t('当前')}</Tag>}{th && <Swatches t={th} />}</>;
+                return <>{!builtIn && n === cur && <NowTag />}{th && <Swatches t={th} />}</>;
               }}
               locked={(n) => (n === cur ? t('当前美化') : null)}
             />
@@ -1038,7 +1038,7 @@ function ThemeDetail({ name }: { name: string }) {
   ] : [];
   return (
     <div class="rbt-page rbt-card-page">
-      <DetailHead title={name} tags={inUse ? <Tag tone="now">{t('当前')}</Tag> : undefined}
+      <DetailHead title={name} tags={inUse ? <NowTag /> : undefined}
         note={lookOn.value && th ? LOOK_COPY.willTurnOff : undefined}
         actions={th ? <>
           {!inUse && <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await useStTheme(name); } finally { setBusy(false); } }}>{t('设为全局美化')}</button>}

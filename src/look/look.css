@@ -41,12 +41,15 @@
   --rbd-accent-soft: color-mix(in srgb, var(--rbd-accent) 18%, transparent);
   --rbd-accent-hover: color-mix(in srgb, var(--rbd-accent) 88%, #fff);
   --rbd-on-accent: #fff;     /* 强调色、状态色实底上的字 */
-  /* 状态色只有这三种：好了 / 要留意 / 出错和删除。字、图标、圆点都用它，淡底用 -soft。
+  /* 状态色：好了、当前 / 要留意 / 出错和删除，另有金色只给「全局」。字、图标、圆点都用它，淡底用 -soft。
      别的主题下和正文色混，所以浅色主题会自动变深；自带美化在下面各写一份。字放在 -soft 上也有 4.5:1 */
   --rbd-ok: color-mix(in srgb, #30d158 28%, var(--SmartThemeBodyColor));
   --rbd-warn: color-mix(in srgb, #f0a43a 30%, var(--SmartThemeBodyColor));
   --rbd-bad: color-mix(in srgb, #ff453a 55%, var(--SmartThemeBodyColor));
-  --rbd-ok-soft: color-mix(in srgb, var(--rbd-ok) 14%, transparent);
+  /* 「当前」标签：绿；「全局」标签：金。底色用鲜亮的，字用深一档的 */
+  --rbd-ok-soft: color-mix(in srgb, #30d158 16%, transparent);
+  --rbd-gold: color-mix(in srgb, #d9a000 35%, var(--SmartThemeBodyColor));
+  --rbd-gold-soft: color-mix(in srgb, #f5c542 18%, transparent);
   --rbd-warn-soft: color-mix(in srgb, var(--rbd-warn) 14%, transparent);
   --rbd-bad-soft: color-mix(in srgb, var(--rbd-bad) 14%, transparent);
   --rbd-badge: #f0a43a;      /* 角上的数字：固定亮橙底深色字，哪套美化都一样醒目 */
@@ -60,7 +63,6 @@
   /* 直接压在图片上的字和按钮：图片深浅不定，所以固定深底白字，不跟着美化变 */
   --rbd-img-text: #fff;
   --rbd-img-ink: #141418;
-  --rbd-img-ok: #7bed98;
   --rbd-img-bad: #ff8a80;
   --rbd-img-star: #ffd45e;
   /* 你的消息的底色：中性的一点点，只用来分清轮次。不用强调色——强调色只表示「当前 / 可以点」 */
@@ -103,6 +105,9 @@ html.rbt-look {
   --rbd-bg3: rgba(118, 118, 128, 0.16);  /* 输入框：半透明填充，放在哪层上都比那层亮一点 */
   --rbd-text1: #ececf1;
   --rbd-ok: #6ad49c;
+  --rbd-ok-soft: #1f3f30;
+  --rbd-gold: #f0c75e;
+  --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.7);
@@ -131,7 +136,10 @@ html.rbt-look.rbt-look-light {
   --rbd-bg2-hover: #f6f5f2;
   --rbd-bg3: rgba(118, 118, 128, 0.12);
   --rbd-text1: #1d1d1f;
-  --rbd-ok: #176629;
+  --rbd-ok: #1b7d3a;
+  --rbd-ok-soft: #dcf7e3;
+  --rbd-gold: #85600a;
+  --rbd-gold-soft: #fbeebf;
   --rbd-warn: #8f4000;
   --rbd-bad: #ad0011;
   --rbd-text2: rgba(60, 60, 67, 0.86);
@@ -165,7 +173,10 @@ html.rbt-look.rbt-look-warm {
   --rbd-bg2-hover: #f3ebd6;
   --rbd-bg3: rgba(91, 70, 40, 0.1);
   --rbd-text1: #3b2f22;
-  --rbd-ok: #125c23;
+  --rbd-ok: #17702f;
+  --rbd-ok-soft: #d9efc9;
+  --rbd-gold: #7d5a00;
+  --rbd-gold-soft: #f7e3a1;
   --rbd-warn: #8a3d00;
   --rbd-bad: #a30010;
   --rbd-text2: rgba(59, 47, 34, 0.86);
@@ -241,6 +252,9 @@ html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
   color-scheme: dark;
   --rbd-text1: #ececf1;
   --rbd-ok: #6ad49c;
+  --rbd-ok-soft: #1f3f30;
+  --rbd-gold: #f0c75e;
+  --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.86);
@@ -457,6 +471,9 @@ html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav {
   color-scheme: dark;
   --rbd-text1: #ececf1;
   --rbd-ok: #6ad49c;
+  --rbd-ok-soft: #1f3f30;
+  --rbd-gold: #f0c75e;
+  --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.86);
@@ -480,6 +497,9 @@ html.rbt-look.rbt-has-bg #send_form {
   color-scheme: dark;
   --rbd-text1: #ececf1;
   --rbd-ok: #6ad49c;
+  --rbd-ok-soft: #1f3f30;
+  --rbd-gold: #f0c75e;
+  --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
   --rbd-text2: rgba(235, 235, 245, 0.86);
@@ -506,7 +526,10 @@ html.rbt-look.rbt-has-bg.rbt-bg-light :is(#chat, #sheld > .rbt-gen, #send_form),
 html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav {
   color-scheme: light;
   --rbd-text1: #1d1d1f;
-  --rbd-ok: #176629;
+  --rbd-ok: #1b7d3a;
+  --rbd-ok-soft: #dcf7e3;
+  --rbd-gold: #85600a;
+  --rbd-gold-soft: #fbeebf;
   --rbd-warn: #8f4000;
   --rbd-bad: #ad0011;
   --rbd-text2: rgba(40, 40, 46, 0.88);
@@ -752,6 +775,9 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --SmartThemeBodyColor: rgb(var(--rbt-ink));
   --rbd-text1: rgb(var(--rbt-ink));
   --rbd-ok: color-mix(in srgb, #30d158 28%, rgb(var(--rbt-ink)));
+  --rbd-ok-soft: color-mix(in srgb, #30d158 16%, transparent);
+  --rbd-gold: color-mix(in srgb, #d9a000 35%, rgb(var(--rbt-ink)));
+  --rbd-gold-soft: color-mix(in srgb, #f5c542 18%, transparent);
   --rbd-warn: color-mix(in srgb, #f0a43a 30%, rgb(var(--rbt-ink)));
   --rbd-bad: color-mix(in srgb, var(--rbd-bad) 60%, rgb(var(--rbt-ink)));
   --rbd-text2: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t2, 66%), transparent);

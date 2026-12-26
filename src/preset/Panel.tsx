@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, toast } from '../st/st';
-import { CheckRow, Empty, Tag, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
 import { isPhone, MoreMenu, type MoreItem } from '../ui/Menu';
 import { nudgeRow } from '../core/rows';
 import { dragRow } from '../ui/dragRow';
@@ -393,8 +393,8 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
       </div>
       <div class="rbt-wi-bio">
         <div class="rbt-wi-owner">
-          {name === global && <Tag>{t('全局')}</Tag>}
-          {embedded && using && <Tag tone="now">{t('当前')}</Tag>}
+          {name === global && <GlobalTag />}
+          {embedded && using && <NowTag />}
           <button type="button" class="rbt-wi-ownerbtn" onClick={onCards}>
             <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('绑定 {n} 张卡', { n: cards.length }) : t('没有绑定角色卡')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
           </button>

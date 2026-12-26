@@ -663,8 +663,13 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-tag.tone-bad { --dot: var(--bad); }
 .rbt-tag.tone-accent { color: var(--accent-ink); background: var(--accent-soft); }
 /* 绿色只表示「现在正在用」 */
-.rbt-tag.tone-now { color: var(--ok); background: var(--rbd-ok-soft); font-weight: 600; }
-.rbt-navrow-title > :is(.rbt-tag, .rbt-pe-global) { margin-left: 8px; vertical-align: 1px; }
+.rbt-tag.tone-now { color: var(--rbd-ok); background: var(--rbd-ok-soft); font-weight: 600; }
+/* 金色只表示「全局」 */
+.rbt-tag.tone-global { color: var(--rbd-gold); background: var(--rbd-gold-soft); font-weight: 600; }
+/* 详情的大标题下面用大一号的 */
+.rbt-tag.big { gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; line-height: 20px; }
+.rbt-tag.big > i { font-size: 11px; }
+.rbt-navrow-title > .rbt-tag { margin-left: 8px; vertical-align: 1px; }
 .rbt-sub-ic { margin-right: 4px; font-size: 0.82em; opacity: .75; }
 .rbt-menu-two { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left; }
 .rbt-menu-two > small { color: var(--t3); font-size: 11.5px; font-weight: 400; opacity: 1; white-space: normal; }
