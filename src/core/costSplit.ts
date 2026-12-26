@@ -13,6 +13,11 @@ import { readSide } from './usage';
 /** 发送内容的来源，合成玩家认得的几类。 */
 export type Part = 'chat' | 'preset' | 'character' | 'persona' | 'wi' | 'extension' | 'other';
 
+/** 七种颜色一起挑的：任意两种都分得开（partColor.test.ts 会算），深浅底色上都看得清，不用红色（看着像报错）。 */
+export const PART_COLOR: Record<Part, string> = {
+  chat: '#c5aa13', preset: '#7542c3', character: '#c35e0d', persona: '#3fa3fb', wi: '#2ba275', extension: '#ea81b6', other: '#60646a',
+};
+
 export const PART_OF: Record<Category, Part> = {
   preset: 'preset', character: 'character', persona: 'persona',
   wi_global: 'wi', wi_character: 'wi', wi_chat: 'wi', wi_persona: 'wi', wi_other: 'wi',

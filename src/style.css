@@ -117,20 +117,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-summary-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .rbt-summary-line .rbt-btn { margin-left: auto; }
 
-.rbt-stackbar {
-  display: flex;
-  height: 12px;
-  margin: 8px 0 6px;
-  border-radius: var(--rbd-r-s);
-  overflow: hidden;
-  background: var(--rbt-soft);
-}
-.rbt-stackbar-seg { height: 100%; min-width: 2px; }
 
-.rbt-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
-.rbt-legend-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.rbt-legend-item i { width: 9px; height: 9px; border-radius: var(--rbd-r-xs); display: inline-block; }
-.rbt-legend-item small { color: var(--rbt-muted); }
 
 .rbt-warn, .rbt-hint {
   margin-top: 8px;
@@ -141,17 +128,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-warn { background: var(--rbd-bad-soft); border: 1px solid color-mix(in srgb, var(--rbd-bad) 40%, transparent); }
 .rbt-hint { background: var(--rbd-ok-soft); border: 1px solid color-mix(in srgb, var(--rbd-ok) 30%, transparent); }
 
-.rbt-role {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 0 4px;
-  border-radius: var(--rbd-r-xs);
-  background: var(--rbt-soft);
-  color: var(--rbt-muted);
-  flex-shrink: 0;
-}
-.rbt-role-user { color: var(--accent-ink); }
-.rbt-role-assistant { color: var(--rbd-warn); }
 
 /* ---- prompt stack ---- */
 .rbt-stack { display: flex; flex-direction: column; gap: 4px; }
@@ -464,9 +440,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-env-children { margin: 4px 0 8px 14px; color: var(--t3); }
 
 /* ---- 标签 / 状态 ---- */
-.rbt-role { background: transparent; color: var(--t3); padding: 0; font-weight: 600; }
-.rbt-role-user { color: var(--t2); }
-.rbt-role-assistant { color: var(--t2); }
 
 /* ---- 按钮 / 开关 / 输入框 ---- */
 .rbt-panel .text_pole,
@@ -508,8 +481,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 /* ---- 信息流：来源用小色点，不用左侧色条 ---- */
 .rbt-stack { padding: var(--rbd-s-1) var(--rbd-card); gap: 0; }
 .rbt-content { border-radius: var(--rbd-r-s); background: var(--g3); }
-.rbt-stackbar { height: 8px; border-radius: var(--rbd-r-xs); }
-.rbt-legend { color: var(--t2); }
 .rbt-vartree-row { padding: var(--rbd-s-1) 0; }
 .rbt-vartree-row.changed { background: var(--rbd-warn-soft); }
 
@@ -1077,8 +1048,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* 说明固定在标题下面一行，不跟标题挤在一行里断开 */
 .rbt-card-titlerow > small { order: 3; flex: 1 1 100%; min-width: 0; font-size: 12px; line-height: 1.5; color: var(--t2); }
 .rbt-summary .rbt-card-titlerow { margin-bottom: 8px; }
-.rbt-legend-item small { color: var(--t3); font-variant-numeric: tabular-nums; }
-.rbt-legend-name { color: var(--t2); }
 
 /* =================================================================== 标题栏 ===
    每个整页、面板、窗口的第一行都是它（组件：src/ui/TitleBar.tsx，规范：DESIGN.md）。

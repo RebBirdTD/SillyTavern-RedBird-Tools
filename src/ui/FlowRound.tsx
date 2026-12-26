@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { Category } from '../core/attribute';
-import { cacheBreak, costRows, PART_OF, sentParts, type CacheBreak, type CostRow, type Part } from '../core/costSplit';
+import { cacheBreak, costRows, PART_COLOR, PART_OF, sentParts, type CacheBreak, type CostRow, type Part } from '../core/costSplit';
 import { floorsText, splitUnsent } from '../core/budget';
 import { fmtDuration, fmtMoney, readTiming, readUsage, sideCost, type ReplyUsage } from '../core/usage';
 import { genTypeLabel, type Capture } from '../tools/flow/capture';
@@ -15,7 +15,7 @@ import { openPresetField } from '../shell/drawers';
 import { fmtTokens } from './common';
 import { USAGE_COPY as U } from './copy';
 import { ContextChart, CostChart, TimeChart, useFloors } from './FlowChat';
-import { PART_COLOR, PART_NAME } from './FlowSent';
+import { PART_NAME } from './FlowSent';
 import type { SentView } from '../core/sentItems';
 import { labelText, t, type Label } from '../i18n/i18n';
 import { Btn } from './Btn';

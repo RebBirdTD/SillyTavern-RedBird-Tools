@@ -6,8 +6,7 @@
  * 两层颜色、名字都用这里的 PART_COLOR / PART_NAME，和第一层的组成条对得上。
  */
 import { useState } from 'preact/hooks';
-import { CATEGORY_META } from '../core/attribute';
-import type { Part } from '../core/costSplit';
+import { PART_COLOR, type Part } from '../core/costSplit';
 import { floorsText } from '../core/budget';
 import type { SentGroup, SentItem, SentView } from '../core/sentItems';
 import type { ActivatedWI } from '../tools/flow/capture';
@@ -20,12 +19,6 @@ import { Btn } from './Btn';
 
 export const PART_NAME: Record<Part, string> = {
   chat: t('聊天记录'), preset: t('预设'), character: t('角色卡'), persona: t('用户人设'), wi: t('世界书'), extension: t('扩展插入'), other: t('其他'),
-};
-export const PART_COLOR: Record<Part, string> = {
-  // 聊天记录用黄色：原来的浅灰和上下文长度条的灰色太像。混一点文字色，深色主题偏浅黄，浅色主题偏橄榄黄，两种底色上都看得清
-  chat: 'color-mix(in oklab, #ddd43e 80%, var(--t1))', preset: CATEGORY_META.preset.color, character: CATEGORY_META.character.color,
-  persona: CATEGORY_META.persona.color, wi: CATEGORY_META.wi_character.color, extension: CATEGORY_META.extension.color,
-  other: CATEGORY_META.unknown.color,
 };
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');

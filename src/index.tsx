@@ -19,6 +19,7 @@ import { render } from 'preact';
 import './ui/btn.css'; // 最先引入，别处的排版规则才能盖过它
 import './ui/field.css';
 import { btnClass } from './ui/Btn';
+import { LongField } from './ui/LongField';
 import './style.css';
 import './ui/listRow.css';
 import './shell/shell.css';
@@ -172,8 +173,7 @@ function addSettingsDrawer(): void {
             <button type="button" class="rbt-set-link" id="rbt_think_tags_edit">${t('修改')}</button>
           </div>
           <div class="rbt-set-edit" id="rbt_think_tags_form" hidden>
-            <input type="text" class="text_pole rbt-in" id="rbt_think_tags_input" />
-            <small>${t('用逗号分开。只看回复最开头的那一段。')}</small>
+            <div class="rbt-scope" id="rbt_think_tags_input"></div>
             <div class="rbt-set-btns">
               <button type="button" class="${btnClass({ kind: 'primary' })}" id="rbt_think_tags_save">${t('保存')}</button>
               <button type="button" class="${btnClass()}" id="rbt_think_tags_reset">${t('恢复默认')}</button>
@@ -239,7 +239,9 @@ function bindThinkFold(wrap: HTMLElement, bind: (id: string, get: () => boolean,
   if (!thinkFoldSupported()) { $('rbt_think_fold').closest<HTMLElement>('.rbt-set-row')!.hidden = true; $('rbt_think_tags_row').hidden = true; return; }
   const row = $('rbt_think_tags_row');
   const form = $('rbt_think_tags_form');
-  const input = $<HTMLInputElement>('rbt_think_tags_input');
+  const box = $('rbt_think_tags_input');
+  let draft = '';
+  const type = (v: string) => { draft = v; render(<LongField title={t('当作思考的标签')} head={<small>{t('用逗号分开。只看回复最开头的那一段。')}</small>} rows={3} spellcheck={false} value={v} onInput={type} />, box); };
   const show = () => {
     const on = settings().thinkFold;
     row.hidden = !on;
@@ -263,10 +265,10 @@ function bindThinkFold(wrap: HTMLElement, bind: (id: string, get: () => boolean,
   bind('rbt_think_fold', () => settings().thinkFold, (v) => { settings().thinkFold = v; saveSettings(); refreshThinkFold(); show(); });
   $('rbt_think_tags_edit').addEventListener('click', () => {
     form.hidden = !form.hidden;
-    if (!form.hidden) { input.value = (settings().thinkTags ?? DEFAULT_THINK_TAGS).join(', '); input.focus(); }
+    if (!form.hidden) { type((settings().thinkTags ?? DEFAULT_THINK_TAGS).join(', ')); box.querySelector('textarea')?.focus(); }
   });
   $('rbt_think_tags_save').addEventListener('click', () => {
-    const tags = parseThinkTags(input.value);
+    const tags = parseThinkTags(draft);
     if (!tags.length) { toast('warning', t('至少填一个标签，比如 thinking。')); return; }
     saveTags(tags);
   });

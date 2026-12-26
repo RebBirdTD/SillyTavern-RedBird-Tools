@@ -54,8 +54,8 @@ describe('按钮', () => {
 
 describe('输入框', () => {
   const code = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });
-  /** 不是普通输入框的几处：滑杆上改数字、跳到第几条、关键字小标签里的；index.tsx 是写成文字的 HTML */
-  const OWN: Record<string, number> = { './ui/Ruler.tsx': 1, './shell/Swipes.tsx': 1, './wi/Editor.tsx': 1, './index.tsx': 1 };
+  /** 不是普通输入框的几处：滑杆上改数字、跳到第几条、关键字小标签里的 */
+  const OWN: Record<string, number> = { './ui/Ruler.tsx': 1, './shell/Swipes.tsx': 1, './wi/Editor.tsx': 1 };
   it('单行的都用 ui/Field.tsx，多行的都用 ui/LongField.tsx', () => {
     const found: Record<string, number> = {};
     for (const [f, s] of Object.entries(code)) {
