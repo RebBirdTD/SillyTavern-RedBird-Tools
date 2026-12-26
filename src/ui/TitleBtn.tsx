@@ -52,7 +52,7 @@ export function TitleAct({ icon, label, title = label, onClick }: { icon: string
   const ref = useRef<HTMLButtonElement>(null);
   useFit(ref);
   return (
-    <button ref={ref} type="button" class={btnClass({ class: 'rbt-title-act' })} title={title} aria-label={title} aria-haspopup="dialog" onClick={onClick}>
+    <button ref={ref} type="button" class={btnClass({ kind: 'soft', class: 'rbt-title-act' })} title={title} aria-label={title} aria-haspopup="dialog" onClick={onClick}>
       <i class={`fa-solid ${icon}`} aria-hidden="true" /><span>{label}</span>
     </button>
   );

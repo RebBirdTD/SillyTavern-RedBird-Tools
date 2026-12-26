@@ -27,6 +27,9 @@
 .rbt-btn.rbt-btn-primary:hover { background: var(--rbd-accent-hover); }
 .rbt-btn.rbt-btn-quiet { background: transparent; color: var(--rbd-text2); }
 .rbt-btn.rbt-btn-quiet:hover { background: var(--rbd-bg2-hover); color: var(--rbd-text1); }
+/* 暗一档的灰：标题栏上、列表每一行里反复出现的按钮，不和内容、主要按钮抢 */
+.rbt-btn.rbt-btn-soft { background: var(--rbd-bg3); }
+.rbt-btn.rbt-btn-soft:hover { background: var(--rbd-raise); }
 .rbt-btn.rbt-btn-danger { background: color-mix(in srgb, var(--rbd-bad) 13%, transparent); color: var(--rbd-bad); }
 .rbt-btn.rbt-btn-danger:hover { background: color-mix(in srgb, var(--rbd-bad) 20%, transparent); }
 .rbt-btn.rbt-btn.active { background: var(--rbd-accent-soft); color: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); }
