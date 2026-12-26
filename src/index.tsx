@@ -212,8 +212,7 @@ function addSettingsDrawer(): void {
   const mesCb = bind('rbt_mes_layout', () => mesLayoutOn.value, (v) => setMesLayout(v));
   mesLayoutOn.subscribe((v) => { mesCb.checked = v; });
   shellOn.subscribe((v) => { mesCb.closest('label')?.toggleAttribute('hidden', !v); });
-  const orbCb = bind('rbt_orbs_switch', () => orbsOn.value, setOrbsOn);
-  shellOn.subscribe((v) => { orbCb.closest('label')?.toggleAttribute('hidden', !v); });
+  bind('rbt_orbs_switch', () => orbsOn.value, setOrbsOn);
   for (const [id, store] of [['rbt_menu_wand', 'wandMenu'], ['rbt_menu_chat', 'chatMenu'], ['rbt_menu_mes', 'mesMenu']] as const) bind(id, () => menuPicked(store), (v) => setMenuPicked(store, v));
   shellOn.subscribe((v) => { wrap.querySelector('#rbt_menu_group')?.toggleAttribute('hidden', !v); });
   // 语言：存在这台设备上（和酒馆自己的语言设置一样），换了就刷新，和酒馆换语言一样

@@ -1,5 +1,4 @@
 /* 悬浮球面板。只管自己的几样，别处不用这里的类 */
-body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 /* 悬浮球常放在最高一层：管它们的面板要更高，不然关闭按钮会被挡住 */
 .rbt-sheet2-wrap:has(> .rbt-orbs), html:has(.rbt-orbs) .rbt-asheet-wrap { z-index: 2147483647; }
 /* 面板开着时要看得到屏幕上的球：后面不压暗 */
