@@ -19,7 +19,7 @@ const KNOWN: Record<string, [number, number, number]> = {
   'style.css': [56, 40, 74],
   'ui/listRow.css': [0, 0, 2],
   'ui/side.css': [10, 12, 27],
-  'wi/wi.css': [12, 28, 25],
+  'wi/wi.css': [12, 28, 24],
 };
 
 export function count(css: string): [number, number, number] {

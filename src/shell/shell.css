@@ -972,6 +972,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-hcard-tag.more { display: none; }
 .rbt-home-grid:not(.list) .rbt-hcard-meta.time { display: none; }
 .rbt-home-grid.list .rbt-hcard-meta.added { display: none; }
+.rbt-home-grid:not(.list) .rbt-hcard-pill.warn { --rbd-warn: var(--rbd-badge); }
 .rbt-hcard-pill.warn > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--rbd-warn); }
 .rbt-hcard-pill > i.fa-solid { font-size: 11px; opacity: 0.9; }
 /* 右上角：收藏标记；悬停时换成收藏 / 编辑按钮 */

@@ -169,11 +169,11 @@ h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
   .rbt-wi-head .rbt-more-btn { height: 34px; min-height: 34px; }
   .rbt-wi-head > h2.rbt-wi-title-h { margin-top: 1px; }
 }
-.rbt-wi-owner { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
+.rbt-wi-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
 .rbt-wi-bio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rbt-wi-owner-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-owner-n { flex: none; }
-.rbt-wi-ownerbtn + .rbt-wi-owner-n { margin-left: 5px; color: var(--t3); }
+.rbt-wi-ownerbtn + .rbt-wi-owner-n { color: var(--t3); }
 .rbt-wi-gs .rbt-wi-grow-row.chk > .rbt-check-row:has(.rbt-check-text > small) { align-items: flex-start; }
 /* 「绑定：卡名 ›」点了打开备注和角色卡；按钮看着就是一行字，上下留出手指点的地方，不撑高这一行 */
 .rbt-wi-ownerbtn { display: flex; align-items: center; gap: 7px; min-width: 0; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }

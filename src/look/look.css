@@ -768,6 +768,10 @@ html.rbt-look :is(#range_block_openai, #openai_settings) .inline-drawer {
 html.rbt-look :is(#range_block_openai, #openai_settings) .inline-drawer > .inline-drawer-toggle.inline-drawer-header:not(.standoutHeader) { margin: 0 calc(-1 * var(--rbd-s-3)); padding: var(--rbd-s-2) var(--rbd-s-3); }
 html.rbt-look :is(#range_block_openai, #openai_settings) .inline-drawer > .inline-drawer-content { padding-bottom: var(--rbd-s-3); }
 
+/* 有背景图时，聊天里的字跟着图变深浅，这一条的底色也跟着变，不然字和底一个颜色 */
+html.rbt-look.rbt-has-bg body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .rbt-edit-bar { --rbd-bg1: #1c1c1f; }
+html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .rbt-edit-bar { --rbd-bg1: #ffffff; }
+
 /* 保底：别人的美化让工具箱面板的字和底色太接近（比如白字白底）时，look.ts 给 body 加 rbt-ink-* ，
    面板里的字换成深色或浅色。只在看不清时才加，看得清的美化不受影响。 */
 body.rbt-ink-dark :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink: 29, 29, 31; }
@@ -780,7 +784,7 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-gold: color-mix(in srgb, #d9a000 35%, rgb(var(--rbt-ink)));
   --rbd-gold-soft: color-mix(in srgb, #f5c542 18%, transparent);
   --rbd-warn: color-mix(in srgb, #f0a43a 30%, rgb(var(--rbt-ink)));
-  --rbd-bad: color-mix(in srgb, var(--rbd-bad) 60%, rgb(var(--rbt-ink)));
+  --rbd-bad: color-mix(in srgb, #ff453a 60%, rgb(var(--rbt-ink)));
   --rbd-text2: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t2, 66%), transparent);
   --rbd-text3: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: rgba(var(--rbt-ink), 0.08);

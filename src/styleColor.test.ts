@@ -52,4 +52,9 @@ describe('颜色', () => {
       .filter(([, , body]) => !['ok', 'ok-soft', 'warn', 'bad', 'gold', 'gold-soft'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
     expect(missing).toEqual([]);
   });
+
+  it('颜色变量不能引用自己：引用自己的变量会整个失效', () => {
+    const bad = Object.entries(files).flatMap(([f, css]) => [...css.matchAll(/(--[\w-]+)\s*:[^;{}]*var\(\s*\1\s*[,)]/g)].map((m) => `${f} ${m[1]}`));
+    expect(bad).toEqual([]);
+  });
 });

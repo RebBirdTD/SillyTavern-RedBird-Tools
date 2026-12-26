@@ -1204,7 +1204,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-card-hero .rbt-avatar { width: 64px; height: 64px; border-radius: 14px; }
 .rbt-card-hero .rbt-card-title b { font-size: 18px; font-weight: 700; line-height: 1.3; }
 /* 名字至少留 150px，放不下时按钮换到下一行，不挤名字 */
-.rbt-card-hero .rbt-card-head-main { flex: 1 1 120px; gap: 3px; font-size: 13px; }
+.rbt-card-hero .rbt-card-head-main { flex: 1 1 96px; gap: 3px; font-size: 13px; }
 .rbt-card-head-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-self: flex-start; }
 .rbt-card-head-actions:empty { display: none; }
 .rbt-card-hero-source { display: flex; flex-direction: column; gap: var(--rbd-s-3); padding-top: var(--rbd-s-3); border-top: 1px solid var(--rbd-hairline); }
@@ -1682,6 +1682,8 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-menu-foot { padding: 6px 8px 4px; }
 .rbt-menu-foot .rbt-btn { width: 100%; justify-content: center; }
 .rbt-menu-foot + .rbt-menu-foot { padding-top: 0; }
+/* 手机上两个按钮能点到的范围各往外多 6px，中间留够 12px 才不会点错 */
+@media (max-width: 1000px) { .rbt-menu-foot + .rbt-menu-foot { padding-top: 8px; } }
 /* 长名字的预设、美化：按钮里一行放不下就省略，不撑宽菜单 */
 .rbt-menu-foot-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 列表里记了链接的：名字后面一个淡淡的链接图标 */
