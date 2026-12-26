@@ -9,13 +9,13 @@ body.rbt-shell #PersonaManagement.rbt-pe-own > :not(.rbt-sheet-head):not(#rbt-pe
 /* 正在用：绿色，列表和详情一样 */
 
 /* 两栏：左列表，右详情 */
-.rbt-pe { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; min-height: 100%; }
+.rbt-pe { display: grid; grid-template-columns: var(--rbt-side-w) minmax(0, 1fr); gap: 0; min-height: 100%; }
 .rbt-pe-side { border-right: 1px solid var(--hair); padding-right: 12px; }
 .rbt-pe-side > .rbt-pe-list { position: sticky; top: 77px; }
 .rbt-pe-main { min-width: 0; padding-left: 20px; }
 /* 全局工具箱里：占满右边，两栏各滚各的 */
 .rbt-sheet-body:has(> .rbt-pe.embedded) { padding: 0; overflow: hidden; }
-.rbt-pe.embedded { height: 100%; min-height: 0; grid-template-columns: 320px minmax(0, 1fr); }
+.rbt-pe.embedded { height: 100%; min-height: 0; grid-template-columns: var(--rbt-side-w) minmax(0, 1fr); }
 .rbt-pe.embedded > .rbt-pe-side { min-height: 0; padding: 14px 12px 0; }
 .rbt-pe.embedded > .rbt-pe-side > .rbt-pe-list { position: static; height: 100%; max-height: none; }
 .rbt-pe.embedded > .rbt-pe-main { min-height: 0; overflow-y: auto; padding: 0 20px; }

@@ -33,7 +33,7 @@ import { PresetPage } from '../../preset/Panel';
 import { rxTick } from '../../ext/regex';
 import { ExtensionsPanel } from '../../ext/Extensions';
 import { RegexPanel } from '../../ext/RegexPanel';
-import { SideBar, SideFilter, SideGroup, SideRow, SideRows, SideTop } from '../SidePanel';
+import { countAll, ListBar, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
 import { CardPage } from './CardPage';
@@ -199,7 +199,7 @@ function Folder({ kind, name, count, managing, children }: { kind: SourceKind & 
  * 新建文件夹：起好名字后直接进管理，选好放进去的（文件夹存在每一项身上，空文件夹存不下来）。
  * 正在用的（`locked` 返回原因）可以选、可以移，只是不能删。
  */
-function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, mark, first, filters, defaultFilter = 0, locked, deleteNote, embed, news, counted }: {
+function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, mark, first, filters, defaultFilter = 0, locked, deleteNote, embed, news }: {
   kind: SourceKind & TrashKind;
   names: string[];
   title: string;
@@ -219,10 +219,8 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   mark?: (n: string) => preact.ComponentChildren;
   /** 排在最前面的那一个（正在用的）；在文件夹里的不动 */
   first?: string;
-  /** 给了就用「筛选一行、数量和按钮一行」的排法（和扩展·正则一样），「新建」点开是这几项加「新建文件夹」 */
+  /** 给了就用ListBar（搜索、管理、新建一行，筛选一行），「新建」点开是这几项加「新建文件夹」 */
   news?: MenuItem[];
-  /** 这种排法里左边的数量：「12 本世界书」 */
-  counted?: (n: number) => string;
   /** 不能删的（比如正在用的），返回原因。 */
   locked?: (n: string) => string | null;
   /** 删除确认框里额外要说的话（比如哪些卡在用这本世界书）。 */
@@ -300,13 +298,10 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     }>
       {!news && <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />}
       {news && (
-        <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
-          <SideTop q={q} setQ={setQ} placeholder={search} />
-          {filters && !searching && <SideFilter value={String(fi)} onChange={(v) => setFi(Number(v))} options={filters.map((f, i) => ({ value: String(i), label: f.label }))} />}
-          <SideBar count={counted?.(names.length) ?? ''} managing={managing} onManage={managing ? done : org.start}>
-            {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
-          </SideBar>
-        </div>
+        <ListBar side phone={isPhone()} q={q} setQ={setQ} placeholder={search} managing={managing} onManage={managing ? done : org.start}
+          add={<MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
+          filter={searching ? '0' : String(fi)} onFilter={(v) => { if (!searching) setFi(Number(v)); }}
+          filters={[{ value: '0', label: countAll(searching ? names.length : allNames.length) }, ...(searching ? [] : (filters ?? []).slice(1).map((f, i) => ({ value: String(i + 1), label: f.label })))]} />
       )}
       {!news && filters && !searching && (
         <div class="rbt-vseg rbt-list-filter" role="tablist">
@@ -473,7 +468,6 @@ function PresetsPage() {
                 presetActs.import();
               } },
             ] : []}
-            counted={(n) => t('{n} 个预设', { n })}
             filters={[
               { label: t('全部'), test: () => true },
               { label: t('已绑定角色'), test: (n) => !!ov.byPreset.get(n)?.length },
@@ -716,7 +710,6 @@ function WorldsPage() {
             search={t('搜索世界书')}
             back={back}
             news={[{ icon: 'fa-plus', text: t('新建世界书'), onClick: () => bookActions.create(show) }, { icon: 'fa-file-import', text: t('导入世界书'), onClick: () => bookActions.import(show) }]}
-            counted={(n) => t('{n} 本世界书', { n })}
             sub={(n) => {
               const v = sourceFor('world', n);
               const o = bookOwner(n, scopes, globals);

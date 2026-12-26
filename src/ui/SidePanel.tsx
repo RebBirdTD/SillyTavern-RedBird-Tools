@@ -44,25 +44,18 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
   );
 }
 
-export function SideTop({ q, setQ, placeholder }: { q: string; setQ: (q: string) => void; placeholder: string }) {
-  return (
-    <div class="rbt-side-top">
-      <SearchBox placeholder={placeholder} value={q} onInput={setQ} />
-    </div>
-  );
-}
-
 /**
- * 占满整个面板的列表（提示词、预设的正则、世界书条目）上面的工具：
- * 第一行 搜索、管理、新建；第二行 排序（有的话，固定在左边）、分隔线、筛选（放不下就左右滑）。条数写在「全部」上。
+ * 列表上面的工具，所有列表同一个排法：
+ * 第一行 搜索、管理、新建；第二行 排序（有的话，固定在左边）、分隔线、筛选（放不下就左右滑）。条数写在「全部」上（countAll）。
+ * side：在左边栏或卡片里的列表，管理时不钉在顶上。
  * line：电脑上并成一行：搜索、筛选、管理、新建（筛选少的列表用，比如预设）。
  */
-export function ListBar<T extends string>({ cls = '', line, phone, q, setQ, placeholder, managing, onManage, noManage, add, sort, filter, filters, onFilter }: {
-  cls?: string; line?: boolean; phone: boolean; q: string; setQ: (q: string) => void; placeholder: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; noManage?: boolean;
+export function ListBar<T extends string>({ cls = '', side, line, phone, q, setQ, placeholder, managing, onManage, noManage, add, sort, filter, filters, onFilter }: {
+  cls?: string; side?: boolean; line?: boolean; phone: boolean; q: string; setQ: (q: string) => void; placeholder: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; noManage?: boolean;
   add?: ComponentChildren; sort?: ComponentChildren; filter: T; filters: FilterOption<T>[]; onFilter: (v: T) => void;
 }) {
   return (
-    <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${managing ? 'managing' : ''} ${cls}`}>
+    <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${side ? 'side' : managing ? 'managing' : ''} ${cls}`}>
       <div class="rbt-lb-top">
         <SearchBox placeholder={placeholder} value={q} onInput={setQ} />
         {onManage && <Btn disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
@@ -76,9 +69,11 @@ export function ListBar<T extends string>({ cls = '', line, phone, q, setQ, plac
   );
 }
 
+export const countAll = (n: number) => `${t('全部')} ${n}`;
+
 export interface FilterOption<T extends string> { value: T; label: string; /** 名字前面的小圆点（世界书的触发方式） */ dot?: string }
 
-/** 筛选：只放筛选，放不下就换行 */
+/** 筛选：只放筛选。在 ListBar 里左右滑，单独用时放不下就换行 */
 export function SideFilter<T extends string>({ value, options, onChange }: { value: T; options: FilterOption<T>[]; onChange: (v: T) => void }) {
   return (
     <div class="rbt-side-filter" role="group" aria-label={t('筛选')}>
@@ -87,15 +82,9 @@ export function SideFilter<T extends string>({ value, options, onChange }: { val
   );
 }
 
-/** 紧挨着列表的一行：左边写有几个，右边是对列表的操作（管理、新建），长一个样子 */
-export function SideBar({ count, managing, onManage, children }: { count: string; managing?: boolean; /** 不传就没有「管理」 */ onManage?: () => void; children?: ComponentChildren }) {
-  return (
-    <div class="rbt-side-bar">
-      <span>{count}</span>
-      {onManage && <Btn onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
-      {!managing && children}
-    </div>
-  );
+/** 弹出列表上面的一行：左边写有几个，右边是导入、新建 */
+export function SideBar({ count, children }: { count: string; children?: ComponentChildren }) {
+  return <div class="rbt-side-bar"><span>{count}</span>{children}</div>;
 }
 
 /** 列表里的一组 */

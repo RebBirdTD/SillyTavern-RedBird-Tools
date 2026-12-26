@@ -11,7 +11,10 @@ input.text_pole.rbt-in.rbt-in { box-sizing: border-box; height: var(--rbt-in-h);
 .rbt-search.rbt-search:focus-within { box-shadow: 0 0 0 1px var(--rbd-accent); }
 .rbt-search > i { flex: none; font-size: 12px; }
 .rbt-search.rbt-search > input { flex: 1; min-width: 0; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--rbd-text1); font: inherit; font-size: 13px !important; }
-.rbt-search.rbt-search > input::placeholder { color: var(--rbd-text2); opacity: 1; }
+.rbt-search.rbt-search > input::placeholder { color: var(--rbd-text2); opacity: 1; text-overflow: ellipsis; }
+/* 没打字时不给浏览器的清除按钮留位置：不然窄的搜索框里提示字会少几个字母 */
+.rbt-search.rbt-search:has(> input:placeholder-shown) { padding-right: 4px; }
+.rbt-search > input:placeholder-shown::-webkit-search-cancel-button { display: none; }
 
 /* 同一行里有按钮：高度跟着按钮，不然高低不齐 */
 .rbt-lb-top, .rbt-form-row, .rbt-tag-new, .rbt-menu-form, .rbt-wi-cardhead, .rbt-ps-cardhead { --rbt-in-h: var(--rbt-in-h-btn); }

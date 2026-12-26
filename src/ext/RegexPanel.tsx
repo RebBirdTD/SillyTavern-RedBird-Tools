@@ -18,7 +18,7 @@ import { MoreMenu, type MoreItem } from '../ui/Menu';
 import { matchText } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
-import { ListBar, SideBar, SideFilter, SideHead, SidePanel, SideRow, SideRows, SideTop } from '../ui/SidePanel';
+import { countAll, ListBar, SideHead, SidePanel, SideRow, SideRows } from '../ui/SidePanel';
 import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { rxDetail, rxSel, rxSheet } from './state';
 import { LongField } from '../ui/LongField';
@@ -95,7 +95,8 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const total = all.length;
   const f = filter.value;
   // 顺序就是运行的先后，停用的留在原位，不挪到最后
-  const shown = all.filter(({ scope, s }) => matchText(q.value, nameOf(s)) && (f === 'all' || (f === 'off' ? !isOn(scope, s) : f === scope)));
+  const hits = all.filter(({ s }) => matchText(q.value, nameOf(s)));
+  const shown = hits.filter(({ scope, s }) => f === 'all' || (f === 'off' ? !isOn(scope, s) : f === scope));
   const seen = shown.map((x) => x.k);
   /** 有正则、还没允许运行的预设或角色卡：提醒一次；单看这一组时换成一个总开关，允许过的也能关 */
   const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || (f === 'all' && !isAllowed(x))));
@@ -129,12 +130,10 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   ];
   return (
     <>
-      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索正则')} />
-      <SideFilter value={f} onChange={(v) => { filter.value = v; }}
-        options={[{ value: 'all', label: t('全部') }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
-      <SideBar count={t('{n} 条正则', { n: shown.length })} managing={on} onManage={() => { managing.value = !on; }}>
-        <MoreMenu title={t('新建正则')} items={news}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
-      </SideBar>
+      <ListBar side phone={phone} q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索正则')} managing={on} onManage={() => { managing.value = !on; }}
+        add={<MoreMenu title={t('新建正则')} items={news}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
+        filter={f} onFilter={(v) => { filter.value = v; }}
+        filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
       <RxOff />
       {!on && gates.map((x) => (
         <div key={x} class={`rbt-side-gate ${isAllowed(x) ? '' : 'off'}`}>
@@ -224,7 +223,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
       )}
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
         add={using && <Btn title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
-        filter={f} onFilter={setF} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
+        filter={f} onFilter={setF} filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-rx">
         <SideRows list={shown} render={(s) => {
           const id = String(s.id);

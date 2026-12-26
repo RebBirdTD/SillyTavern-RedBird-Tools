@@ -14,7 +14,7 @@ import { MoreMenu } from '../ui/Menu';
 import { LinkText, matchText, NotesSection, useClamp } from '../ui/pages/parts';
 import { Sheet } from '../ui/Sheet';
 import { closeSheet } from '../ui/views';
-import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideTop } from '../ui/SidePanel';
+import { countAll, ListBar, SideHead, SidePanel, SideRow } from '../ui/SidePanel';
 import { HOMES, borrow, extensionItems, giveBack, markShown, type ExtItem } from './blocks';
 import { redrawStRegex } from './regex';
 import { extDetail, extSel } from './state';
@@ -132,7 +132,8 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const has: Record<Filter, (x: ExtItem) => boolean> = {
     all: () => true, own: (x) => x.own, st: (x) => !x.own, off: (x) => !isOn(x) || !x.enabled,
   };
-  const shown = items.filter((x) => matchText(q.value, x.name, x.id, x.own ? sourceFor('plugin', x.id).author : '') && has[filter.value](x));
+  const hits = items.filter((x) => matchText(q.value, x.name, x.id, x.own ? sourceFor('plugin', x.id).author : ''));
+  const shown = hits.filter(has[filter.value]);
   const real = shown.filter((x) => !isBlock(x));
   const chosen = real.filter((x) => picked.includes(x.key));
   // 酒馆自带的删不了；工具箱自己不跟着一起删，要删就点开它单独删
@@ -144,12 +145,10 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   };
   return (
     <>
-      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索扩展')} />
-      <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }}
-        options={[{ value: 'all', label: t('全部') }, { value: 'own', label: t('自己装的') }, { value: 'st', label: t('酒馆自带@@筛选') }, { value: 'off', label: t('已停用') }]} />
-      <SideBar count={t('{n} 个扩展', { n: real.length })} managing={on} onManage={() => { managing.value = !on; }}>
-        <Btn onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</Btn>
-      </SideBar>
+      <ListBar side phone={phone} q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索扩展')} managing={on} onManage={() => { managing.value = !on; }}
+        add={<Btn onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</Btn>}
+        filter={filter.value} onFilter={(v) => { filter.value = v; }}
+        filters={[{ value: 'all', label: countAll(hits.filter((x) => !isBlock(x)).length) }, { value: 'own', label: t('自己装的') }, { value: 'st', label: t('酒馆自带@@筛选') }, { value: 'off', label: t('已停用') }]} />
       {shown.map((x) => (
         <SideRow key={x.key} id={x.key} name={x.name} pin={pinned().includes(x.key)} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
           lead={isBlock(x) ? <span class="rbt-side-nolead" /> : <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
