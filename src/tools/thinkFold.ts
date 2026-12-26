@@ -44,10 +44,11 @@ const SPIN_MS = 900;
 let birdLive: () => boolean = () => false;
 
 function thinkingLabel(think: string): string {
-  // 小红鸟已经在写「正在思考 · 用时 · 字数」：这里不再写一遍，只留能点开看的标题
-  if (birdLive()) return t('思考过程');
+  const spin = `<span class="rbt-think-spin" style="animation-delay:-${Date.now() % SPIN_MS}ms"></span>`;
+  // 小红鸟已经在写「正在思考 · 用时 · 字数」：这里不再写一遍，只留转圈和能点开看的标题
+  if (birdLive()) return spin + t('思考过程');
   const n = think.replace(/\s/g, '').length;
-  return `<span class="rbt-think-spin" style="animation-delay:-${Date.now() % SPIN_MS}ms"></span>${t('思考中…')}`
+  return `${spin}${t('思考中…')}`
     + (n ? `<span class="rbt-think-count">${t('{n} 字@@思考', { n })}</span>` : '');
 }
 

@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.10",
+  "version": "0.7.11",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "原版界面里现在也能用「悬浮球收纳」：点输入框旁边的魔法棒，或输入框上方的「悬浮球收纳」按钮打开，隐藏挡住聊天的悬浮球。在三栏界面里隐藏过的，在原版界面里也会隐藏。",
-  "rbt_whats_new_en": "The floating button manager now also works in the Classic UI. Open it from the magic wand menu or the button above the message box, and hide floating buttons that cover the chat. Buttons you hid in the three-column layout are hidden in the Classic UI too."
+  "rbt_whats_new": "修复：拨动「收起回复开头的思考过程」或开关正则后，用酒馆助手画的状态栏会变成代码或消失。在 TauriTavern 里，点魔法棒菜单的「更多」会关掉整个菜单，现在可以展开。AI 思考时，「思考过程」前面的转圈也回来了。",
+  "rbt_whats_new_en": "Fixed: status bars drawn by TavernHelper turned into code or disappeared after you changed the thinking option or switched a regex on or off. In TauriTavern, tapping More in the magic wand menu closed the whole menu; it now opens. While the AI is thinking, the spinner in front of Reasoning is back."
 }
