@@ -3,7 +3,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
@@ -19,6 +19,7 @@ import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { Ruler } from '../Ruler';
 import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
+import { openGlobal } from '../views';
 
 /** 几个关键颜色的小色块：面板底色、正文、斜体、引号。 */
 export function Swatches({ t, big }: { t: StTheme; big?: boolean }) {
@@ -129,8 +130,13 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
 
 const MASK_NAMES = [t('黑'), t('白'), t('米白')];
 
-/** 背景图：点开酒馆的「背景」面板；有图时下面调盖在图上的颜色和浓度 */
+/**
+ * 背景图：点开酒馆的「背景」面板；下面调盖在图上的颜色和浓度。
+ * 遮罩是所有背景图共用的，现在没显示图也能调：图可能只设在某个聊天里，在首页看不到。
+ */
 function BackgroundRow() {
+  const maskRow = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (toMask) { toMask = false; maskRow.current?.scrollIntoView({ block: 'center' }); } });
   void bgMaskNow.value; // 图的亮度是读完图才算出来的：算好以后再画一次，「自己调」从真的深浅开始
   // 图的名字：酒馆背景的地址最后一段就是文件名
   let name = '';
@@ -144,7 +150,6 @@ function BackgroundRow() {
       </button>
     </LookRow>
   );
-  if (!bgImage.value) return row;
   const m = currentMask();
   const custom = !(MASK_COLORS as readonly string[]).includes(m.color);
   // 从自动、原图第一次切过来时，从现在盖的深浅开始调
@@ -152,7 +157,7 @@ function BackgroundRow() {
   return (<>
     {row}
     <LookRow k={t('背景图遮罩')}>
-      <div class="rbt-look-mask">
+      <div class="rbt-look-mask" ref={maskRow}>
         <Seg<MaskMode> label={t('背景图遮罩')} value={m.mode} onChange={pick} options={[{ id: 'auto', label: t('自动') }, { id: 'none', label: t('原图') }, { id: 'custom', label: t('自己调') }]} />
         {m.mode === 'custom' && <>
           <div class="rbt-look-dots">
@@ -164,6 +169,7 @@ function BackgroundRow() {
           </div>
           <Ruler label={t('浓度')} value={m.alpha} min={0} max={100} unit="%" onChange={(v) => setBgMask({ ...m, alpha: Math.min(100, Math.max(0, Math.round(v))) })} />
         </>}
+        {!bgImage.value && <small class="rbt-look-note">{t('显示背景图时生效，聊天里单独设的背景图也算')}</small>}
       </div>
     </LookRow>
   </>);
@@ -199,6 +205,9 @@ function AvatarRow({ value, onChange }: { value: string; onChange: () => void })
 
 /** 「自定义」开着没有。没点过时：手机上收着，不把美化库推到下面；电脑上美化库在旁边，直接打开。去选背景图再回来还是原样 */
 const customOpen = signal<boolean | null>(null);
+/** 从聊天工具箱来调遮罩：打开「自定义」，滚到遮罩那一行 */
+let toMask = false;
+export function openMask(): void { customOpen.value = true; toMask = true; openGlobal('looks'); }
 
 export function GlobalLook({ list }: { list: StTheme[] }) {
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;

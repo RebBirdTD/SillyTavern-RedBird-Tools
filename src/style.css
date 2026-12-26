@@ -952,6 +952,7 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-scope .rbt-look-seg { display: flex; flex: 1; align-self: stretch; width: 100%; box-sizing: border-box; }
 .rbt-scope .rbt-look-seg button { flex: 1; min-width: 0; }
 .rbt-look-mask { display: flex; flex-direction: column; gap: 12px; }
+.rbt-look-note { font-size: 12px; line-height: 1.5; color: var(--t3); }
 /* 竖排里滑条会被压扁 */
 .rbt-look-mask > .rbt-ruler { flex: none; }
 .rbt-look-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

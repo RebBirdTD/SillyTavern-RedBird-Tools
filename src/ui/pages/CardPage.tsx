@@ -29,6 +29,7 @@ import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } fr
 import { extStatus, installedExtensions, requiredExtensions } from '../../tools/cards/cards';
 import { t } from '../../i18n/i18n';
 import { Btn, btnClass } from '../Btn';
+import { openMask } from './Looks';
 
 // ------------------------------------------------------------ 卡面 ---
 
@@ -282,7 +283,8 @@ function ChatBgRow() {
           {/* 背景库可能有几十张，放最上面不用往下翻 */}
           <MenuAct icon="fa-upload" title={t('上传图片')} next onPick={() => fileRef.current?.click()} />
         </>}
-        head={t('只给这个存档用')} options={options} />
+        head={t('只给这个存档用')} options={options}
+        bottom={lookOn.value && <MenuFoot inside label={t('背景图遮罩')} onClick={() => { setOpen(false); openMask(); }} />} />
       {hasAvatar && locked !== AVATAR_BG && (
         <div class="rbt-bg-quick">
           <Btn small disabled={busy} onClick={() => { void pick(AVATAR_BG); }}>
