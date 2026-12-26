@@ -5,6 +5,7 @@
  */
 import type { RefObject } from 'preact';
 import { signal } from '@preact/signals';
+import { FoldHead } from '../ui/Fold';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { chatId, ctx, currentCharacter, loaded, toast, confirmText } from '../st/st';
@@ -501,11 +502,7 @@ function More({ id }: { id: string }) {
   };
   return (
     <section class={`rbt-pe-card rbt-pe-more ${open ? 'open' : ''}`}>
-      <button type="button" class="rbt-pe-morehead" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <b>{t('更多设置')}</b>
-        {!open && <small>{t('描述放在提示词哪里 · 人设世界书 · 把这个存档里旧消息的名字改成它 · 原版高级设置')}</small>}
-        <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-      </button>
+      <FoldHead level="card" title={t('更多设置')} sub={open ? undefined : t('描述放在提示词哪里 · 人设世界书 · 把这个存档里旧消息的名字改成它 · 原版高级设置')} open={open} onToggle={() => setOpen(!open)} />
       {open && (
         <div class="rbt-pe-morebody">
           <div class="rbt-pe-mrow">

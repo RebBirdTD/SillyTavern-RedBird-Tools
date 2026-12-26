@@ -9,6 +9,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
+import { FoldHead } from '../ui/Fold';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, toast } from '../st/st';
 import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
@@ -609,7 +610,7 @@ function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; act
             <div class="rbt-wi-f num"><span class="rbt-wi-label">{t('同深度的顺序')}</span><NumBox label={t('同深度的顺序')} value={Number(p.injection_order ?? 100)} min={0} max={9999} onChange={(v) => edit({ injection_order: v })} /></div>
           </>}
         </div>}
-        <button type="button" class="rbt-wi-moretoggle" aria-expanded={more} onClick={() => setMore(!more)}>{t('更多设置')}<span class="rbt-wi-moresum">{trig.length ? t('只在这些时候发送：{names}', { names: TRIGGERS.filter(([k]) => trig.includes(k)).map(([, x]) => x).join(t('、')) }) : t('什么时候发送：全部')}</span><i class={`fa-solid ${more ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>
+        <FoldHead class="rbt-wi-moretoggle" title={t('更多设置')} value={more ? undefined : trig.length ? t('只在这些时候发送：{names}', { names: TRIGGERS.filter(([k]) => trig.includes(k)).map(([, x]) => x).join(t('、')) }) : t('什么时候发送：全部')} tone="dim" open={more} onToggle={() => setMore(!more)} />
         {more && <div class="rbt-ps-more">
           <span class="rbt-wi-label">{t('什么时候发送')}</span>
           <Pills label={t('什么时候发送')} options={[['', t('全部')], ...TRIGGERS]} isOn={(v) => (v ? trig.includes(v) : !trig.length)} onToggle={(v, on) => edit({ injection_trigger: !v ? [] : on ? [...trig, v] : trig.filter((x) => x !== v) })} />

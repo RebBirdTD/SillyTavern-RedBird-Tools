@@ -22,6 +22,7 @@ import {
   findChar,
 } from '../../tools/cards/cards';
 import { Tag } from '../common';
+import { Fold } from '../Fold';
 import { Select } from './setupParts';
 import { SourceLine } from '../SourceEditor';
 import { sourceFor, sourcesTick, updateSource, type SourceKind } from '../../tools/sources';
@@ -236,10 +237,9 @@ export function CardHeader({ info, embedded }: { info: CardInfo; embedded?: bool
         {info.creator && <div class="rbt-muted rbt-pre-line">{t('作者：{name}', { name: info.creator })}</div>}
         {firstLine && (
           rest.length ? (
-            <details class="rbt-inline-details">
-              <summary class="rbt-muted">{t('版本：{v}（还有 {n} 行更新记录）', { v: firstLine, n: rest.length })}</summary>
+            <Fold level="note" title={t('版本：{v}（还有 {n} 行更新记录）', { v: firstLine, n: rest.length })}>
               <div class="rbt-pre">{rest.join('\n')}</div>
-            </details>
+            </Fold>
           ) : <div class="rbt-muted">{t('版本：{v}', { v: firstLine })}</div>
         )}
         {info.tags.length > 0 && <div class="rbt-chips">{info.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>}
@@ -519,13 +519,12 @@ export function ExtSection({ info, bare }: { info: CardInfo; bare?: boolean }) {
 export function DiffList({ title, entries }: { title: string; entries: { comment: string; content: string }[] }) {
   if (!entries.length) return null;
   return (
-    <details class="rbt-inline-details">
-      <summary>{t('{title} {n} 条', { title, n: entries.length })}</summary>
+    <Fold level="row" title={t('{title} {n} 条', { title, n: entries.length })}>
       <ul class="rbt-diff-list">
         {entries.slice(0, 30).map((e, i) => <li key={i}><b>{e.comment || t('（无标题）')}</b> <small class="rbt-muted">{e.content.slice(0, 60)}</small></li>)}
         {entries.length > 30 && <li class="rbt-muted">{t('…还有 {n} 条', { n: entries.length - 30 })}</li>}
       </ul>
-    </details>
+    </Fold>
   );
 }
 

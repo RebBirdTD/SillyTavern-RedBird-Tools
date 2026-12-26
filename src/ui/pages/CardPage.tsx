@@ -17,6 +17,7 @@ import { entriesText } from '../../tools/worldCounts';
 import type { BookDiff } from '../../core/cards';
 import { cardIssues, LEVEL_ICON, statusTick } from '../../shell/EnvStatus';
 import { Empty } from '../common';
+import { FoldHead } from '../Fold';
 import { countScripts, currentGroups, setGroupAllowed, thInstalled, thTick, cardGroup } from '../../tools/scripts/th';
 import { AllowRow, NodeRows } from './ScriptsPage';
 import { EditButton, openRegexManager, openScriptManager } from './GlobalPage';
@@ -40,11 +41,7 @@ function AboutRow({ info }: { info: CardInfo }) {
   const links = (info.record?.links?.length ?? 0) + info.contacts.length + (info.autoSource ? 1 : 0);
   return (
     <>
-      <button type="button" class="rbt-about-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <i class="fa-solid fa-circle-info" aria-hidden="true" />
-        <span class="rbt-about-t">{t('作者说明和链接')}{links > 0 && <small>{t('{n} 个链接', { n: links })}</small>}</span>
-        <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} rbt-pick-ar`} aria-hidden="true" />
-      </button>
+      <FoldHead class="rbt-about-row" title={t('作者说明和链接')} value={links > 0 && !open ? t('{n} 个链接', { n: links }) : undefined} open={open} onToggle={() => setOpen(!open)} />
       {open && <div class="rbt-about-body"><SourceSection info={info} bare /></div>}
     </>
   );
@@ -371,11 +368,7 @@ function TagHelp({ info }: { info: CardInfo }) {
   const [open, setOpen] = useState(false);
   return (
     <section class="rbt-card-section rbt-setup rbt-help">
-      <button type="button" class="rbt-about-row rbt-help-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <i class="fa-regular fa-circle-question" aria-hidden="true" />
-        <span class="rbt-about-t">{t('这些标签是什么意思')}</span>
-        <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} rbt-pick-ar`} aria-hidden="true" />
-      </button>
+      <FoldHead title={t('这些标签是什么意思')} open={open} onToggle={() => setOpen(!open)} />
       {open && (
         <ul class="rbt-help-list">
           <li><Pill kind="global" /><span>{t('所有卡都用。在酒馆自己的面板（预设设置、API 设置等）里改的，改的就是全局。')}</span></li>

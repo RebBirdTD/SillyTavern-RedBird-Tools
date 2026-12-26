@@ -13,6 +13,7 @@ import { chatCost, openRouterBalance, pluginName, priceFor, usageTick } from '..
 import { ctx } from '../st/st';
 import { openPresetField } from '../shell/drawers';
 import { fmtTokens } from './common';
+import { Fold } from './Fold';
 import { USAGE_COPY as U } from './copy';
 import { ContextChart, CostChart, TimeChart, useFloors } from './FlowChat';
 import { PART_NAME } from './FlowSent';
@@ -380,13 +381,12 @@ function RoundCost({ cap }: { cap: Capture }) {
         <div class="rbt-ctr sum"><span><b>{t('合计')}</b></span><span>{tk(allTokens)}</span>{hasMoney && <span><b>{mv(total, total != null ? money(total, totalDec) : '—')}</b></span>}</div>
       </div>
       {estimated && price && (
-        <details class="rbt-basis">
-          <summary>{t('按 OpenRouter 单价估算')}</summary>
+        <Fold box="rbt-basis" level="note" title={t('按 OpenRouter 单价估算')}>
           <p>{price.cacheRead != null
             ? t('{model}：输入 {a}，缓存的输入 {b}，回复 {c}。', { model: u.model, a: perM(price.prompt), b: perM(price.cacheRead), c: perM(price.completion) })
             : t('{model}：输入 {a}，回复 {c}。', { model: u.model, a: perM(price.prompt), c: perM(price.completion) })}</p>
           <p>{u.cost != null ? t('接口只返回总花费 {m}，输入、回复各项按单价拆分。', { m: fmtMoney(u.cost) }) : t('接口未返回花费，表中金额按单价计算。')}{plugins ? t('扩展后台调用的花费由接口返回。') : ''}</p>
-        </details>
+        </Fold>
       )}
       {!price && u.cost != null && <p class="rbt-sec-note">{t('查不到这个模型的单价，输入、回复的花费无法拆分。')}</p>}
     </>

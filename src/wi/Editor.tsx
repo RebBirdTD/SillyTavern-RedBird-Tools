@@ -6,6 +6,7 @@
  * 「管理」和首页、全局工具箱是同一个管理条。右上「酒馆原版」切回酒馆自己的编辑器（别的插件对编辑器的改动都在那边）。
  */
 import type { ComponentChildren } from 'preact';
+import { FoldHead } from '../ui/Fold';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
@@ -869,10 +870,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('触发概率')}</span>
             <span class="rbt-wi-numunit"><NumBox label={t('触发概率')} value={chance(e)} min={0} max={100} onChange={(n) => a.edit(e, { probability: n, useProbability: true }, true)} /><span class="rbt-wi-unit">%</span></span></div>
         </div>
-        <button type="button" class="rbt-wi-moretoggle" aria-expanded={more} onClick={() => setMore(!more)}>
-          {t('更多设置')}{!more && <span class="rbt-wi-moresum">{moreSummary(e)}</span>}
-          <i class={`fa-solid ${more ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-        </button>
+        <FoldHead class="rbt-wi-moretoggle" title={t('更多设置')} value={more ? undefined : moreSummary(e)} tone="dim" open={more} onToggle={() => setMore(!more)} />
         {more && <MoreSettings e={e} a={a} />}
       </div>
     </div>
@@ -1069,11 +1067,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
       <div class="rbt-wi-grp">
         {MORE.map(([k, name, none]) => (
           <div key={k} class="rbt-wi-sec">
-            <button type="button" class="rbt-wi-sechead" aria-expanded={open.has(k)} onClick={() => flip(k)}>
-              <span class="rbt-wi-gl">{name}</span>
-              <span class={`rbt-wi-secval ${values[k] ? 'set' : ''}`} title={values[k] || undefined}>{values[k] || none}</span>
-              <i class={`fa-solid ${open.has(k) ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-            </button>
+            <FoldHead level="row" title={name} value={values[k] || none} tone={values[k] ? 'set' : 'dim'} open={open.has(k)} onToggle={() => flip(k)} />
             {open.has(k) && <div class="rbt-wi-secbody">{body[k]()}</div>}
           </div>
         ))}

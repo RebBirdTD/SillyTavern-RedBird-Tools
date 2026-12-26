@@ -1,5 +1,6 @@
 /** 正则：左边栏的列表和右边的编辑。左栏「扩展·正则」面板、全局工具箱「正则」用的是同一套。 */
 import { signal } from '@preact/signals';
+import { Fold } from '../ui/Fold';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { previewRegex } from '../core/regexList';
@@ -309,17 +310,10 @@ function Pills({ label, options, on, toggle }: { label: string; options: { value
   );
 }
 
-function Fold({ title, sub, children }: { title: string; sub: string; children: ComponentChildren }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div class="rbt-side-card fold">
-      <button type="button" class="rbt-side-foldbtn" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span><b>{title}</b><small>{sub}</small></span><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />
-      </button>
-      {open && <div class="rbt-side-foldbody">{children}</div>}
-    </div>
-  );
-}
+/** 一张能展开的卡片 */
+const FoldCard = ({ title, sub, children }: { title: string; sub: string; children: ComponentChildren }) => (
+  <Fold box="rbt-side-card fold" level="card" title={title} sub={sub}><div class="rbt-side-foldbody">{children}</div></Fold>
+);
 
 const depth = (v: string): number | null => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 
@@ -388,7 +382,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
           toggle={(v) => { void save(v === 1 ? { markdownOnly: !s.markdownOnly } : { promptOnly: !s.promptOnly }); }} />
         {!s.markdownOnly && !s.promptOnly && <small>{t('两个都没选：直接改存档里的原文，停用后也不会变回来。')}</small>}
       </div>
-      <Fold title={t('更多设置')} sub={t('楼层范围、编辑时也运行、宏、去掉的文字')}>
+      <FoldCard title={t('更多设置')} sub={t('楼层范围、编辑时也运行、宏、去掉的文字')}>
         <div class="rbt-rx-f"><span>{t('只用在这些楼层')}</span>
           <div class="rbt-rx-range">{t('离最新一楼')} <TextInput  type="number" min={-1} aria-label={t('最少离最新一楼多远')} placeholder={t('不限')} {...inputOf(min)} /> {t('到')} <TextInput  type="number" min={0} aria-label={t('最多离最新一楼多远')} placeholder={t('不限')} {...inputOf(max)} /> {t('楼@@单位')}</div>
           <small>{t('0 是最新一楼，1 是上一楼。')}</small>
@@ -398,8 +392,8 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
           <Select title={t('查找里的宏')} value={Number(s.substituteRegex ?? 0)} onChange={(v) => { void save({ substituteRegex: v }); }} options={[{ value: 0, label: t('不替换') }, { value: 1, label: t('替换成名字，按正则写法读') }, { value: 2, label: t('替换成名字，按普通文字读') }]} />
         </div>
         <div class="rbt-rx-f"><Area name={name.value} field={trim} label={t('替换前先去掉的文字')} placeholder={t('一行一个')} /></div>
-      </Fold>
-      <Fold title={t('试一试')} sub={t('粘一段文字，看替换后的样子')}><TryIt script={{ ...s, findRegex: find.value, replaceString: repl.value, trimStrings: trim.value.split('\n').filter(Boolean), disabled: false }} /></Fold>
+      </FoldCard>
+      <FoldCard title={t('试一试')} sub={t('粘一段文字，看替换后的样子')}><TryIt script={{ ...s, findRegex: find.value, replaceString: repl.value, trimStrings: trim.value.split('\n').filter(Boolean), disabled: false }} /></FoldCard>
     </div>
   );
 }

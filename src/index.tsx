@@ -23,6 +23,7 @@ import { btnClass } from './ui/Btn';
 import { LongField } from './ui/LongField';
 import './style.css';
 import './ui/listRow.css';
+import './ui/fold.css';
 import './shell/shell.css';
 import './look/look.css';
 import { installErrorLog } from './st/errorLog';

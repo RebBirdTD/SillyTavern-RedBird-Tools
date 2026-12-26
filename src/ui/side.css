@@ -120,17 +120,17 @@ img.rbt-side-av { flex: none; width: 40px; height: 40px; margin-right: 4px; bord
 .rbt-side-hs { margin-top: 3px; font-size: 13px; color: var(--t2); overflow-wrap: anywhere; }
 .rbt-side-acts { flex: none; display: flex; align-items: center; gap: 12px; min-height: 34px; }
 .rbt-side-card { padding: 2px var(--rbd-card); }
-.rbt-side-card.fold { padding: 0; margin-top: 10px; }
-button.rbt-side-foldbtn { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 12px; cursor: pointer; }
-button.rbt-side-foldbtn.rbt-side-card { background: var(--g2); }
-button.rbt-side-foldbtn:hover { background: var(--g2h); }
-button.rbt-side-foldbtn:focus-visible { outline: 2px solid var(--accent); }
+.rbt-side-card.fold { margin-top: 10px; }
+button.rbt-side-navbtn { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 12px; cursor: pointer; }
+button.rbt-side-navbtn.rbt-side-card { background: var(--g2); }
+button.rbt-side-navbtn:hover { background: var(--g2h); }
+button.rbt-side-navbtn:focus-visible { outline: 2px solid var(--accent); }
 
-.rbt-side-foldbtn > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rbt-side-foldbtn b { font-size: 14px; font-weight: 600; color: var(--t1); }
-.rbt-side-foldbtn small { font-size: 12px; color: var(--t3); opacity: 1; }
-.rbt-side-foldbtn > i { font-size: 11px; color: var(--t3); }
-.rbt-side-foldbody { padding: 8px 14px 14px; }
+.rbt-side-navbtn > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rbt-side-navbtn b { font-size: 14px; font-weight: 600; color: var(--t1); }
+.rbt-side-navbtn small { font-size: 12px; color: var(--t3); opacity: 1; }
+.rbt-side-navbtn > i { font-size: 11px; color: var(--t3); }
+.rbt-side-foldbody { padding: 4px 0 12px; }
 .rbt-side-foldbody > .rbt-check-row { margin-bottom: 14px; }
 .rbt-side-foldbody > .rbt-rx-f:last-child { margin-bottom: 0; }
 

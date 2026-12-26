@@ -571,7 +571,6 @@ body.rbt-shell.rbt-shell-ready .rbt-nav { transition: left 0.18s ease, width 0.1
 .rbt-left-actions .rbt-newchat-main { width: 100%; }
 
 /* 左栏「最近」：小标题，下面搜索框 + 右边一个只有图标的排序按钮（点开选最近聊过 / 最近导入） */
-.rbt-left-title { margin: 0; padding: 2px var(--rbd-s-1); font-size: 13px; font-weight: 600; color: var(--SmartThemeBodyColor); }
 .rbt-left-search { display: flex; align-items: center; gap: 4px; }
 .rbt-left-search .rbt-search { flex: 1; min-width: 0; }
 .rbt-left-search .rbt-home-picker { flex: none; justify-content: center; width: 36px !important; height: 36px; padding: 0 !important; border-radius: var(--rbd-r-s) !important; }
@@ -1070,7 +1069,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-btn:disabled { opacity: 0.4; cursor: default; }
 
 /* ---- 左栏：标题、底部的酒馆链接 ---- */
-.rbt-left-title { font-size: 12px; font-weight: 600; color: var(--rbd-text2); padding: 2px 2px 0; }
+.rbt-left-title { margin: 0; padding: 2px 2px 0; font-size: 13px; font-weight: 600; color: var(--rbd-text2); }
 .rbt-left-foot { display: flex; align-items: center; gap: 4px; }
 .rbt-left-foot > .rbt-foot-btn + .rbt-foot-btn { margin-left: 0; }
 .rbt-foot-more { position: relative; margin-left: auto; }

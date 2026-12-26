@@ -25,6 +25,7 @@ import { GlobalTag, Toggle, useBatch } from '../common';
 import { ListRow, OwnerIcon } from '../ListRow';
 import { t } from '../../i18n/i18n';
 import { Btn } from '../Btn';
+import { FoldHead } from '../Fold';
 import { SearchBox, TextInput } from '../Field';
 
 // --------------------------------------------------------------- bits ---
@@ -257,13 +258,7 @@ export function FoldSection({ title, summary, tone, action, defaultOpen = false,
   const can = !!children;
   return (
     <section ref={ref} class="rbt-card-section rbt-setup rbt-fold">
-      <div class={`rbt-fold-head ${can ? 'can' : ''}`} role={can ? 'button' : undefined} tabIndex={can ? 0 : undefined} aria-expanded={can ? open : undefined}
-        onClick={() => can && setOpen(!open)} onKeyDown={(e) => { if (can && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpen(!open); } }}>
-        <h3 class="rbt-card-section-title">{title}</h3>
-        <span class={`rbt-fold-sum ${tone ?? ''}`}>{open && can ? '' : summary}</span>
-        {action && <span class="rbt-setup-acts">{action}</span>}
-        {can && <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} rbt-pick-ar`} aria-hidden="true" />}
-      </div>
+      <FoldHead level="card" title={title} value={open && can ? undefined : summary} tone={tone} action={action} fixed={!can} open={open} onToggle={() => setOpen(!open)} />
       {open && can && <div class="rbt-fold-body">{children}</div>}
     </section>
   );

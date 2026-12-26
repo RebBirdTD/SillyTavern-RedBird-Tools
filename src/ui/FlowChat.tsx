@@ -10,6 +10,7 @@ import { captures, currentChat, flowFocus } from '../tools/flow/capture';
 import { usageTick } from '../tools/flow/usage';
 import { ctx } from '../st/st';
 import { fmtTokens } from './common';
+import { Fold } from './Fold';
 import { t } from '../i18n/i18n';
 
 const C_REPLY = 'var(--rbd-accent)';
@@ -132,14 +133,13 @@ function Bars({ bars, lines, detail, selected, onSelect, agg, hotBin }: {
 function Top({ title, rows, onSelect }: { title: string; rows: { floor: number; value: string; sub?: string }[]; onSelect: (floor: number) => void }) {
   if (!rows.length) return null;
   return (
-    <details class="rbt-top">
-      <summary>{title}</summary>
+    <Fold box="rbt-top" title={title}>
       {rows.map((r) => (
         <button key={r.floor} type="button" class="rbt-top-row" onClick={() => onSelect(r.floor)}>
           <span>{t('第 {n} 楼', { n: r.floor })}{r.sub && <small>{r.sub}</small>}</span><b>{r.value}</b>
         </button>
       ))}
-    </details>
+    </Fold>
   );
 }
 

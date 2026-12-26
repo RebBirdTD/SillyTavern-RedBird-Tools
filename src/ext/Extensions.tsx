@@ -223,7 +223,7 @@ function InstallSheet({ onClose, onBrowse }: { onClose: () => void; onBrowse: ()
         <label class="rbt-rx-f"><span>{t('扩展的 Git 链接')}</span><TextInput  type="url" placeholder={t('https://github.com/作者/扩展名')} value={url} onInput={(e) => setUrl((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} /></label>
         <label class="rbt-rx-f"><span>{t('分支（一般不用填）')}</span><TextInput  value={branch} onInput={(e) => setBranch((e.currentTarget as HTMLInputElement).value)} /></label>
         <Btn kind="primary" class="rbt-ext-go" disabled={!ok || busy} onClick={() => { void go(); }}>{busy ? t('正在安装…') : t('安装')}</Btn>
-        <button type="button" class="rbt-side-foldbtn rbt-side-card" onClick={onBrowse}><span><b>{t('从酒馆的列表里挑')}</b><small>{t('酒馆官方整理的扩展和素材')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
+        <button type="button" class="rbt-side-navbtn rbt-side-card" onClick={onBrowse}><span><b>{t('从酒馆的列表里挑')}</b><small>{t('酒馆官方整理的扩展和素材')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
       </div>
     </Sheet>
   );

@@ -6,6 +6,7 @@
  * 两层颜色、名字都用这里的 PART_COLOR / PART_NAME，和第一层的组成条对得上。
  */
 import { useState } from 'preact/hooks';
+import { FoldHead } from './Fold';
 import { PART_COLOR, type Part } from '../core/costSplit';
 import { floorsText } from '../core/budget';
 import type { SentGroup, SentItem, SentView } from '../core/sentItems';
@@ -118,12 +119,9 @@ function ItemRow({ it, presetName, sub, val }: { it: SentItem; presetName: strin
   const [open, setOpen] = useState(false);
   return (
     <div class="rbt-sent-group">
-      <button type="button" class={`rbt-sent-row ${sub ? 'sub' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {!sub && <span class="rbt-swatch" style={{ background: PART_COLOR[it.part] }} />}
-        <span class="rbt-sent-name">{sub ? it.label : fullName(it)}<Tags tags={tagsOf([it])} /></span>
-        <span class="rbt-sent-tok">{val(it.tokens)}</span>
-        <i class={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
-      </button>
+      <FoldHead level="row" class={`rbt-sent-row ${sub ? 'sub' : ''}`} open={open} onToggle={() => setOpen(!open)}
+        lead={!sub && <span class="rbt-swatch" style={{ background: PART_COLOR[it.part] }} />}
+        title={<>{sub ? it.label : fullName(it)}<Tags tags={tagsOf([it])} /></>} value={val(it.tokens)} />
       {open && <ItemText it={it} presetName={presetName} />}
     </div>
   );
@@ -134,12 +132,9 @@ function GroupRow({ g, note, presetName, val }: { g: SentGroup; note: string; pr
   if (g.items.length === 1 && g.part !== 'chat' && !note) return <ItemRow it={g.items[0]} presetName={presetName} val={val} />;
   return (
     <div class="rbt-sent-group">
-      <button type="button" class="rbt-sent-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span class="rbt-swatch" style={{ background: PART_COLOR[g.part] }} />
-        <span class="rbt-sent-name">{groupTitle(g)}<Tags tags={tagsOf(g.items)} />{note && <small>{note}</small>}</span>
-        <span class="rbt-sent-tok">{val(g.tokens)}</span>
-        <i class={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
-      </button>
+      <FoldHead level="row" class="rbt-sent-row" open={open} onToggle={() => setOpen(!open)}
+        lead={<span class="rbt-swatch" style={{ background: PART_COLOR[g.part] }} />}
+        title={<>{groupTitle(g)}<Tags tags={tagsOf(g.items)} /></>} sub={note} value={val(g.tokens)} />
       {open && <div class="rbt-sent-items">{g.items.map((it) => <ItemRow key={it.key} it={it} presetName={presetName} sub val={val} />)}</div>}
     </div>
   );

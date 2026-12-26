@@ -54,7 +54,7 @@ button.rbt-pe-cam:focus-visible { outline: 2px solid var(--accent); outline-offs
 /* 下面：工具箱普通的卡片 */
 .rbt-pe-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 0 24px; }
 .rbt-pe-card { border-radius: 14px; background: var(--g2); padding: 16px; }
-:is(#rbt-pe-root, .rbt-pe-embed) .rbt-pe-card > h4 { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--t1); }
+:is(#rbt-pe-root, .rbt-pe-embed) .rbt-pe-card > h4 { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: var(--t1); }
 .rbt-pe-hint { font-size: 12px; color: var(--t3); }
 .rbt-pe-card .rbt-field { margin-top: 20px; }
 .rbt-pe-card > h4 + .rbt-field { margin-top: 12px; }
@@ -79,12 +79,7 @@ button.rbt-pe-chip.add:focus-visible, .rbt-pe-chip > button:focus-visible { outl
 .rbt-pe-foot2 { padding: 12px 0 0; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--t3); }
 
 /* 更多设置 */
-button.rbt-pe-morehead { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 24px; cursor: pointer; }
-button.rbt-pe-morehead > b { font-size: 14px; font-weight: 700; color: var(--t1); flex: none; }
-button.rbt-pe-morehead > small { flex: 1; min-width: 0; color: var(--t3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.rbt-pe-morehead > i { margin-left: auto; color: var(--t2); font-size: 12px; }
-button.rbt-pe-morehead:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
-.rbt-pe-morebody { margin-top: 10px; }
+.rbt-pe-more { padding-top: 6px; padding-bottom: 6px; } /* 标题行自己有上下留白 */
 .rbt-pe-mrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--hair); }
 .rbt-pe-ml { width: 150px; flex: none; font-size: 13px; color: var(--t1); }
 .rbt-pe-mrow .rbt-select { flex: 0 1 260px; min-width: 0; }
@@ -93,7 +88,7 @@ button.rbt-pe-morehead:focus-visible { outline: 2px solid var(--accent); outline
 
 /* 人设通用设置 */
 .rbt-pe-gs { display: flex; flex-direction: column; gap: 10px; }
-.rbt-scope .rbt-pe-gs > h4, .rbt-pe-gs > h4 { margin: 8px 0 0; font-size: 13px; color: var(--t2); }
+.rbt-scope .rbt-pe-gs > h4, .rbt-pe-gs > h4 { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--t2); }
 .rbt-pe-gsbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 手机：先列表，点进去是详情 */
@@ -137,10 +132,6 @@ button.rbt-pe-back > i { font-size: 14px; }
 :is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-act { margin-top: 10px; }
 @media (max-width: 1000px) {
   .rbt-pe-acts > .rbt-btn-primary { flex: 1 0 100%; }
-  /* 说明放在标题下面，箭头留在右上角 */
-  button.rbt-pe-morehead { flex-wrap: wrap; row-gap: 4px; }
-  button.rbt-pe-morehead > b { flex: 1; }
-  button.rbt-pe-morehead > small { order: 1; flex: 0 0 100%; white-space: normal; color: var(--t2); line-height: 1.5; }
 }
 
 /* 当前人设：和「全局人设」这些标签排在一起；看别的人设时，按钮上面写当前是谁 */

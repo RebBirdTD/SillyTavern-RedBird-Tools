@@ -13,14 +13,14 @@ const SPACE = new Set([0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32]);
 const KNOWN: Record<string, [number, number, number]> = {
   'look/look.css': [4, 1, 6],
   'orbs/orbs.css': [0, 7, 3],
-  'persona/persona.css': [4, 10, 8],
+  'persona/persona.css': [4, 9, 8],
   'preset/preset.css': [0, 3, 6],
   'shell/shell.css': [30, 25, 53],
-  'style.css': [30, 38, 73],
+  'style.css': [29, 38, 71],
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
   'ui/listRow.css': [0, 0, 2],
-  'ui/side.css': [8, 12, 25],
-  'wi/wi.css': [11, 25, 23],
+  'ui/side.css': [8, 12, 23],
+  'wi/wi.css': [11, 23, 23],
 };
 
 export function count(css: string): [number, number, number] {
@@ -62,6 +62,26 @@ describe('输入框', () => {
       if (/\/(Field|LongField)\.tsx$/.test(f)) continue;
       const own = [...s.matchAll(/<(input|textarea)\b/g)].filter((m) => !/^<input[^>]*type="(checkbox|radio|range|color|file)"/.test(s.slice(m.index)));
       if (own.length) found[f] = own.length;
+    }
+    expect(found).toEqual(OWN);
+  });
+});
+
+describe('展开收起的标题行', () => {
+  const code = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });
+  it('都用 ui/Fold.tsx，不用浏览器自带的 details', () => {
+    expect(Object.keys(code).filter((f) => /<(details|summary)\b/.test(code[f]))).toEqual(['./ui/pages/GlobalPage.tsx']); // 整行带开关的那种，点哪里都能展开
+  });
+  it('箭头在最左边：右边的 ⌃⌄ 只给下拉框', () => {
+    /** 不是标题行的几处：按钮「预览发送内容」，列表里写不下的灰字，左栏图标格子的「更多」 */
+    const OWN: Record<string, number> = { './preset/Panel.tsx': 1, './ui/ListRow.tsx': 1, './shell/Shell.tsx': 1 };
+    const found: Record<string, number> = {};
+    for (const [f, s] of Object.entries(code)) {
+      const n = [...s.matchAll(/aria-expanded=/g)].filter((m) => {
+        const tag = s.slice(s.lastIndexOf('<', m.index), m.index! + 160), body = s.slice(m.index, m.index! + 420);
+        return !/aria-haspopup/.test(tag) && /fa-chevron-up/.test(body);
+      }).length;
+      if (n) found[f] = n;
     }
     expect(found).toEqual(OWN);
   });

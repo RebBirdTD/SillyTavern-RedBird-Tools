@@ -16,6 +16,7 @@ import { compact, shellOn } from '../../shell/Shell';
 import { currentCharacter } from '../../st/st';
 import { allCharacters, thumbnailUrl } from '../../tools/cards/cards';
 import { Toggle } from '../common';
+import { FoldHead } from '../Fold';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { Ruler } from '../Ruler';
 import { Section } from './parts';
@@ -233,10 +234,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
       <div class="rbt-look-set">
         <LookPicker list={list} />
         {look && <Preview look={look} avatar={avatar} />}
-        <button type="button" class="rbt-look-fold" aria-expanded={open} onClick={() => { customOpen.value = !open; }}>
-          <i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" />{t('自定义')}
-          {!open && <small>{look ? t('颜色、背景图、字号、头像') : t('字号、头像')}</small>}
-        </button>
+        <FoldHead class="rbt-look-fold" title={t('自定义')} value={open ? undefined : look ? t('颜色、背景图、字号、头像') : t('字号、头像')} tone="dim" open={open} onToggle={() => { customOpen.value = !open; }} />
         {open && <>
           {look ? <>
             <LookRow k={t('强调色')}>

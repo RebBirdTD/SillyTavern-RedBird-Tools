@@ -19,6 +19,7 @@ import {
 } from '../tools/vars/vars';
 import { currentChat } from '../tools/flow/capture';
 import { Empty } from './common';
+import { Fold } from './Fold';
 import { quoteNames, t } from '../i18n/i18n';
 import { SearchBox } from './Field';
 
@@ -112,8 +113,7 @@ function LocalVars({ data }: { data: Record<string, unknown> }) {
   const leaves = useMemo(() => [...flattenVars(data).values()], [data]);
   if (!leaves.length) return null;
   return (
-    <details class="rbt-vlocal">
-      <summary>{t('聊天变量（/setvar）{n} 个', { n: leaves.length })}</summary>
+    <Fold box="rbt-vlocal" title={t('聊天变量（/setvar）{n} 个', { n: leaves.length })}>
       <div class="rbt-vgroup-body">
         {leaves.map((l) => (
           <div key={l.path} class="rbt-vrow">
@@ -121,7 +121,7 @@ function LocalVars({ data }: { data: Record<string, unknown> }) {
           </div>
         ))}
       </div>
-    </details>
+    </Fold>
   );
 }
 

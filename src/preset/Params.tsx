@@ -5,6 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
+import { FoldHead } from '../ui/Fold';
 import { t } from '../i18n/i18n';
 import { Ruler } from '../ui/Ruler';
 import { Select } from '../ui/pages/setupParts';
@@ -60,9 +61,7 @@ function Text({ id, label, restore }: { id: string; label: string; restore?: str
   const v = val(id);
   return (
     <div class="rbt-ps-text">
-      <button type="button" class="rbt-ps-textbtn" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span><b>{label}</b>{!open && <small>{v.trim().split('\n')[0] || t('未填写')}</small>}</span><i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
-      </button>
+      <FoldHead level="row" title={label} sub={open ? undefined : v.trim().split('\n')[0] || t('未填写')} open={open} onToggle={() => setOpen(!open)} />
       {open && <>
         <LongField title={label} head={<span class="rbt-wi-label">{t('内容')}</span>} cls="rbt-input rbt-wi-content" rows={4} macros value={v} onInput={(x) => setField(id, x)} />
         {restore && <Btn small onClick={() => { document.getElementById(restore)?.click(); bump(); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</Btn>}
@@ -178,7 +177,7 @@ export function Params() {
           </Block>
           <section><h4>{t('更多')}</h4><div class="rbt-wi-grp">
             <div class="rbt-ps-text">
-              <button type="button" class="rbt-ps-textbtn" aria-expanded={util} onClick={() => setUtil(!util)}><span><b>{t('实用提示词')}</b><small>{t('AI 帮答、新聊天、续写、群聊等 {n} 项', { n: UTIL.length })}</small></span><i class={`fa-solid ${util ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>
+              <FoldHead level="row" title={t('实用提示词')} sub={t('AI 帮答、新聊天、续写、群聊等 {n} 项', { n: UTIL.length })} open={util} onToggle={() => setUtil(!util)} />
               {util && <div class="rbt-ps-util">{UTIL.map(([id, label, restore]) => <Text key={id} id={id} label={label} restore={restore} />)}</div>}
             </div>
             <ExtraParams />
