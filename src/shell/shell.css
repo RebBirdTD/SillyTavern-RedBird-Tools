@@ -575,7 +575,7 @@ body.rbt-shell.rbt-shell-ready .rbt-nav { transition: left 0.18s ease, width 0.1
 .rbt-left-title { margin: 0; padding: 2px var(--rbd-s-1); font-size: 13px; font-weight: 600; color: var(--SmartThemeBodyColor); }
 .rbt-left-search { display: flex; align-items: center; gap: 4px; }
 .rbt-left-search .rbt-search { flex: 1; min-width: 0; }
-.rbt-left-search .rbt-home-picker { flex: none; justify-content: center; width: 32px !important; height: 32px; padding: 0 !important; border-radius: var(--rbd-r-s) !important; }
+.rbt-left-search .rbt-home-picker { flex: none; justify-content: center; width: 36px !important; height: 36px; padding: 0 !important; border-radius: var(--rbd-r-s) !important; }
 .rbt-left-search :is(.rbt-home-picker-text, .rbt-home-picker-chev) { display: none; }
 
 /* ============================================ 当前环境 === */
@@ -866,7 +866,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 /* 大图 / 列表：搜索框右边两个图标，亮的是现在的 */
 .rbt-home-view { display: flex; flex: none; gap: 2px; padding: 2px; border-radius: 9px; background: var(--rbd-bg3); } /* 和筛选一样的小分段 */
 .rbt-home-view button {
-  display: grid; place-items: center; width: 32px; height: 28px; padding: 0; margin: 0;
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0;
   border: 0; border-radius: 7px; background: transparent; color: var(--rbd-text2); font-size: 13px; cursor: pointer;
 }
 .rbt-home-view button:hover { color: var(--SmartThemeBodyColor); }
@@ -1726,7 +1726,8 @@ body.rbt-shell .rbt-nav .rbt-nav-opening, body.rbt-shell .rbt-nav .rbt-nav-openi
 }
 /* 手机底部菜单里的标签列表：和别的底部菜单项（居中、蓝字）不一样，是左对齐的勾选列表 */
 .rbt-asheet-items .rbt-tag-new { display: flex; align-items: center; gap: var(--rbd-s-2); padding: var(--rbd-s-3); border-bottom: 1px solid var(--rbd-hairline); }
-.rbt-asheet-items .rbt-tag-new button { flex: none; width: auto; min-height: 40px; padding: 0 var(--rbd-s-4); border: 0; border-radius: var(--rbd-r-s); justify-content: center; font-size: 15px; }
+.rbt-asheet-items .rbt-tag-new { --rbt-in-h: 40px; }
+.rbt-asheet-items .rbt-tag-new button { flex: none; width: auto; height: 40px; padding: 0 var(--rbd-s-4); border: 0; border-radius: var(--rbd-r-s); justify-content: center; font-size: 15px; }
 .rbt-asheet-items .rbt-tag-list { padding: 0; overflow-y: auto; }
 .rbt-asheet-items .rbt-tag-list .rbt-tag-row { justify-content: flex-start; gap: 12px; padding: 0 var(--rbd-s-4); color: var(--rbd-text1); text-align: left; }
 .rbt-asheet-items .rbt-tag-list .rbt-tag-row .rbt-tag-box { font-size: 20px; opacity: 1; }

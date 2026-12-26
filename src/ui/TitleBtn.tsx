@@ -32,8 +32,12 @@ function useFit(ref: RefObject<HTMLElement>): void {
     fit(bar);
     if (watched.has(bar)) return;
     watched.add(bar);
-    let width = bar.offsetWidth;
-    new ResizeObserver(() => { if (bar.offsetWidth !== width) { width = bar.offsetWidth; fit(bar); } }).observe(bar);
+    // 标题的宽度也看：换聊天时会多出或少掉头像，字体也可能晚一点才加载好。放到下一帧量，避免浏览器报 ResizeObserver 循环
+    let frame = 0;
+    const watch = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => fit(bar)); });
+    watch.observe(bar);
+    const text = bar.querySelector('.rbt-titlebar-text');
+    if (text) watch.observe(text);
   });
 }
 
