@@ -38,6 +38,8 @@ import {
 import { setWiMode } from './mount';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
+import { ModeBtn, TitleAct } from '../ui/TitleBtn';
+import { TextInput } from '../ui/Field';
 
 const STEP = 80;
 
@@ -553,13 +555,8 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
 
 /** 标题栏里「世界书」右边一个小按钮：换到另一个编辑器。 */
 export function ModeSwitch({ mode }: { mode: 'red' | 'st' }) {
-  const toSt = mode === 'red';
-  return (
-    <button type="button" class={`rbt-wi-modebtn${toSt ? '' : ' cta'}`} title={toSt ? t('酒馆原来的世界书编辑器。别的扩展对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
-      onClick={() => setWiMode(toSt ? 'st' : 'red')}>
-      <i class="fa-solid fa-right-left" aria-hidden="true" />{toSt ? t('原版界面@@按钮') : t('红鸟版界面')}
-    </button>
-  );
+  const red = mode === 'red';
+  return <ModeBtn red={red} title={red ? t('酒馆原来的世界书编辑器。别的扩展对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')} onClick={() => setWiMode(red ? 'st' : 'red')} />;
 }
 
 const STRATEGIES = [
@@ -573,9 +570,9 @@ export function WorldSettingsButton({ inPage }: { inPage?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class={inPage ? btnClass({ small: true }) : 'rbt-wi-globalbtn'} title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{inPage ? t('设置') : isPhone() ? t('全局') : t('全局世界书设置@@按钮')}</span>
-      </button>
+      {inPage
+        ? <Btn small title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}><i class="fa-solid fa-gear" aria-hidden="true" /> {t('设置')}</Btn>
+        : <TitleAct icon="fa-gear" label={isPhone() ? t('全局') : t('全局世界书设置@@按钮')} title={t('全局世界书设置')} onClick={() => setOpen(true)} />}
       {open && <Sheet title={t('全局世界书设置')} sub={t('对所有聊天都起作用')} wide onClose={() => setOpen(false)}><GlobalSettings /></Sheet>}
     </>
   );
@@ -675,7 +672,7 @@ export function NumBox({ value, min, max, none, onChange, label }: { value: numb
   const shown = none && !value ? '' : String(value);
   return (
     // 不受控（defaultValue）：受控的话，打到一半有别的原因重画（Token 数、存完重读），框里的字会被换回原来的值。存下的值变了才换一个新框
-    <input key={shown} type="number" class="text_pole rbt-input rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={shown} placeholder={none ? t('不限') : ''}
+    <TextInput key={shown} type="number" class="rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={shown} placeholder={none ? t('不限') : ''}
       // 离开输入框或按回车时才存：工具箱载入了 preact/compat，onChange 会变成每打一个字就触发
       onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }}
       onBlur={(e) => {
@@ -831,7 +828,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
       <div class="rbt-wi-cardhead">
         <Chev open onClick={onClose} />
         <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
-        <span class="rbt-wi-cardname"><Dot e={e} /><input class="text_pole rbt-input rbt-wi-titlein" value={String(e.comment ?? '')} placeholder={titleOf(e)} aria-label={t('标题')}
+        <span class="rbt-wi-cardname"><Dot e={e} /><TextInput class="rbt-wi-titlein" value={String(e.comment ?? '')} placeholder={titleOf(e)} aria-label={t('标题')}
           onInput={(ev) => a.edit(e, { comment: (ev.currentTarget as HTMLInputElement).value })} /></span>
         <MoveTo book={a.book} open={moving} onClose={() => setMoving(false)} onPick={a.onMove}>{rowMenu(e, a, () => setMoving(true))}</MoveTo>
       </div>
@@ -866,7 +863,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
           )}
           {e.position === POS.outlet && (
             <div class="rbt-wi-f"><span class="rbt-wi-label">{t('出口名称')}</span>
-              <input class="text_pole rbt-input rbt-wi-outlet" value={String(e.outletName ?? '')} onInput={(ev) => a.edit(e, { outletName: (ev.currentTarget as HTMLInputElement).value })} /></div>
+              <TextInput class="rbt-wi-outlet" value={String(e.outletName ?? '')} onInput={(ev) => a.edit(e, { outletName: (ev.currentTarget as HTMLInputElement).value })} /></div>
           )}
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('顺序')}</span><NumBox label={t('顺序')} value={Number(e.order ?? 100)} onChange={(n) => a.edit(e, { order: n }, true)} /></div>
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('触发概率')}</span>
@@ -930,7 +927,7 @@ function filterSummary(f: unknown): string {
 export function OptNum({ label, value, empty, min = 0, max = 10000, onChange }: { label: string; value: unknown; empty: string; min?: number; max?: number; onChange: (n: number | null) => void }) {
   const n = value === null || value === undefined || value === '' ? null : Number(value);
   return (
-    <input key={String(n)} type="number" class="text_pole rbt-input rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={n === null || !Number.isFinite(n) ? '' : String(n)} placeholder={empty}
+    <TextInput key={String(n)} type="number" class="rbt-wi-num" inputMode="numeric" aria-label={label} min={min} max={max} defaultValue={n === null || !Number.isFinite(n) ? '' : String(n)} placeholder={empty}
       onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }}
       onBlur={(ev) => {
         const raw = (ev.currentTarget as HTMLInputElement).value.trim();
@@ -1039,7 +1036,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
       {delayOn && <Row label={t('递归层级')}><OptNum label={t('递归层级')} value={e.delayUntilRecursion === true ? null : Number(e.delayUntilRecursion) || null} empty="1" min={1} max={100} onChange={(n) => set({ delayUntilRecursion: n ?? true })} /></Row>}
     </>,
     group: () => <>
-      <Row label={t('组名')}><input key={String(e.group ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
+      <Row label={t('组名')}><TextInput key={String(e.group ?? '')} class="rbt-wi-textin" defaultValue={String(e.group ?? '')} placeholder={t('多个组用逗号分开')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ group: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
       <Row label={t('权重')}><NumBox label={t('权重')} value={Number(e.groupWeight ?? 100)} min={1} max={10000} onChange={(n) => set({ groupWeight: n })} /></Row>
       <Row label={t('使用群组评分')}><TriSeg label={t('使用群组评分')} value={e.useGroupScoring} onChange={(v) => set({ useGroupScoring: v })} /></Row>
       <CheckLine label={t('组内优先')} detail={t('同组好几条都触发时，按顺序挑（大的优先），不按权重随机抽')} checked={!!e.groupOverride} onChange={(v) => set({ groupOverride: v })} />
@@ -1064,7 +1061,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
     </>,
     other: () => <>
       <CheckLine label={t('不受预算限制')} detail={t('超出世界书预算时也照样放进去')} checked={!!e.ignoreBudget} onChange={(v) => set({ ignoreBudget: v })} />
-      <Row label={t('自动化 ID')}><input key={String(e.automationId ?? '')} class="text_pole rbt-input rbt-wi-textin" defaultValue={String(e.automationId ?? '')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ automationId: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
+      <Row label={t('自动化 ID')}><TextInput key={String(e.automationId ?? '')} class="rbt-wi-textin" defaultValue={String(e.automationId ?? '')} onKeyDown={(ev) => { if (ev.key === 'Enter') (ev.currentTarget as HTMLInputElement).blur(); }} onBlur={(ev) => set({ automationId: (ev.currentTarget as HTMLInputElement).value.trim() })} /></Row>
     </>,
   };
   return (

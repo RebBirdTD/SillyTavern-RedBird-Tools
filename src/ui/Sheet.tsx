@@ -8,6 +8,8 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { OverlayHost } from './Menu';
 
+const stop = (e: Event) => e.stopPropagation();
+
 export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foot, children }: { /** 固定在底部、不跟内容滚动的一块 */ foot?: ComponentChildren; title: string; sub?: string; onClose: () => void; wide?: boolean; cls?: string; /** 从里面一层回上一层 */ onBack?: () => void; /** 标题后面的按钮 */ lead?: ComponentChildren; /** ✕ 左边的按钮 */ tools?: ComponentChildren; children: ComponentChildren }) {
   const box = useRef<HTMLDivElement>(null);
   const host = useContext(OverlayHost);
@@ -44,8 +46,9 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
     return () => document.removeEventListener('keydown', esc, true);
   }, []);
   return createPortal(
-    // 在这一块里按的键不传给下面的酒馆：它有全局快捷键（Ctrl+Enter 发送、Alt+Enter 继续）
-    <div class="rbt-scope rbt-sheet2-wrap" onKeyDown={(e) => e.stopPropagation()}>
+    // 在这一块里按的键不传给下面的酒馆：它有全局快捷键（Ctrl+Enter 发送、Alt+Enter 继续）。
+    // 按下也不传：酒馆会当成点在面板外面，把开着的面板（比如扩展设置）一起收起来
+    <div class="rbt-scope rbt-sheet2-wrap" onKeyDown={stop} onMouseDown={stop} onTouchStart={stop}>
       <div class="rbt-sheet2-scrim" onClick={onClose} />
       <div class={`rbt-sheet2 ${wide ? 'wide' : ''} ${cls ?? ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div class="rbt-sheet2-grab" aria-hidden="true" />
@@ -54,7 +57,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>
           {lead}
           {tools}
-          <button type="button" class="rbt-iconbtn rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
+          <button type="button" class="rbt-titlebar-x rbt-sheet2-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button>
         </div>
         <div class="rbt-sheet2-body">{children}</div>
         {foot && <div class="rbt-sheet2-foot">{foot}</div>}

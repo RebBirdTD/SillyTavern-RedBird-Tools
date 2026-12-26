@@ -14,7 +14,7 @@ import { maskPreview, refreshShade } from './bgShade';
 export const ACCENTS: { id: string; label: string; color: string }[] = [
   { id: 'blue', label: t('蓝'), color: '#0a84ff' },
   { id: 'coral', label: t('珊瑚'), color: '#e2725b' },
-  { id: 'pink', label: t('粉'), color: '#ff375f' },
+  { id: 'pink', label: t('粉'), color: '#f0439c' },
   { id: 'purple', label: t('紫'), color: '#bf5af2' },
   { id: 'green', label: t('绿'), color: '#30d158' },
   { id: 'graphite', label: t('石墨'), color: '#8e8e93' },

@@ -28,6 +28,8 @@ import { bookNames } from '../wi/bridge';
 import { setPeMode } from './mount';
 import { LongField } from '../ui/LongField';
 import { Btn } from '../ui/Btn';
+import { TitleAct } from '../ui/TitleBtn';
+import { TextInput } from '../ui/Field';
 
 /** 正在看的人设；手机上是不是在详情页 */
 const selected = signal('');
@@ -175,7 +177,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
       <Section title={t('人设库')}>
         <div class="rbt-pe-rows">
       <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
-        <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} label={t('搜索人设')} />
+        <SideTop q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} />
         <SideFilter value={f} onChange={(v) => { setF(v); setN(60); }}
           options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
         <SideBar count={t('{n} 个人设', { n: shown.length })} managing={managing} onManage={busy ? undefined : () => manage(!managing)}>
@@ -332,12 +334,12 @@ function Profile({ id, run }: { id: string; run: Run }) {
       <h4>{t('资料')}</h4>
       <label class="rbt-field">
         <span class="rbt-field-head"><span class="rbt-field-label">{t('名字')}</span><small class="rbt-field-hint">{t('发给 AI，作为故事里你的称呼')}</small></span>
-        <input ref={nameRef} class="text_pole rbt-pe-name-in" key={`n${personaName(id)}`} defaultValue={personaName(id)} onKeyDown={fieldKeys}
+        <TextInput inputRef={nameRef} class="rbt-pe-name-in" key={`n${personaName(id)}`} defaultValue={personaName(id)} onKeyDown={fieldKeys}
           onBlur={(e) => { const el = e.currentTarget as HTMLInputElement; const v = el.value.trim(); if (v && v !== personaName(id)) void run(() => renamePersona(id, v)); else el.value = personaName(id); }} />
       </label>
       <label class="rbt-field">
         <span class="rbt-field-head"><span class="rbt-field-label">{t('备注名')}</span><small class="rbt-field-hint">{t('不发给 AI，用来区分同名人设')}</small></span>
-        <input class="text_pole" key={`t${personaTitle(id)}`} defaultValue={personaTitle(id)} placeholder={t('选填')} onKeyDown={fieldKeys}
+        <TextInput  key={`t${personaTitle(id)}`} defaultValue={personaTitle(id)} placeholder={t('选填')} onKeyDown={fieldKeys}
           onBlur={(e) => { const v = (e.currentTarget as HTMLInputElement).value.trim(); if (v !== personaTitle(id)) void run(() => setPersonaTitle(id, v)); }} />
       </label>
       <div class="rbt-field">
@@ -516,7 +518,7 @@ function More({ id }: { id: string }) {
           {pos === 4 && (
             <div class="rbt-pe-mrow">
               <span class="rbt-pe-ml">{t('深度和角色')}</span>
-              <input ref={depthRef} class="text_pole rbt-wi-num" type="number" min={0} max={999} key={`d${p.depth}`} defaultValue={String(p.depth)} aria-label={t('深度')}
+              <TextInput inputRef={depthRef} class="rbt-wi-num" type="number" min={0} max={999} key={`d${p.depth}`} defaultValue={String(p.depth)} aria-label={t('深度')}
                 onKeyDown={fieldKeys}
                 onBlur={(e) => { const n = Math.max(0, Math.round(Number((e.currentTarget as HTMLInputElement).value))); if (Number.isFinite(n) && n !== p.depth) { setPersonaPlace(id, { depth: n }); personaTick.value++; } }} />
               <span class="rbt-wi-unit">{t('条消息之前，作为')}</span>
@@ -548,9 +550,7 @@ export function PersonaSettingsButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class="rbt-wi-globalbtn" title={t('人设通用设置')} aria-label={t('人设通用设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{isPhone() ? t('设置') : t('人设通用设置')}</span>
-      </button>
+      <TitleAct icon="fa-gear" label={isPhone() ? t('设置') : t('人设通用设置')} title={t('人设通用设置')} onClick={() => setOpen(true)} />
       {open && <Sheet title={t('人设通用设置')} sub={t('对所有人设都起作用')} onClose={() => setOpen(false)}><PersonaSettings /></Sheet>}
     </>
   );

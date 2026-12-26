@@ -12,6 +12,7 @@ import { openDrawers, setGuide } from '../shell/drawers';
 import { compact, shellOn } from '../shell/Shell';
 import { ctx, saveSettings, settings } from '../st/st';
 import { sheetOpen } from '../ui/views';
+import { ModeBtn } from '../ui/TitleBtn';
 import { ExtensionsPanel } from './Extensions';
 import { flushChat, redrawStRegex, rxTick, setCovered } from './regex';
 import { onRegexWritten } from '../st/regexStore';
@@ -33,17 +34,13 @@ function slot(): HTMLElement | null {
   const title = panel()?.querySelector<HTMLElement>(':scope > .rbt-sheet-head .rbt-titlebar-title');
   if (!title) return null;
   let el = title.parentElement!.querySelector<HTMLElement>(':scope > .rbt-ext-headslot');
-  if (!el) { el = document.createElement('span'); el.className = 'rbt-ext-headslot rbt-scope'; title.after(el); }
+  if (!el) { el = document.createElement('span'); el.className = 'rbt-ext-headslot rbt-titlebar-left rbt-scope'; title.after(el); }
   return el;
 }
 
 function ModeSwitch() {
-  const toSt = extMode.value === 'red';
-  return h('button', {
-    type: 'button', class: `rbt-wi-modebtn${toSt ? '' : ' cta'}`,
-    title: toSt ? t('酒馆原来的扩展面板') : t('换回红鸟版扩展面板'),
-    onClick: () => setExtMode(toSt ? 'st' : 'red'),
-  }, h('i', { class: 'fa-solid fa-right-left', 'aria-hidden': 'true' }), toSt ? t('原版界面@@按钮') : t('红鸟版界面'));
+  const red = extMode.value === 'red';
+  return h(ModeBtn, { red, title: red ? t('酒馆原来的扩展面板') : t('换回红鸟版扩展面板'), onClick: () => setExtMode(red ? 'st' : 'red') });
 }
 
 function Tabs() {

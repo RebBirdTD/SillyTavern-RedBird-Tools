@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { useBatch } from './common';
 import { Btn } from './Btn';
+import { SearchBox } from './Field';
 
 export const scrollBox = (el: HTMLElement | null): HTMLElement | null => {
   for (let p = el?.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
@@ -43,13 +44,10 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
   );
 }
 
-export function SideTop({ q, setQ, placeholder, label }: { q: string; setQ: (q: string) => void; placeholder: string; label: string }) {
+export function SideTop({ q, setQ, placeholder }: { q: string; setQ: (q: string) => void; placeholder: string }) {
   return (
     <div class="rbt-side-top">
-      <div class="rbt-side-search">
-        <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-        <input class="text_pole rbt-input" type="search" placeholder={placeholder} aria-label={label} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-      </div>
+      <SearchBox placeholder={placeholder} value={q} onInput={setQ} />
     </div>
   );
 }
@@ -66,10 +64,7 @@ export function ListBar<T extends string>({ cls = '', line, phone, q, setQ, plac
   return (
     <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${managing ? 'managing' : ''} ${cls}`}>
       <div class="rbt-lb-top">
-        <label class="rbt-search">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" placeholder={placeholder} aria-label={placeholder} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-        </label>
+        <SearchBox placeholder={placeholder} value={q} onInput={setQ} />
         {onManage && <Btn disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
         {!managing && add}
       </div>

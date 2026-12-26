@@ -1,6 +1,5 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CATEGORY_META, CATEGORY_ORDER, type Category } from '../core/attribute';
 import { ctx } from '../st/st';
 import { t } from '../i18n/i18n';
 
@@ -17,52 +16,12 @@ export function useTokenCount(text: string): number | null {
   return text ? n : 0;
 }
 
-export function CategoryChip({ category, children }: { category: Category; children?: ComponentChildren }) {
-  const meta = CATEGORY_META[category];
-  return <Tag color={meta.color}>{children ?? meta.label}</Tag>;
-}
-
-export function RoleBadge({ role }: { role: string }) {
-  const label = role === 'system' ? 'SYS' : role === 'user' ? 'USER' : role === 'assistant' ? 'AI' : role.toUpperCase();
-  return <span class={`rbt-role rbt-role-${role}`}>{label}</span>;
-}
-
 export function fmtTokens(n: number): string {
   const trim = (x: number, d: number) => x.toFixed(d).replace(/\.0+$/, '');
   if (n >= 1_000_000) return `${Number((n / 1_000_000).toFixed(2))}M`;
   if (n >= 100_000) return `${Math.round(n / 1000)}k`;
   if (n >= 10_000) return `${trim(n / 1000, 1)}k`;
   return String(n);
-}
-
-export function StackBar({ totals, total }: { totals: Record<Category, number>; total: number }) {
-  if (!total) return null;
-  return (
-    <div class="rbt-stackbar">
-      {CATEGORY_ORDER.filter((c) => totals[c] > 0).map((c) => (
-        <div
-          key={c}
-          class="rbt-stackbar-seg"
-          style={{ width: `${(totals[c] / total) * 100}%`, background: CATEGORY_META[c].color }}
-          title={t('{label}：约 {n} tokens（{pct}%）', { label: CATEGORY_META[c].label, n: totals[c], pct: ((totals[c] / total) * 100).toFixed(1) })}
-        />
-      ))}
-    </div>
-  );
-}
-
-export function Legend({ totals, total }: { totals: Record<Category, number>; total: number }) {
-  return (
-    <div class="rbt-legend">
-      {CATEGORY_ORDER.filter((c) => totals[c] > 0).map((c) => (
-        <span key={c} class="rbt-legend-item">
-          <i style={{ background: CATEGORY_META[c].color }} />
-          <span class="rbt-legend-name">{CATEGORY_META[c].label}</span>
-          <small>{fmtTokens(totals[c])} · {((totals[c] / total) * 100).toFixed(0)}%</small>
-        </span>
-      ))}
-    </div>
-  );
 }
 
 /**

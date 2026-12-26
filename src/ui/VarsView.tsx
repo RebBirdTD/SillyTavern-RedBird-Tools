@@ -20,6 +20,7 @@ import {
 import { currentChat } from '../tools/flow/capture';
 import { Empty } from './common';
 import { quoteNames, t } from '../i18n/i18n';
+import { SearchBox } from './Field';
 
 interface Row {
   path: string;
@@ -186,10 +187,7 @@ export function VarsView() {
       </div>
 
       <div class="rbt-vtools">
-        <label class="rbt-vsearch">
-          <i class="fa-solid fa-magnifying-glass" />
-          <input type="search" placeholder={t('搜索变量、值、说明')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-        </label>
+        <SearchBox placeholder={t('搜索变量、值、说明')} value={q} onInput={setQ} />
         {nChanged > 0 && (
           <div class="rbt-vseg" role="tablist">
             <button type="button" class={!onlyChanged ? 'active' : ''} onClick={() => setOnlyChanged(false)}>{t('全部')}</button>

@@ -23,6 +23,7 @@ import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveTo
 import { rxDetail, rxSel, rxSheet } from './state';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
+import { TextInput } from '../ui/Field';
 
 type Filter = 'all' | RxScope | 'off';
 const q = signal('');
@@ -128,7 +129,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   ];
   return (
     <>
-      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索正则')} label={t('搜索正则')} />
+      <SideTop q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索正则')} />
       <SideFilter value={f} onChange={(v) => { filter.value = v; }}
         options={[{ value: 'all', label: t('全部') }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
       <SideBar count={t('{n} 条正则', { n: shown.length })} managing={on} onManage={() => { managing.value = !on; }}>
@@ -296,8 +297,8 @@ function useText(value: string, save: (v: string) => Promise<boolean>, required 
 const inputOf = (f: ReturnType<typeof useText>) => ({ value: f.value, onInput: (e: Event) => f.type((e.currentTarget as HTMLInputElement).value), onBlur: f.onBlur });
 
 /** 跟着内容长高的多行输入框 */
-function Area({ field, placeholder, label, name, code, rows = 1 }: { field: ReturnType<typeof useText>; placeholder?: string; label: string; name: string; code?: boolean; rows?: number }) {
-  return <LongField title={label} sub={name} head={<span>{label}</span>} cls={`rbt-rx-area ${code ? 'code' : ''}`} rows={rows} grow={360} spellcheck={!code} placeholder={placeholder}
+function Area({ field, placeholder, label, name, code }: { field: ReturnType<typeof useText>; placeholder?: string; label: string; name: string; code?: boolean }) {
+  return <LongField title={label} sub={name} head={<span>{label}</span>} cls={`rbt-rx-area ${code ? 'code' : ''}`} rows={2} grow={360} spellcheck={!code} placeholder={placeholder}
     value={field.value} onInput={field.type} onBlur={field.onBlur} />;
 }
 
@@ -374,8 +375,8 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       </SideHead>
       {held && <div class="rbt-side-note">{t('「{name}」单独设了要不要用这一条，这里的开关改的是其他聊天。', { name: held })}</div>}
       {!isAllowed(scope) && <div class="rbt-warn rbt-rx-allow"><span>{scope === 'preset' ? t('还没允许这个预设自带的正则运行，这条不生效。') : t('还没允许这张角色卡自带的正则运行，这条不生效。')}</span><Btn small onClick={() => setAllowed(scope, true)}>{t('允许运行')}</Btn></div>}
-      <label class="rbt-rx-f"><span>{t('名字')}</span><input ref={nameRef} class="text_pole rbt-input" {...inputOf(name)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) (e.currentTarget as HTMLInputElement).blur(); }} /></label>
-      <div class="rbt-rx-f"><Area name={name.value} field={find} label={t('查找（正则）')} code rows={2} placeholder="/<thinking>[\s\S]*?<\/thinking>/gi" />
+      <label class="rbt-rx-f"><span>{t('名字')}</span><TextInput inputRef={nameRef} {...inputOf(name)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) (e.currentTarget as HTMLInputElement).blur(); }} /></label>
+      <div class="rbt-rx-f"><Area name={name.value} field={find} label={t('查找（正则）')} code placeholder="/<thinking>[\s\S]*?<\/thinking>/gi" />
         {check.error ? <small class="rbt-rx-bad">{t('写法有错，这条不会运行：{error}', { error: check.error })}</small> : !check.global && <small>{t('结尾没写 g，每段文字只替换第一处。')}</small>}
       </div>
       <div class="rbt-rx-f"><Area name={name.value} field={repl} label={t('替换成')} code placeholder={t('留空就是删掉')} /></div>
@@ -390,14 +391,14 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       </div>
       <Fold title={t('更多设置')} sub={t('楼层范围、编辑时也运行、宏、去掉的文字')}>
         <div class="rbt-rx-f"><span>{t('只用在这些楼层')}</span>
-          <div class="rbt-rx-range">{t('离最新一楼')} <input class="text_pole rbt-input" type="number" min={-1} aria-label={t('最少离最新一楼多远')} placeholder={t('不限')} {...inputOf(min)} /> {t('到')} <input class="text_pole rbt-input" type="number" min={0} aria-label={t('最多离最新一楼多远')} placeholder={t('不限')} {...inputOf(max)} /> {t('楼@@单位')}</div>
+          <div class="rbt-rx-range">{t('离最新一楼')} <TextInput  type="number" min={-1} aria-label={t('最少离最新一楼多远')} placeholder={t('不限')} {...inputOf(min)} /> {t('到')} <TextInput  type="number" min={0} aria-label={t('最多离最新一楼多远')} placeholder={t('不限')} {...inputOf(max)} /> {t('楼@@单位')}</div>
           <small>{t('0 是最新一楼，1 是上一楼。')}</small>
         </div>
         <CheckRow label={t('编辑消息时也运行')} checked={!!s.runOnEdit} onChange={(v) => { void save({ runOnEdit: v }); }} />
         <div class="rbt-rx-f"><span>{t('查找里的宏，比如 {{char}}')}</span>
           <Select title={t('查找里的宏')} value={Number(s.substituteRegex ?? 0)} onChange={(v) => { void save({ substituteRegex: v }); }} options={[{ value: 0, label: t('不替换') }, { value: 1, label: t('替换成名字，按正则写法读') }, { value: 2, label: t('替换成名字，按普通文字读') }]} />
         </div>
-        <div class="rbt-rx-f"><Area name={name.value} field={trim} label={t('替换前先去掉的文字')} placeholder={t('一行一个')} rows={2} /></div>
+        <div class="rbt-rx-f"><Area name={name.value} field={trim} label={t('替换前先去掉的文字')} placeholder={t('一行一个')} /></div>
       </Fold>
       <Fold title={t('试一试')} sub={t('粘一段文字，看替换后的样子')}><TryIt script={{ ...s, findRegex: find.value, replaceString: repl.value, trimStrings: trim.value.split('\n').filter(Boolean), disabled: false }} /></Fold>
     </div>

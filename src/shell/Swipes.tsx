@@ -4,6 +4,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NowTag } from '../ui/common';
+import { Btn } from '../ui/Btn';
+import { ModeBtn } from '../ui/TitleBtn';
 import { t } from '../i18n/i18n';
 import { chatBusy, chatId, confirmText, ctx, escHtml, toast } from '../st/st';
 import { copyText } from '../st/copy';
@@ -158,9 +160,9 @@ function Swipes({ id }: { id: number }) {
             <span class="rbt-swp-brief">{brief(s) || t('（空的回复）')}</span>
           </button>
           {phone && <div class="rbt-swp-acts">
-            <button type="button" class="rbt-swp-act" onClick={() => void copy(k)}><i class="fa-solid fa-copy" />{t('复制@@文字')}</button>
-            <button type="button" class="rbt-swp-act" onClick={() => branch(k)}><i class="fa-solid fa-code-branch" />{t('创建分支')}</button>
-            <button type="button" class="rbt-swp-act danger" disabled={!canDelete(k)} onClick={() => void remove(k)}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
+            <Btn small kind="soft" onClick={() => void copy(k)}><i class="fa-solid fa-copy" />{t('复制@@文字')}</Btn>
+            <Btn small kind="soft" onClick={() => branch(k)}><i class="fa-solid fa-code-branch" />{t('创建分支')}</Btn>
+            <Btn small kind="danger" disabled={!canDelete(k)} onClick={() => void remove(k)}><i class="fa-solid fa-trash-can" />{t('删除')}</Btn>
             {k === now ? <NowTag />
               : can && <button type="button" class="rbt-swp-act main" onClick={() => pick(k)}>{t('换成这条')}</button>}
           </div>}
@@ -174,12 +176,12 @@ function Swipes({ id }: { id: number }) {
       <div class="rbt-swp-text" ref={text} dangerouslySetInnerHTML={{ __html: html }} />
       {why}
       <div class="rbt-swp-ft">
-        <button type="button" class="rbt-swp-btn" onClick={() => void copy()}><i class="fa-solid fa-copy" />{t('复制@@文字')}</button>
-        {can && <button type="button" class="rbt-swp-btn" title={t('从这条回复继续，切换到新存档')} onClick={() => branch()}><i class="fa-solid fa-code-branch" />{t('创建分支')}</button>}
-        <button type="button" class="rbt-swp-btn danger" disabled={!canDelete(i)} onClick={() => void remove()}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
+        <Btn onClick={() => void copy()}><i class="fa-solid fa-copy" />{t('复制@@文字')}</Btn>
+        {can && <Btn title={t('从这条回复继续，切换到新存档')} onClick={() => branch()}><i class="fa-solid fa-code-branch" />{t('创建分支')}</Btn>}
+        <Btn kind="danger" disabled={!canDelete(i)} onClick={() => void remove()}><i class="fa-solid fa-trash-can" />{t('删除')}</Btn>
         {can
-          ? <button type="button" class="rbt-swp-btn main" disabled={i === now} onClick={() => pick()}>{i === now ? t('当前回复') : t('换成这条')}</button>
-          : <button type="button" class="rbt-swp-btn main" onClick={() => branch()}>{t('创建分支')}</button>}
+          ? <Btn kind={i === now ? undefined : 'primary'} class="rbt-swp-main" disabled={i === now} onClick={() => pick()}>{i === now ? t('当前回复') : t('换成这条')}</Btn>
+          : <Btn kind="primary" class="rbt-swp-main" onClick={() => branch()}>{t('创建分支')}</Btn>}
       </div>
     </div>
   );
@@ -187,7 +189,7 @@ function Swipes({ id }: { id: number }) {
   return (
     <Sheet wide cls="rbt-swp" onClose={close}
       title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('重roll列表')} sub={t('共 {n} 条', { n: list.length })}
-      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的重roll窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
+      lead={!inFull && <ModeBtn red title={t('酒馆原来的重roll窗口')} onClick={() => setSwipeWindow(id, 'st')} />}
       onBack={inFull ? () => setFull(false) : undefined}
       tools={!phone ? <small class="rbt-swp-keys">{t('← → 换看，回车就用这条')}</small> : inFull && <>
         <button type="button" class="rbt-iconbtn" aria-label={t('上一条')} disabled={i === 0} onClick={() => go(-1)}><i class="fa-solid fa-arrow-left" /></button>

@@ -10,6 +10,7 @@ import { t } from '../i18n/i18n';
 import { loaded, saveSettings, settings } from '../st/st';
 import { openDrawers } from '../shell/drawers';
 import { shellOn } from '../shell/Shell';
+import { ModeBtn } from '../ui/TitleBtn';
 import { PersonaPanel, PersonaSettingsButton, resetPersonaView } from './Panel';
 
 export type PeMode = 'red' | 'st';
@@ -35,7 +36,7 @@ export function setPeMode(mode: PeMode): void {
 function slot(cls: string, place: (head: HTMLElement, el: HTMLElement) => void): HTMLElement | null {
   const head = panel()?.querySelector<HTMLElement>(':scope > .rbt-sheet-head');
   if (!head) return null;
-  let el = head.querySelector<HTMLElement>(`:scope > .${cls}`);
+  let el = head.querySelector<HTMLElement>(`:scope > .${cls.split(' ')[0]}`);
   if (!el) {
     el = document.createElement('span');
     el.className = `${cls} rbt-scope`;
@@ -45,18 +46,14 @@ function slot(cls: string, place: (head: HTMLElement, el: HTMLElement) => void):
 }
 
 function ModeSwitch() {
-  const toSt = peMode.value === 'red';
-  return h('button', {
-    type: 'button', class: `rbt-wi-modebtn${toSt ? '' : ' cta'}`,
-    title: toSt ? t('酒馆原来的人设面板。别的扩展对人设面板的改动在这里') : t('换回红鸟版人设面板'),
-    onClick: () => setPeMode(toSt ? 'st' : 'red'),
-  }, h('i', { class: 'fa-solid fa-right-left', 'aria-hidden': 'true' }), toSt ? t('原版界面@@按钮') : t('红鸟版界面'));
+  const red = peMode.value === 'red';
+  return h(ModeBtn, { red, title: red ? t('酒馆原来的人设面板。别的扩展对人设面板的改动在这里') : t('换回红鸟版人设面板'), onClick: () => setPeMode(red ? 'st' : 'red') });
 }
 
 function Root() {
   if (!openDrawers.value.includes('persona')) return null;
-  const left = slot('rbt-pe-headslot', (head, el) => head.querySelector('.rbt-titlebar-title')?.after(el));
-  const right = slot('rbt-pe-headright', (head, el) => { const x = head.querySelector(':scope > .rbt-titlebar-x'); if (x) x.before(el); else head.append(el); });
+  const left = slot('rbt-pe-headslot rbt-titlebar-left', (head, el) => head.querySelector('.rbt-titlebar-title')?.after(el));
+  const right = slot('rbt-pe-headright rbt-titlebar-right', (head, el) => { const x = head.querySelector(':scope > .rbt-titlebar-x'); if (x) x.before(el); else head.append(el); });
   const red = peMode.value === 'red';
   return h(Fragment, {},
     left && createPortal(h(ModeSwitch, {}), left),

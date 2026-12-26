@@ -22,22 +22,7 @@ export type Category =
   | 'extension'
   | 'unknown';
 
-export const CATEGORY_META: Record<Category, { label: string; color: string }> = {
-  preset: { label: t('预设'), color: '#8b7cf6' },
-  character: { label: t('角色卡'), color: '#f0a43a' },
-  persona: { label: t('用户人设'), color: '#38b6e8' },
-  wi_character: { label: t('世界书·角色'), color: '#2fbf8f' },
-  wi_chat: { label: t('世界书·聊天'), color: '#7fd16b' },
-  wi_persona: { label: t('世界书·用户'), color: '#5fc9c0' },
-  wi_global: { label: t('世界书·全局'), color: '#e5484d' },
-  wi_other: { label: t('世界书·其他'), color: '#4a9c7a' },
-  chat_user: { label: t('聊天·用户'), color: '#9aa7b8' },
-  chat_char: { label: t('聊天·角色'), color: '#c3ccd8' },
-  extension: { label: t('扩展注入'), color: '#e86ab0' },
-  unknown: { label: t('未识别'), color: '#666d78' },
-};
-
-export const CATEGORY_ORDER: Category[] = [
+const CATEGORY_ORDER: Category[] = [
   'preset', 'character', 'persona', 'wi_character', 'wi_chat', 'wi_persona', 'wi_global', 'wi_other',
   'extension', 'chat_user', 'chat_char', 'unknown',
 ];

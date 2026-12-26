@@ -12,6 +12,7 @@ import { CheckRow } from './common';
 import { LongField } from './LongField';
 import { Sheet } from './Sheet';
 import { Btn } from './Btn';
+import { TitleAct } from './TitleBtn';
 
 function ReportSheet({ onClose }: { onClose: () => void }) {
   const [hideNames, setHideNames] = useState(false);
@@ -56,9 +57,7 @@ export function ReportButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class="rbt-titlebar-pill" title={t('排查信息')} aria-label={t('排查信息')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-stethoscope" aria-hidden="true" /><span>{t('排查信息')}</span>
-      </button>
+      <span class="rbt-titlebar-right"><TitleAct icon="fa-stethoscope" label={t('排查信息')} onClick={() => setOpen(true)} /></span>
       {open && <ReportSheet onClose={() => setOpen(false)} />}
     </>
   );

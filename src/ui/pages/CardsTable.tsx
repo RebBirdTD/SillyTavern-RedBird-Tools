@@ -31,6 +31,7 @@ import { bindPersona, boundPersonas, personaTick, unbindPersona, unlinkCardPerso
 import { MenuHead, ModelForm, Popup, type Opt } from './setupParts';
 import { IconPicker } from '../../shell/Home';
 import { t } from '../../i18n/i18n';
+import { SearchBox } from '../Field';
 
 const COL = { preset: t('预设'), model: t('模型'), persona: t('用户人设'), theme: t('美化'), worlds: t('全局世界书'), regex: t('全局正则') };
 const SHOW = 3;
@@ -290,7 +291,7 @@ function sortRows(rows: Row[], sort: Sort): Row[] {
 function Toolbar({ q, setQ, sort, setSort, count }: { q: string; setQ: (v: string) => void; sort: Sort; setSort: (v: Sort) => void; count: number }) {
   return (
     <div class="rbt-ct-bar">
-      <input class="text_pole rbt-ct-search" type="search" placeholder={t('搜索角色')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+      <SearchBox class="rbt-ct-search" placeholder={t('搜索角色')} value={q} onInput={setQ} />
       <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={t('排序：{v}', { v: SORT_TEXT[sort] })} title={t('排序方式')} value={sort} onChange={(v) => setSort(v as Sort)}
         options={(Object.keys(SORT_TEXT) as Sort[]).map((k) => ({ value: k, text: SORT_TEXT[k] }))} />
       <small class="rbt-muted rbt-ct-count">{t('{n} 张卡', { n: count })}</small>

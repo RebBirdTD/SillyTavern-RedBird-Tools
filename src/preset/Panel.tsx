@@ -38,6 +38,7 @@ import { Params, paramsOpen } from './Params';
 import { savedUnits, ViewPrompts } from './View';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
+import { TextInput } from '../ui/Field';
 
 const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
@@ -583,7 +584,7 @@ function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; act
       <div class="rbt-ps-cardhead">
         <Chev open onClick={close} />
         <ItemToggle it={it} />
-        <span class="rbt-wi-cardname"><span class="rbt-ps-seq">{seq}</span><input class="text_pole rbt-input rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
+        <span class="rbt-wi-cardname"><span class="rbt-ps-seq">{seq}</span><TextInput class="rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
           onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value }, true)} /></span>
         <ItemMenu it={it} g={g} acts={acts} />
       </div>

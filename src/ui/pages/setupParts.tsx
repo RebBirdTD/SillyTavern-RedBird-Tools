@@ -25,6 +25,7 @@ import { GlobalTag, Toggle, useBatch } from '../common';
 import { ListRow, OwnerIcon } from '../ListRow';
 import { t } from '../../i18n/i18n';
 import { Btn } from '../Btn';
+import { SearchBox, TextInput } from '../Field';
 
 // --------------------------------------------------------------- bits ---
 
@@ -159,8 +160,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
       {open && sheet(<>
         <div class="rbt-menu-scrim" onClick={onClose} />
         <div class="rbt-menu" role="listbox" aria-label={title} ref={sheetRef}>
-          <div class="rbt-menu-title">{title}<button type="button" class="rbt-iconbtn" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
-          {!noSearch && (search || (options?.length ?? 0) > 8) && <input class="text_pole rbt-input rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />}
+          <div class="rbt-menu-title">{title}<button type="button" class="rbt-titlebar-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
+          {!noSearch && (search || (options?.length ?? 0) > 8) && <SearchBox class="rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={setQ} />}
           {tools?.(list.length)}
           <div class="rbt-menu-scroll" ref={scrollRef}>
             {!q.trim() && top}
@@ -394,7 +395,7 @@ export function ModelForm({ initial, onUse }: { initial?: ModelChoice; onUse: (m
     <div class="rbt-menu-form">
       <Select title={t('API')} value={source} onChange={setSource}
         options={[...(sources.includes(source) ? [] : [{ value: source, label: source }]), ...sources.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))]} />
-      <input class="text_pole rbt-input" placeholder={t('模型名，和「API 设置」里的一样')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
+      <TextInput  placeholder={t('模型名，和「API 设置」里的一样')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse(picked()); }} />
       <Btn kind="primary" small disabled={!ok} onClick={() => onUse(picked())}>{t('用这个')}</Btn>
     </div>
@@ -631,7 +632,7 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
   return (
     <FoldSection title={t('正则')} summary={count ? t('{n} 条启用', { n: total }) : t('没有')} tone={count ? undefined : 'dim'} action={<PanelBtn label={t('正则面板')} onClick={openScoped} />}>
       {count > 0 && <>
-        {count > 8 && <input class="text_pole rbt-input rbt-search" placeholder={t('搜正则名字')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />}
+        {count > 8 && <SearchBox class="rbt-search-gap" placeholder={t('搜正则名字')} value={q} onInput={setQ} />}
         {cardRows.length > 0 && <div class="rbt-use-group">
           <GroupHead title={t('角色卡里的')} count={t('{n} 条@@正则', { n: cardRows.length })} />
           {!allowed && <GroupIssue text={t('酒馆还没允许这张卡的正则运行')} button={live ? t('允许运行') : undefined} onClick={() => { void cardItem?.toggle?.(true); }} />}

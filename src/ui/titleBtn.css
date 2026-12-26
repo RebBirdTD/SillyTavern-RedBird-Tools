@@ -1,0 +1,15 @@
+/* 标题栏里的按钮（ui/TitleBtn.tsx）和它们的位置：[图标 标题] [left：切换界面] …… [right：设置、排查信息] [✕] */
+.rbt-titlebar-left { display: flex; align-items: center; flex: none; margin-right: auto; }
+.rbt-titlebar-right { display: flex; align-items: center; flex: none; }
+.rbt-titlebar-right:empty { display: none; }
+/* 标题后面有按钮时标题不撑开，按钮紧跟标题 */
+.rbt-titlebar.rbt-titlebar:has(> .rbt-titlebar-left) > .rbt-titlebar-title { flex: none; }
+/* 剩下的空白已经在 left 的右边（没有 left 时在标题里），✕ 不用再自己靠右；两个 auto 会把中间的东西挤到半路 */
+.rbt-titlebar:has(> .rbt-titlebar-left, > .rbt-titlebar-right) > .rbt-titlebar-x { margin-left: 0; }
+
+.rbt-title-act.rbt-title-act > i { font-size: 12px; }
+/* 小窗口（Sheet）的标题栏也用同一个 ✕ */
+.rbt-sheet2-head > .rbt-titlebar-x { margin-left: 0; }
+/* 一行放不下时只留图标（TitleBtn.tsx 的 fit 决定） */
+.rbt-titlebar[data-fit] .rbt-title-act > span, .rbt-titlebar[data-fit='2'] .rbt-modebtn > span { display: none; }
+.rbt-titlebar[data-fit] .rbt-title-act, .rbt-titlebar[data-fit='2'] .rbt-modebtn.rbt-modebtn { min-width: 36px; padding: 0 10px; }

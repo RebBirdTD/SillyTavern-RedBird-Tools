@@ -49,7 +49,7 @@ function headSlot(): HTMLElement | null {
   let slot = head.querySelector<HTMLElement>(':scope > .rbt-wi-headslot');
   if (!slot) {
     slot = document.createElement('span');
-    slot.className = 'rbt-wi-headslot rbt-scope';
+    slot.className = 'rbt-wi-headslot rbt-titlebar-left rbt-scope';
     head.querySelector('.rbt-titlebar-title')?.after(slot);
   }
   return slot;
@@ -63,7 +63,7 @@ function rightSlot(): HTMLElement | null {
   let slot = head.querySelector<HTMLElement>(':scope > .rbt-wi-headright');
   if (!slot) {
     slot = document.createElement('span');
-    slot.className = 'rbt-wi-headright rbt-scope';
+    slot.className = 'rbt-wi-headright rbt-titlebar-right rbt-scope';
     x.before(slot);
   }
   return slot;
