@@ -51,7 +51,7 @@ export function pickOrb(known: Element[]): Promise<Element | null> {
     text.textContent = t('点一下屏幕上的悬浮球');
     const cancel = document.createElement('button');
     cancel.type = 'button';
-    cancel.className = btnClass();
+    cancel.className = btnClass({ large: true });
     cancel.textContent = t('取消');
     bar.append(icon, text, cancel);
     let shade = dim(known);

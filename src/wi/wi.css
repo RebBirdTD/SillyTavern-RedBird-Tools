@@ -164,10 +164,10 @@ h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-head > .rbt-pick { flex: none; width: auto; }
 .rbt-wi-head .rbt-more-btn { width: 40px; height: 32px; min-height: 32px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); }
 .rbt-wi-head .rbt-more-btn:hover { background: var(--rbd-raise-hover); }
-/* 手机：⋯ 和「切换」一样高，名字的第一行和它们对齐中线（按钮 40px，字 32px） */
+/* 手机：⋯ 和「切换」一样高，名字的第一行和它们对齐中线（按钮 34px，字 32px） */
 @media (max-width: 1000px) {
-  .rbt-wi-head .rbt-more-btn { height: 40px; min-height: 40px; }
-  .rbt-wi-head > h2.rbt-wi-title-h { margin-top: 4px; }
+  .rbt-wi-head .rbt-more-btn { height: 34px; min-height: 34px; }
+  .rbt-wi-head > h2.rbt-wi-title-h { margin-top: 1px; }
 }
 .rbt-wi-owner { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
 .rbt-wi-bio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

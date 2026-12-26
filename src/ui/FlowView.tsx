@@ -124,7 +124,7 @@ function ExportFlow(x: FlowExport) {
   if (!x.cap && !floors.length) return null;
   return (
     <div class="rbt-flow-export">
-      <Btn class="rbt-export-btn" onClick={() => { void exportFlow(x); }}>
+      <Btn large class="rbt-export-btn" onClick={() => { void exportFlow(x); }}>
         <i class="fa-solid fa-file-export" aria-hidden="true" /> {t('导出花费明细')}
       </Btn>
       <p class="rbt-sec-note">{x.cap

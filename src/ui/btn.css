@@ -9,9 +9,15 @@
   font-size: 13px; font-weight: 500; line-height: 1.3; white-space: nowrap; cursor: pointer;
 }
 .rbt-btn.rbt-btn-small { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.rbt-btn.rbt-btn-large { min-height: 40px; padding: 0 16px; font-size: 14px; }
+/* 手机：看起来不胖，能点的范围用透明的 ::after 上下撑到 40px */
 @media (max-width: 1000px) {
-  .rbt-btn.rbt-btn { min-height: 40px; font-size: 14px; }
-  .rbt-btn.rbt-btn-small { min-height: 36px; font-size: 13px; }
+  .rbt-btn.rbt-btn { min-height: 34px; font-size: 14px; }
+  .rbt-btn.rbt-btn-small { min-height: 28px; font-size: 13px; }
+  .rbt-btn.rbt-btn-large { min-height: 44px; font-size: 15px; }
+  .rbt-btn::after { content: ''; position: absolute; inset: -3px 0; }
+  .rbt-btn-small::after { inset: -6px 0; }
+  .rbt-btn-large::after { content: none; }
 }
 .rbt-btn > i { font-size: 11px; opacity: 0.85; }
 .rbt-btn.rbt-btn:hover { background: var(--rbd-fill-hover); }

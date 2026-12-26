@@ -36,9 +36,8 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-orbs { --rbt-orb-min: 170px; }
 .rbt-orb-none { min-height: var(--rbt-orb-min); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 14px; color: var(--t2); }
 .rbt-orb-none > .rbt-spin { width: 32px; height: 32px; border-width: 3px; }
-.rbt-orbs .rbt-orb-none > .rbt-btn { height: auto; min-height: 44px; padding-inline: 24px; }
 .rbt-orb-wait { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t3); }
-.rbt-orbs .rbt-btn.rbt-orb-all { height: auto; flex: none; align-self: stretch; justify-content: center; min-height: 44px; }
+.rbt-orbs .rbt-btn.rbt-orb-all { flex: none; align-self: stretch; }
 /* 列表自己滚，底部这块一直在 */
 .rbt-sheet2.rbt-orbs { max-height: 86vh; max-height: 86dvh; }
 .rbt-orbs > .rbt-sheet2-body { flex: 0 1 auto; min-height: 0; padding-bottom: 12px; overscroll-behavior: contain; }
@@ -49,7 +48,7 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 /* 开关周围也点得到 */
 .rbt-sheet2-foot .rbt-switch { box-sizing: content-box; padding: 12px 4px; }
 .rbt-sheet2-foot .rbt-switch > span { inset: 12px 4px; }
-.rbt-orbs .rbt-btn.rbt-orb-pick { width: 100%; height: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rbt-orbs .rbt-btn.rbt-orb-pick { width: 100%; }
 @media (max-width: 1000px) {
   .rbt-orbs > .rbt-sheet2-foot { padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
 }
@@ -62,7 +61,7 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-orb-hint { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-radius: 18px; background: var(--rbd-accent); color: var(--rbd-on-accent); font-size: 17px; font-weight: 600; line-height: 1.35; box-shadow: var(--rbd-shadow-menu); transition: background 0.15s; }
 .rbt-orb-hint > i { flex: none; font-size: 20px; }
 .rbt-orb-hint > span { min-width: 0; }
-.rbt-orb-cover .rbt-orb-hint > .rbt-btn { height: auto; flex: none; min-height: 44px; padding-inline: 16px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--rbd-on-accent); }
+.rbt-orb-cover .rbt-orb-hint > .rbt-btn { flex: none; border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--rbd-on-accent); }
 .rbt-orb-hint.miss { background: #c2410c; animation: rbt-orb-shake 0.35s; }
 @keyframes rbt-orb-shake { 25% { transform: translateX(calc(-50% - 8px)); } 50% { transform: translateX(calc(-50% + 8px)); } 75% { transform: translateX(calc(-50% - 4px)); } }
 .rbt-orb-miss { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #c2410c; color: var(--rbd-on-accent); font-size: 20px; pointer-events: none; animation: rbt-orb-in 0.2s ease-out; }
@@ -76,5 +75,5 @@ body:not(.rbt-shell) #rbt_orbs_button { display: none; }
 .rbt-orb-stage { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 2147483647; pointer-events: none; }
 .rbt-orb-bar { position: absolute; pointer-events: auto; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--rbd-bg1); color: var(--rbd-text1); font-size: 14px; box-shadow: var(--rbd-shadow-menu); }
 .rbt-orb-bar > span { min-width: 0; }
-.rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; min-height: 36px; }
+.rbt-orb-bar > .rbt-btn { flex: none; border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { .rbt-orb-ring, .rbt-orb-hint.miss, .rbt-orb-miss { animation: none; } .rbt-sheet2.rbt-orbs, .rbt-orb-cover, .rbt-orb-hint, .rbt-orb-row .rbt-we-eye { transition: none; } .rbt-orb-row .rbt-we-eye:active { transform: none; } }
