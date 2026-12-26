@@ -88,12 +88,11 @@ input.rbt-wi-titlein:focus { background: var(--g3) !important; border-color: var
 .rbt-wi-cardname { display: flex; align-items: center; min-width: 0; }
 .rbt-wi-cardname > input.rbt-wi-titlein { padding: 0 7px !important; }
 .rbt-wi-cardbody { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
-.rbt-wi-cardbody > .rbt-wi-label { margin-top: 6px; color: var(--t2); font-size: 12px; }
-.rbt-wi-cardbody > .rbt-wi-label:first-child { margin-top: 0; }
+.rbt-wi-cardbody > :is(.rbt-wi-label, .rbt-long-head):not(:first-child), .rbt-wi-fields { margin-top: calc(20px - 6px); } /* 加上 gap，一共 20px */
+.rbt-wi-cardbody > .rbt-wi-label { color: var(--t2); font-size: 12px; }
 .rbt-wi-label-row { display: flex; justify-content: space-between; }
 textarea.rbt-wi-content { width: 100%; min-height: 120px; resize: vertical; margin: 0 !important; font-size: 13px; line-height: 1.55; }
-.rbt-wi-fields { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 8px; }
-.rbt-wi-f { display: flex; flex-direction: column; gap: 4px; }
+.rbt-wi-fields { display: flex; flex-wrap: wrap; gap: 20px 16px; }
 .rbt-wi-f > .rbt-wi-label { color: var(--t2); font-size: 12px; }
 .rbt-wi-f .rbt-select { min-width: 190px; }
 .rbt-wi-numunit { display: inline-flex; align-items: center; gap: 6px; }
@@ -116,7 +115,7 @@ input.rbt-wi-outlet { width: 160px !important; margin: 0 !important; }
   .rbt-wi-row > :is(.rbt-wi-trig, .rbt-wi-pos, .rbt-wi-order) { display: none; }
   .rbt-wi-sub { display: flex; }
   .rbt-wi-field > .rbt-wi-label { width: 110px; }
-  .rbt-wi-fields { gap: 10px 12px; }
+  .rbt-wi-fields { gap: 20px 12px; }
   .rbt-wi-f .rbt-select { min-width: 0; width: 100%; }
   .rbt-wi-f:first-child { flex: 1 1 100%; }
   .rbt-vseg.rbt-wi-seg { align-self: stretch; }

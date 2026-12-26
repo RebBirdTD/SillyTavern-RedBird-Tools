@@ -1596,7 +1596,7 @@ body.rbt-shell #WorldInfo > .flex-container.gap10px:has(> #WI_panel_pin_div) { d
 @media (max-width: 1000px) {
   .rbt-home-btn { min-height: 36px; }
   .rbt-home-select { min-height: 32px !important; }
-  .rbt-left-search .rbt-home-picker { width: 38px !important; height: 34px; min-height: 34px !important; }
+  .rbt-left-search .rbt-home-picker { width: 40px !important; height: 40px; min-height: 40px !important; }
   .rbt-brand { min-height: 36px; }
   .rbt-foot-btn { min-height: 36px; }
   .rbt-foot-more .rbt-foot-btn { min-width: 36px; justify-content: center; }

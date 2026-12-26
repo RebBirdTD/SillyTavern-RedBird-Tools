@@ -18,6 +18,7 @@ import { render } from 'preact';
 // 样式只在这里引入，顺序就是谁盖过谁。组件里不要自己引入：别处一用到那个组件，它的样式就会跑到最前面
 import './ui/btn.css'; // 最先引入，别处的排版规则才能盖过它
 import './ui/field.css';
+import { btnClass } from './ui/Btn';
 import './style.css';
 import './ui/listRow.css';
 import './shell/shell.css';
@@ -174,8 +175,8 @@ function addSettingsDrawer(): void {
             <input type="text" class="text_pole rbt-in" id="rbt_think_tags_input" />
             <small>${t('用逗号分开。只看回复最开头的那一段。')}</small>
             <div class="rbt-set-btns">
-              <button type="button" class="menu_button" id="rbt_think_tags_save">${t('保存')}</button>
-              <button type="button" class="menu_button" id="rbt_think_tags_reset">${t('恢复默认')}</button>
+              <button type="button" class="${btnClass({ kind: 'primary' })}" id="rbt_think_tags_save">${t('保存')}</button>
+              <button type="button" class="${btnClass()}" id="rbt_think_tags_reset">${t('恢复默认')}</button>
             </div>
           </div>
           ${row('rbt_auto_world', t('自动导入卡里自带的世界书'), t('打开聊天时导入，并绑到这张卡上'))}

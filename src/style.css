@@ -687,7 +687,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-bio-text { align-self: stretch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rbt-bio-text:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 @media (max-width: 1000px) { .rbt-bio { font-size: 14px; } .rbt-bio-acts > .rbt-linkbtn { min-height: 36px; } }
-.rbt-notes-edit { display: flex; flex-direction: column; gap: var(--rbd-s-3); }
+.rbt-notes-edit { display: flex; flex-direction: column; gap: 20px; }
 .rbt-notes-btns { justify-content: flex-end; }
 /* 字段名下面一行说明（发不发给 AI） */
 .rbt-field-hint { font-size: 12px; color: var(--t3); }
@@ -1239,13 +1239,11 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-pair + .rbt-pair { padding-top: var(--rbd-s-3); border-top: 1px solid var(--rbd-hairline); }
 .rbt-pair-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rbt-scope .rbt-pair-head h4, .rbt-panel .rbt-pair-head h4 { margin: 0; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--t1); }
-.rbt-field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.rbt-field { margin: 0; }
 .rbt-field-label { font-size: 13px; font-weight: 500; color: var(--t1); }
-.rbt-field-head { display: flex; flex-direction: column; gap: 2px; }
 /* 多行输入框（LongField）：标题右边是放大按钮 */
 .rbt-long-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rbt-long-label { min-width: 0; }
-.rbt-scope .rbt-long-head > .rbt-iconbtn, .rbt-panel .rbt-long-head > .rbt-iconbtn { flex: none; margin-block: -12px; background: transparent; } /* 按钮好点，但不把标题这一行撑高 */
 .rbt-sheet2.wide.rbt-long-sheet { height: 86vh; }
 .rbt-sheet2.rbt-long-sheet > .rbt-sheet2-body { flex: 1; min-height: 0; }
 .rbt-scope textarea.text_pole.rbt-long-area { flex: 1; width: 100%; min-height: 0; max-height: none; margin: 0 !important; padding: 12px !important; font-size: 14px !important; resize: none; line-height: 1.6; overscroll-behavior: contain; }
@@ -1413,7 +1411,6 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 #rbt_settings .rbt-set-edit > small { font-size: 12px; color: var(--rbd-text3); }
 #rbt_settings .rbt-set-edit .text_pole { margin: 0; }
 #rbt_settings .rbt-set-btns { display: flex; gap: 8px; }
-#rbt_settings .rbt-set-btns .menu_button { margin: 0; min-height: 34px; }
 #rbt_settings .rbt-set-item[hidden] { display: none; }
 #rbt_settings #rbt_think_tags_edit { flex: none; justify-content: center; min-width: 44px; min-height: 36px; padding: 0 8px; }
 #rbt_settings .rbt-set-note { display: block; margin: 8px 2px 0; font-size: 12px; opacity: 1; color: var(--rbd-text3); }
@@ -1658,7 +1655,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-pick-thumb { width: 40px; height: 26px; border-radius: 5px; object-fit: cover; flex: none; }
 .rbt-pick-ar { color: var(--t3); font-size: 11px; flex: none; }
 /* Select（代替原生下拉框）：框和按钮、输入框一样高（电脑 32px、手机 40px）；选择框至少和框一样宽，按内容变宽，靠框的左边（end：靠右边） */
-.rbt-pick-box.sm { min-height: 32px; padding: 5px 10px; font-size: 13px; }
+.rbt-pick-box.sm { min-height: var(--rbt-in-h); padding: 5px 10px; font-size: 13px; }
 .rbt-pick.rbt-select .rbt-menu { left: 0; right: auto; min-width: 100%; width: max-content; max-width: min(360px, 90vw); }
 .rbt-pick.rbt-select.end .rbt-menu { left: auto; right: 0; }
 .rbt-pick-hint { margin: 2px 0 0 var(--rbt-pick-indent); font-size: 12.5px; line-height: 1.5; color: var(--t3); }
@@ -1747,7 +1744,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-revert { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: var(--rbd-s-3) var(--rbd-s-4); border-radius: var(--rbd-r-s); background: var(--g2); font-size: 13px; color: var(--t2); }
 @media (max-width: 1000px) {
   .rbt-pick-box { min-height: 44px; }
-  .rbt-pick-box.sm { min-height: 36px; font-size: 14px; }
+  .rbt-pick-box.sm { min-height: var(--rbt-in-h); font-size: 14px; }
   .rbt-menu-opt { min-height: 44px; }
   .rbt-fold-head { min-height: 44px; }
   /* 全局正则：一行放不下名字、说明、「移到…」、✎ 和开关，说明换到第二行 */

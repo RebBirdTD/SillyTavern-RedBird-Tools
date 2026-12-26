@@ -60,7 +60,8 @@ button.rbt-pe-cam:focus-visible { outline: 2px solid var(--accent); outline-offs
 .rbt-pe-card { border-radius: 14px; background: var(--g2); padding: 16px; }
 :is(#rbt-pe-root, .rbt-pe-embed) .rbt-pe-card > h4 { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--t1); }
 .rbt-pe-hint { font-size: 12px; color: var(--t3); }
-.rbt-pe-card .rbt-field { margin-top: 12px; }
+.rbt-pe-card .rbt-field { margin-top: 20px; }
+.rbt-pe-card > h4 + .rbt-field { margin-top: 12px; }
 
 .rbt-pe-wr { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--hair); }
 .rbt-pe-hint + .rbt-pe-wr { border-top: 0; margin-top: 4px; }
