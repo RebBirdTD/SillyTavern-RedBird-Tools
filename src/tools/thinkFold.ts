@@ -150,6 +150,9 @@ export function installThinkFold(live: () => boolean): void {
     const ev = c.eventTypes?.[k];
     if (ev) c.eventSource?.on(ev, redrawLast);
   }
-  // 工具箱加载前已经画好的消息
-  refreshThinkFold();
+  // 工具箱加载前已经画好的消息。酒馆可能还在载入这个聊天，等一下再画；之后才画的会经过上面的钩子，不用管
+  if (settings().thinkFold && document.querySelector('#chat > .mes')) {
+    const id = c.getCurrentChatId?.();
+    setTimeout(() => { if (ctx().getCurrentChatId?.() === id) refreshThinkFold(); }, 1000);
+  }
 }
