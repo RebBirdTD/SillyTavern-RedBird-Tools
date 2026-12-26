@@ -11,6 +11,7 @@ import { collectReport } from '../tools/report';
 import { CheckRow } from './common';
 import { LongField } from './LongField';
 import { Sheet } from './Sheet';
+import { Btn } from './Btn';
 
 function ReportSheet({ onClose }: { onClose: () => void }) {
   const [hideNames, setHideNames] = useState(false);
@@ -39,12 +40,12 @@ function ReportSheet({ onClose }: { onClose: () => void }) {
         {data.css && <CheckRow label={t('附上自定义 CSS 全文')} detail={t('界面错位、颜色不对时勾上')} checked={fullCss} onChange={setFullCss} />}
       </div>
       <div class="rbt-report-acts">
-        <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => { void copy(); }}><i class="fa-solid fa-copy" aria-hidden="true" /> {t('复制@@拷贝')}</button>
-        <button type="button" class="rbt-btn" onClick={() => { void saveFiles([new File([text()], `redbird-report-${stamp()}.txt`, { type: 'text/plain' })]); }}><i class="fa-solid fa-download" aria-hidden="true" /> {t('存成文件')}</button>
+        <Btn kind="primary" onClick={() => { void copy(); }}><i class="fa-solid fa-copy" aria-hidden="true" /> {t('复制@@拷贝')}</Btn>
+        <Btn onClick={() => { void saveFiles([new File([text()], `redbird-report-${stamp()}.txt`, { type: 'text/plain' })]); }}><i class="fa-solid fa-download" aria-hidden="true" /> {t('存成文件')}</Btn>
       </div>
       <div class="rbt-report-full">
         <span>{t('聊天诊断文件')}<small>{t('含聊天、预设和世界书内容，开发者需要时再发')}</small></span>
-        <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await exportDiagnostics(); } finally { setBusy(false); } }}>{t('导出')}</button>
+        <Btn small disabled={busy} onClick={async () => { setBusy(true); try { await exportDiagnostics(); } finally { setBusy(false); } }}>{t('导出')}</Btn>
       </div>
     </Sheet>
   );

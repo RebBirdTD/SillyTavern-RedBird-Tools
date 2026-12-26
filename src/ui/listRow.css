@@ -19,7 +19,7 @@ button.rbt-lrow:focus-visible { outline: 2px solid var(--accent); outline-offset
 .rbt-lrow > .rbt-switch { flex: none; box-sizing: content-box; padding: 8px 4px; margin: -8px 0; }
 .rbt-lrow > .rbt-switch > span { inset: 8px 4px; }
 .rbt-lrow > .rbt-switch:last-child { margin-right: -4px; }
-.rbt-lrow > .rbt-btn { flex: none; margin: -3px 0; }
+.rbt-lrow > .rbt-btn { flex: none; margin: -4px 0; } /* 和名字那一行（20px 高）对齐中线 */
 .rbt-lrow > .rbt-iconbtn { flex: none; margin: -3px 0; }
 .rbt-lrow-more { all: unset; flex: none; box-sizing: border-box; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px 0; border-radius: var(--rbd-r-s); color: var(--t3); font-size: 13px; cursor: pointer; }
 .rbt-lrow-more:hover { background: var(--g2h); color: var(--t1); }
@@ -27,5 +27,6 @@ button.rbt-lrow:focus-visible { outline: 2px solid var(--accent); outline-offset
 .rbt-lrow-go { flex: none; width: 26px; line-height: 20px; text-align: center; font-size: 11px; color: var(--t3); }
 @media (max-width: 1000px) {
   button.rbt-lrow { padding: 12px 0; }
+  .rbt-lrow > .rbt-btn { margin: -8px 0; }
   .rbt-lrow-more { width: 40px; height: 40px; margin: -10px -4px; }
 }

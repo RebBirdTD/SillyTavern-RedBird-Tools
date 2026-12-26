@@ -32,7 +32,6 @@ body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-
 }
 /* 在全局工具箱里：和管理条一样，是浮在底部的一条 */
 .rbt-ps.embedded .rbt-ps-dirty { margin-top: 0; border-radius: var(--rbd-r-l); box-shadow: var(--rbd-shadow-menu); }
-:is(.rbt-panel, .rbt-scope) .rbt-ps-dirty .rbt-btn.rbt-btn-primary.rbt-side-act { background: var(--rbd-accent); color: var(--rbd-on-accent); }
 /* 管理条叠在「改动未保存」上面，隔 8。sticky 的 bottom 从面板的留白里面算起，所以要减掉 --rbt-ps-foot */
 .rbt-ps:has(> .rbt-ps-dirty) .rbt-mbar { bottom: calc(58px - var(--rbt-ps-foot, 0px)); }
 :is(.rbt-ps-dirty, .rbt-ps-note) > span { flex: 1; min-width: 0; font-size: 13px; color: var(--t1); }

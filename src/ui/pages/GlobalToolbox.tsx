@@ -52,6 +52,7 @@ import { quoteNames, t } from '../../i18n/i18n';
 import { currentStTheme, lookOn, stThemes, themeHasCss, themesLoading, useStTheme } from '../../look/look';
 import { GlobalLook, RedbirdLooks, Swatches, useThemes } from './Looks';
 import { LongField } from '../LongField';
+import { Btn, btnClass } from '../Btn';
 
 // ------------------------------------------------------------ shared ---
 
@@ -291,9 +292,9 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     <Section sub={embed} title={title} hint={managing ? undefined : hint} actions={news ? undefined :
       <>
         {/* 管理时藏起和多选无关的（新建文件夹：底部「移动」里也能新建） */}
-        {!managing && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { void newFolder(); }}><i class="fa-solid fa-folder-plus" /> {t('新建文件夹')}</button>}
+        {!managing && <Btn kind="tool" onClick={() => { void newFolder(); }}><i class="fa-solid fa-folder-plus" /> {t('新建文件夹')}</Btn>}
         {/* 「管理」点了变成「退出管理」，在同一个位置；管理时这一行钉在顶上 */}
-        <button type="button" class={`rbt-btn rbt-btn-small ${managing ? 'active' : ''}`} onClick={managing ? done : org.start}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} /> {managing ? t('退出管理') : t('管理')}</button>
+        <Btn kind="tool" on={managing} onClick={managing ? done : org.start}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} /> {managing ? t('退出管理') : t('管理')}</Btn>
       </>
     }>
       {!news && <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />}
@@ -302,7 +303,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
           <SideTop q={q} setQ={setQ} placeholder={search} label={search} />
           {filters && !searching && <SideFilter value={String(fi)} onChange={(v) => setFi(Number(v))} options={filters.map((f, i) => ({ value: String(i), label: f.label }))} />}
           <SideBar count={counted?.(names.length) ?? ''} managing={managing} onManage={managing ? done : org.start}>
-            {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
+            {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class={btnClass({ kind: 'tool' })}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
           </SideBar>
         </div>
       )}
@@ -351,12 +352,12 @@ function DeleteOne({ kind, name, locked, note }: { kind: TrashKind; name: string
   const label = TRASH_LABEL[kind];
   if (locked) return <small class="rbt-muted rbt-delete-one">{t('{why}，不能删除。', { why: locked })}</small>;
   return (
-    <button type="button" class="rbt-btn rbt-btn-small rbt-btn-danger rbt-delete-one" disabled={busy} onClick={async () => {
+    <Btn kind="danger" small class="rbt-delete-one" disabled={busy} onClick={async () => {
       const ok = await confirmText(t('删除{label}「{name}」？', { label, name }), `${note ? `${note}\n\n` : ''}${t('删除前自动备份。删除后 15 秒内可撤销。')}`, t('删除'));
       if (!ok) return;
       setBusy(true);
       try { if (await trash(kind, [name])) goBack(); } finally { setBusy(false); }
-    }}>{busy ? t('正在删除…') : t('删除{label}', { label })}</button>
+    }}>{busy ? t('正在删除…') : t('删除{label}', { label })}</Btn>
   );
 }
 
@@ -390,7 +391,7 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
   return (
     <Section title={title} hint={hint} actions={
       <Popup title={t('添加角色卡')} placeholder={t('搜角色卡')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-move">
-        <button type="button" class="rbt-btn rbt-btn-small" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" /> {t('添加角色卡')}</button>
+        <Btn small aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" /> {t('添加角色卡')}</Btn>
       </Popup>
     }>
       {cards.length > 0 && (
@@ -401,8 +402,8 @@ function BoundCards({ title, hint, cards, back, empty, onAdd, onRemove, removeTe
               <div key={c.avatar} class="rbt-cardrow">
                 <img class="rbt-navrow-img" src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />
                 <span class="rbt-navrow-main"><span class="rbt-navrow-title">{c.name}</span>{(why ?? note) && <span class="rbt-navrow-sub">{why ?? note}</span>}</span>
-                <button type="button" class="rbt-btn rbt-btn-small" onClick={() => (onProfile ? onProfile(c.avatar) : openDetail({ kind: 'card', avatar: c.avatar }, back))}>{VIEW_LABELS.card} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
-                {!why && <button type="button" class="rbt-btn rbt-btn-small rbt-btn-quiet" onClick={() => { void onRemove(c); }}>{removeText}</button>}
+                <Btn small onClick={() => (onProfile ? onProfile(c.avatar) : openDetail({ kind: 'card', avatar: c.avatar }, back))}>{VIEW_LABELS.card} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>
+                {!why && <Btn kind="quiet" small onClick={() => { void onRemove(c); }}>{removeText}</Btn>}
               </div>
             );
           })}
@@ -638,7 +639,7 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
           <section class="rbt-card-section">
             <div class="rbt-persona-av">
               <img src={avatar?.url ?? 'img/user-default.png'} alt="" />
-              <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={async () => { const p = await pickAvatar(); if (p) { if (avatar) URL.revokeObjectURL(avatar.url); setAvatar(p); } }}>{t('选图片')}</button>
+              <Btn small disabled={busy} onClick={async () => { const p = await pickAvatar(); if (p) { if (avatar) URL.revokeObjectURL(avatar.url); setAvatar(p); } }}>{t('选图片')}</Btn>
             </div>
             <label class="rbt-field">
               <span class="rbt-field-label">{t('名字')}</span>
@@ -649,8 +650,8 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
               <small class="rbt-muted">{t('这段会发给 AI。可以先空着，以后再写。')}</small>
             </div>
             <div class="rbt-form-row">
-              <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || !name.trim()} onClick={() => void create()}>{t('创建')}</button>
-              <button type="button" class="rbt-btn" disabled={busy} onClick={goBack}>{t('取消')}</button>
+              <Btn kind="primary" disabled={busy || !name.trim()} onClick={() => void create()}>{t('创建')}</Btn>
+              <Btn disabled={busy} onClick={goBack}>{t('取消')}</Btn>
             </div>
           </section>
         </div>
@@ -694,7 +695,7 @@ function WorldsPage() {
       {!org && missing.length > 0 && (
         <div class="rbt-warn rbt-row-between">
           <span>{t('{n} 张卡自带的世界书还没导入：{names}', { n: missing.length, names: missing.map((m) => m.name).join(SEP) })}</span>
-          <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await importAllMissingWorlds(); } finally { setBusy(false); } }}>{t('全部导入')}</button>
+          <Btn kind="primary" small disabled={busy} onClick={async () => { setBusy(true); try { await importAllMissingWorlds(); } finally { setBusy(false); } }}>{t('全部导入')}</Btn>
         </div>
       )}
       <div class="rbt-page-cols stack">
@@ -844,9 +845,9 @@ function BackupPage() {
           <Section title={t('导出和导入')}>
             <small class="rbt-muted">{t('导出工具箱设置，用于备份或换电脑。文件包含角色卡的来源、说明和绑定的设置，以及预设、世界书和扩展的备注。')}</small>
             <div class="rbt-row">
-              <button type="button" class="rbt-btn rbt-btn-primary" onClick={() => exportArchive()}>{t('导出')}</button>
-              <button type="button" class="rbt-btn" onClick={() => pickFile('merge')}>{t('导入并合并')}</button>
-              <button type="button" class="rbt-btn" onClick={() => pickFile('overwrite')}>{t('导入并覆盖')}</button>
+              <Btn kind="primary" onClick={() => exportArchive()}>{t('导出')}</Btn>
+              <Btn onClick={() => pickFile('merge')}>{t('导入并合并')}</Btn>
+              <Btn onClick={() => pickFile('overwrite')}>{t('导入并覆盖')}</Btn>
               <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={onFile} />
             </div>
             <small class="rbt-muted">{t('合并：同一条记录保留较新的版本。覆盖：全部换成文件里的内容。')}</small>
@@ -856,8 +857,8 @@ function BackupPage() {
               {ov.orphans.map((o) => (
                 <div key={o.avatar} class="rbt-link-row">
                   <span>{t('「{name}」', { name: o.cardName })}</span>
-                  {o.candidates.map((c) => <button key={c} type="button" class="rbt-btn rbt-btn-small" onClick={() => relink(o.avatar, c)}>{t('绑定至「{name}」', { name: c })}</button>)}
-                  <button type="button" class="rbt-btn rbt-btn-small rbt-push" onClick={async () => { if (await confirmText(t('删除「{name}」的档案？', { name: o.cardName }), t('这张卡的来源、说明和绑定的设置都会删除。'), t('删除'))) dropRecord(o.avatar); }}>{t('删除')}</button>
+                  {o.candidates.map((c) => <Btn key={c} small onClick={() => relink(o.avatar, c)}>{t('绑定至「{name}」', { name: c })}</Btn>)}
+                  <Btn small class="rbt-push" onClick={async () => { if (await confirmText(t('删除「{name}」的档案？', { name: o.cardName }), t('这张卡的来源、说明和绑定的设置都会删除。'), t('删除'))) dropRecord(o.avatar); }}>{t('删除')}</Btn>
                 </div>
               ))}
             </Section>
@@ -890,7 +891,7 @@ function CardBackupRow({ b }: { b: CardBackup }) {
         <span>{t('「{name}」', { name: b.name })}</span>
         <small class="rbt-muted">{parts.filter(Boolean).join(' · ')}</small>
       </span>
-      {!gone && <button type="button" class="rbt-btn rbt-btn-small rbt-push" disabled={busy} onClick={async () => { setBusy(true); try { await restoreCardBackup(b); } finally { setBusy(false); } }}>{t('恢复')}</button>}
+      {!gone && <Btn small class="rbt-push" disabled={busy} onClick={async () => { setBusy(true); try { await restoreCardBackup(b); } finally { setBusy(false); } }}>{t('恢复')}</Btn>}
     </div>
   );
 }
@@ -921,7 +922,7 @@ function BackupRow({ b }: { b: WorldBackup }) {
         <span>{name}</span>
         <small class="rbt-muted">{parts.join(' · ')}</small>
       </span>
-      {can && <button type="button" class="rbt-btn rbt-btn-small rbt-push" disabled={busy} onClick={async () => { setBusy(true); try { await restoreBackup(b); } finally { setBusy(false); } }}>{t('恢复')}</button>}
+      {can && <Btn small class="rbt-push" disabled={busy} onClick={async () => { setBusy(true); try { await restoreBackup(b); } finally { setBusy(false); } }}>{t('恢复')}</Btn>}
     </div>
   );
 }
@@ -1016,8 +1017,8 @@ function PreviewSection({ name }: { name: string }) {
   const remove = () => { void drop(cur); updateSource('theme', name, { preview: '' }); };
   return (
     <Section title={t('预览图')} actions={<>
-      <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => void upload()}>{busy ? t('正在上传…') : cur ? t('更换预览图') : t('上传预览图')}</button>
-      {cur && <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={remove}>{t('移除')}</button>}
+      <Btn small disabled={busy} onClick={() => void upload()}>{busy ? t('正在上传…') : cur ? t('更换预览图') : t('上传预览图')}</Btn>
+      {cur && <Btn small disabled={busy} onClick={remove}>{t('移除')}</Btn>}
     </>}>
       {cur ? <img class="rbt-look-preview" src={cur} alt={t('「{name}」的预览图', { name })} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /> : <small class="rbt-muted">{t('暂无预览图。可上传这套美化的截图，方便记住它的样子。')}</small>}
     </Section>
@@ -1041,8 +1042,8 @@ function ThemeDetail({ name }: { name: string }) {
       <DetailHead title={name} tags={inUse ? <NowTag /> : undefined}
         note={lookOn.value && th ? LOOK_COPY.willTurnOff : undefined}
         actions={th ? <>
-          {!inUse && <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await useStTheme(name); } finally { setBusy(false); } }}>{t('设为全局美化')}</button>}
-          <button type="button" class="rbt-btn rbt-btn-small" title={t('在酒馆的「用户设置」里改颜色和自定义样式')} onClick={() => openDrawer('settings')}>{t('编辑美化')} <i class="fa-solid fa-arrow-up-right-from-square" /></button>
+          {!inUse && <Btn kind="primary" small disabled={busy} onClick={async () => { setBusy(true); try { await useStTheme(name); } finally { setBusy(false); } }}>{t('设为全局美化')}</Btn>}
+          <Btn small title={t('在酒馆的「用户设置」里改颜色和自定义样式')} onClick={() => openDrawer('settings')}>{t('编辑美化')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn>
         </> : undefined} />
       {!th && !themesLoading.value && <div class="rbt-warn">{t('找不到这个美化，可能被删除了。')}</div>}
       <NotesSection kind="theme" id={name} />
@@ -1138,7 +1139,7 @@ export function GlobalToolbox() {
 /** 「导入文件」: opens the import window on its first step (drop area + file picker). */
 export function ImportButton({ big }: { big?: boolean } = {}) {
   return (
-    <button type="button" class={big ? 'rbt-gtool rbt-gtool-import' : 'rbt-btn rbt-btn-small rbt-import-btn'} title={t('导入角色卡、预设、世界书、正则、美化或酒馆助手脚本。可以多选，也可以把文件拖进窗口。')} onClick={() => { void openImport(); }}>
+    <button type="button" class={big ? 'rbt-gtool rbt-gtool-import' : btnClass({ small: true, class: 'rbt-import-btn' })} title={t('导入角色卡、预设、世界书、正则、美化或酒馆助手脚本。可以多选，也可以把文件拖进窗口。')} onClick={() => { void openImport(); }}>
       <i class="fa-solid fa-file-import fa-fw" /> <span>{t('导入文件')}</span>
     </button>
   );

@@ -105,8 +105,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 
 .rbt-toolbar { display: flex; gap: var(--rbd-s-2); margin-bottom: var(--rbd-s-3); }
 .rbt-select, .rbt-input { width: 100%; margin: 0 !important; min-width: 0; }
-.rbt-toolbar .rbt-btn { flex-shrink: 0; }
-.rbt-btn:disabled { opacity: 0.5; cursor: default; }
 .rbt-flow > .rbt-hint { margin: 0 0 var(--rbd-s-4); }
 
 .rbt-summary {
@@ -244,18 +242,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 }
 
 /* ---- controls ---- */
-.rbt-btn {
-  background: var(--rbt-soft);
-  color: var(--rbt-fg);
-  border: 1px solid var(--rbt-border);
-  border-radius: var(--rbd-r-s);
-  padding: 4px 10px;
-  cursor: pointer;
-  font-size: 12px;
-}
-.rbt-btn:hover { background: color-mix(in srgb, var(--rbt-fg) 14%, transparent); }
-.rbt-btn-small { padding: 1px 8px; font-size: 11px; }
-.rbt-btn-primary { background: var(--rbd-accent-soft); border-color: var(--rbd-accent); }
 
 /* 开关：比勾选框好点（36×20），整行都能点的地方把它放在右边 */
 .rbt-switch { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; cursor: pointer; }
@@ -306,7 +292,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-ellipsis { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-push { margin-left: auto; }
 .rbt-form-row { display: flex; gap: var(--rbd-s-2); align-items: center; }
-.rbt-form-row .rbt-btn { flex-shrink: 0; }
 .rbt-w-label { flex: 0 0 34%; }
 .rbt-w-filter { flex: 0 0 32%; }
 .rbt-textarea { width: 100%; min-height: 160px; resize: vertical; margin: 0 !important; font-size: 13px; }
@@ -483,18 +468,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-role-assistant { color: var(--t2); }
 
 /* ---- 按钮 / 开关 / 输入框 ---- */
-.rbt-btn {
-  border: 0;
-  border-radius: var(--rbd-r-s);
-  background: var(--rbd-fill);
-  color: var(--t1);
-  padding: 6px var(--rbd-s-4);
-  font-size: 12px;
-}
-.rbt-btn:hover { background: var(--rbd-fill-hover); }
-.rbt-btn-small { padding: var(--rbd-s-1) 14px; font-size: 12px; }
-.rbt-btn-primary { border: 0; background: var(--accent); color: var(--rbd-on-accent); }
-.rbt-btn-primary:hover { background: var(--rbd-accent-hover); }
 .rbt-panel .text_pole,
 .rbt-scope .text_pole,
 .rbt-panel select,
@@ -692,12 +665,10 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-back i { font-size: 13px; }
 .rbt-detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: var(--rbd-s-3); }
 .rbt-detail-head h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; color: var(--t1); word-break: break-word; }
-.rbt-detail-head .rbt-btn i { font-size: 10px; margin-left: 2px; }
 /* 详情页的头：名字一行，下面一行按钮（位置固定，不跟在名字后面） */
 .rbt-detail-top { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
 .rbt-detail-top .rbt-detail-head { margin-bottom: 0; }
 .rbt-detail-actions { display: flex; flex-wrap: wrap; gap: var(--rbd-s-2); }
-.rbt-detail-actions .rbt-btn i { font-size: 10px; margin-left: 2px; }
 /* 「专用它的卡」：一行一张卡，右边 ⋯ */
 .rbt-cardrows { display: flex; flex-direction: column; }
 /* 专用 / 绑定的角色卡：头像、名字，右边「角色档案」「取消专用」两个按钮（整行不可点） */
@@ -705,8 +676,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-cardrow > .rbt-navrow-img { margin-right: 2px; }
 .rbt-cardrow > .rbt-btn { flex: none; }
 /* 第三层按钮（DESIGN.md「按钮」）：只有字，没有底色和边框，悬停时才有底色。用在「取消专用」这种不常点、也不该抢眼的操作上 */
-:is(.rbt-panel, .rbt-scope) .rbt-btn.rbt-btn-quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--t2); }
-:is(.rbt-panel, .rbt-scope) .rbt-btn.rbt-btn-quiet:hover { background: var(--g2h); color: var(--t1); }
 .rbt-cardrow + .rbt-cardrow::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 1px solid var(--hair); }
 /* 我的备注 */
 .rbt-notes { display: flex; flex-direction: column; gap: 6px; line-height: 1.6; }
@@ -836,7 +805,6 @@ html.rbt-en .rbt-gtool-row .rbt-gtool { flex: 1 1 auto; width: auto; }
 .rbt-imp-drop-ico { font-size: 30px; color: var(--t3); margin-bottom: 2px; }
 .rbt-imp-drop.over .rbt-imp-drop-ico { color: var(--accent); }
 .rbt-imp-drop b { font-size: 16px; font-weight: 600; color: var(--t1); }
-.rbt-imp-drop .rbt-btn { padding: 7px 18px; }
 .rbt-imp-drop small { font-size: 12.5px; color: var(--t2); }
 .rbt-imp-kinds { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; color: var(--t3); }
 .rbt-imp-kind { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--rbd-text1) 6%, transparent); color: var(--t2); }
@@ -980,7 +948,6 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-look-c { display: flex; align-items: center; min-height: 32px; min-width: 0; }
 .rbt-look-c > * { flex: 1; min-width: 0; }
 .rbt-look-c > .rbt-btn { flex: none; }
-.rbt-look-c > .rbt-btn i { margin-left: 6px; font-size: 11px; }
 .rbt-scope .rbt-look-seg { display: flex; flex: 1; align-self: stretch; width: 100%; box-sizing: border-box; }
 .rbt-scope .rbt-look-seg button { flex: 1; min-width: 0; }
 .rbt-look-mask { display: flex; flex-direction: column; gap: 12px; }
@@ -1173,7 +1140,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 @container (max-width: 345px) { .rbt-titlebar-text img { display: none; } } /* 标题先让出头像的位置，再让出按钮的字 */
 @container (max-width: 330px) { .rbt-titlebar-pill > span { display: none; } }
 .rbt-report-acts { display: flex; gap: 8px; }
-.rbt-scope .rbt-report-acts .rbt-btn { min-height: 38px; }
 .rbt-report-acts .rbt-btn-primary { flex: 1; }
 .rbt-report-full { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rbd-hairline); }
 .rbt-report-full > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
@@ -1237,7 +1203,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-card-hero .rbt-avatar { width: 64px; height: 64px; border-radius: 14px; }
 .rbt-card-hero .rbt-card-title b { font-size: 18px; font-weight: 700; line-height: 1.3; }
 /* 名字至少留 150px，放不下时按钮换到下一行，不挤名字 */
-.rbt-card-hero .rbt-card-head-main { flex: 1 1 150px; gap: 3px; font-size: 13px; }
+.rbt-card-hero .rbt-card-head-main { flex: 1 1 120px; gap: 3px; font-size: 13px; }
 .rbt-card-head-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-self: flex-start; }
 .rbt-card-head-actions:empty { display: none; }
 .rbt-card-hero-source { display: flex; flex-direction: column; gap: var(--rbd-s-3); padding-top: var(--rbd-s-3); border-top: 1px solid var(--rbd-hairline); }
@@ -1246,19 +1212,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ================================================================ 按钮要像按钮 ===
    规范见 DESIGN.md「按钮」。次要按钮：实心灰底、没有边框、方圆角、字重 500、带动词（「修改」不是「改」）；
    输入框：更深一点的凹槽、没有边；下拉框：右边一个箭头。三者一眼分得开。 */
-.rbt-panel .rbt-btn, .rbt-scope .rbt-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 30px; font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer;
-  background: var(--rbd-fill);
-}
-.rbt-panel .rbt-btn:hover, .rbt-scope .rbt-btn:hover { background: var(--rbd-fill-hover); }
-.rbt-panel .rbt-btn-small, .rbt-scope .rbt-btn-small { min-height: 26px; }
-.rbt-panel .rbt-btn-primary, .rbt-scope .rbt-btn-primary { background: var(--accent); color: var(--rbd-on-accent); box-shadow: none; }
-.rbt-panel .rbt-btn-primary:hover, .rbt-scope .rbt-btn-primary:hover { background: var(--rbd-accent-hover); }
-.rbt-panel .rbt-btn:disabled, .rbt-scope .rbt-btn:disabled { opacity: 0.45; cursor: default; }
-/* 看着是灰的、但点得动：点了弹窗说明为什么现在不能用 */
-.rbt-panel .rbt-btn[aria-disabled='true'], .rbt-scope .rbt-btn[aria-disabled='true'] { opacity: 0.45; }
-.rbt-btn > i { font-size: 11px; opacity: 0.85; }
 .rbt-panel select.text_pole, .rbt-scope select.text_pole, .rbt-panel select.rbt-select, .rbt-scope select.rbt-select {
   -webkit-appearance: none; appearance: none; padding-right: 30px !important; cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239ca1aa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
@@ -1272,8 +1225,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ============================================== 手机上的点击区域（DESIGN.md「按钮」） ===
    能点的东西至少 32px 高，主要按钮 36px。放在文件最后，盖过上面电脑尺寸的设定。 */
 @media (max-width: 1000px) {
-  .rbt-panel .rbt-btn, .rbt-scope .rbt-btn { min-height: 36px; }
-  .rbt-panel .rbt-btn-small, .rbt-scope .rbt-btn-small { min-height: 32px; }
   .rbt-panel .rbt-linkbtn, .rbt-scope .rbt-linkbtn, .rbt-imp .rbt-linkbtn { min-height: 32px; display: inline-flex; align-items: center; }
   .rbt-panel input:not([type=checkbox], [type=radio], [type=range]), .rbt-scope input:not([type=checkbox], [type=radio], [type=range]) { min-height: 36px; }
 }
@@ -1355,8 +1306,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* 一句说明 + 一组按钮（插件页的「保存并刷新」）：放不下时按钮整组换到下一行，靠右 */
 .rbt-selbar-text { flex: 1 1 12em; font-size: 12.5px; font-weight: 600; color: var(--t1); }
 .rbt-selbar-btns { display: flex; gap: 8px; margin-left: auto; }
-.rbt-panel .rbt-btn-danger, .rbt-scope .rbt-btn-danger { color: var(--rbd-bad); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rbd-bad) 45%, transparent); background: color-mix(in srgb, var(--rbd-bad) 8%, transparent); }
-.rbt-panel .rbt-btn-danger:hover, .rbt-scope .rbt-btn-danger:hover { background: color-mix(in srgb, var(--rbd-bad) 16%, transparent); }
 .rbt-delete-one { align-self: flex-start; }
 /* 操作栏在卡片里时（全局正则），底色和卡片一样，不出现一条深色带 */
 /* 管理时底部那一条：浮在列表上面（圆角、阴影），一眼看出它是钉住的、和下面滚过去的行分开 */
@@ -1679,7 +1628,6 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
    每项一行：左边小字名字，右边整行是框（全名换行、谁在用的标签在框里右边）。点框在原地展开选项。
    标签只说谁在用：全局（灰）；本卡专用 / 本存档专用 / 本预设专用 / 本人设专用（强调色 + 图标）。见 dev/角色档案重做-spec.md。 */
 .rbt-setup-acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
-.rbt-setup .rbt-btn i.fa-arrow-up-right-from-square { font-size: 10.5px; opacity: .8; }
 
 
 :root { --rbt-pick-indent: calc(2.6em + 8px); } /* 「预设」「模型」这一列字的宽度；下面的提示、快捷按钮、菜单都和框对齐 */
@@ -1704,7 +1652,6 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 /* 背景菜单：缩略图是长方形（背景是横图）；背景那一行下面的「用卡图」「上传图片…」和选择框左边对齐 */
 .rbt-pick-lead.wide { width: 40px; height: 24px; border-radius: var(--rbd-r-xs); }
 .rbt-bg-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0 var(--rbt-pick-indent); }
-.rbt-bg-quick .rbt-btn { display: inline-flex; align-items: center; gap: 6px; }
 .rbt-bg-quick .rbt-btn img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .rbt-pick-thumb { width: 40px; height: 26px; border-radius: 5px; object-fit: cover; flex: none; }
 .rbt-pick-ar { color: var(--t3); font-size: 11px; flex: none; }
@@ -1754,7 +1701,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-fold-sum.warn { color: var(--rbd-warn); }
 .rbt-fold-sum.dim { color: var(--t3); }
 /* 标题下面的线通到卡片两边（分的是整块），里面小节之间的线留边距，一眼能分出两级 */
-.rbt-fold-body { display: flex; flex-direction: column; gap: 2px; margin: var(--rbd-s-3) calc(-1 * var(--rbd-card)) 0; padding: var(--rbd-s-2) var(--rbd-card) 0; border-top: 1px solid var(--hair); }
+.rbt-fold-body { display: flex; flex-direction: column; gap: 2px; margin: 4px calc(-1 * var(--rbd-card)) 0; padding: var(--rbd-s-2) var(--rbd-card) 0; border-top: 1px solid var(--hair); }
 .rbt-fold-list { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
 
 /* 角色档案里的一组：组和组之间一条细线。行是 ui/ListRow */
@@ -1837,8 +1784,6 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
    手机上看起来一样矮，能点的范围用一层透明的 ::after 往外撑 5px，还是 36px 高，好点 */
 :is(.rbt-panel, .rbt-scope) .rbt-iconbtn { width: 26px; height: 26px; }
 @media (max-width: 1000px) {
-  :is(.rbt-panel, .rbt-scope) .rbt-btn-small { min-height: 26px; position: relative; }
-  :is(.rbt-panel, .rbt-scope) .rbt-btn-small::after { content: ''; position: absolute; inset: -5px 0; }
   :is(.rbt-panel, .rbt-scope) .rbt-iconbtn { width: 26px; height: 26px; position: relative; }
   :is(.rbt-panel, .rbt-scope) .rbt-iconbtn::after { content: ''; position: absolute; inset: -5px; }
 }
@@ -2112,11 +2057,10 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-in-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .rbt-in-cmp { padding-bottom: 6px; font-size: 12px; color: var(--t2); white-space: nowrap; }
 /* 进第二层的按钮：整行宽、浅底细边，和链接、数据行都分得开 */
-.rbt-in-btn { width: 100%; justify-content: center; gap: 6px; margin-top: var(--rbd-s-3); min-height: 36px; }
-.rbt-in-btn i { font-size: 10px; }
+.rbt-in-btn { width: 100%; margin-top: var(--rbd-s-3); }
 /* 花费明细整页最下面的「导出花费明细」：整行宽的按钮，下面一行说明文件里有什么 */
 .rbt-flow-export { display: flex; flex-direction: column; gap: var(--rbd-s-2); margin-top: var(--rbd-s-4); }
-.rbt-export-btn { width: 100%; justify-content: center; gap: 6px; }
+.rbt-export-btn { width: 100%; }
 .rbt-flow-export .rbt-sec-note { text-align: center; }
 /* 输入明细标题下面：本轮、预设，左边名称右边值 */
 .rbt-sent-meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 12.5px; }
@@ -2213,7 +2157,6 @@ button.rbt-mbar-exit:hover { background: var(--rbd-fill); color: var(--rbd-text1
 .rbt-mbar .rbt-pick .rbt-menu { top: auto; bottom: calc(100% + 10px); }
 .rbt-mbar .rbt-pick.rbt-move .rbt-menu { left: 0; right: auto; }
 /* 顶上的「管理 / 退出管理」：管理时是按下去的样子 */
-.rbt-panel .rbt-btn.active, .rbt-scope .rbt-btn.active { background: var(--rbd-accent-soft); color: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); }
 /* 管理时，列表标题那一行（标题 +「退出管理」）钉在顶上 */
 .rbt-card-section:has(> .rbt-mbar) > .rbt-card-section-head {
   /* 钉的位置减掉滚动区上方的内边距（电脑 16、手机 12），不然上面露出一截列表 */

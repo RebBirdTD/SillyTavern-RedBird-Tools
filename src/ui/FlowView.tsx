@@ -33,8 +33,7 @@ const inputOf = (c: Capture): number => c.usage?.input || c.result.totalTokens;
 
 function PreviewButton({ onDone }: { onDone: () => void }) {
   return (
-    <button
-      class="rbt-btn"
+    <Btn
       disabled={previewBusy.value}
       title={t('把下一轮要发给 AI 的内容先拼出来看看，不会真的发送，不花钱')}
       onClick={async () => {
@@ -44,11 +43,12 @@ function PreviewButton({ onDone }: { onDone: () => void }) {
       }}
     >
       {previewBusy.value ? t('正在预览…') : t('预览下一轮')}
-    </button>
+    </Btn>
   );
 }
 import { CheckRow, Tag } from './common';
 import { Select } from './pages/setupParts';
+import { Btn } from './Btn';
 
 // ------------------------------------------------- 花费、在聊天里显示 ---
 
@@ -124,9 +124,9 @@ function ExportFlow(x: FlowExport) {
   if (!x.cap && !floors.length) return null;
   return (
     <div class="rbt-flow-export">
-      <button type="button" class="rbt-btn rbt-export-btn" onClick={() => { void exportFlow(x); }}>
+      <Btn class="rbt-export-btn" onClick={() => { void exportFlow(x); }}>
         <i class="fa-solid fa-file-export" aria-hidden="true" /> {t('导出花费明细')}
-      </button>
+      </Btn>
       <p class="rbt-sec-note">{x.cap
         ? t('保存为文本文件：{what}和输入内容全文、存档总览、每一楼的统计。可以发给 AI 排查问题。', { what: roundExportTitle(x.cap) })
         : t('保存为文本文件：存档总览、每一楼的统计。可以发给 AI 排查问题。')}</p>

@@ -22,6 +22,7 @@ import { ListBar, SideBar, SideFilter, SideHead, SidePanel, SideRow, SideRows, S
 import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { rxDetail, rxSel, rxSheet } from './state';
 import { LongField } from '../ui/LongField';
+import { Btn, btnClass } from '../ui/Btn';
 
 type Filter = 'all' | RxScope | 'off';
 const q = signal('');
@@ -131,7 +132,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       <SideFilter value={f} onChange={(v) => { filter.value = v; }}
         options={[{ value: 'all', label: t('全部') }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
       <SideBar count={t('{n} 条正则', { n: shown.length })} managing={on} onManage={() => { managing.value = !on; }}>
-        <MoreMenu title={t('新建正则')} items={news}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+        <MoreMenu title={t('新建正则')} items={news}><span class={btnClass({ kind: 'tool' })}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
       </SideBar>
       <RxOff />
       {!on && gates.map((x) => (
@@ -221,7 +222,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
         </div>
       )}
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
-        add={using && <button type="button" class="rbt-btn rbt-side-act" title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>}
+        add={using && <Btn kind="tool" title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
         filter={f} onFilter={setF} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-rx">
         <SideRows list={shown} render={(s) => {
@@ -372,7 +373,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
         </Popup>
       </SideHead>
       {held && <div class="rbt-side-note">{t('「{name}」单独设了要不要用这一条，这里的开关改的是其他聊天。', { name: held })}</div>}
-      {!isAllowed(scope) && <div class="rbt-warn rbt-rx-allow"><span>{scope === 'preset' ? t('还没允许这个预设自带的正则运行，这条不生效。') : t('还没允许这张角色卡自带的正则运行，这条不生效。')}</span><button type="button" class="rbt-btn rbt-btn-small" onClick={() => setAllowed(scope, true)}>{t('允许运行')}</button></div>}
+      {!isAllowed(scope) && <div class="rbt-warn rbt-rx-allow"><span>{scope === 'preset' ? t('还没允许这个预设自带的正则运行，这条不生效。') : t('还没允许这张角色卡自带的正则运行，这条不生效。')}</span><Btn small onClick={() => setAllowed(scope, true)}>{t('允许运行')}</Btn></div>}
       <label class="rbt-rx-f"><span>{t('名字')}</span><input ref={nameRef} class="text_pole rbt-input" {...inputOf(name)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.isComposing) (e.currentTarget as HTMLInputElement).blur(); }} /></label>
       <div class="rbt-rx-f"><Area name={name.value} field={find} label={t('查找（正则）')} code rows={2} placeholder="/<thinking>[\s\S]*?<\/thinking>/gi" />
         {check.error ? <small class="rbt-rx-bad">{t('写法有错，这条不会运行：{error}', { error: check.error })}</small> : !check.global && <small>{t('结尾没写 g，每段文字只替换第一处。')}</small>}

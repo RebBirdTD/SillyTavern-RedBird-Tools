@@ -1296,7 +1296,6 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   .rbt-imp-kind { padding: 3px 8px; }
   .rbt-imp-pick .rbt-imp-foot { justify-content: center; }
   .rbt-imp-foot { justify-content: flex-end; }
-  .rbt-imp-foot .rbt-btn { padding: 9px 18px; font-size: 14px; }
 
   /* ---- 首页：角色画廊手机一行两张；iPad 竖着这种宽度按宽度排（一行三到五张），两张太大 ---- */
   .rbt-home-gallery { padding: var(--rbd-s-4) var(--rbd-inset) var(--rbd-s-6); }

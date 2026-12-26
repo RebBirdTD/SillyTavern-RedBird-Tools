@@ -18,6 +18,7 @@ import { SideBar, SideFilter, SideHead, SidePanel, SideRow, SideTop } from '../u
 import { HOMES, borrow, extensionItems, giveBack, markShown, type ExtItem } from './blocks';
 import { redrawStRegex } from './regex';
 import { extDetail, extSel } from './state';
+import { Btn } from '../ui/Btn';
 
 type Filter = 'all' | 'own' | 'st' | 'off';
 const q = signal('');
@@ -107,16 +108,16 @@ function UpdateBar({ items }: { items: ExtItem[] }) {
       {bad.length > 0 && !busy && !updating && (manual || fresh.length > 0) && (
         <div class="rbt-side-upd-err" role="status">
           <span>{bad.length === ids.length ? t('没能检查更新。请检查网络后再试一次。') : t('没能检查：{names}', { names: items.filter((x) => bad.includes(x.id)).map((x) => x.name).join(t('、')) })}</span>
-          {fresh.length > 0 && <button type="button" class="rbt-btn rbt-side-act" disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(bad, true); }}>{t('重试')}</button>}
+          {fresh.length > 0 && <Btn kind="tool" disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(bad, true); }}>{t('重试')}</Btn>}
         </div>
       )}
       <div>
         <label><CheckMark checked={autoCheckOn()} onChange={(v) => { settings().autoCheckPlugins = v; saveSettings(); autoTick.value++; if (v) void checkPluginUpdates(ids); }} />{t('自动检查更新')}</label>
         {updating || busy
-          ? <button type="button" class="rbt-btn rbt-side-act" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />{updating ? t('正在更新') : t('正在检查')}</button>
+          ? <Btn kind="tool" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />{updating ? t('正在更新') : t('正在检查')}</Btn>
           : fresh.length
-            ? <button type="button" class="rbt-btn rbt-btn-primary rbt-side-act" disabled={deletingPlugins.value} onClick={() => { void updatePlugins(fresh); }}>{t('全部更新 ({n})', { n: fresh.length })}</button>
-            : <button type="button" class="rbt-btn rbt-side-act" title={t('检查更新')} disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(ids, true); }}>{latest ? <i class="fa-solid fa-check rbt-side-upd-ok" aria-hidden="true" /> : <i class="fa-solid fa-rotate" aria-hidden="true" />}{latest ? t('已是最新') : t('检查更新@@按钮')}</button>}
+            ? <Btn kind="primary" disabled={deletingPlugins.value} onClick={() => { void updatePlugins(fresh); }}>{t('全部更新 ({n})', { n: fresh.length })}</Btn>
+            : <Btn kind="tool" title={t('检查更新')} disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(ids, true); }}>{latest ? <i class="fa-solid fa-check rbt-side-upd-ok" aria-hidden="true" /> : <i class="fa-solid fa-rotate" aria-hidden="true" />}{latest ? t('已是最新') : t('检查更新@@按钮')}</Btn>}
       </div>
     </div>
   );
@@ -137,7 +138,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
   const gone = chosen.filter((x) => x.own && x.key !== installedId());
   const mark = (x: ExtItem) => {
     const st = upState(x);
-    if (st === 'new') return <button type="button" class="rbt-btn rbt-side-up" disabled={deletingPlugins.value || items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</button>;
+    if (st === 'new') return <Btn class="rbt-side-up" disabled={deletingPlugins.value || items.some((y) => upState(y) === 'updating')} title={t('更新「{name}」', { name: x.name })} onClick={() => { void updatePlugins([x]); }}>{t('更新@@按钮')}</Btn>;
     return st === 'updating' ? <span class="rbt-side-st">{t('正在更新')}</span> : st === 'updated' ? <span class="rbt-side-st">{t('刷新后生效')}</span> : undefined;
   };
   return (
@@ -146,7 +147,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
       <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }}
         options={[{ value: 'all', label: t('全部') }, { value: 'own', label: t('自己装的') }, { value: 'st', label: t('酒馆自带@@筛选') }, { value: 'off', label: t('已停用') }]} />
       <SideBar count={t('{n} 个扩展', { n: real.length })} managing={on} onManage={() => { managing.value = !on; }}>
-        <button type="button" class="rbt-btn rbt-side-act" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</button>
+        <Btn kind="tool" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</Btn>
       </SideBar>
       {shown.map((x) => (
         <SideRow key={x.key} id={x.key} name={x.name} pin={pinned().includes(x.key)} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
@@ -199,8 +200,8 @@ function ReloadBar({ items }: { items: ExtItem[] }) {
     <div class="rbt-side-reload" role="status">
       <span>{changed.length ? t('改了 {n} 个扩展的开关，刷新页面后生效', { n: changed.length }) : t('{n} 个扩展已更新，刷新页面后生效', { n: updated })}</span>
       <div>
-        {changed.length > 0 && <button type="button" class="rbt-btn rbt-btn-small" disabled={busy} onClick={() => { want.value = {}; }}>{t('撤销')}</button>}
-        <button type="button" class="rbt-btn rbt-btn-small rbt-btn-primary" disabled={busy} onClick={() => { void go(); }}>{changed.length ? t('保存并刷新') : t('刷新页面')}</button>
+        {changed.length > 0 && <Btn small disabled={busy} onClick={() => { want.value = {}; }}>{t('撤销')}</Btn>}
+        <Btn kind="primary" small disabled={busy} onClick={() => { void go(); }}>{changed.length ? t('保存并刷新') : t('刷新页面')}</Btn>
       </div>
     </div>
   );
@@ -221,7 +222,7 @@ function InstallSheet({ onClose, onBrowse }: { onClose: () => void; onBrowse: ()
       <div class="rbt-rx">
         <label class="rbt-rx-f"><span>{t('扩展的 Git 链接')}</span><input class="text_pole rbt-input" type="url" placeholder={t('https://github.com/作者/扩展名')} value={url} onInput={(e) => setUrl((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') void go(); }} /></label>
         <label class="rbt-rx-f"><span>{t('分支（一般不用填）')}</span><input class="text_pole rbt-input" value={branch} onInput={(e) => setBranch((e.currentTarget as HTMLInputElement).value)} /></label>
-        <button type="button" class="rbt-btn rbt-btn-primary rbt-ext-go" disabled={!ok || busy} onClick={() => { void go(); }}>{busy ? t('正在安装…') : t('安装')}</button>
+        <Btn kind="primary" class="rbt-ext-go" disabled={!ok || busy} onClick={() => { void go(); }}>{busy ? t('正在安装…') : t('安装')}</Btn>
         <button type="button" class="rbt-side-foldbtn rbt-side-card" onClick={onBrowse}><span><b>{t('从酒馆的列表里挑')}</b><small>{t('酒馆官方整理的扩展和素材')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
       </div>
     </Sheet>
@@ -251,7 +252,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
   return (
     <div class="rbt-ext">
       <SideHead title={x.name} sub={x.own ? [s?.author && `by ${s.author}`, (s?.version || x.version) && t('版本 {v}', { v: s?.version || x.version })].filter(Boolean).join(' · ') : isBlock(x) ? t('没认出这是哪个扩展的设置') : t('酒馆自带，跟着酒馆一起更新')}>
-        {(st === 'new' || st === 'updating') && <button type="button" class="rbt-btn rbt-btn-primary" disabled={st === 'updating' || deletingPlugins.value} onClick={() => { void updatePlugins([x]); }}>{st === 'updating' ? t('正在更新') : t('更新@@按钮')}</button>}
+        {(st === 'new' || st === 'updating') && <Btn kind="primary" disabled={st === 'updating' || deletingPlugins.value} onClick={() => { void updatePlugins([x]); }}>{st === 'updating' ? t('正在更新') : t('更新@@按钮')}</Btn>}
         {!isBlock(x) && <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
         {x.own && <MoreMenu title={x.name} items={[
           { icon: 'fa-thumbtack', text: pinned().includes(x.key) ? t('取消置顶') : t('置顶'), onClick: () => togglePin(x.key) },
@@ -273,7 +274,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
         : <>
           {(x.blocks.length > 0 || !own) && !isBlock(x) && x.key !== installedId() && <h3 class="rbt-ext-h">{t('这个扩展自己的设置')}</h3>}
           {x.blocks.length > 0 ? <Settings blocks={x.blocks} /> : !own && <div class="rbt-side-none">{t('这里没有它的设置。有些扩展没有设置，有些放在自己的窗口或聊天框的魔法棒里。')}</div>}
-          {own && <button type="button" class="rbt-btn rbt-ext-openown" onPointerDown={() => extButtonHandlers(own).onPointerDown()} onClick={() => { closeSheet(); extButtonHandlers(own).onClick(); }}>{t('打开「{name}」的面板', { name: own.label })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+          {own && <Btn class="rbt-ext-openown" onPointerDown={() => extButtonHandlers(own).onPointerDown()} onClick={() => { closeSheet(); extButtonHandlers(own).onClick(); }}>{t('打开「{name}」的面板', { name: own.label })} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>}
         </>}
     </div>
   );

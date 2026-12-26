@@ -3,6 +3,7 @@
  * ← → 换看上一条、下一条，回车就用正在看的这一条。
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { NowTag } from '../ui/common';
 import { t } from '../i18n/i18n';
 import { chatBusy, chatId, confirmText, ctx, escHtml, toast } from '../st/st';
 import { copyText } from '../st/copy';
@@ -152,7 +153,7 @@ function Swipes({ id }: { id: number }) {
               <b>{t('第 {n} 条', { n: k + 1 })}</b>
               <small class="rbt-swp-facts">{facts(k)}</small>
               {phone ? <span class="rbt-swp-more">{t('全文')}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></span>
-                : k === now && <span class="rbt-tag dot tone-ok">{t('当前')}</span>}
+                : k === now && <NowTag />}
             </span>
             <span class="rbt-swp-brief">{brief(s) || t('（空的回复）')}</span>
           </button>
@@ -160,7 +161,7 @@ function Swipes({ id }: { id: number }) {
             <button type="button" class="rbt-swp-act" onClick={() => void copy(k)}><i class="fa-solid fa-copy" />{t('复制@@文字')}</button>
             <button type="button" class="rbt-swp-act" onClick={() => branch(k)}><i class="fa-solid fa-code-branch" />{t('创建分支')}</button>
             <button type="button" class="rbt-swp-act danger" disabled={!canDelete(k)} onClick={() => void remove(k)}><i class="fa-solid fa-trash-can" />{t('删除')}</button>
-            {k === now ? <span class="rbt-tag dot tone-ok">{t('当前')}</span>
+            {k === now ? <NowTag />
               : can && <button type="button" class="rbt-swp-act main" onClick={() => pick(k)}>{t('换成这条')}</button>}
           </div>}
         </div>

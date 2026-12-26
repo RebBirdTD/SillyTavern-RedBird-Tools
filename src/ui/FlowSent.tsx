@@ -16,6 +16,7 @@ import { currentPresetName } from '../tools/cards/cards';
 import { openDrawer } from '../shell/drawers';
 import { openWorldInST } from './pages/parts';
 import { t } from '../i18n/i18n';
+import { Btn } from './Btn';
 
 export const PART_NAME: Record<Part, string> = {
   chat: t('聊天记录'), preset: t('预设'), character: t('角色卡'), persona: t('用户人设'), wi: t('世界书'), extension: t('扩展插入'), other: t('其他'),
@@ -112,8 +113,8 @@ function ItemText({ it, presetName }: { it: SentItem; presetName: string }) {
       <pre class="rbt-content">{it.text}</pre>
       {(w || canEditPreset) && (
         <div class="rbt-row rbt-sent-actions">
-          {w && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => openWorldInST(w.book)}>{t('编辑世界书')} <i class="fa-solid fa-arrow-up-right-from-square" /></button>}
-          {canEditPreset && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => openDrawer('preset')}>{t('编辑预设')} <i class="fa-solid fa-arrow-up-right-from-square" /></button>}
+          {w && <Btn small onClick={() => openWorldInST(w.book)}>{t('编辑世界书')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn>}
+          {canEditPreset && <Btn small onClick={() => openDrawer('preset')}>{t('编辑预设')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn>}
         </div>
       )}
     </div>

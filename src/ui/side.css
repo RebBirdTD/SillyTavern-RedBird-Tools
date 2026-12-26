@@ -38,17 +38,13 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-bar { display: flex; align-items: center; gap: 6px; flex: none; min-height: 32px; margin: 10px 0 4px; padding-left: 10px; }
 .rbt-side-bar > span { flex: 1; min-width: 0; font-size: 12px; color: var(--t3); white-space: nowrap; }
 .rbt-side-bar .rbt-more, .rbt-side-bar .rbt-more-trigger { width: auto; margin: 0; padding: 0; }
-.rbt-btn.rbt-side-act { display: inline-flex; align-items: center; gap: 5px; height: 30px; min-height: 0; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
-.rbt-btn.rbt-side-act > i { font-size: 11px; }
-:is(.rbt-panel, .rbt-scope) .rbt-btn.rbt-side-act { background: var(--rbd-raise); }
-:is(.rbt-panel, .rbt-scope) .rbt-btn.rbt-side-act:hover { background: var(--rbd-raise-hover); }
 .rbt-side-search > input.text_pole { background: var(--rbd-well) !important; }
 
 /* ---- 占满面板的列表上面的工具（ListBar）：搜索、管理、新建一行；排序和筛选一行 ---- */
 .rbt-lb { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .rbt-lb-top { display: flex; align-items: center; gap: 8px; }
 .rbt-lb-top > .rbt-search { flex: 1; min-width: 0; height: 32px; margin: 0 !important; background: var(--rbd-well); }
-.rbt-lb-top > .rbt-side-act { flex: none; height: 32px; }
+.rbt-lb-top > .rbt-btn { flex: none; }
 .rbt-lb-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rbt-lb-row > .rbt-pick { flex: none; width: auto; }
 .rbt-lb-row .rbt-home-picker > .fa-fw { display: none; }
@@ -57,14 +53,13 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-lb-row > .rbt-side-filter { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .rbt-lb-row > .rbt-side-filter::-webkit-scrollbar { display: none; }
 .rbt-lb-row > .rbt-side-filter > button { flex: none; outline-offset: -2px !important; }
-.rbt-lb.phone > .rbt-lb-top > .rbt-search { height: 38px; }
-.rbt-lb.phone .rbt-side-act { padding: 0 12px !important; }
+.rbt-lb.phone > .rbt-lb-top > .rbt-search { height: 40px; }
 /* 电脑上并成一行：搜索、筛选、管理、新建 */
 .rbt-lb.line { flex-direction: row; align-items: center; }
 .rbt-lb.line > div { display: contents; }
 .rbt-lb.line .rbt-search { flex: 0 1 300px; }
 .rbt-lb.line .rbt-side-filter { order: 1; }
-.rbt-lb.line .rbt-side-act { order: 2; }
+.rbt-lb.line .rbt-btn { order: 2; }
 /* 管理时停在标题栏下面，不盖住标题和 ✕ */
 .rbt-lb.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-bg1); }
 @media (max-width: 1000px) { .rbt-lb.managing { top: 56px; } }
@@ -72,8 +67,8 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 /* 列表的表头：每一列都写名字，同一个字号、同一个灰 */
 .rbt-wi-colhead { color: var(--t3); font-size: 11.5px; line-height: 16px; white-space: nowrap; }
 .rbt-wi-colhead .end { text-align: right; }
-.rbt-btn:is(.rbt-side-act.up, .rbt-side-up) { color: var(--accent-ink); font-weight: 600; }
-.rbt-btn.rbt-side-up { flex: none; height: 28px; min-height: 0; padding: 0 11px; font-size: 12.5px; }
+.rbt-btn.rbt-btn:is(.up, .rbt-side-up) { color: var(--accent-ink); font-weight: 600; }
+.rbt-btn.rbt-side-up { flex: none; }
 .rbt-side-st { flex: none; font-size: 12px; color: var(--t3); }
 .rbt-side-nolead { flex: none; width: 36px; }
 .rbt-side-gate { display: flex; align-items: center; gap: 12px; flex: none; margin: 4px 0; padding: 9px 10px; border-radius: 10px; }
@@ -120,7 +115,6 @@ body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) >
 .rbt-side-upd > .rbt-side-upd-err { padding: 0 0 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--t1); }
 .rbt-side-upd-err > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rbt-side-upd-ok { color: var(--rbd-ok); }
-:is(.rbt-panel, .rbt-scope) .rbt-side-upd .rbt-btn.rbt-btn-primary.rbt-side-act { background: var(--rbd-accent); color: var(--rbd-on-accent); font-weight: 600; }
 .rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--rbd-menu); font-size: 12.5px; color: var(--t1); }
 .rbt-side-reload > div { display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -245,5 +239,4 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side-rows { display: flex; flex-direction: column; margin: 0 -10px; }
 .rbt-side-tools.rbt-side-rows .rbt-side-row { padding: 0 10px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-bar > span { font-size: 13px; }
-:is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-btn:is(.rbt-side-act, .rbt-side-up) { height: 38px; padding: 0 14px; font-size: 14px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-filter { gap: 6px; }

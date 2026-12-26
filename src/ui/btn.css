@@ -1,0 +1,33 @@
+/* 按钮（ui/Btn.tsx）。大小和颜色只在这里定；别处只写它在那一行里怎么排（flex、margin）。
+   写两遍 .rbt-btn 是为了压过酒馆和别的主题给 button 的样式。这个文件最先引入，别处同样优先级的排版规则能盖过它 */
+.rbt-btn.rbt-btn {
+  position: relative; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 12px;
+  border: 0; border-radius: var(--rbd-r-s); box-shadow: none;
+  background: var(--rbd-fill); color: var(--rbd-text1);
+  font-size: 13px; font-weight: 500; line-height: 1.3; white-space: nowrap; cursor: pointer;
+}
+.rbt-btn.rbt-btn-small { min-height: 28px; padding: 0 10px; font-size: 12px; }
+@media (max-width: 1000px) {
+  .rbt-btn.rbt-btn { min-height: 40px; font-size: 14px; }
+  .rbt-btn.rbt-btn-small { min-height: 36px; font-size: 13px; }
+}
+.rbt-btn > i { font-size: 11px; opacity: 0.85; }
+.rbt-btn.rbt-btn:hover { background: var(--rbd-fill-hover); }
+.rbt-btn.rbt-btn:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: 1px; }
+
+.rbt-btn.rbt-btn-tool { background: var(--rbd-raise); }
+.rbt-btn.rbt-btn-tool:hover { background: var(--rbd-raise-hover); }
+.rbt-btn.rbt-btn-primary { background: var(--rbd-accent); color: var(--rbd-on-accent); }
+.rbt-btn.rbt-btn-primary:hover { background: var(--rbd-accent-hover); }
+.rbt-btn.rbt-btn-quiet { background: transparent; color: var(--rbd-text2); }
+.rbt-btn.rbt-btn-quiet:hover { background: var(--rbd-bg2-hover); color: var(--rbd-text1); }
+.rbt-btn.rbt-btn-outline { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rbd-text1) 38%, transparent); }
+.rbt-btn.rbt-btn-outline:hover { background: color-mix(in srgb, var(--rbd-text1) 8%, transparent); }
+.rbt-btn.rbt-btn-danger { background: color-mix(in srgb, var(--rbd-bad) 8%, transparent); color: var(--rbd-bad); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rbd-bad) 45%, transparent); }
+.rbt-btn.rbt-btn-danger:hover { background: color-mix(in srgb, var(--rbd-bad) 16%, transparent); }
+.rbt-btn.rbt-btn.active { background: var(--rbd-accent-soft); color: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); }
+.rbt-btn.rbt-btn:disabled { opacity: 0.45; cursor: default; }
+/* 看着是灰的、但点得动：点了弹窗说明为什么现在不能用 */
+.rbt-btn.rbt-btn[aria-disabled='true'] { opacity: 0.45; }

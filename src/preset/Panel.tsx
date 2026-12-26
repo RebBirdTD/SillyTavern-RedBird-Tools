@@ -37,6 +37,7 @@ import { buildUnits, dropRow, filterUnits, flatten, sends, type Filter, type Gro
 import { Params, paramsOpen } from './Params';
 import { savedUnits, ViewPrompts } from './View';
 import { LongField } from '../ui/LongField';
+import { Btn, btnClass } from '../ui/Btn';
 
 const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
@@ -122,7 +123,7 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
       {!using && (
         <div class="rbt-ps-note">
           <span>{isChatApi() ? t('非当前预设，提示词和正则仅可查看。') : t('非当前预设，正则仅可查看。')}</span>
-          <button type="button" class="rbt-btn rbt-btn-primary rbt-btn-small" disabled={busy} onClick={async () => { setBusy(true); try { await switchTo(name); } finally { setBusy(false); } }}>{t('换成这个预设')}</button>
+          <Btn kind="primary" small disabled={busy} onClick={async () => { setBusy(true); try { await switchTo(name); } finally { setBusy(false); } }}>{t('换成这个预设')}</Btn>
         </div>
       )}
       {!managing && (
@@ -320,8 +321,8 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
       <Squeeze />
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')} managing={managing} onManage={() => (managing ? stop() : setManaging(true))}
         add={canEditGroups()
-          ? <MoreMenu title={t('新建')} items={[{ icon: 'fa-file-lines', text: t('新建提示词'), onClick: add }, { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(); } }]}><span class="rbt-btn rbt-side-act"><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
-          : <button type="button" class="rbt-btn rbt-side-act" title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>}
+          ? <MoreMenu title={t('新建')} items={[{ icon: 'fa-file-lines', text: t('新建提示词'), onClick: add }, { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(); } }]}><span class={btnClass({ kind: 'tool' })}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+          : <Btn kind="tool" title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
         filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-list" role="list" ref={list}>
         {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
@@ -413,11 +414,11 @@ function SaveBar({ name }: { name: string }) {
   return (
     <div class="rbt-ps-dirty" role="status">
       <span>{t('改动未保存')}</span>
-      <button type="button" class="rbt-btn rbt-side-act" disabled={busy} onClick={async () => {
+      <Btn kind="tool" disabled={busy} onClick={async () => {
         if (!(await confirmText(t('还原「{name}」？', { name }), t('上次保存以后的改动都会丢掉，包括参数、提示词和分组。'), t('还原')))) return;
         setBusy(true); try { await revert(); } finally { setBusy(false); bump(); }
-      }}>{t('还原')}</button>
-      <button type="button" class="rbt-btn rbt-btn-primary rbt-side-act" disabled={busy} onClick={async () => { setBusy(true); try { await save(); } finally { setBusy(false); } }}>{t('保存')}</button>
+      }}>{t('还原')}</Btn>
+      <Btn kind="primary" disabled={busy} onClick={async () => { setBusy(true); try { await save(); } finally { setBusy(false); } }}>{t('保存')}</Btn>
     </div>
   );
 }
@@ -441,18 +442,18 @@ function Switcher({ name, dirty, onMoved }: { name: string; dirty: boolean; onMo
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
           <SideBar count={t('{n} 个预设', { n })}>
-            <button type="button" class="rbt-btn rbt-side-act" onClick={async () => {
+            <Btn kind="tool" onClick={async () => {
               close();
               // 酒馆导入完会马上换过去
               if (dirty && !(await confirmText(t('导入预设？'), t('导入后会换到新预设，「{name}」没保存的改动就没了。', { name }), t('不保存，继续导入')))) return;
               presetActs.import();
-            }}>{t('导入')}</button>
-            <button type="button" class="rbt-btn rbt-side-act" title={t('用现在的参数和提示词新建一个预设')} onClick={() => { close(); presetActs.saveAs(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
+            }}>{t('导入')}</Btn>
+            <Btn kind="tool" title={t('用现在的参数和提示词新建一个预设')} onClick={() => { close(); presetActs.saveAs(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
           </SideBar>
           {field('bind_preset_to_connection') && <CheckRow label={t('切换时一起换成预设里存的 API 和模型')} checked={presetBindsConnection()} onChange={(v) => setField('bind_preset_to_connection', v)} />}
         </div>
       )}>
-      <button type="button" class={`rbt-wi-switch ${open ? 'open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" class={btnClass({ kind: 'tool', on: open, class: 'rbt-wi-switch' })} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         {t('切换')} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
       </button>
     </Popup>
@@ -594,8 +595,8 @@ function ItemCard({ it, g, acts, seq }: { seq?: number; it: Item; g?: Group; act
         </>}
         {overridden(p.identifier) && <small class="rbt-muted">{t('这一轮用的是角色卡里写的内容，不是上面这段。')}</small>}
         <div class="rbt-ps-links">
-          {sent && <button type="button" class="rbt-btn rbt-btn-small" aria-expanded={showSent} onClick={() => setShowSent(!showSent)}>{showSent ? t('收起发送内容预览') : t('预览发送内容')} <i class={`fa-solid ${showSent ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></button>}
-          {def !== undefined && def !== p.content && <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { const was = p.content; const at = currentPresetName(); edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (currentPresetName() === at && promptOf(p.identifier)?.content === def) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</button>}
+          {sent && <Btn small aria-expanded={showSent} onClick={() => setShowSent(!showSent)}>{showSent ? t('收起发送内容预览') : t('预览发送内容')} <i class={`fa-solid ${showSent ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></Btn>}
+          {def !== undefined && def !== p.content && <Btn small onClick={() => { const was = p.content; const at = currentPresetName(); edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (currentPresetName() === at && promptOf(p.identifier)?.content === def) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</Btn>}
         </div>
         {showSent && sent && <pre class="rbt-ps-sent">{sent}</pre>}
         {canPlace(p) && <div class="rbt-ps-fields">

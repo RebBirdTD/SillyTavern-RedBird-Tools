@@ -27,6 +27,7 @@ import { TitleBar } from './TitleBar';
 import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
 import { LongField } from './LongField';
+import { Btn } from './Btn';
 
 const draft = signal<ImportItem[] | null>(null);
 /** The window is open on its first step: nothing picked yet. */
@@ -196,7 +197,7 @@ function PickStep() {
           <div class={`rbt-imp-drop ${over.value ? 'over' : ''}`} onClick={pick}>
             <i class="fa-solid fa-arrow-up-from-bracket rbt-imp-drop-ico" />
             {drag && <b>{over.value ? t('松开鼠标，开始导入') : t('把文件拖到这里')}</b>}
-            <button type="button" class="rbt-btn rbt-btn-primary" onClick={(e) => { e.stopPropagation(); pick(); }}>{t('选择文件')}</button>
+            <Btn kind="primary" onClick={(e) => { e.stopPropagation(); pick(); }}>{t('选择文件')}</Btn>
             <small>{t('可以多选。工具箱会识别每个文件的类型。')}</small>
           </div>
           <div class="rbt-imp-kinds">
@@ -401,7 +402,7 @@ function PickCard({ it, onChange }: { it: ImportItem; onChange: (patch: Partial<
     <div class="rbt-imp-target">
       <img class="rbt-imp-thumb" src={at.thumb} alt="" />
       <span>{t('更新「{name}」', { name: at.name })}<small>{t('聊天记录会保留，你改过的卡内容会被覆盖。更新前自动备份原卡。')}</small></span>
-      <button type="button" class="rbt-btn rbt-btn-small" onClick={() => { choosing.value = it.file; }}>{t('切换')}</button>
+      <Btn small onClick={() => { choosing.value = it.file; }}>{t('切换')}</Btn>
       <ClearTarget onChange={onChange} />
     </div>
   );
@@ -484,7 +485,7 @@ function ChangeFile({ at }: { at: CardTarget }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" class="rbt-btn rbt-btn-small" onClick={() => ref.current?.click()}>{t('换个文件')}</button>
+      <Btn small onClick={() => ref.current?.click()}>{t('换个文件')}</Btn>
       <input ref={ref} type="file" accept={CARD_ACCEPT} style={{ display: 'none' }} onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void readUpdate(f, at); }} />
     </>
   );
@@ -653,8 +654,8 @@ export function ImportDialog() {
           {/* 手机切到后台或锁屏，系统会暂停甚至关掉酒馆，导入就断了 */}
           {progress && matchMedia('(pointer: coarse)').matches && <p class="rbt-imp-stay" role="status">{t('导入完成前，请不要切到后台或锁屏。')}</p>}
           <small class="rbt-muted">{!up && t('用的是酒馆自己的导入。预设、世界书重名时，酒馆会问要不要覆盖。')}</small>
-          <button type="button" class="rbt-btn" disabled={busy} onClick={closeImport}>{t('取消')}</button>
-          <button type="button" class="rbt-btn rbt-btn-primary" disabled={busy || reading.value || !usable.length} onClick={go}>{up ? (busy ? t('正在更新') : t('更新')) : busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</button>
+          <Btn disabled={busy} onClick={closeImport}>{t('取消')}</Btn>
+          <Btn kind="primary" disabled={busy || reading.value || !usable.length} onClick={go}>{up ? (busy ? t('正在更新') : t('更新')) : busy ? (progress ? t('正在导入 {n}/{total}', progress) : t('正在导入…')) : t('导入 {n} 个', { n: usable.length })}</Btn>
         </footer>
       </section>
       {forFile && <CardPicker it={forFile} taken={new Set(items.filter((i) => i !== forFile && i.replace).map((i) => i.replace!))} onPick={(c) => set(forFile, { replace: c.avatar, target: c })} />}

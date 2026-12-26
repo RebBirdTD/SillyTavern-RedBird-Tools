@@ -23,6 +23,7 @@ import { lookShown, themeCss, useBuiltInLook } from '../look/look';
 import { LOOK_COPY } from '../ui/copy';
 import { slow } from '../st/perf';
 import { prepended } from '../core/older';
+import { btnClass } from '../ui/Btn';
 
 /** 设置里的「手机消息用工具箱排版」。关掉时手机消息按酒馆原样排（给按原版界面做的美化用）。 */
 export const mesLayoutOn = signal(true);
@@ -185,7 +186,7 @@ function makeBar(mes: Element): HTMLElement {
     b.addEventListener('click', (e) => { e.stopPropagation(); go(b); });
     return b;
   };
-  const cancel = btn('rbt-btn rbt-edit-cancel', t('取消'), t('取消编辑，不保存'), () => { stButton(mes, 'mes_edit_cancel')?.click(); syncSoon(); });
+  const cancel = btn(btnClass({ class: 'rbt-edit-cancel' }), t('取消'), t('取消编辑，不保存'), () => { stButton(mes, 'mes_edit_cancel')?.click(); syncSoon(); });
   const more = btn('rbt-edit-more', '<i class="fa-solid fa-ellipsis"></i>', t('更多'), (b) => {
     const items: FloatMenuItem[] = [];
     for (const [cls, label, icon, danger] of EDIT_MORE) {
@@ -195,7 +196,7 @@ function makeBar(mes: Element): HTMLElement {
     }
     openFloatMenu(b, t('这条消息'), items, true);
   });
-  const save = btn('rbt-btn rbt-btn-primary rbt-edit-save', t('保存'), t('保存修改'), () => { stButton(mes, 'mes_edit_done')?.click(); syncSoon(); });
+  const save = btn(btnClass({ kind: 'primary', class: 'rbt-edit-save' }), t('保存'), t('保存修改'), () => { stButton(mes, 'mes_edit_done')?.click(); syncSoon(); });
   const spacer = document.createElement('span');
   spacer.className = 'rbt-edit-spacer';
   bar.append(cancel, spacer, more, save);

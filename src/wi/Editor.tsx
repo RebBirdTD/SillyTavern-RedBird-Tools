@@ -37,6 +37,7 @@ import {
 } from './bridge';
 import { setWiMode } from './mount';
 import { LongField } from '../ui/LongField';
+import { Btn, btnClass } from '../ui/Btn';
 
 const STEP = 80;
 
@@ -343,7 +344,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       {/* 管理时只管条目：书不能换，书的操作也收起来 */}
       <EditorHead book={book} total={total} locked={managing} embedded={embedded} onGone={onGone} onFill={fill} onApplyOrder={() => { void applyOrder(); }} />
       <ListBar phone={narrow || isPhone()} q={q} setQ={setQ} placeholder={t('搜索条目')} managing={managing} onManage={() => (managing ? stopManaging() : setManaging(true))} noManage={!total}
-        add={<button type="button" class="rbt-btn rbt-side-act" disabled={!data} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建条目')}</button>}
+        add={<Btn kind="tool" disabled={!data} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建条目')}</Btn>}
         sort={<IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={t('排序')} title={t('排序：{by}', { by: sortLabel(sort) })}
           value={sort} onChange={(v) => { setSort(v as Sort); remember('rbt-wi-sort', v); }}
           options={SORTS.map((s) => ({ value: s, text: sortLabel(s) }))} />}
@@ -537,13 +538,13 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
             { value: 'all' as BookFilter, label: t('全部') }, ...(homeActive.value ? [] : [{ value: 'chat' as BookFilter, label: t('这个聊天') }]),
             { value: 'global', label: t('全局') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
           <SideBar count={t('{n} 本世界书', { n })}>
-            <button type="button" class="rbt-btn rbt-side-act" onClick={act(bookActions.import)}>{t('导入')}</button>
-            <button type="button" class="rbt-btn rbt-side-act" onClick={act(bookActions.create)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</button>
+            <Btn kind="tool" onClick={act(bookActions.import)}>{t('导入')}</Btn>
+            <Btn kind="tool" onClick={act(bookActions.create)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
           </SideBar>
         </div>
       )}
       options={show ? bookOptions(book, filter, (name) => { close(); openBook(name); }) : []}>
-      <button type="button" class={cta ? 'rbt-home-btn accent rbt-wi-pickcta' : `rbt-wi-switch ${open ? 'open' : ''}`} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" class={cta ? 'rbt-home-btn accent rbt-wi-pickcta' : btnClass({ kind: 'tool', on: open, class: 'rbt-wi-switch' })} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         {book ? t('切换') : t('选择世界书')} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
       </button>
     </Popup>
@@ -572,7 +573,7 @@ export function WorldSettingsButton({ inPage }: { inPage?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class={inPage ? 'rbt-btn rbt-btn-small' : 'rbt-wi-globalbtn'} title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" class={inPage ? btnClass({ small: true }) : 'rbt-wi-globalbtn'} title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <i class="fa-solid fa-gear" aria-hidden="true" /><span>{inPage ? t('设置') : isPhone() ? t('全局') : t('全局世界书设置@@按钮')}</span>
       </button>
       {open && <Sheet title={t('全局世界书设置')} sub={t('对所有聊天都起作用')} wide onClose={() => setOpen(false)}><GlobalSettings /></Sheet>}

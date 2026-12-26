@@ -18,6 +18,7 @@ import { ContextChart, CostChart, TimeChart, useFloors } from './FlowChat';
 import { PART_COLOR, PART_NAME } from './FlowSent';
 import type { SentView } from '../core/sentItems';
 import { labelText, t, type Label } from '../i18n/i18n';
+import { Btn } from './Btn';
 
 // ------------------------------------------------------------- 公共 ---
 
@@ -441,7 +442,7 @@ export function WholeChatGroup({ onOpen }: { onOpen: () => void }) {
         {isOR && bal === null && <p class="rbt-sec-note">{U.balanceFail}</p>}
         {isOR && <button type="button" class="rbt-linkbtn rbt-usage-bill" onClick={() => window.open('https://openrouter.ai/activity', '_blank', 'noopener')}>{U.bill}</button>}
         {/* 去第二层的入口：和「查看输入明细」同一种整行按钮，不和上面的数据行长一样 */}
-        {floors.length >= 2 && <button type="button" class="rbt-btn rbt-in-btn" onClick={onOpen}>{t('按楼层查看详细统计')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+        {floors.length >= 2 && <Btn class="rbt-in-btn" onClick={onOpen}>{t('按楼层查看详细统计')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>}
       </section>
     </div>
   );
@@ -608,7 +609,7 @@ export function ContextSection({ cap, v, onOpenSent }: { cap: Capture; v: SentVi
       {/* 第一层只画上下文长度条；放大和组成条在第二层「输入明细」 */}
       <ContextZoom cap={cap} used={cut ? stCount : used} compose={false} />
       {cut && <p class="rbt-sec-note">{free > 0 && t('剩下的空间放不下再往前的一条。')}{off && t('酒馆估算本轮输入 {a} Token，按这个数决定发哪几楼；接口实际算了 {b} Token。', { a: fmtInt(stCount), b: fmtInt(used) })}</p>}
-      <button type="button" class="rbt-btn rbt-in-btn" onClick={onOpenSent}>{t('查看输入明细')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
+      <Btn class="rbt-in-btn" onClick={onOpenSent}>{t('查看输入明细')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>
     </Sec>
   );
 }

@@ -162,14 +162,9 @@ h2.rbt-wi-title-h { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 0; font-size: 
 /* 还放不下的：点一下名字看全，再点收起 */
 h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-head > .rbt-pick { flex: none; width: auto; }
-button.rbt-wi-switch { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); font-size: 13px; cursor: pointer; white-space: nowrap; }
-button.rbt-wi-switch > i { font-size: 10px; color: var(--t2); }
-button.rbt-wi-switch:hover { background: var(--rbd-raise-hover); }
-button.rbt-wi-switch.open { background: var(--accent-soft); color: var(--accent-ink); }
-button.rbt-wi-switch.open > i { color: inherit; }
-button.rbt-wi-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rbt-wi-head .rbt-more-btn { width: 40px; height: 32px; min-height: 32px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); }
 .rbt-wi-head .rbt-more-btn:hover { background: var(--rbd-raise-hover); }
+@media (max-width: 1000px) { .rbt-wi-head .rbt-more-btn { height: 40px; min-height: 40px; } } /* 和旁边的「切换」一样高 */
 .rbt-wi-owner { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
 .rbt-wi-bio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rbt-wi-owner-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
