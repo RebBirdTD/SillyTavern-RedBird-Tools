@@ -153,10 +153,10 @@ async function redrawChat(): Promise<void> {
   const top = box.getBoundingClientRect().top;
   const seen = rows.find((el) => el.getBoundingClientRect().bottom > top);
   const from = seen?.getBoundingClientRect().top ?? 0;
-  const keepPlace = (): void => {
+  const keepPlace = (late = false): void => {
     if (atEnd) box.scrollTop = box.scrollHeight;
-    // 楼层变高变矮时 TT 自己会补，两边各补一次就跳走了
-    else if (seen && !hostManagesChat()) box.scrollTop += seen.getBoundingClientRect().top - from;
+    // TT 虚拟化：楼层变高变矮时它自己会补，马上再补一次就跳走了；等它补完再看差多少
+    else if (seen && (late || !hostManagesChat())) box.scrollTop += seen.getBoundingClientRect().top - from;
   };
   let media = false;
   for (const el of rows) {
@@ -169,7 +169,7 @@ async function redrawChat(): Promise<void> {
   }
   keepPlace();
   // 有图片时，酒馆最多等 0.2 秒把图片放好，再按旧位置滚一次：等它滚完再对回来
-  if (media) setTimeout(() => { if (box.contains(seen ?? null)) keepPlace(); }, 300);
+  if (media) setTimeout(() => { if (box.contains(seen ?? null)) keepPlace(true); }, 300);
   // 换内容时，酒馆助手画在消息里的前端（状态栏、小手机这类）也没了。发酒馆自己打开聊天时的「聊天已载入」，它收到后会全部再画一遍。
   // 不发「显示更多消息」：那时它只补没画过的楼层，以为画过的还在，状态栏就空了。
   // 也不逐条发「消息改了」「画好了」：自动翻译、自动总结、自动朗读会当成新内容再做一遍

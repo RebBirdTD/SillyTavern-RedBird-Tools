@@ -43,8 +43,11 @@ export function installToLatest(): void {
   if (!chat || !form) { setTimeout(installToLatest, 1000); return; }
 
   /** 上一楼（-1）先回到这一楼的开头，已经在开头才到上一楼；下一楼（1）到下一楼的开头，没有就到底 */
-  const step = (dir: -1 | 1) => {
+  const step = (dir: -1 | 1, again = true) => {
     const top = chat.getBoundingClientRect().top;
+    // TauriTavern 虚拟化：滑得很快时，屏幕上暂时是还没换上楼层的空位，附近没有楼可去。等它换上再翻，不然会一下跳到头或尾
+    const blank = [...chat.querySelectorAll(':scope > tt-chat-spacer')].some((e) => { const r = e.getBoundingClientRect(); return r.top <= top && r.bottom > top + 1; });
+    if (blank) { if (again) setTimeout(() => step(dir, false), 300); return; }
     const y = stepFloor([...chat.querySelectorAll(':scope > .mes')].map((m) => m.getBoundingClientRect())
       .filter((r) => r.height > 0).map((r) => r.top - top), dir); // 高度是 0 = 被美化或插件藏起来的楼
     scrollChat(y === null ? (dir < 0 ? 0 : chat.scrollHeight) : chat.scrollTop + y);

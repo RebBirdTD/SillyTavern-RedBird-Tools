@@ -479,7 +479,8 @@ function placeRow(): void {
   if (hostManagesChat()) {
     // 放进来聊天区就矮一行：本来看着最底下的话，放完还滚到底
     if (below && row.nextElementSibling !== below) {
-      const atBottom = !!chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 160;
+      // TT 只把差 5 像素以内当作在最底下，这里和它一样
+      const atBottom = !!chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight <= 5;
       below.before(row);
       if (chat && atBottom) chat.scrollTop = chat.scrollHeight;
     }
