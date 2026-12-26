@@ -154,9 +154,9 @@ async function redrawChat(): Promise<void> {
   const seen = rows.find((el) => el.getBoundingClientRect().bottom > top);
   const from = seen?.getBoundingClientRect().top ?? 0;
   const keepPlace = (): void => {
-    if (hostManagesChat()) return; // 楼层变高变矮时 TT 自己会补，两边各补一次就跳走了
     if (atEnd) box.scrollTop = box.scrollHeight;
-    else if (seen) box.scrollTop += seen.getBoundingClientRect().top - from;
+    // 楼层变高变矮时 TT 自己会补，两边各补一次就跳走了
+    else if (seen && !hostManagesChat()) box.scrollTop += seen.getBoundingClientRect().top - from;
   };
   let media = false;
   for (const el of rows) {
