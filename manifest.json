@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.12",
+  "version": "0.7.13",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "扩展、正则、人设库、预设库和世界书库的列表上面少了一行：搜索框和「管理」「新建」「安装」这些按钮排在一起，总数写在「全部」后面。电脑上，扩展、正则和人设左边的列表加宽了，名字能多显示几个字。",
-  "rbt_whats_new_en": "The extension, regex, persona, preset and lorebook lists have one less row on top: the search box and buttons share a line, and the total is shown next to All. On desktop, the extension, regex and persona lists are wider, so longer names fit."
+  "rbt_whats_new": "在 TauriTavern 里，红鸟三栏界面可以和「聊天 DOM 虚拟化」一起用了：打开长聊天时，虚拟化不会再因为红鸟停掉。之前因此关掉了虚拟化的话，可以在 TauriTavern 的设置里重新打开。",
+  "rbt_whats_new_en": "In TauriTavern, the RedBird three-column layout now works together with Chat DOM Virtualization: opening a long chat no longer makes RedBird stop it. If you turned virtualization off because of this, you can turn it on again in the TauriTavern settings."
 }
