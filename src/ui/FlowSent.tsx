@@ -119,7 +119,7 @@ function ItemRow({ it, presetName, sub, val }: { it: SentItem; presetName: strin
   return (
     <div class="rbt-sent-group">
       <button type="button" class={`rbt-sent-row ${sub ? 'sub' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {!sub && <span class="rbt-sent-line" style={{ background: PART_COLOR[it.part] }} />}
+        {!sub && <span class="rbt-swatch" style={{ background: PART_COLOR[it.part] }} />}
         <span class="rbt-sent-name">{sub ? it.label : fullName(it)}<Tags tags={tagsOf([it])} /></span>
         <span class="rbt-sent-tok">{val(it.tokens)}</span>
         <i class={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
@@ -135,7 +135,7 @@ function GroupRow({ g, note, presetName, val }: { g: SentGroup; note: string; pr
   return (
     <div class="rbt-sent-group">
       <button type="button" class="rbt-sent-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span class="rbt-sent-line" style={{ background: PART_COLOR[g.part] }} />
+        <span class="rbt-swatch" style={{ background: PART_COLOR[g.part] }} />
         <span class="rbt-sent-name">{groupTitle(g)}<Tags tags={tagsOf(g.items)} />{note && <small>{note}</small>}</span>
         <span class="rbt-sent-tok">{val(g.tokens)}</span>
         <i class={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />

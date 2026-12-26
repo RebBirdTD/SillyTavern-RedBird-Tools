@@ -13,9 +13,10 @@ import { readSide } from './usage';
 /** 发送内容的来源，合成玩家认得的几类。 */
 export type Part = 'chat' | 'preset' | 'character' | 'persona' | 'wi' | 'extension' | 'other';
 
-/** 七种颜色一起挑的：任意两种都分得开（partColor.test.ts 会算），深浅底色上都看得清，不用红色（看着像报错）。 */
+/** 七种颜色一起挑的：鲜亮、任意两种都分得开（partColor.test.ts 会算），不用红色（看着像报错）。
+ * 聊天记录的黄混一点文字色：浅色底上会深一点，才看得清。 */
 export const PART_COLOR: Record<Part, string> = {
-  chat: '#c5aa13', preset: '#7542c3', character: '#c35e0d', persona: '#3fa3fb', wi: '#2ba275', extension: '#ea81b6', other: '#60646a',
+  chat: 'color-mix(in oklab, #f5e63d 90%, var(--t1))', preset: '#8b7cf6', character: '#ff8a2b', persona: '#38b6e8', wi: '#2fc97f', extension: '#e86ab0', other: '#666d78',
 };
 
 export const PART_OF: Record<Category, Part> = {

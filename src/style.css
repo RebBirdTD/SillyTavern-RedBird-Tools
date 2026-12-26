@@ -2007,9 +2007,8 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-sent-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--hair); font-size: 13px; color: var(--t1); cursor: pointer; }
 .rbt-sent-list > div:first-child > .rbt-sent-group > .rbt-sent-row { border-top: 0; }
 .rbt-sent-row:hover { background: var(--g2); }
-.rbt-sent-row.sub { min-height: 34px; padding-left: 13px; border-top: 0; font-size: 12.5px; color: var(--t2); }
+.rbt-sent-row.sub { min-height: 34px; padding-left: 18px; border-top: 0; font-size: 12.5px; color: var(--t2); }
 .rbt-sent-row > i { font-size: 10px; color: var(--t3); }
-.rbt-sent-line { flex: none; align-self: stretch; width: 3px; border-radius: 2px; }
 .rbt-sent-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rbt-sent-name small { display: block; font-size: 11.5px; color: var(--t3); }
 .rbt-sent-tok { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--t2); }
@@ -2018,8 +2017,8 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-sent-items { padding-bottom: 4px; }
 .rbt-sent-cut { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; color: var(--rbd-warn); }
 .rbt-sent-cut::before, .rbt-sent-cut::after { content: ''; flex: 1; border-top: 1px dashed currentColor; opacity: .6; }
-/* 13px = 色条 3 + 间隔 10：组里的每一条和展开的全文，都和组名左对齐 */
-.rbt-sent-item { padding: 0 0 var(--rbd-s-3) 13px; }
+/* 18px = 圆点 8 + 间隔 10：组里的每一条和展开的全文，都和组名左对齐 */
+.rbt-sent-item { padding: 0 0 var(--rbd-s-3) 18px; }
 .rbt-sent-item .rbt-content { max-height: 60vh; overflow: auto; margin-top: var(--rbd-s-3); }
 .rbt-sent-actions { margin-top: var(--rbd-s-3); justify-content: flex-end; }
 @media (max-width: 1000px) { .rbt-sent-row { min-height: 44px; } .rbt-sent-row.sub { min-height: 40px; } }

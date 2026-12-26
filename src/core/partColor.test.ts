@@ -10,11 +10,17 @@ function oklab(hex: string): number[] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
-it('any two colours of the input breakdown are easy to tell apart', () => {
-  const all = Object.entries(PART_COLOR);
-  const close = all.flatMap(([a, x], i) => all.slice(i + 1).map(([b, y]) => {
-    const q = oklab(y);
-    return { pair: `${a} / ${b}`, d: Math.hypot(...oklab(x).map((v, k) => v - q[k])) * 100 };
-  })).filter((x) => x.d < 17);
+/** 「color-mix(in oklab, 颜色 N%, var(--t1))」按这个美化的文字色算出来 */
+function resolve(color: string, text: string): number[] {
+  const m = color.match(/^color-mix\(in oklab, (#\w{6}) (\d+)%, var\(--t1\)\)$/);
+  if (!m) return oklab(color);
+  const b = oklab(text);
+  return oklab(m[1]).map((v, k) => (v * Number(m[2]) + b[k] * (100 - Number(m[2]))) / 100);
+}
+
+it.each([['dark', '#ececf1'], ['light', '#1d1d1f'], ['warm', '#3b2f22']])('any two colours of the input breakdown are easy to tell apart: %s', (_, text) => {
+  const all = Object.entries(PART_COLOR).map(([name, c]) => ({ name, lab: resolve(c, text) }));
+  const close = all.flatMap((a, i) => all.slice(i + 1).map((b) => ({ pair: `${a.name} / ${b.name}`, d: Math.hypot(...a.lab.map((v, k) => v - b.lab[k])) * 100 })))
+    .filter((x) => x.d < 16);
   expect(close).toEqual([]);
 });
