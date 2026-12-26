@@ -14,6 +14,7 @@ import { streamLengths } from '../../core/think';
 import { thinkTags } from '../thinkFold';
 import { captures, flowFocus, mainPrompt, setRoundUsage } from './capture';
 import { openView } from '../../ui/views';
+import { birdSvg } from '../../ui/bird';
 import { fmtTokens } from '../../ui/common';
 import { USAGE_COPY as T } from '../../ui/copy';
 import { chatId, ctx, hostManagesChat, loaded, saveSettings, settings, type Any } from '../../st/st';
@@ -467,7 +468,7 @@ function placeRow(): void {
     row = document.createElement('div');
     row.className = LIVE;
     row.setAttribute('role', 'status');
-    row.innerHTML = '<i class="rbt-gen-bird fa-solid fa-crow" aria-hidden="true"></i><span></span>';
+    row.innerHTML = `${birdSvg('rbt-gen-bird')}<span></span>`;
   }
   // 酒馆随后才把玩家刚发的消息、AI 这一楼加进来，所以每次都确认小鸟紧跟在最后一条消息后面。
   // 不抢「最后一个」：别的插件也会往聊天最后放东西（贴底用的空元素、输入中提示），抢的话每秒互相挤一次

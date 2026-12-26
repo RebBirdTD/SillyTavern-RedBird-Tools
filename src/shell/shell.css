@@ -354,7 +354,7 @@ body.rbt-shell.rbt-shell-lcollapsed .rbt-left { display: none; }
   cursor: pointer;
 }
 .rbt-brand:hover { background: var(--rbd-bg2); }
-.rbt-brand-mark { font-size: 16px; color: var(--rbd-brand); } /* 品牌标志：红色小鸟（字体图标，各系统显示一致，不用 emoji） */
+.rbt-brand-mark { width: 24px; color: var(--rbd-brand); } /* 品牌标志：红色小鸟（ui/bird.ts） */
 .rbt-left-brand { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .rbt-ver { font-size: 12px; color: var(--rbd-text3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 有新版本：普通按钮（浅底、细边、圆角矩形），右上角一个红点 */

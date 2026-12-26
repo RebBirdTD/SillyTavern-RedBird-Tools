@@ -9,7 +9,7 @@ import { effect, signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Empty } from '../ui/common';
+import { Bird, Empty } from '../ui/common';
 import { Menu } from '../ui/Menu';
 import { askUpdate, installedVersion, newVersion } from '../tools/update';
 import { ctx, currentCharacter, saveSettings, settings, confirmText } from '../st/st';
@@ -486,7 +486,7 @@ function LeftColumn() {
       <div class="rbt-left-head">
         <div class="rbt-left-brand">
           <button type="button" class="rbt-brand" title={t('回到首页')} onClick={() => { goHome(); if (phone) setNavOpen(false); }}>
-            <i class="rbt-brand-mark fa-solid fa-crow" aria-hidden="true" />
+            <Bird class="rbt-brand-mark" />
             <span>{t('首页')}</span>
           </button>
           <Version />

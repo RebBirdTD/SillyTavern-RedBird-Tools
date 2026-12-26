@@ -95,7 +95,10 @@ body.rbt-resizing #sheld { transition: none !important; }
 
 /* 空列表、搜不到、读取中（common.tsx 的 Empty）：全工具箱一个样子，在它那块地方居中 */
 .rbt-empty { padding: 16px 12px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--rbd-text3); text-wrap: balance; }
-.rbt-empty-bird { display: block; margin-bottom: 8px; font-size: 2em; line-height: 1; color: color-mix(in srgb, var(--rbd-text1) 24%, transparent); }
+.rbt-bird { flex: none; height: auto; overflow: visible; }
+.rbt-bird-box { display: contents; }
+/* 透明度给整只鸟，不给颜色：身子和腿重叠的地方才不会更深 */
+.rbt-empty-bird { display: block; width: 52px; margin: 0 auto 8px; color: var(--rbd-text1); opacity: 0.28; }
 .rbt-empty.note { padding: 8px 0; text-align: left; text-wrap: wrap; }
 /*
  * 说明文字一个样子：12px、三级灰。<small> 不写的话，浏览器按上一级的字号缩小，酒馆还给它加 0.7 的透明，
@@ -1794,7 +1797,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 #sheld > .rbt-gen { flex: none; margin: 0; }
 /* 和聊天区同一个底色（酒馆的 #chat 就是这么铺的），不然直接压在背景图上 */
 #sheld > .rbt-gen { background-color: var(--SmartThemeChatTintColor); backdrop-filter: blur(var(--SmartThemeBlurStrength)); -webkit-backdrop-filter: blur(var(--SmartThemeBlurStrength)); }
-.rbt-gen-bird { display: inline-block; flex: none; color: var(--rbd-brand); font-size: 15px; }
+.rbt-gen-bird { display: inline-block; flex: none; width: 20px; color: var(--rbd-brand); }
 /* 小鸟不动；字上有一道浅色的光从左扫到右（像 Claude 的「思考中」）。只是这一小行在重画，不影响正文 */
 .rbt-gen > span {
   background: linear-gradient(90deg, currentColor 0%, currentColor 38%, var(--rbd-text1) 50%, currentColor 62%, currentColor 100%) 0 0 / 250% 100%;
@@ -1806,7 +1809,6 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-gen[data-s="stall"] > span, .rbt-gen[data-s="done"] > span, .rbt-gen[data-s="stopped"] > span { animation: none; -webkit-text-fill-color: currentColor; background: none; }
 /* 写完以后留在最新一楼底下：不再扫光，长了就换行 */
 .rbt-gen[data-s="done"], .rbt-gen[data-s="stopped"] { align-items: flex-start; }
-.rbt-gen[data-s="done"] .rbt-gen-bird, .rbt-gen[data-s="stopped"] .rbt-gen-bird { line-height: inherit; }
 @keyframes rbt-gen-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 /* 系统开了「减少动态效果」：字也不扫光。酒馆自己的「减少动态效果」只管酒馆的动画，这里不跟 */
 @media (prefers-reduced-motion: reduce) {
@@ -1846,7 +1848,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-show-row > span { flex: none; }
 .rbt-show-row > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--t3); font-variant-numeric: tabular-nums; }
 .rbt-show-note { margin: var(--rbd-s-1) 0 0; font-size: 12px; color: var(--t3); }
-.rbt-show-crow { margin-right: 4px; color: var(--rbd-brand); }
+.rbt-show-crow { width: 18px; margin-right: 4px; vertical-align: middle; color: var(--rbd-brand); }
 .rbt-sub-h { font-size: 13px; font-weight: 600; color: var(--t1); margin-top: 2px; }
 .rbt-big { display: flex; flex-direction: column; gap: 2px; }
 .rbt-big b { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.4px; color: var(--t1); font-variant-numeric: tabular-nums; }
