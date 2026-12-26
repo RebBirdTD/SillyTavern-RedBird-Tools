@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
-import { bgImage, bgMaskNow } from '../../look/bgShade';
+import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
+import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
 import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
@@ -20,6 +21,7 @@ import { Ruler } from '../Ruler';
 import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
 import { openGlobal } from '../views';
+import { openChatBg } from './CardPage';
 
 /** 几个关键颜色的小色块：面板底色、正文、斜体、引号。 */
 export function Swatches({ t, big }: { t: StTheme; big?: boolean }) {
@@ -103,7 +105,7 @@ function Dot({ c, label, on, onClick }: { c: string; label: string; on: boolean;
   return <button type="button" class={`rbt-accent-dot ${on ? 'on' : ''}`} title={label} aria-label={label} aria-pressed={on} style={{ '--c': c }} onClick={onClick} />;
 }
 
-const bgUrl = () => `url("${bgImage.value.replace(/["\\\n]/g, encodeURIComponent)}")`;
+const cssUrl = (u: string) => `url("${u.replace(/["\\\n]/g, encodeURIComponent)}")`;
 
 /** 手机沉浸阅读开着：头像 32px 宽、在名字旁边，正文占满 */
 const immersive = () => compact.value && shellOn.value && mesLayoutOn.value;
@@ -115,7 +117,7 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
   const kind: LookKind = m ? (m.light ? 'dark' : 'light') : (look.id as LookKind);
   const text = m ? (m.light ? ON_IMAGE_TEXT : '#1d1d1f') : look.preview.text;
   const style = m
-    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${bgUrl()}`, color: text }
+    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${cssUrl(bgImage.value)}`, color: text }
     : { backgroundColor: look.preview.canvas, color: text };
   return (
     <div class={`rbt-look-pv av${avatar} ${immersive() ? 'flow' : ''}`} style={style} aria-hidden="true">
@@ -131,21 +133,25 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
 const MASK_NAMES = [t('黑'), t('白'), t('米白')];
 
 /**
- * 背景图：点开酒馆的「背景」面板；下面调盖在图上的颜色和浓度。
+ * 背景图：全局那张，点开酒馆的「背景」面板。聊天单独设了背景图时，在那个面板里换到的是聊天的图，所以改去聊天工具箱。
+ * 下面调盖在图上的颜色和浓度。
  * 遮罩是所有背景图共用的，现在没显示图也能调：图可能只设在某个聊天里，在首页看不到。
  */
 function BackgroundRow() {
   const maskRow = useRef<HTMLDivElement>(null);
   useEffect(() => { if (toMask) { toMask = false; maskRow.current?.scrollIntoView({ block: 'center' }); } });
   void bgMaskNow.value; // 图的亮度是读完图才算出来的：算好以后再画一次，「自己调」从真的深浅开始
+  useEffect(() => { void loadGlobalBg(); }, []);
+  const img = cssImage(globalBg());
+  const own = currentChatBg().locked;
   // 图的名字：酒馆背景的地址最后一段就是文件名
   let name = '';
-  try { name = decodeURIComponent(bgImage.value.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
+  try { name = decodeURIComponent(img.split(/[?#]/)[0].split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, ''); } catch { /* 名字读不出来就不写 */ }
   const row = (
-    <LookRow k={t('背景图')}>
-      <button type="button" class="rbt-look-bg" title={name} onClick={() => openDrawer('backgrounds')}>
-        <span class="im" style={bgImage.value ? { backgroundImage: bgUrl() } : undefined} aria-hidden="true">{!bgImage.value && <i class="fa-regular fa-image" />}</span>
-        <span class="tx"><span>{bgImage.value ? name || t('背景图') : t('没有设')}</span><small>{t('和酒馆「背景」面板是同一张')}</small></span>
+    <LookRow k={t('全局背景图')}>
+      <button type="button" class="rbt-look-bg" title={name} onClick={() => (own ? openChatBg() : openDrawer('backgrounds'))}>
+        <span class="im" style={img ? { backgroundImage: cssUrl(img) } : undefined} aria-hidden="true">{!img && <i class="fa-regular fa-image" />}</span>
+        <span class="tx"><span>{img ? name || t('背景图') : t('没有设')}</span><small class={own ? 'wrap' : ''}>{own ? t('这个聊天单独设了背景图，在聊天工具箱里换') : t('和酒馆「背景」面板是同一张')}</small></span>
         <i class="fa-solid fa-chevron-right" aria-hidden="true" />
       </button>
     </LookRow>

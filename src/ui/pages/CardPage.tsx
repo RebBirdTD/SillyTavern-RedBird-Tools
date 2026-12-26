@@ -25,7 +25,7 @@ import { openOrbs, orbsReady } from '../../orbs';
 import { FoldSection, GroupHead, GroupIssue, UseRow, MenuAct, MenuFoot, MenuOpt, PanelBtn, PickRow, Pill, PersonaSetupSection, PresetModelSection, RegexSetupSection, WorldSetupSection, type Opt } from './setupParts';
 import { currentStTheme, loadThemes, lookOn, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { appliedCardTheme, cardLookTick, cardThemeOf, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
-import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, shellActive } from '../views';
+import { closeSheet, GLOBAL_TAB_LABELS, openDetail, openGlobal, openView, shellActive } from '../views';
 import { extStatus, installedExtensions, requiredExtensions } from '../../tools/cards/cards';
 import { t } from '../../i18n/i18n';
 import { Btn, btnClass } from '../Btn';
@@ -244,7 +244,13 @@ function uploadTitle(path: string): string {
  * 这个存档的背景（酒馆的「锁定到这个聊天」）：选一张只给这个存档用，「跟着全局背景」就解开。
  * 菜单里每张带缩略图，最上面能「上传图片…」（只给这个存档用）。下面一个「用卡图」按钮，一点就换上。
  */
+let toBg = false;
+/** 从「全局工具箱 › 美化」来换这个聊天的背景图：打开角色档案，滚到这一行 */
+export function openChatBg(): void { toBg = true; openView('card'); }
+
 function ChatBgRow() {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (toBg) { toBg = false; row.current?.scrollIntoView({ block: 'center' }); } });
   const bg = currentChatBg();
   const locked = lockedFile();
   const files = bgFiles.value;
@@ -276,7 +282,7 @@ function ChatBgRow() {
     try { await uploadChatBg(file); } catch (e) { toast('error', t('没能上传背景。请再试一次。（{msg}）', { msg: (e as Error).message })); } finally { setBusy(false); }
   };
   return (
-    <div class="rbt-bg-row">
+    <div class="rbt-bg-row" ref={row}>
       <PickRow k={t('背景')} value={label} pill={<Pill kind={locked ? 'chat' : 'global'} />} thumb={bg.thumb || undefined} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<>
           <MenuOpt title={t('跟着全局背景')} selected={!locked} onPick={() => { void pick(null); }} />

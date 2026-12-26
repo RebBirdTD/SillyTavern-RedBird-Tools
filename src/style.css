@@ -969,6 +969,7 @@ button.rbt-look-bg:hover { background: color-mix(in srgb, var(--t1) 11%, transpa
 .rbt-look-bg > .tx { flex: 1; min-width: 0; font-size: 14px; color: var(--t1); }
 .rbt-look-bg > .tx > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-look-bg > .tx > small { margin-top: 2px; font-size: 12px; color: var(--t3); }
+.rbt-look-bg > .tx > small.wrap { white-space: normal; }
 .rbt-look-bg > i { font-size: 12px; color: var(--t3); }
 button.rbt-look-more { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--t1); cursor: pointer; }
 button.rbt-look-more > i { font-size: 12px; color: var(--t3); }

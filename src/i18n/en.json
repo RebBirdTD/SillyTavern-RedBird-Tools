@@ -2350,5 +2350,7 @@
   "输入框旁边的 ☰": "The ☰ next to the message box",
   "每条消息上的「⋯」": "The ⋯ on each message",
   "可以排序、分组和隐藏。取消勾选，就用酒馆原来的菜单。": "Reorder, group, and hide items. Clear a box to use SillyTavern's own menu.",
-  "显示背景图时生效，聊天里单独设的背景图也算": "Applies whenever a background picture is shown, including one set for a single chat"
+  "显示背景图时生效，聊天里单独设的背景图也算": "Applies whenever a background picture is shown, including one set for a single chat",
+  "这个聊天单独设了背景图，在聊天工具箱里换": "This chat has its own picture. Change it in the Chat Toolbox",
+  "全局背景图": "Global background"
 }
