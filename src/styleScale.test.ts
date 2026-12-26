@@ -16,11 +16,11 @@ const KNOWN: Record<string, [number, number, number]> = {
   'persona/persona.css': [4, 10, 8],
   'preset/preset.css': [0, 3, 6],
   'shell/shell.css': [35, 26, 54],
-  'style.css': [54, 39, 74],
+  'style.css': [54, 38, 73],
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
   'ui/listRow.css': [0, 0, 2],
   'ui/side.css': [10, 12, 26],
-  'wi/wi.css': [12, 28, 24],
+  'wi/wi.css': [12, 25, 23],
 };
 
 export function count(css: string): [number, number, number] {

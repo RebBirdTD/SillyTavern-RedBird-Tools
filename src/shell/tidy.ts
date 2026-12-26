@@ -4,7 +4,9 @@
  * 整理都写在 CSS 里，跟着 body 上的 rbt-tidy-<面板> 走；这里只管这个 class、按钮和记住选择。
  * 选择记在工具箱设置里（panelTidy），每个面板各记各的，默认红鸟版。
  */
+import { h, render } from 'preact';
 import { saveSettings, settings } from '../st/st';
+import { ModeBtn } from '../ui/TitleBtn';
 import { t } from '../i18n/i18n';
 
 type Key = 'api' | 'settings' | 'backgrounds';
@@ -19,32 +21,25 @@ export function tidyOn(key: Key): boolean {
   return (settings() as Store).panelTidy?.[key] !== 'st';
 }
 
-function draw(key: Key, btn: HTMLButtonElement): void {
+function draw(key: Key, slot: HTMLElement): void {
   const red = tidyOn(key);
   document.body.classList.toggle(`rbt-tidy-${key}`, red);
-  btn.className = `rbt-wi-modebtn${red ? '' : ' cta'}`;
-  btn.title = red ? t('酒馆原来的样子') : t('换回红鸟版界面');
-  btn.innerHTML = '<i class="fa-solid fa-right-left" aria-hidden="true"></i><span></span>';
-  btn.lastElementChild!.textContent = red ? t('原版界面@@按钮') : t('红鸟版界面');
+  render(h(ModeBtn, { red, title: red ? t('酒馆原来的样子') : t('换回红鸟版界面'), onClick: () => {
+    const s = settings() as Store;
+    s.panelTidy = { ...s.panelTidy, [key]: red ? 'st' : 'red' };
+    saveSettings();
+    draw(key, slot);
+  } }), slot);
 }
 
 export function installTidy(): void {
   for (const { key, id } of PANELS) {
     const head = document.querySelector<HTMLElement>(`#${id} > .rbt-sheet-head`);
     const title = head?.querySelector('.rbt-titlebar-title');
-    if (!head || !title || head.querySelector(':scope > .rbt-wi-headslot')) { document.body.classList.toggle(`rbt-tidy-${key}`, tidyOn(key)); continue; }
+    if (!head || !title || head.querySelector(':scope > .rbt-titlebar-left')) { document.body.classList.toggle(`rbt-tidy-${key}`, tidyOn(key)); continue; }
     const slot = document.createElement('span');
-    slot.className = 'rbt-wi-headslot rbt-scope';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.addEventListener('click', () => {
-      const s = settings() as Store;
-      s.panelTidy = { ...s.panelTidy, [key]: tidyOn(key) ? 'st' : 'red' };
-      saveSettings();
-      draw(key, btn);
-    });
-    slot.append(btn);
+    slot.className = 'rbt-titlebar-left rbt-scope';
     title.after(slot);
-    draw(key, btn);
+    draw(key, slot);
   }
 }

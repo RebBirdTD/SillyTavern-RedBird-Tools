@@ -28,6 +28,7 @@ import { bookNames } from '../wi/bridge';
 import { setPeMode } from './mount';
 import { LongField } from '../ui/LongField';
 import { Btn } from '../ui/Btn';
+import { TitleAct } from '../ui/TitleBtn';
 import { TextInput } from '../ui/Field';
 
 /** 正在看的人设；手机上是不是在详情页 */
@@ -549,9 +550,7 @@ export function PersonaSettingsButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class="rbt-wi-globalbtn" title={t('人设通用设置')} aria-label={t('人设通用设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{isPhone() ? t('设置') : t('人设通用设置')}</span>
-      </button>
+      <TitleAct icon="fa-gear" label={isPhone() ? t('设置') : t('人设通用设置')} title={t('人设通用设置')} onClick={() => setOpen(true)} />
       {open && <Sheet title={t('人设通用设置')} sub={t('对所有人设都起作用')} onClose={() => setOpen(false)}><PersonaSettings /></Sheet>}
     </>
   );

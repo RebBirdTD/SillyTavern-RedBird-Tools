@@ -734,8 +734,6 @@ body.rbt-resizing #sheld { transition: none !important; }
   background: var(--rbd-bg1); color: var(--rbd-text1);
 }
 .rbt-imp .rbt-sheet-bar { display: flex; align-items: center; gap: 10px; padding: var(--rbd-s-3) var(--rbd-s-4); border-bottom: 1px solid var(--rbd-hairline); }
-.rbt-imp .rbt-sheet-title { flex: 1; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-.rbt-imp .rbt-sheet-close { border: 0; background: none; color: var(--rbd-text2); font-size: 15px; cursor: pointer; }
 .rbt-imp .rbt-sheet-body { flex: 1; overflow-y: auto; padding: var(--rbd-s-3) var(--rbd-s-4); display: flex; flex-direction: column; gap: var(--rbd-s-3); }
 .rbt-imp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rbd-s-2); padding: var(--rbd-s-3) var(--rbd-s-4); border-top: 1px solid var(--rbd-hairline); }
 .rbt-imp-foot > small { flex: 1; }
@@ -866,7 +864,6 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-imp-sub { flex: none; margin: 0 0 -4px; font-size: 13px; font-weight: 400; color: var(--t3); }
 .rbt-imp-say { margin: 0; font-size: 13px; line-height: 1.6; color: var(--t2); }
 .rbt-sheet.rbt-imp-choose { height: min(86dvh, 820px); }
-.rbt-imp-choose > .rbt-sheet-bar.rbt-titlebar h2.rbt-titlebar-title { flex: 1 1 auto; }
 .rbt-imp-find { flex: none; padding: var(--rbd-s-3) var(--rbd-s-4) 0; }
 .rbt-imp-choose .rbt-imp-sub { margin: 0 0 6px; }
 .rbt-imp-choice { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-top: 1px solid var(--rbd-hairline); border-radius: 0; background: none; color: var(--t1); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
@@ -1069,30 +1066,19 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-titlebar-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 聊天工具箱标题后面：这段聊天的角色头像和名字 */
 .rbt-title-who { width: 22px; height: 22px; margin: 0 0 0 8px; border-radius: 50%; object-fit: cover; vertical-align: -5px; }
-.rbt-titlebar-x, .rbt-titlebar-btn {
+.rbt-titlebar-x {
   flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
   border: 0; border-radius: 50%; background: transparent;
   color: var(--rbd-text2); font-size: 17px; cursor: pointer;
 }
 .rbt-titlebar-x { order: 99; margin-left: auto; background: var(--rbd-bg2); color: var(--SmartThemeBodyColor, var(--rbd-text1)); }
-.rbt-titlebar-x:hover, .rbt-titlebar-btn:hover { background: var(--rbd-bg2-hover); color: var(--SmartThemeBodyColor, var(--rbd-text1)); }
+.rbt-titlebar-x:hover { background: var(--rbd-bg2-hover); color: var(--SmartThemeBodyColor, var(--rbd-text1)); }
 /* 标题能点：打开酒馆官方文档里讲这个面板的一页 */
-.rbt-titlebar a.rbt-titlebar-guide { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; color: inherit; text-decoration: none; }
+.rbt-titlebar a.rbt-titlebar-guide { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 36px; color: inherit; text-decoration: none; }
 .rbt-titlebar-guide > i { flex: none; color: var(--rbd-text3); font-size: 10px; }
 .rbt-titlebar-guide:hover > .rbt-titlebar-text { text-decoration: underline; text-underline-offset: 3px; }
 .rbt-titlebar-guide:hover > i { color: inherit; }
 .rbt-titlebar-guide:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: 2px; border-radius: 4px; }
-.rbt-titlebar-pill {
-  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; margin: 0 0 0 auto; padding: 0 12px;
-  border: 0; border-radius: 8px; background: var(--rbd-bg2);
-  color: var(--SmartThemeBodyColor, var(--rbd-text1)); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
-}
-.rbt-titlebar-pill > i { color: var(--rbd-text2); font-size: 12px; }
-/* 窄手机：按钮去掉图标、留下字，✕ 才不会掉到第二行；330px 以下改成只留图标（见下面的 @container） */
-@media (min-width: 331px) and (max-width: 374px) { .rbt-sheet-bar .rbt-titlebar-pill { padding-inline: 9px; } .rbt-sheet-bar .rbt-titlebar-pill > i { display: none; } }
-.rbt-titlebar-pill:hover { background: var(--rbd-bg2-hover); }
-/* 两个 auto 会把按钮挤到中间：有它在，✕ 就不用自己靠右 */
-.rbt-titlebar-pill ~ .rbt-titlebar-x { margin-left: 0; }
 /* 「排查信息」窗口（ui/Report.tsx） */
 /* 长文字分段，滚到才排版（手机上几十万字的 CSS 一次排完要两秒多） */
 .rbt-report-part { content-visibility: auto; contain-intrinsic-size: auto 600px; }
@@ -1109,7 +1095,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 @media (max-width: 1000px) { .rbt-scope textarea.rbt-report-ask { font-size: 16px; } } /* 小于 16px 时 iPhone 会放大页面 */
 .rbt-dock-titlebar { container-type: inline-size; }
 @container (max-width: 345px) { .rbt-titlebar-text img { display: none; } } /* 标题先让出头像的位置，再让出按钮的字 */
-@container (max-width: 330px) { .rbt-titlebar-pill > span { display: none; } }
 .rbt-report-acts { display: flex; gap: 8px; }
 .rbt-report-acts .rbt-btn-primary { flex: 1; }
 .rbt-report-full { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rbd-hairline); }
@@ -1120,12 +1105,11 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
   flex: none; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px 0 4px; margin-left: -8px;
   border: 0; border-radius: var(--rbd-r-s); background: transparent; color: var(--rbd-accent); font: inherit; font-size: 15px; cursor: pointer;
 }
-/* 全局工具箱：电脑上标签跟在标题后面；手机上标签换到第二行（✕ 留在第一行最右边） */
-.rbt-sheet-bar.rbt-titlebar h2.rbt-titlebar-title { flex: 0 0 auto; }
+/* 全局工具箱：手机上标签在第二行，✕ 留在第一行最右边 */
 @media (max-width: 1000px) {
   .rbt-titlebar { min-height: 56px; }
-  .rbt-titlebar-x, .rbt-titlebar-btn { width: 40px; height: 40px; font-size: 19px; }
-  .rbt-sheet-bar.rbt-titlebar h2.rbt-titlebar-title { flex: 1 1 auto; }
+  .rbt-titlebar-x { width: 40px; height: 40px; font-size: 19px; }
+  .rbt-titlebar a.rbt-titlebar-guide { min-height: 40px; }
   .rbt-sheet-bar.rbt-titlebar .rbt-sheet-tabs { order: 100; }
 }
 /* 聊天工具箱：标题栏贴着面板顶，下面一行是标签 */

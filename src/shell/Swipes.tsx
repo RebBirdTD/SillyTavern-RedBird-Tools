@@ -4,6 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NowTag } from '../ui/common';
+import { ModeBtn } from '../ui/TitleBtn';
 import { t } from '../i18n/i18n';
 import { chatBusy, chatId, confirmText, ctx, escHtml, toast } from '../st/st';
 import { copyText } from '../st/copy';
@@ -187,7 +188,7 @@ function Swipes({ id }: { id: number }) {
   return (
     <Sheet wide cls="rbt-swp" onClose={close}
       title={inFull ? t('第 {n} 条', { n: i + 1 }) : t('重roll列表')} sub={t('共 {n} 条', { n: list.length })}
-      lead={!inFull && <button type="button" class="rbt-wi-modebtn" title={t('酒馆原来的重roll窗口')} onClick={() => setSwipeWindow(id, 'st')}><i class="fa-solid fa-right-left" aria-hidden="true" />{t('原版界面@@按钮')}</button>}
+      lead={!inFull && <ModeBtn red title={t('酒馆原来的重roll窗口')} onClick={() => setSwipeWindow(id, 'st')} />}
       onBack={inFull ? () => setFull(false) : undefined}
       tools={!phone ? <small class="rbt-swp-keys">{t('← → 换看，回车就用这条')}</small> : inFull && <>
         <button type="button" class="rbt-iconbtn" aria-label={t('上一条')} disabled={i === 0} onClick={() => go(-1)}><i class="fa-solid fa-arrow-left" /></button>

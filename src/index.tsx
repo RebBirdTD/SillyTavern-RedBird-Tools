@@ -17,6 +17,7 @@ import { installSlowLoadNotice } from './tools/diag';
 import { render } from 'preact';
 // 样式只在这里引入，顺序就是谁盖过谁。组件里不要自己引入：别处一用到那个组件，它的样式就会跑到最前面
 import './ui/btn.css'; // 最先引入，别处的排版规则才能盖过它
+import './ui/titleBtn.css';
 import './ui/field.css';
 import { btnClass } from './ui/Btn';
 import { LongField } from './ui/LongField';

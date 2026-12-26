@@ -12,7 +12,6 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { --rbt-sheet-w: 
 body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { overflow-y: auto; scroll-padding-top: 108px; }
 body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-tools.managing) { scroll-padding-top: 210px; }
 body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty) { scroll-padding-bottom: 64px; }
-body.rbt-shell #left-nav-panel > .rbt-sheet-head:has(> .rbt-ps-headslot) > .rbt-titlebar-title { flex: none; }
 
 .rbt-ps { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
 .rbt-ps .rbt-wi-headwrap { gap: 6px; }

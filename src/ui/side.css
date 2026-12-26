@@ -4,8 +4,6 @@
 #rbt-ext-root { display: none; }
 body.rbt-shell #rbt-ext-root { display: block; }
 body.rbt-shell #rm_extensions_block.rbt-ext-own > :not(.rbt-sheet-head):not(#rbt-ext-root) { display: none !important; }
-.rbt-ext-headslot { display: flex; align-items: center; flex: none; margin-left: 4px; margin-right: auto !important; }
-body.rbt-shell #rm_extensions_block > .rbt-sheet-head:has(> .rbt-ext-headslot) > .rbt-titlebar-title { flex: none; }
 
 /* ---- 电脑：左右两栏各滚各的 ---- */
 .rbt-side:not(.phone) { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: 100%; min-height: 0; }

@@ -168,7 +168,7 @@ body.rbt-shell .rbt-sheet-head {
   gap: var(--rbd-s-2);
   /* 面板有左右内边距，标题栏伸到两边贴边；标题文字和内容左边对齐 */
   margin: 0 calc(-1 * var(--rbd-inset)) var(--rbd-s-4);
-  padding: var(--rbd-s-3) var(--rbd-inset);
+  padding: 6px var(--rbd-inset);
   background: var(--rbd-bg1);
   border-bottom: 1px solid var(--rbd-hairline);
 }
@@ -630,7 +630,7 @@ body.rbt-shell.rbt-shell-ready .rbt-nav { transition: left 0.18s ease, width 0.1
   align-items: center;
   justify-content: space-between;
   gap: var(--rbd-s-2);
-  padding: var(--rbd-s-3) var(--rbd-inset);
+  padding: 6px var(--rbd-inset);
   border-bottom: 1px solid var(--rbd-hairline);
   flex-shrink: 0;
 }
@@ -1587,8 +1587,6 @@ html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode #
 body.rbt-shell .rbt-sheet-note:has(> .rbt-api-state) { display: flex; justify-content: flex-start; padding-left: 4px; }
 @media (min-width: 1001px) { body.rbt-shell .rbt-sheet-head:has(.rbt-api-state) .rbt-titlebar-title { flex: 0 0 auto; } }
 .rbt-api-state.on::before { background: var(--rbd-ok); }
-/* 标题后面有「原版界面」切换的面板：标题不撑开，按钮紧跟标题 */
-body.rbt-shell .rbt-sheet-head:has(> .rbt-wi-headslot) > .rbt-titlebar-title { flex: none; }
 /* 世界书面板：标题栏已经写了「世界书」，藏掉酒馆自己重复的标题（和三栏界面里用不到的钉住开关） */
 body.rbt-shell #WorldInfo > .flex-container.gap10px:has(> #WI_panel_pin_div) { display: none !important; }
 
@@ -1924,8 +1922,8 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp .rbt-sheet2-t { flex-direction: row; align-items: baseline; gap: 8px; }
 .rbt-swp .rbt-sheet2-body { flex: 1; min-height: 0; flex-direction: row; gap: 0; padding: 0; overflow: hidden; }
 /* 「原版界面」跟在标题后面，✕ 靠右（和其他面板一样） */
-.rbt-swp .rbt-sheet2-head:has(> .rbt-wi-modebtn) > .rbt-sheet2-t { flex: none; }
-.rbt-swp .rbt-sheet2-head > .rbt-wi-modebtn { margin-right: auto; }
+.rbt-swp .rbt-sheet2-head:has(> .rbt-modebtn) > .rbt-sheet2-t { flex: none; }
+.rbt-swp .rbt-sheet2-head > .rbt-modebtn { margin-right: auto; }
 .rbt-swp-red { margin-right: auto; }
 .rbt-swp .rbt-iconbtn:disabled { opacity: 0.35; }
 .rbt-swp-list { flex: none; width: 390px; box-sizing: border-box; overflow-y: auto; padding: 12px; border-right: 1px solid var(--rbd-hairline); }

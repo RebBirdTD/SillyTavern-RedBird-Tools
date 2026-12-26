@@ -38,6 +38,7 @@ import {
 import { setWiMode } from './mount';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
+import { ModeBtn, TitleAct } from '../ui/TitleBtn';
 import { TextInput } from '../ui/Field';
 
 const STEP = 80;
@@ -554,13 +555,8 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
 
 /** 标题栏里「世界书」右边一个小按钮：换到另一个编辑器。 */
 export function ModeSwitch({ mode }: { mode: 'red' | 'st' }) {
-  const toSt = mode === 'red';
-  return (
-    <button type="button" class={`rbt-wi-modebtn${toSt ? '' : ' cta'}`} title={toSt ? t('酒馆原来的世界书编辑器。别的扩展对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')}
-      onClick={() => setWiMode(toSt ? 'st' : 'red')}>
-      <i class="fa-solid fa-right-left" aria-hidden="true" />{toSt ? t('原版界面@@按钮') : t('红鸟版界面')}
-    </button>
-  );
+  const red = mode === 'red';
+  return <ModeBtn red={red} title={red ? t('酒馆原来的世界书编辑器。别的扩展对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')} onClick={() => setWiMode(red ? 'st' : 'red')} />;
 }
 
 const STRATEGIES = [
@@ -574,9 +570,9 @@ export function WorldSettingsButton({ inPage }: { inPage?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" class={inPage ? btnClass({ small: true }) : 'rbt-wi-globalbtn'} title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <i class="fa-solid fa-gear" aria-hidden="true" /><span>{inPage ? t('设置') : isPhone() ? t('全局') : t('全局世界书设置@@按钮')}</span>
-      </button>
+      {inPage
+        ? <Btn small title={t('全局世界书设置')} aria-label={t('全局世界书设置')} aria-haspopup="dialog" onClick={() => setOpen(true)}><i class="fa-solid fa-gear" aria-hidden="true" /> {t('设置')}</Btn>
+        : <TitleAct icon="fa-gear" label={isPhone() ? t('全局') : t('全局世界书设置@@按钮')} title={t('全局世界书设置')} onClick={() => setOpen(true)} />}
       {open && <Sheet title={t('全局世界书设置')} sub={t('对所有聊天都起作用')} wide onClose={() => setOpen(false)}><GlobalSettings /></Sheet>}
     </>
   );

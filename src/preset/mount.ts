@@ -13,6 +13,7 @@ import { compact, shellOn } from '../shell/Shell';
 import { bump, gate, installPresetBridge, isChatApi, pm, psTick, ready, setGate, tokens } from './bridge';
 import { psMode } from './mode';
 import { PresetPage } from './Panel';
+import { ModeBtn } from '../ui/TitleBtn';
 import { currentPresetName } from '../tools/cards/cards';
 import { paramsOpen } from './Params';
 
@@ -26,19 +27,15 @@ function slot(): HTMLElement | null {
   let el = head.querySelector<HTMLElement>(':scope > .rbt-ps-headslot');
   if (!el) {
     el = document.createElement('span');
-    el.className = 'rbt-ps-headslot rbt-wi-headslot rbt-scope';
+    el.className = 'rbt-ps-headslot rbt-titlebar-left rbt-scope';
     head.querySelector('.rbt-titlebar-title')?.after(el);
   }
   return el;
 }
 
 function ModeSwitch() {
-  const toSt = psMode.value === 'red';
-  return h('button', {
-    type: 'button', class: `rbt-wi-modebtn${toSt ? '' : ' cta'}`,
-    title: toSt ? t('酒馆原来的预设面板。别的扩展对预设面板的改动在这里') : t('换回红鸟版预设面板'),
-    onClick: () => { psMode.value = toSt ? 'st' : 'red'; },
-  }, h('i', { class: 'fa-solid fa-right-left', 'aria-hidden': 'true' }), toSt ? t('原版界面@@按钮') : t('红鸟版界面'));
+  const red = psMode.value === 'red';
+  return h(ModeBtn, { red, title: red ? t('酒馆原来的预设面板。别的扩展对预设面板的改动在这里') : t('换回红鸟版预设面板'), onClick: () => { psMode.value = red ? 'st' : 'red'; } });
 }
 
 function Root() {
