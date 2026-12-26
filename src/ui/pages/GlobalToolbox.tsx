@@ -292,9 +292,9 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     <Section sub={embed} title={title} hint={managing ? undefined : hint} actions={news ? undefined :
       <>
         {/* 管理时藏起和多选无关的（新建文件夹：底部「移动」里也能新建） */}
-        {!managing && <Btn kind="tool" onClick={() => { void newFolder(); }}><i class="fa-solid fa-folder-plus" /> {t('新建文件夹')}</Btn>}
+        {!managing && <Btn onClick={() => { void newFolder(); }}><i class="fa-solid fa-folder-plus" /> {t('新建文件夹')}</Btn>}
         {/* 「管理」点了变成「退出管理」，在同一个位置；管理时这一行钉在顶上 */}
-        <Btn kind="tool" on={managing} onClick={managing ? done : org.start}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} /> {managing ? t('退出管理') : t('管理')}</Btn>
+        <Btn on={managing} onClick={managing ? done : org.start}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} /> {managing ? t('退出管理') : t('管理')}</Btn>
       </>
     }>
       {!news && <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />}
@@ -303,7 +303,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
           <SideTop q={q} setQ={setQ} placeholder={search} label={search} />
           {filters && !searching && <SideFilter value={String(fi)} onChange={(v) => setFi(Number(v))} options={filters.map((f, i) => ({ value: String(i), label: f.label }))} />}
           <SideBar count={counted?.(names.length) ?? ''} managing={managing} onManage={managing ? done : org.start}>
-            {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class={btnClass({ kind: 'tool' })}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
+            {!managing && <MoreMenu title={t('新建')} items={[...news, { icon: 'fa-folder-plus', text: t('新建文件夹'), onClick: () => { void newFolder(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
           </SideBar>
         </div>
       )}

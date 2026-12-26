@@ -27,11 +27,12 @@
   --rbd-text3: color-mix(in srgb, var(--SmartThemeBodyColor) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent);
   --rbd-line: color-mix(in srgb, var(--SmartThemeBodyColor) 15%, transparent);
-  /* 按钮的底色（按钮没有边框）、筛选分段里选中的那一段、浮出来的菜单 */
+  /* 输入框、标签等的底色、筛选分段里选中的那一段、浮出来的菜单 */
   --rbd-fill: color-mix(in srgb, var(--SmartThemeBodyColor) 12%, transparent);
   --rbd-fill-hover: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
   --rbd-seg-on: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
-  /* 列表上面那几样要一眼分得开：按钮往上浮（最亮的灰），搜索框往下凹（比底色深） */
+  /* 列表上面那几样要一眼分得开：按钮往上浮，搜索框往下凹。
+     raise 是所有灰按钮的底色，用半透明的，放在面板上和卡片上都合适 */
   --rbd-raise: color-mix(in srgb, var(--SmartThemeBodyColor) 20%, transparent);
   --rbd-raise-hover: color-mix(in srgb, var(--SmartThemeBodyColor) 27%, transparent);
   --rbd-well: rgba(0, 0, 0, 0.18);
@@ -117,8 +118,8 @@ html.rbt-look {
   --rbd-fill: rgba(118, 118, 128, 0.24);
   --rbd-fill-hover: rgba(118, 118, 128, 0.32);
   --rbd-seg-on: #4a4a50;
-  --rbd-raise: #454549;
-  --rbd-raise-hover: #525257;
+  --rbd-raise: rgba(235, 235, 245, 0.17);
+  --rbd-raise-hover: rgba(235, 235, 245, 0.24);
   --rbd-well: #131314;
   --rbd-menu: #2c2c30;       /* 菜单比卡片亮一级，浮在上面 */
   --rbd-user-tint: rgba(255, 255, 255, 0.022);
@@ -149,8 +150,8 @@ html.rbt-look.rbt-look-light {
   --rbd-fill: rgba(118, 118, 128, 0.16);
   --rbd-fill-hover: rgba(118, 118, 128, 0.24);
   --rbd-seg-on: #ffffff;
-  --rbd-raise: #d6d5d2;
-  --rbd-raise-hover: #cac9c6;
+  --rbd-raise: rgba(60, 55, 45, 0.15);
+  --rbd-raise-hover: rgba(60, 55, 45, 0.21);
   --rbd-well: #e6e5e1;
   --rbd-menu: var(--rbd-bg1);
   --rbd-user-tint: rgba(0, 0, 0, 0.02);
@@ -185,8 +186,8 @@ html.rbt-look.rbt-look-warm {
   --rbd-line: rgba(59, 47, 34, 0.16);
   --rbd-fill: rgba(91, 70, 40, 0.12);
   --rbd-fill-hover: rgba(91, 70, 40, 0.18);
-  --rbd-raise: #d5cbb5;
-  --rbd-raise-hover: #cabfa8;
+  --rbd-raise: rgba(91, 70, 40, 0.18);
+  --rbd-raise-hover: rgba(91, 70, 40, 0.25);
   --rbd-well: #e1d7c0;
   --rbd-seg-on: #faf4e4;
   --rbd-menu: var(--rbd-bg1);

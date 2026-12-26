@@ -70,7 +70,7 @@ export function ListBar<T extends string>({ cls = '', line, phone, q, setQ, plac
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
           <input type="search" placeholder={placeholder} aria-label={placeholder} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
         </label>
-        {onManage && <Btn kind="tool" disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
+        {onManage && <Btn disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
         {!managing && add}
       </div>
       <div class="rbt-lb-row">
@@ -97,7 +97,7 @@ export function SideBar({ count, managing, onManage, children }: { count: string
   return (
     <div class="rbt-side-bar">
       <span>{count}</span>
-      {onManage && <Btn kind="tool" onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
+      {onManage && <Btn onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
       {!managing && children}
     </div>
   );

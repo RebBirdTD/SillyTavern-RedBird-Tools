@@ -108,16 +108,16 @@ function UpdateBar({ items }: { items: ExtItem[] }) {
       {bad.length > 0 && !busy && !updating && (manual || fresh.length > 0) && (
         <div class="rbt-side-upd-err" role="status">
           <span>{bad.length === ids.length ? t('没能检查更新。请检查网络后再试一次。') : t('没能检查：{names}', { names: items.filter((x) => bad.includes(x.id)).map((x) => x.name).join(t('、')) })}</span>
-          {fresh.length > 0 && <Btn kind="tool" disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(bad, true); }}>{t('重试')}</Btn>}
+          {fresh.length > 0 && <Btn disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(bad, true); }}>{t('重试')}</Btn>}
         </div>
       )}
       <div>
         <label><CheckMark checked={autoCheckOn()} onChange={(v) => { settings().autoCheckPlugins = v; saveSettings(); autoTick.value++; if (v) void checkPluginUpdates(ids); }} />{t('自动检查更新')}</label>
         {updating || busy
-          ? <Btn kind="tool" disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />{updating ? t('正在更新') : t('正在检查')}</Btn>
+          ? <Btn disabled><i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />{updating ? t('正在更新') : t('正在检查')}</Btn>
           : fresh.length
             ? <Btn kind="primary" disabled={deletingPlugins.value} onClick={() => { void updatePlugins(fresh); }}>{t('全部更新 ({n})', { n: fresh.length })}</Btn>
-            : <Btn kind="tool" title={t('检查更新')} disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(ids, true); }}>{latest ? <i class="fa-solid fa-check rbt-side-upd-ok" aria-hidden="true" /> : <i class="fa-solid fa-rotate" aria-hidden="true" />}{latest ? t('已是最新') : t('检查更新@@按钮')}</Btn>}
+            : <Btn title={t('检查更新')} disabled={deletingPlugins.value} onClick={() => { void checkPluginUpdates(ids, true); }}>{latest ? <i class="fa-solid fa-check rbt-side-upd-ok" aria-hidden="true" /> : <i class="fa-solid fa-rotate" aria-hidden="true" />}{latest ? t('已是最新') : t('检查更新@@按钮')}</Btn>}
       </div>
     </div>
   );
@@ -147,7 +147,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
       <SideFilter value={filter.value} onChange={(v) => { filter.value = v; }}
         options={[{ value: 'all', label: t('全部') }, { value: 'own', label: t('自己装的') }, { value: 'st', label: t('酒馆自带@@筛选') }, { value: 'off', label: t('已停用') }]} />
       <SideBar count={t('{n} 个扩展', { n: real.length })} managing={on} onManage={() => { managing.value = !on; }}>
-        <Btn kind="tool" onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</Btn>
+        <Btn onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</Btn>
       </SideBar>
       {shown.map((x) => (
         <SideRow key={x.key} id={x.key} name={x.name} pin={pinned().includes(x.key)} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}

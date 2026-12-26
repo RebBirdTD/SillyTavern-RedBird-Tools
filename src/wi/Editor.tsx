@@ -344,7 +344,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       {/* 管理时只管条目：书不能换，书的操作也收起来 */}
       <EditorHead book={book} total={total} locked={managing} embedded={embedded} onGone={onGone} onFill={fill} onApplyOrder={() => { void applyOrder(); }} />
       <ListBar phone={narrow || isPhone()} q={q} setQ={setQ} placeholder={t('搜索条目')} managing={managing} onManage={() => (managing ? stopManaging() : setManaging(true))} noManage={!total}
-        add={<Btn kind="tool" disabled={!data} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建条目')}</Btn>}
+        add={<Btn disabled={!data} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建条目')}</Btn>}
         sort={<IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={t('排序')} title={t('排序：{by}', { by: sortLabel(sort) })}
           value={sort} onChange={(v) => { setSort(v as Sort); remember('rbt-wi-sort', v); }}
           options={SORTS.map((s) => ({ value: s, text: sortLabel(s) }))} />}
@@ -538,13 +538,13 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
             { value: 'all' as BookFilter, label: t('全部') }, ...(homeActive.value ? [] : [{ value: 'chat' as BookFilter, label: t('这个聊天') }]),
             { value: 'global', label: t('全局') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
           <SideBar count={t('{n} 本世界书', { n })}>
-            <Btn kind="tool" onClick={act(bookActions.import)}>{t('导入')}</Btn>
-            <Btn kind="tool" onClick={act(bookActions.create)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
+            <Btn onClick={act(bookActions.import)}>{t('导入')}</Btn>
+            <Btn onClick={act(bookActions.create)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
           </SideBar>
         </div>
       )}
       options={show ? bookOptions(book, filter, (name) => { close(); openBook(name); }) : []}>
-      <button type="button" class={cta ? 'rbt-home-btn accent rbt-wi-pickcta' : btnClass({ kind: 'tool', on: open, class: 'rbt-wi-switch' })} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" class={cta ? 'rbt-home-btn accent rbt-wi-pickcta' : btnClass({ on: open, class: 'rbt-wi-switch' })} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         {book ? t('切换') : t('选择世界书')} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
       </button>
     </Popup>

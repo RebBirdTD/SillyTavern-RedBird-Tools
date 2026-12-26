@@ -321,8 +321,8 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
       <Squeeze />
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')} managing={managing} onManage={() => (managing ? stop() : setManaging(true))}
         add={canEditGroups()
-          ? <MoreMenu title={t('新建')} items={[{ icon: 'fa-file-lines', text: t('新建提示词'), onClick: add }, { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(); } }]}><span class={btnClass({ kind: 'tool' })}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
-          : <Btn kind="tool" title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
+          ? <MoreMenu title={t('新建')} items={[{ icon: 'fa-file-lines', text: t('新建提示词'), onClick: add }, { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+          : <Btn title={t('新建提示词')} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
         filter={filter} onFilter={setFilter} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-list" role="list" ref={list}>
         {!found.length && !shown.length && <Empty>{t('没有符合的提示词。')}</Empty>}
@@ -414,7 +414,7 @@ function SaveBar({ name }: { name: string }) {
   return (
     <div class="rbt-ps-dirty" role="status">
       <span>{t('改动未保存')}</span>
-      <Btn kind="tool" disabled={busy} onClick={async () => {
+      <Btn disabled={busy} onClick={async () => {
         if (!(await confirmText(t('还原「{name}」？', { name }), t('上次保存以后的改动都会丢掉，包括参数、提示词和分组。'), t('还原')))) return;
         setBusy(true); try { await revert(); } finally { setBusy(false); bump(); }
       }}>{t('还原')}</Btn>
@@ -442,18 +442,18 @@ function Switcher({ name, dirty, onMoved }: { name: string; dirty: boolean; onMo
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
           <SideBar count={t('{n} 个预设', { n })}>
-            <Btn kind="tool" onClick={async () => {
+            <Btn onClick={async () => {
               close();
               // 酒馆导入完会马上换过去
               if (dirty && !(await confirmText(t('导入预设？'), t('导入后会换到新预设，「{name}」没保存的改动就没了。', { name }), t('不保存，继续导入')))) return;
               presetActs.import();
             }}>{t('导入')}</Btn>
-            <Btn kind="tool" title={t('用现在的参数和提示词新建一个预设')} onClick={() => { close(); presetActs.saveAs(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
+            <Btn title={t('用现在的参数和提示词新建一个预设')} onClick={() => { close(); presetActs.saveAs(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
           </SideBar>
           {field('bind_preset_to_connection') && <CheckRow label={t('切换时一起换成预设里存的 API 和模型')} checked={presetBindsConnection()} onChange={(v) => setField('bind_preset_to_connection', v)} />}
         </div>
       )}>
-      <button type="button" class={btnClass({ kind: 'tool', on: open, class: 'rbt-wi-switch' })} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" class={btnClass({ on: open, class: 'rbt-wi-switch' })} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         {t('切换')} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
       </button>
     </Popup>

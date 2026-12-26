@@ -132,7 +132,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       <SideFilter value={f} onChange={(v) => { filter.value = v; }}
         options={[{ value: 'all', label: t('全部') }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
       <SideBar count={t('{n} 条正则', { n: shown.length })} managing={on} onManage={() => { managing.value = !on; }}>
-        <MoreMenu title={t('新建正则')} items={news}><span class={btnClass({ kind: 'tool' })}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
+        <MoreMenu title={t('新建正则')} items={news}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>
       </SideBar>
       <RxOff />
       {!on && gates.map((x) => (
@@ -222,7 +222,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
         </div>
       )}
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
-        add={using && <Btn kind="tool" title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
+        add={using && <Btn title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
         filter={f} onFilter={setF} filters={[{ value: 'all', label: `${t('全部')} ${hits.length}` }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
       <div class="rbt-ps-rx">
         <SideRows list={shown} render={(s) => {
