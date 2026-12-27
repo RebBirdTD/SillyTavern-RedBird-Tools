@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.13",
+  "version": "0.7.14",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "在 TauriTavern 里，红鸟三栏界面可以和「聊天 DOM 虚拟化」一起用了：打开长聊天时，虚拟化不会再因为红鸟停掉。之前因此关掉了虚拟化的话，可以在 TauriTavern 的设置里重新打开。",
-  "rbt_whats_new_en": "In TauriTavern, the RedBird three-column layout now works together with Chat DOM Virtualization: opening a long chat no longer makes RedBird stop it. If you turned virtualization off because of this, you can turn it on again in the TauriTavern settings."
+  "rbt_whats_new": "世界书和预设更好点了：展开的箭头移到每行最右边；展开后，复制、移动、删除在最底部也有按钮，看完长内容不用滑回去。小红鸟也换了更圆的新样子。",
+  "rbt_whats_new_en": "Lorebooks and presets are easier to use: the expand arrow is now at the right end of each row, and an expanded entry also has Duplicate, Move, and Delete buttons at the bottom, so there is no need to scroll back up. The red bird has a new, rounder look."
 }
