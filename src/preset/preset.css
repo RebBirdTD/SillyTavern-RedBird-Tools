@@ -60,7 +60,7 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty
 
 /* 每一行：开关、名字、Token，箭头在最右边。组的标题也是开关开头、箭头结尾 */
 .rbt-ps-list { position: relative; display: flex; flex-direction: column; gap: 6px; --rbt-ps-bar-bg: linear-gradient(var(--g3), var(--g3)), var(--rbd-bg1); }
-.rbt-ps-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; padding: 0 12px; }
+.rbt-ps-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 28px 14px; align-items: center; gap: 8px; padding: 0 12px; }
 .rbt-ps-row { min-height: 42px; }
 .rbt-ps-c.end { text-align: right; }
 button.rbt-wi-main.rbt-ps-main { flex-direction: row; align-items: center; gap: 8px; align-self: stretch; }

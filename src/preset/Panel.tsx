@@ -299,7 +299,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
     return openItems.value.has(p.identifier)
       ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
-      : <ItemRow key={p.identifier} it={item!} g={g} />;
+      : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} />;
   };
   // 一组一块底板，包着标题和展开的条目；没分组的条目，连着的几条也是一块底板。
   // 收起时也留着这一层：展开、收起不重建标题，键盘焦点不丢
@@ -518,7 +518,7 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
 
 interface ItemActs { groupsList: Group[]; moveTo: (ids: string[], to: string | null) => void; toNewGroup: (ids: string[]) => Promise<void> }
 
-/** 一条提示词的操作：标题行的「⋯」，和展开内容最底部的按钮（foot） */
+/** 一条提示词的操作：行尾的「⋯」（收起、展开都在同一个位置），和展开内容最底部的按钮（foot） */
 function ItemMenu({ it, g, acts, foot }: { it: Item; g?: Group; acts: ItemActs; foot?: boolean }) {
   const [moving, setMoving] = useState(false);
   const p = it.p;
@@ -551,7 +551,7 @@ function ItemToggle({ it }: { it: Item }) {
   return <Toggle checked={it.on} disabled={!canToggle(it.p)} title={it.on ? t('已开启') : t('已关闭')} onChange={(v) => setOn([it.p.identifier], v)} />;
 }
 
-function ItemRow({ it, g }: { it: Item; g?: Group }) {
+function ItemRow({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   const p = it.p;
   const open = () => flip(openItems, p.identifier);
   const n = tokens(p.identifier);
@@ -562,6 +562,7 @@ function ItemRow({ it, g }: { it: Item; g?: Group }) {
         <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
       </button>
       <span class="rbt-ps-c end">{n ? `${num(n)} Token` : ''}</span>
+      <ItemMenu it={it} g={g} acts={acts} />
       <Chev open={false} onClick={open} />
     </div>
   );

@@ -45,6 +45,8 @@
   background: transparent; color: var(--rbd-text2); font-size: 13px; line-height: 1; cursor: pointer;
 }
 .rbt-ib.rbt-ib:is(:hover, [aria-expanded='true']) { background: var(--rbd-bg3); color: var(--rbd-text1); }
+/* ✕ 的图形只占字的一半，要放大才和铅笔看着一样大 */
+.rbt-ib > .fa-xmark { font-size: 1.35em; }
 .rbt-ib.rbt-ib.fill { width: 36px; height: 32px; background: var(--rbd-raise); color: var(--rbd-text1); }
 .rbt-ib.rbt-ib.fill.small { width: 28px; height: 28px; font-size: 12px; }
 .rbt-ib.rbt-ib.fill:is(:hover, [aria-expanded='true']) { background: var(--rbd-raise-hover); }

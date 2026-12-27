@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
 import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
-import { isPhone, ActionRow, MoreMenu } from '../ui/Menu';
+import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { ListBar, SideBar, SideFilter } from '../ui/SidePanel';
 import { NotesBio } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -733,10 +733,15 @@ function TrigPick({ e, a }: { e: WiEntry; a: RowActs }) {
   );
 }
 
-/** 一条的复制、移动到、删除：标题行的「⋯」，和展开内容最底部的按钮（foot） */
-function EntryActions({ e, a, foot }: { e: WiEntry; a: RowActs; foot?: boolean }) {
+/**
+ * 一条的复制、移动到、删除：行尾的「⋯」（收起、展开都在同一个位置），和展开内容最底部的按钮（foot）。
+ * trig：手机上收起的一行没有「触发方式」那一列，换触发方式也放进「⋯」
+ */
+function EntryActions({ e, a, foot, trig }: { e: WiEntry; a: RowActs; foot?: boolean; trig?: boolean }) {
   const [moving, setMoving] = useState(false);
-  const items = [
+  const cur = triggerOf(e);
+  const items: MoreItem[] = [
+    ...(trig ? TRIGGERS.filter((x) => x.v !== cur).map((x) => ({ icon: '', dot: x.v, text: t('改成{type}', { type: x.label }), onClick: () => setTrig(e, a, x.v) })) : []),
     { icon: 'fa-clone', text: t('复制'), onClick: a.onDuplicate },
     { icon: 'fa-folder-open', text: t('移动到'), next: true, onClick: () => setMoving(true) },
     { icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: a.onDelete },
@@ -761,6 +766,7 @@ function EntryRow({ e, onOpen, ...a }: RowActs & { e: WiEntry; onOpen: () => voi
         <PhoneMeta e={e} />
       </button>
       <RowMeta e={e} a={a} />
+      <EntryActions e={e} a={a} trig={isPhone()} />
       <Chev open={false} onClick={onOpen} />
     </div>
   );

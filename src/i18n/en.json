@@ -2339,5 +2339,6 @@
   "全局背景图": "Global background",
   "所有预设": "All presets",
   "所有世界书": "All lorebooks",
-  "所有美化": "All themes"
+  "所有美化": "All themes",
+  "改成{type}": "Change to {type}"
 }
