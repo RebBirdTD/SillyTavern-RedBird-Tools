@@ -197,6 +197,18 @@ export function ManageSeg({ label, disabled, options }: { label: string; disable
   );
 }
 
+/** 多选：一个个药丸，点一下选上 / 取消。选上的蓝底加 ✓（不只靠颜色） */
+export function Pills({ label, options, isOn, onToggle }: { label: string; options: [string, string][]; isOn: (v: string) => boolean; onToggle: (v: string, on: boolean) => void }) {
+  return (
+    <div class="rbt-wi-pills" role="group" aria-label={label}>
+      {options.map(([v, text]) => {
+        const on = isOn(v);
+        return <button key={v} type="button" class={'rbt-wi-pill' + (on ? ' on' : '')} aria-pressed={on} onClick={() => onToggle(v, !on)}>{on && <i class="fa-solid fa-check" aria-hidden="true" />}{text}</button>;
+      })}
+    </div>
+  );
+}
+
 export function pickState(picked: number, total: number): 'none' | 'some' | 'all' {
   return total > 0 && picked >= total ? 'all' : picked > 0 ? 'some' : 'none';
 }

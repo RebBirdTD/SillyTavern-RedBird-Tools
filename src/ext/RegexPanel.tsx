@@ -13,7 +13,7 @@ import { currentApi, readRegex } from '../st/regexStore';
 import { allCharacters, archiveVersion, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { heldByCard } from '../tools/env/setup';
 import { trash } from '../tools/trash';
-import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle } from '../ui/common';
+import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle } from '../ui/common';
 import { openImport } from '../ui/ImportDialog';
 import { MoreMenu, type MoreItem } from '../ui/Menu';
 import { matchText } from '../ui/pages/parts';
@@ -35,9 +35,9 @@ const fresh = signal('');
 
 const keyOf = (scope: RxScope, id: string): string => `${scope}:${id}`;
 const nameOf = (s: Any): string => s.scriptName || t('(未命名正则)');
-const PLACES: { value: number; label: string }[] = [
-  { value: PLACE.ai, label: t('AI 回复') }, { value: PLACE.user, label: t('我的输入') }, { value: PLACE.slash, label: t('斜杠命令') },
-  { value: PLACE.world, label: t('世界书') }, { value: PLACE.thinking, label: t('思考过程') },
+const PLACES: [string, string][] = [
+  [String(PLACE.ai), t('AI 回复')], [String(PLACE.user), t('我的输入')], [String(PLACE.slash), t('斜杠命令')],
+  [String(PLACE.world), t('世界书')], [String(PLACE.thinking), t('思考过程')],
 ];
 /** 替换成一大段网页的（美化卡片、状态栏）：只写「网页代码」，那一段看不出什么 */
 const isPage = (v: string) => v.length > 60 && /<(?:!doctype|html|div|style|details|table|section|script)\b/i.test(v);
@@ -302,14 +302,6 @@ function Area({ field, placeholder, label, name, code }: { field: ReturnType<typ
     value={field.value} onInput={field.type} onBlur={field.onBlur} />;
 }
 
-function Pills({ label, options, on, toggle }: { label: string; options: { value: number; label: string }[]; on: number[]; toggle: (v: number) => void }) {
-  return (
-    <div class="rbt-wi-pills" role="group" aria-label={label}>
-      {options.map((o) => { const yes = on.includes(o.value); return <button key={o.value} type="button" class={`rbt-wi-pill ${yes ? 'on' : ''}`} aria-pressed={yes} onClick={() => toggle(o.value)}>{yes && <i class="fa-solid fa-check" aria-hidden="true" />}{o.label}</button>; })}
-    </div>
-  );
-}
-
 /** 一张能展开的卡片 */
 const FoldCard = ({ title, sub, children }: { title: string; sub: string; children: ComponentChildren }) => (
   <Fold box="rbt-side-card fold" level="card" title={title} sub={sub}><div class="rbt-side-foldbody">{children}</div></Fold>
@@ -374,12 +366,11 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       </div>
       <div class="rbt-rx-f"><Area name={name.value} field={repl} label={t('替换成')} code placeholder={t('留空就是删掉')} /></div>
       <div class="rbt-rx-f"><span>{t('用在哪些文字上')}</span>
-        <Pills label={t('用在哪些文字上')} options={PLACES} on={place} toggle={(v) => { const on = !place.includes(v); void save((x: Any) => ({ placement: [...(x.placement ?? []).filter((p: number) => p !== v), ...(on ? [v] : [])] })); }} />
+        <Pills label={t('用在哪些文字上')} options={PLACES} isOn={(k) => place.includes(Number(k))} onToggle={(k, on) => { const v = Number(k); void save((x: Any) => ({ placement: [...(x.placement ?? []).filter((p: number) => p !== v), ...(on ? [v] : [])] })); }} />
         {!place.length && <small class="rbt-rx-bad">{t('至少选一个，不然这条不会运行。')}</small>}
       </div>
       <div class="rbt-rx-f"><span>{t('改哪里')}</span>
-        <Pills label={t('改哪里')} options={[{ value: 1, label: t('只改显示') }, { value: 2, label: t('只改发给 AI 的') }]} on={[...(s.markdownOnly ? [1] : []), ...(s.promptOnly ? [2] : [])]}
-          toggle={(v) => { void save(v === 1 ? { markdownOnly: !s.markdownOnly } : { promptOnly: !s.promptOnly }); }} />
+        <Pills label={t('改哪里')} options={[['markdownOnly', t('只改显示')], ['promptOnly', t('只改发给 AI 的')]]} isOn={(k) => !!s[k]} onToggle={(k, on) => { void save({ [k]: on }); }} />
         {!s.markdownOnly && !s.promptOnly && <small>{t('两个都没选：直接改存档里的原文，停用后也不会变回来。')}</small>}
       </div>
       <FoldCard title={t('更多设置')} sub={t('楼层范围、编辑时也运行、宏、去掉的文字')}>

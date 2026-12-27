@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
-import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
+import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
 import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { ListBar, SideBar, SideFilter } from '../ui/SidePanel';
 import { NotesBio } from '../ui/pages/parts';
@@ -956,18 +956,6 @@ function TriSeg({ label, value, onChange }: { label: string; value: unknown; onC
     <span class="rbt-vseg rbt-wi-tri" role="radiogroup" aria-label={label}>
       {TRI.map((o) => <button key={o.value} type="button" role="radio" aria-checked={cur === o.value} class={cur === o.value ? 'on' : ''} onClick={() => { if (cur !== o.value) onChange(triPatch(o.value)); }}>{o.label}</button>)}
     </span>
-  );
-}
-
-/** 多选：一个个药丸，点一下选上 / 取消。选上的蓝底加 ✓（不只靠颜色） */
-export function Pills({ label, options, isOn, onToggle }: { label: string; options: [string, string][]; isOn: (v: string) => boolean; onToggle: (v: string, on: boolean) => void }) {
-  return (
-    <div class="rbt-wi-pills" role="group" aria-label={label}>
-      {options.map(([v, text]) => {
-        const on = isOn(v);
-        return <button key={v} type="button" class={'rbt-wi-pill' + (on ? ' on' : '')} aria-pressed={on} onClick={() => onToggle(v, !on)}>{on && <i class="fa-solid fa-check" aria-hidden="true" />}{text}</button>;
-      })}
-    </div>
   );
 }
 

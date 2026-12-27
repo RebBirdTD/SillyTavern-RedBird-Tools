@@ -484,7 +484,7 @@ export function HomeGallery() {
         <div class="rbt-home-searchrow">
           <SearchBox class="rbt-home-search" placeholder={listing ? t('搜索文件夹') : t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />
           {/* 大图 / 列表：两个图标，亮的是现在的 */}
-          {!listing && <div class="rbt-home-view" role="group" aria-label={t('显示方式')}>
+          {!listing && <div class="rbt-vseg rbt-home-view" role="group" aria-label={t('显示方式')}>
             <button type="button" class={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} title={t('大图')} aria-label={t('大图')} onClick={() => setView('grid')}><i class="fa-solid fa-table-cells-large" /></button>
             <button type="button" class={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} title={t('列表')} aria-label={t('列表')} onClick={() => setView('list')}><i class="fa-solid fa-list" /></button>
           </div>}

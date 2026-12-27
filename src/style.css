@@ -390,13 +390,14 @@ body.rbt-resizing #sheld { transition: none !important; }
   transform: translateX(-50%); background: var(--rbd-accent);
 }
 @media (max-width: 1000px) { :is(.rbt-tabs, .rbt-sheet-tabs) button { height: 38px; font-size: 14px; } }
-/* 第二排的筛选和切换（全部 / 已绑定、数值 / %、适用范围……）：小号分段控件，按内容宽度靠左 */
+/* 几选一的切换（提示词 / 正则、数值 / %、头像形状……），和上面没有搜索框的筛选：分段控件，按内容宽度靠左。
+   有搜索框的列表，筛选用搜索框下面的药丸（SideFilter） */
 :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) {
   display: inline-flex; flex: none; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 9px; background: var(--rbd-bg3);
 }
 :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) button {
   flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none;
-  color: var(--rbd-text2); font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  color: var(--rbd-text2); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
 }
 :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) button:hover { color: var(--rbd-text1); }
 :is(.rbt-vseg, .rbt-seg2, .rbt-dock-subtabs .rbt-sheet-tabs) button:is(.active, .on) {

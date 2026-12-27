@@ -296,9 +296,10 @@ input.rbt-wi-textin { width: 220px !important; max-width: 100%; margin: 0 !impor
 .rbt-wi-grow-row.stack { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 0 12px; }
 .rbt-wi-grow-row.stack > .rbt-wi-gl small { margin-left: 4px; color: var(--t3); font-size: 12px; }
 .rbt-wi-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-button.rbt-wi-pill { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid transparent; background: var(--g3); color: var(--t1); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+/* 多选的药丸：和列表筛选的药丸一样大；没选中的有灰底（能一个个选），选中的带 ✓ */
+button.rbt-wi-pill { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--g3); color: var(--t1); font-size: 12px; cursor: pointer; white-space: nowrap; }
 button.rbt-wi-pill:hover { background: var(--g2h); }
-button.rbt-wi-pill.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-ink, var(--t1)); }
+button.rbt-wi-pill.on { background: var(--accent-soft); color: var(--accent-ink, var(--t1)); font-weight: 600; }
 button.rbt-wi-pill > i { font-size: 10px; }
 button.rbt-wi-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rbt-vseg.rbt-wi-tri { flex: none; }
@@ -311,7 +312,7 @@ button.rbt-wi-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .rbt-wi-more .rbt-wi-keys > .rbt-wi-chip { background: color-mix(in srgb, var(--t1) 18%, transparent); }
 .rbt-wi-more :is(input.text_pole, input.rbt-wi-num, .rbt-pick-box) { background: color-mix(in srgb, var(--t1) 12%, transparent) !important; }
 @media (max-width: 1000px) {
-  button.rbt-wi-pill { min-height: 36px; padding: 0 13px; }
+  button.rbt-wi-pill { min-height: 36px; font-size: 13px; }
   .rbt-wi-grow-row:has(> .rbt-wi-ctl > .rbt-wi-tri) { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 }
 @media (max-width: 374px) { .rbt-wi-grow-row:has(> .rbt-wi-ctl) { flex-wrap: wrap; gap: 6px; padding: 8px 0; } }

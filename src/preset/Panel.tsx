@@ -12,7 +12,7 @@ import { signal } from '@preact/signals';
 import { FoldHead } from '../ui/Fold';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, toast } from '../st/st';
-import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
+import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount } from '../ui/common';
 import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { nudgeRow } from '../core/rows';
 import { dragRow } from '../ui/dragRow';
@@ -24,7 +24,7 @@ import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage
 import { Sheet } from '../ui/Sheet';
 import { focusSection, openDetail, openGlobal } from '../ui/views';
 import { PresetRegex, presetRegexList } from '../ext/RegexPanel';
-import { BookFaces, Chev, NumBox, Pills } from '../wi/Editor';
+import { BookFaces, Chev, NumBox } from '../wi/Editor';
 import { archiveVersion, currentPresetName, presetNames, switchPreset, thumbnailUrl } from '../tools/cards/cards';
 import { globalValue } from '../tools/env/setup';
 import { mayLeave, setGlobalPreset } from './leave';
