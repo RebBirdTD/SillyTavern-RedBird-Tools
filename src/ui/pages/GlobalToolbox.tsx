@@ -159,7 +159,7 @@ export function readCollapsed(): Record<string, string[]> {
 }
 
 /** 一个文件夹：标题行点一下收起 / 展开，右边 ⋯ 里重命名、删除文件夹（里面的东西留着）。 */
-export function Folder({ kind, label, name, count, total = count, mark, managing, onToggle, children }: { /** 筛选前一共几个：删文件夹时全都会移出来 */ total?: number; /** 收起时写在名字后面（里面有当前人设） */ mark?: ComponentChildren; kind: SourceKind; /** 里面是什么（「预设」），删文件夹时要说 */ label: string; name: string; count: number; managing: boolean; onToggle?: () => void; children: preact.ComponentChildren }) {
+export function Folder({ kind, label, name, count, total, mark, managing, onToggle, children }: { /** 筛选前一共几个：删文件夹时全都会移出来（点了才数） */ total: () => number; /** 收起时写在名字后面（里面有当前人设） */ mark?: ComponentChildren; kind: SourceKind; /** 里面是什么（「预设」），删文件夹时要说 */ label: string; name: string; count: number; managing: boolean; onToggle?: () => void; children: preact.ComponentChildren }) {
   const [collapsed, setCollapsed] = useState(() => (readCollapsed()[kind] ?? []).includes(name));
   const toggle = () => {
     const all = readCollapsed();
@@ -175,7 +175,7 @@ export function Folder({ kind, label, name, count, total = count, mark, managing
     if (to && to !== name) renameSeries(kind, name, to);
   };
   const remove = async () => {
-    if (await confirmText(t('删除文件夹「{name}」？', { name }), t('里面的 {n} 个{label}会保留在库中，不会被删除。', { n: total, label }), t('删除文件夹'))) renameSeries(kind, name, '');
+    if (await confirmText(t('删除文件夹「{name}」？', { name }), t('里面的 {n} 个{label}会保留在库中，不会被删除。', { n: total(), label }), t('删除文件夹'))) renameSeries(kind, name, '');
   };
   return (
     <div class={`rbt-folder ${collapsed ? 'collapsed' : ''}`}>
@@ -247,15 +247,17 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   const groups = useMemo(() => (searching ? [] : groupBySeries(kind, names)), [kind, searching, searching ? '' : names.join('\n'), sourcesTick.value]);
   const rest = groups.find((g) => !g.series)?.names ?? [];
   const loose = first && rest.includes(first) ? [first, ...rest.filter((n) => n !== first)] : rest;
-  const deletable = picked.filter((n) => !locked?.(n));
   const toggle = (n: string) => setPicked((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
   // 全选只选看得到的：收起的文件夹里的不算
   const [, redraw] = useState(0);
   const shut = searching ? [] : readCollapsed()[kind] ?? [];
   const seen = shut.length ? names.filter((n) => !shut.includes(sourceFor(kind, n).series)) : names;
   const allOn = seen.length > 0 && seen.every((n) => picked.includes(n));
+  // 勾了以后把文件夹收起来的，看不到了，移动和删除也不算
+  const chosen = shut.length ? picked.filter((n) => !shut.includes(sourceFor(kind, n).series)) : picked;
+  const deletable = chosen.filter((n) => !locked?.(n));
   const done = () => { org.stop(); setPicked([]); setTarget(null); };
-  const moveTo = (folder: string) => { setSeries(kind, picked, folder); setPicked([]); setMoving(false); };
+  const moveTo = (folder: string) => { setSeries(kind, chosen, folder); setPicked([]); setMoving(false); };
   const newFolder = async () => {
     const n = await askText(t('新建文件夹'), '', t('下一步'));
     if (!n) return;
@@ -271,7 +273,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   const del = async () => {
     if (!deletable.length) return;
     const shown = deletable.length <= 6 ? quoteNames(deletable) : t('{names} 等 {n} 个@@列表', { names: quoteNames(deletable.slice(0, 6)), n: deletable.length, more: deletable.length - 6 });
-    const kept = picked.filter((n) => locked?.(n));
+    const kept = chosen.filter((n) => locked?.(n));
     const note = deleteNote?.(deletable);
     const keptLine = kept.length ? `${t('{names}{why}，不会删除。', { names: quoteNames(kept), why: String(locked?.(kept[0])) })}\n\n` : '';
     const ok = await confirmText(t('删除 {n} 个{label}？', { n: deletable.length, label }), `${shown}\n\n${keptLine}${note ? `${note}\n\n` : ''}${t('删除前自动备份。删除后 15 秒内可撤销。')}`, t('删除'));
@@ -320,7 +322,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
       <div ref={org.ref} class={`rbt-folder-list ${kind === 'world' ? 'rbt-wi-books' : ''}`}>
         {!searching && groups.filter((g) => g.series).map((g) => (
-          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={allNames.filter((n) => sourceFor(kind, n).series === g.series).length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{g.names.map(row)}</Folder>
+          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={() => allNames.filter((n) => sourceFor(kind, n).series === g.series).length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{g.names.map(row)}</Folder>
         ))}
         <SideRows list={searching ? names : loose} render={row} />
         {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('还没有{label}', { label })}</Empty>}
@@ -328,18 +330,18 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       {managing && (
         <ManageBar label={t('对选中的{label}', { label })}
           count={target ? t('选择要移入「{name}」的{label}', { name: target, label }) : undefined}
-          all={{ state: allOn ? 'all' : pickState(picked.length, Infinity), disabled: !seen.length, onClick: () => setPicked(allOn ? [] : seen) }}
+          all={{ state: allOn ? 'all' : pickState(chosen.length, Infinity), disabled: !seen.length, onClick: () => setPicked(allOn ? [] : seen) }}
           onExit={done}
           end={target && (
             <>
               <ManageBtn onClick={done}>{t('取消')}</ManageBtn>
-              <ManageBtn primary disabled={!picked.length} onClick={() => { setSeries(kind, picked, target); done(); }}>{picked.length ? t('移入 {n} 个', { n: picked.length }) : t('移入')}</ManageBtn>
+              <ManageBtn primary disabled={!chosen.length} onClick={() => { setSeries(kind, chosen, target); done(); }}>{chosen.length ? t('移入 {n} 个', { n: chosen.length }) : t('移入')}</ManageBtn>
             </>
           )}>
           {!target && (
             <>
               <Popup title={t('移到文件夹')} open={moving} onClose={() => setMoving(false)} options={folderOptions} cls="rbt-move">
-                <ManageBtn icon="fa-folder-open" chevron disabled={!picked.length} pressed={moving} onClick={() => setMoving(!moving)}>{t('移动')}</ManageBtn>
+                <ManageBtn icon="fa-folder-open" chevron disabled={!chosen.length} pressed={moving} onClick={() => setMoving(!moving)}>{t('移动')}</ManageBtn>
               </Popup>
               <ManageBtn icon="fa-trash-can" danger disabled={!deletable.length || busy} onClick={() => { void del(); }}>{busy ? t('正在删除…') : deletable.length ? t('删除 ({n})', { n: deletable.length }) : t('删除')}</ManageBtn>
             </>

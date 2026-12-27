@@ -318,7 +318,8 @@ export async function setTagOn(items: CharItem[], tagId: string, add: boolean): 
   const keys = [...new Set(items.map((it) => charOf(it)?.avatar).filter(Boolean) as string[])].filter((k) => add || map[k]?.includes(tagId));
   if (!m || !tag || !keys.length) return false;
   if (add) m.addTagsToEntity?.(tag, keys);
-  else m.removeTagFromEntity?.(tag, keys);
+  // 酒馆一次只去掉一个：同一个标签记了几遍的，去到没有为止
+  else for (let left = keys, i = 0; left.length && i < 20; left = left.filter((k) => map[k]?.includes(tagId)), i++) m.removeTagFromEntity?.(tag, left);
   charsTick.value++;
   return true;
 }
@@ -354,7 +355,7 @@ export async function createTag(name: string): Promise<string | null> {
   const m = await stModule('/scripts/tags.js');
   const list: Any[] = m?.tags ?? ctx().tags;
   if (!list) return null;
-  const same = list.find((t) => sameTagName(t.name, n));
+  const same = list.find((t) => t.name === n) ?? list.find((t) => sameTagName(t.name, n));
   if (same) return same.id;
   const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   list.push({

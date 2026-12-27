@@ -231,7 +231,7 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         filter={f} onFilter={(v) => { setF(v); setN(60); }}
         filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
       {groups.map((g) => (
-        <Folder key={g.name} kind="persona" label={t('人设')} name={g.name} count={g.list.length} total={ids.filter((x) => folderOf(x) === g.name).length} managing={managing}
+        <Folder key={g.name} kind="persona" label={t('人设')} name={g.name} count={g.list.length} total={() => ids.filter((x) => folderOf(x) === g.name).length} managing={managing}
           mark={<>{g.list.includes(now) && <NowTag />}{g.list.includes(def) && <GlobalTag />}</>} onToggle={() => redraw((v) => v + 1)}>{shut.includes(g.name) ? null : take(g.list).map(row)}</Folder>
       ))}
       {take(loose).map(row)}
