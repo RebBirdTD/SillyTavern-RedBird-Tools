@@ -13,7 +13,7 @@ import { FoldHead } from '../ui/Fold';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, toast } from '../st/st';
 import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount } from '../ui/common';
-import { isPhone, MoreMenu, type MoreItem } from '../ui/Menu';
+import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { nudgeRow } from '../core/rows';
 import { dragRow } from '../ui/dragRow';
 import { countAll, ListBar, scrollBox, SideBar, SideFilter } from '../ui/SidePanel';
@@ -397,10 +397,10 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
         <div class="rbt-wi-owner">
           {name === global && <GlobalTag />}
           {embedded && using && <NowTag />}
+          {total > 0 && <span class="rbt-wi-owner-n">{t('本轮约 {n} Token', { n: num(total) })} ·</span>}
           <button type="button" class="rbt-wi-ownerbtn" onClick={onCards}>
             <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('绑定 {n} 张卡', { n: cards.length }) : t('没有绑定角色卡')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
           </button>
-          {total > 0 && <span class="rbt-wi-owner-n">{t('本轮约 {n} Token', { n: num(total) })}</span>}
         </div>
         <NotesBio key={name} kind="preset" id={name} onEdit={() => setNotes(name)} />
       </div>
@@ -518,15 +518,17 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
 
 interface ItemActs { groupsList: Group[]; moveTo: (ids: string[], to: string | null) => void; toNewGroup: (ids: string[]) => Promise<void> }
 
-function ItemMenu({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
+/** 一条提示词的操作：标题行的「⋯」，和展开内容最底部的按钮（foot） */
+function ItemMenu({ it, g, acts, foot }: { it: Item; g?: Group; acts: ItemActs; foot?: boolean }) {
   const [moving, setMoving] = useState(false);
   const p = it.p;
   const items: MoreItem[] = [];
   if (!p.marker) items.push({ icon: 'fa-clone', text: t('复制'), onClick: () => { addPrompt(p); } });
   if (canEditGroups() && !it.loose) items.push({ icon: 'fa-folder-open', text: t('移到分组'), next: true, onClick: () => setMoving(true) });
   if (canDelete(p)) items.push({ icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: () => removePrompts([p.identifier]) });
-  if (!items.length) return <span class="rbt-ps-nomore" />;
-  return <GroupPop groupsList={acts.groupsList} cur={g?.id} open={moving} onClose={() => setMoving(false)} onPick={(to) => acts.moveTo([p.identifier], to)} onNew={() => { void acts.toNewGroup([p.identifier]); }}><MoreMenu title={nameOf(p)} items={items} /></GroupPop>;
+  if (!items.length) return foot ? null : <span class="rbt-ps-nomore" />;
+  const move = (button: ComponentChildren) => <GroupPop groupsList={acts.groupsList} cur={g?.id} open={moving} onClose={() => setMoving(false)} onPick={(to) => acts.moveTo([p.identifier], to)} onNew={() => { void acts.toNewGroup([p.identifier]); }}>{button}</GroupPop>;
+  return foot ? <ActionRow items={items} wrapNext={move} /> : move(<MoreMenu title={nameOf(p)} items={items} />);
 }
 
 function GroupPop({ groupsList, cur, open, onClose, onPick, onNew, children }: { groupsList: Group[]; cur?: string; open: boolean; onClose: () => void; onPick: (to: string | null) => void; onNew: () => void; children: ComponentChildren }) {
@@ -614,6 +616,7 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
           <Pills label={t('什么时候发送')} options={[['', t('全部')], ...TRIGGERS]} isOn={(v) => (v ? trig.includes(v) : !trig.length)} onToggle={(v, on) => edit({ injection_trigger: !v ? [] : on ? [...trig, v] : trig.filter((x) => x !== v) })} />
           {['main', 'jailbreak'].includes(p.identifier) && <CheckRow label={t('禁止角色卡覆盖')} checked={!!p.forbid_overrides} onChange={(v) => edit({ forbid_overrides: v })} />}
         </div>}
+        <ItemMenu it={it} g={g} acts={acts} foot />
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ const KNOWN: Record<string, [number, number, number]> = {
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
   'ui/listRow.css': [0, 0, 1],
   'ui/side.css': [8, 12, 21],
-  'wi/wi.css': [11, 22, 23],
+  'wi/wi.css': [12, 22, 21],
 };
 
 export function count(css: string): [number, number, number] {

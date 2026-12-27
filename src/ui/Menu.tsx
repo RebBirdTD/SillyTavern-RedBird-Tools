@@ -7,7 +7,7 @@ import { createContext, type ComponentChildren, type Ref } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { iconBtnClass } from './Btn';
+import { Btn, iconBtnClass } from './Btn';
 
 /** 弹出的面板放在哪。酒馆的 body 自成一层，里面的东西盖不过和 body 并列的：悬浮球面板要放到 html 里 */
 export const OverlayHost = createContext<Element>(document.body);
@@ -44,6 +44,22 @@ export interface MoreItem { icon: string; text: string; sub?: string; danger?: b
  * 按钮常在会横向滚动、会裁切的容器里（表格、列表），所以电脑上用 fixed 坐标贴着按钮，下面放不下就往上弹。
  * 传了 children 就用它当按钮（比如表格里点角色的头像和名字打开），鼠标移上去显示 title 全文。
  */
+/**
+ * 展开的一条最底部：把标题行「⋯」里的操作直接列成带文字的按钮，看完、改完不用滑回去。
+ * 有下一步的那个（移动到）自己会弹出选择框，用 wrapNext 包住，弹框才贴着它。
+ */
+export function ActionRow({ items, wrapNext }: { items: MoreItem[]; wrapNext: (button: ComponentChildren) => ComponentChildren }) {
+  if (!items.length) return null;
+  return (
+    <div class="rbt-acts">
+      {items.map((x) => {
+        const button = <Btn key={x.text} small kind={x.danger ? 'danger' : undefined} aria-haspopup={x.next ? 'dialog' : undefined} onClick={x.onClick}><i class={`fa-solid ${x.icon}`} aria-hidden="true" />{x.text}</Btn>;
+        return x.next ? wrapNext(button) : button;
+      })}
+    </div>
+  );
+}
+
 /** 用别的内容当按钮、按钮又在屏幕左半边：菜单和按钮左边对齐往右弹。其余的右边对齐往左弹，不然会伸出窗口被切掉 */
 const fromLeft = (children: ComponentChildren, b: DOMRect): boolean => !!children && b.left < window.innerWidth / 2;
 

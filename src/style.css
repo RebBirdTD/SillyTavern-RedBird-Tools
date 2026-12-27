@@ -628,9 +628,9 @@ body.rbt-resizing #sheld { transition: none !important; }
 /* 详情页：顶部「‹ 返回」+ 标题 */
 .rbt-back {
   display: inline-flex; align-items: center; gap: 6px; margin: 0 0 var(--rbd-s-3) calc(-1 * var(--rbd-s-2)); padding: var(--rbd-s-1) var(--rbd-s-2);
-  min-height: 36px; border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  min-height: 36px; border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--t1); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
 }
-.rbt-back:hover { background: var(--accent-soft); }
+.rbt-back:hover { background: var(--g3); }
 .rbt-back i { font-size: 13px; }
 .rbt-detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: var(--rbd-s-3); }
 .rbt-detail-head h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; color: var(--t1); word-break: break-word; }

@@ -1059,12 +1059,15 @@ function ThemeDetail({ name }: { name: string }) {
 
 // -------------------------------------------------------------- host ---
 
+/** 从列表点进来的，返回写「所有××」，和正则、扩展一样；从另一样东西点进来的，写那样东西的名字 */
+const backText = (back: string): string => (back === GLOBAL_TAB_LABELS.presets ? t('所有预设') : back === GLOBAL_TAB_LABELS.worlds ? t('所有世界书') : back === GLOBAL_TAB_LABELS.looks ? t('所有美化') : back);
+
 function DetailBody() {
   const e = currentDetail()!;
   // data-rbt-detail：从别处点进来要滚到的那一块，只在这里面找（见 useFocusSection）
   return (
     <div class="rbt-detail-body" data-rbt-detail>
-      <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" /> {e.back}</button>
+      <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" /> {backText(e.back)}</button>
       {e.d.kind === 'card' && <CardPage avatar={e.d.avatar} embedded />}
       {e.d.kind === 'preset' && <PresetDetail name={e.d.name} />}
       {e.d.kind === 'world' && <WorldDetail name={e.d.name} />}

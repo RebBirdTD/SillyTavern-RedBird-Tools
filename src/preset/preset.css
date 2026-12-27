@@ -97,10 +97,7 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-nomore { width: 28px; }
 
 .rbt-ps-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px 14px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 0; }
-.rbt-ps-cardhead input.rbt-wi-titlein { margin-left: -8px !important; padding: 0 8px !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; font-size: 14px; }
 .rbt-ps-cardhead input.rbt-wi-titlein::placeholder { color: var(--t1) !important; opacity: 1 !important; }
-.rbt-ps-cardhead input.rbt-wi-titlein:is(:hover, :focus) { background: var(--g3) !important; }
-.rbt-ps-cardhead input.rbt-wi-titlein:focus { box-shadow: 0 0 0 2px var(--accent) !important; }
 .rbt-ps-cardbody { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 14px; }
 .rbt-ps-cardbody .rbt-wi-label { color: var(--t2); font-size: 12px; }
 .rbt-ps-links { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -154,7 +151,6 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
   body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own { --rbt-sheet-w: 100dvw; }
 }
 button.rbt-ps-textbtn .rbt-ps-count { margin-left: 6px; color: var(--t3); font-style: normal; }
-.rbt-ps-cardhead .rbt-wi-cardname { gap: 4px; }
 /* 「参数」标签窄的时候（停靠在旁边的工具箱）排成一列，不然滑条只剩几十像素 */
 .rbt-ps-gs { container-type: inline-size; }
 @container (max-width: 640px) { .rbt-ps-gs > .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); } }

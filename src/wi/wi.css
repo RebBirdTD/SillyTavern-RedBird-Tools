@@ -25,7 +25,7 @@ button.rbt-wi-book[disabled] { opacity: 1; cursor: default; }
 .rbt-wi-field > .rbt-wi-label { width: 120px; flex: none; color: var(--t1); font-size: 13px; }
 .rbt-wi-field .rbt-select { flex: 0 1 220px; }
 .rbt-wi-unit { color: var(--t3); font-size: 12px; }
-input.rbt-wi-num { width: 84px !important; flex: none; min-height: 32px; text-align: right; font-variant-numeric: tabular-nums; margin: 0 !important; }
+input.rbt-wi-num { width: 84px !important; flex: none; min-height: 32px; font-variant-numeric: tabular-nums; margin: 0 !important; }
 input.rbt-wi-num::placeholder { color: var(--t3); }
 
 /* 小块（已启用的书、关键字） */
@@ -63,7 +63,7 @@ button.rbt-wi-main:focus-visible { outline: 2px solid var(--accent); outline-off
 /* 表头：和条目同样的列 */
 .rbt-wi-colhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 88px minmax(90px, 150px) 56px 14px; align-items: center; gap: 8px; padding: 0 12px; margin-bottom: -4px; }
 .rbt-wi-colhead.pick { grid-template-columns: 40px minmax(0, 1fr) 88px minmax(90px, 150px) 56px 48px; }
-.rbt-wi-colhead > .rbt-wi-colname { display: flex; align-items: center; gap: 12px; padding-left: 15px; } /* 让出圆点的宽度，和名字对齐 */
+.rbt-wi-colhead > .rbt-wi-colname { display: flex; align-items: center; gap: 12px; }
 .rbt-wi-colhead > .end { padding-right: 6px; }
 .rbt-wi-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #4cb782; }
 .rbt-wi-dot.constant { background: #4a9df8; }
@@ -72,14 +72,10 @@ button.rbt-wi-main:focus-visible { outline: 2px solid var(--accent); outline-off
 /* 展开的条目：一张卡片，和上下的行、别的卡片分开 */
 .rbt-wi-card { border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-wi-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px 14px; align-items: center; gap: 8px; padding: 4px 12px; }
-input.rbt-wi-titlein { flex: 1; min-width: 0; min-height: 34px; margin: 0 !important; font-weight: 600; font-size: 14px; background: transparent !important; border-color: transparent !important; }
-input.rbt-wi-titlein:hover { background: var(--g3) !important; }
-input.rbt-wi-titlein:focus { background: var(--g3) !important; border-color: var(--accent) !important; }
 .rbt-wi-cardname { display: flex; align-items: center; min-width: 0; }
-.rbt-wi-cardname > input.rbt-wi-titlein { padding: 0 7px !important; }
 .rbt-wi-cardbody { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
 .rbt-wi-cardbody > :is(.rbt-wi-label, .rbt-long-head):not(:first-child), .rbt-wi-fields { margin-top: calc(20px - 6px); } /* 加上 gap，一共 20px */
-.rbt-wi-cardbody > .rbt-wi-label { color: var(--t2); font-size: 12px; }
+.rbt-wi-cardbody :is(.rbt-wi-label, .rbt-wi-tok) { color: var(--t2); font-size: 12px; }
 .rbt-wi-label-row { display: flex; justify-content: space-between; }
 textarea.rbt-wi-content { width: 100%; min-height: 120px; resize: vertical; margin: 0 !important; font-size: 13px; line-height: 1.55; }
 .rbt-wi-fields { display: flex; flex-wrap: wrap; gap: 20px 16px; }
@@ -126,13 +122,27 @@ button.rbt-pick-box.rbt-wi-book.open { box-shadow: none; background: var(--g2); 
 .rbt-wi-book .rbt-pick-v { flex: none; min-width: 0; max-width: min(56vw, 560px); }
 .rbt-wi-head { gap: 4px; }
 /* 展开的条目：标题像标题（不套框，点了才出现输入框的底色），⋯ 和收起不套框 */
-.rbt-wi-cardhead input.rbt-wi-titlein { background: transparent !important; box-shadow: none !important; font-size: 15px; font-weight: 600; }
-.rbt-wi-cardhead input.rbt-wi-titlein:hover { background: var(--g3) !important; }
-.rbt-wi-cardhead input.rbt-wi-titlein:focus { background: var(--g3) !important; box-shadow: 0 0 0 2px var(--accent) !important; }
+/* 名字的位置和大小和收起时一样，展开时不会跳。世界书和预设共用 */
+input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein {
+  flex: none; width: calc(100% + 8px); min-height: 32px; margin: 0 0 0 -8px !important; padding: 0 8px !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 13px !important; font-weight: 600;
+}
+input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein:is(:hover, :focus) { background: var(--g3) !important; }
+input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein:focus { box-shadow: 0 0 0 2px var(--accent) !important; }
+/* 手机：字号要是 16px，不然 iPhone 点进去会放大页面；再整个缩到 13px 的样子 */
+@media (max-width: 1000px) {
+  input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein {
+    width: calc((100% + 8px) / 0.8125); height: 44px; min-height: 44px; margin: -4px 0 -4px -8px !important; padding: 0 calc(8px / 0.8125) !important;
+    font-size: 16px !important; transform: scale(0.8125); transform-origin: 0 50%;
+  }
+}
+/* 最底部的操作按钮 */
+.rbt-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hair); }
 
 /* 条目一行：电脑上只有标题一行，触发方式、插入位置、顺序各占一列；手机上标题下面一行灰字 */
 .rbt-wi-trig { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); font-size: 12px; white-space: nowrap; }
 .rbt-wi-sub { align-items: baseline; gap: 6px; }
+.rbt-wi-sub > .rbt-wi-dot { align-self: center; }
 .rbt-wi-row, button.rbt-wi-row.pick { min-height: 44px; }
 
 @media (max-width: 1000px) {
@@ -142,7 +152,6 @@ button.rbt-pick-box.rbt-wi-book.open { box-shadow: none; background: var(--g2); 
 /* ===== 这本书：书名（太长就换行，最多两行，手机三行）+「切换 ⌄」+ ⋯；下面一行是谁的书 ===== */
 .rbt-wi-headwrap { display: flex; flex-direction: column; gap: 4px; padding-top: var(--rbd-s-1); }
 .rbt-wi-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-h2.rbt-wi-title-h > i { margin-right: 8px; font-size: 0.8em; color: var(--t2); }
 h2.rbt-wi-title-h { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 0; font-size: 22px; font-weight: 700; line-height: 32px; color: var(--t1); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: default; }
 /* 还放不下的：点一下名字看全，再点收起 */
 h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
@@ -155,7 +164,6 @@ h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-bio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rbt-wi-owner-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-owner-n { flex: none; }
-.rbt-wi-ownerbtn + .rbt-wi-owner-n { color: var(--t3); }
 .rbt-wi-gs .rbt-wi-grow-row.chk > .rbt-check-row:has(.rbt-check-text > small) { align-items: flex-start; }
 /* 「绑定：卡名 ›」点了打开备注和角色卡；按钮看着就是一行字，上下留出手指点的地方，不撑高这一行 */
 .rbt-wi-ownerbtn { display: flex; align-items: center; gap: 7px; min-width: 0; margin: -6px 0; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
