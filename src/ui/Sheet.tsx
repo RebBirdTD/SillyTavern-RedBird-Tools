@@ -7,6 +7,7 @@ import { createPortal } from 'preact/compat';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { OverlayHost } from './Menu';
+import { IconBtn } from './Btn';
 
 const stop = (e: Event) => e.stopPropagation();
 
@@ -53,7 +54,7 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
       <div class={`rbt-sheet2 ${wide ? 'wide' : ''} ${cls ?? ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div class="rbt-sheet2-grab" aria-hidden="true" />
         <div class="rbt-sheet2-head">
-          {onBack && <button type="button" class="rbt-iconbtn" aria-label={t('返回')} onClick={onBack}><i class="fa-solid fa-chevron-left" /></button>}
+          {onBack && <IconBtn icon="fa-chevron-left" label={t('返回')} onClick={onBack} />}
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>
           {lead}
           {tools}

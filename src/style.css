@@ -856,7 +856,7 @@ label.rbt-imp-top { cursor: pointer; }
 .rbt-imp-pickrow > i, .rbt-imp-pickbtn > i { flex: none; font-size: 12px; color: var(--t3); }
 .rbt-imp-target > .rbt-imp-thumb, .rbt-imp-choice > .rbt-imp-thumb { width: 33px; height: 44px; }
 .rbt-imp .rbt-btn-small { flex: none; }
-.rbt-imp-clear { flex: none; width: 36px; height: 36px; margin-right: -10px; padding: 0; border: 0; background: none; color: var(--t2); font-size: 14px; cursor: pointer; }
+.rbt-imp-clear.rbt-ib.rbt-ib { margin-right: -6px; }
 .rbt-imp-pickbtn { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--t1); font: inherit; font-size: 14px; cursor: pointer; }
 .rbt-imp-sub { flex: none; margin: 0 0 -4px; font-size: 13px; font-weight: 400; color: var(--t3); }
 .rbt-imp-say { margin: 0; font-size: 13px; line-height: 1.6; color: var(--t2); }
@@ -1015,13 +1015,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 
 
 /* 行内的 ✎：打开对应的编辑界面（单条正则 → 酒馆的正则编辑窗口；一组 → 正则面板；脚本 → 酒馆助手） */
-.rbt-row-edit {
-  flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0;
-  border: 0; border-radius: var(--rbd-r-s); background: transparent; color: var(--t3); font-size: 11px; cursor: pointer;
-}
-.rbt-row-edit:hover { background: var(--g2h); color: var(--t1); }
-/* 手机上 ✎ 要好点：36px */
-@media (max-width: 1000px) { .rbt-row-edit { width: 36px; height: 36px; font-size: 13px; } }
 .rbt-env-item .rbt-row-edit { margin-left: auto; }
 .rbt-env-item .rbt-row-edit + .rbt-env-toggle { margin-left: 4px; }
 /* 右边的更新、设置、⋯ 之间只用这一行自己的间距（6px） */
@@ -1173,7 +1166,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ============================================== 手机上的点击区域（DESIGN.md「按钮」） ===
    能点的东西至少 32px 高，主要按钮 36px。放在文件最后，盖过上面电脑尺寸的设定。 */
 @media (max-width: 1000px) {
-  .rbt-panel .rbt-linkbtn, .rbt-scope .rbt-linkbtn, .rbt-imp .rbt-linkbtn { min-height: 32px; display: inline-flex; align-items: center; }
   .rbt-panel input:not([type=checkbox], [type=radio], [type=range]), .rbt-scope input:not([type=checkbox], [type=radio], [type=range]) { min-height: 36px; }
 }
 
@@ -1217,17 +1209,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
    和推荐的不一样 = 琥珀色一行加按钮。表单一行：左边短标签、中间值、右边状态和图标按钮。 */
 .rbt-frow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
 .rbt-frow-k { min-width: 2.6em; font-size: 12.5px; color: var(--t3); white-space: nowrap; }
-.rbt-panel .rbt-iconbtn, .rbt-scope .rbt-iconbtn {
-  flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
-  border: 0; border-radius: var(--rbd-r-s); cursor: pointer;
-  background: var(--rbd-fill);
-  color: var(--t2); font-size: 12px;
-}
-.rbt-panel .rbt-iconbtn:hover, .rbt-scope .rbt-iconbtn:hover { color: var(--t1); background: var(--rbd-fill-hover); }
 .rbt-link-row .rbt-frow-k { min-width: 5.5em; }
-@media (max-width: 1000px) {
-  .rbt-panel .rbt-iconbtn, .rbt-scope .rbt-iconbtn { width: 36px; height: 36px; font-size: 13px; }
-}
 
 /* 分区标题行：标题在左，打开编辑面板的按钮在右（和卡面的「编辑角色」一致） */
 .rbt-card-section-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
@@ -1402,10 +1384,9 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 .rbt-tip-icon { flex: none; line-height: 1.55; color: var(--rbd-warn); }
 .rbt-tip-text { flex: 1; min-width: 0; margin: 0; line-height: 1.55; }
 .rbt-tip .rbt-linkbtn { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-.rbt-tip-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--t3); cursor: pointer; }
-.rbt-tip-x:hover { background: color-mix(in srgb, var(--t1) 8%, transparent); color: var(--t1); }
+.rbt-tip-x.rbt-ib.rbt-ib { position: absolute; top: 8px; right: 8px; }
 /* 手机：✕ 36px；链接和文字一样高（不然一行被撑高，✕ 就对不齐第一行），点击区域用看不见的 ::after 往四周扩，够手指点 */
-@media (max-width: 1000px) { .rbt-tip { padding-right: 52px; } .rbt-tip-x { top: 4px; right: 4px; width: 36px; height: 36px; } .rbt-tip .rbt-linkbtn { position: relative; display: inline; min-height: 0; } .rbt-tip .rbt-linkbtn::after { content: ''; position: absolute; inset: -8px -10px; } }
+@media (max-width: 1000px) { .rbt-tip { padding-right: 52px; } .rbt-tip .rbt-linkbtn { position: relative; display: inline; min-height: 0; } .rbt-tip .rbt-linkbtn::after { content: ''; position: absolute; inset: -8px -10px; } }
 /* 提示条在卡片里：上下间距交给卡片自己的间距 */
 .rbt-hint.rbt-tip { margin: 0; }
 .rbt-series-suggest { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
@@ -1520,7 +1501,6 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
 .rbt-ct-more { padding: 2px 6px; border: 0; background: none; color: var(--rbd-text2); font: inherit; font-size: 12px; cursor: pointer; }
 .rbt-ct-more:hover { color: var(--rbd-text1); }
 .rbt-more { position: relative; display: inline-block; flex: none; }
-.rbt-more-btn { border: 0; background: transparent; }
 .rbt-more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 180px; display: flex; flex-direction: column; padding: 4px; border-radius: var(--rbd-r-m); background: var(--rbd-bg1); border: 1px solid var(--rbd-line); box-shadow: var(--rbd-shadow-menu); text-align: left; }
 .rbt-more-menu > button { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 0; border-radius: var(--rbd-r-s); background: none; color: var(--rbd-text1); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .rbt-more-menu > button:hover { background: var(--rbd-bg2); }
@@ -1621,7 +1601,7 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 /* 选项右边另一个按钮（人设的「编辑」）：和选项并排，不放在选项按钮里面 */
 .rbt-menu-row { display: flex; align-items: center; }
 .rbt-menu-row > .rbt-menu-opt { flex: 1; min-width: 0; width: auto; }
-.rbt-menu-row > .rbt-iconbtn { flex: none; margin-right: 8px; }
+.rbt-menu-row > .rbt-ib.rbt-ib { margin-right: 8px; }
 .rbt-menu-all .rbt-menu-tick { color: var(--t2); }
 .rbt-menu-foot { padding: 6px 8px 4px; }
 .rbt-menu-foot .rbt-btn { width: 100%; justify-content: center; }
@@ -1713,13 +1693,6 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
   border-radius: 16px 16px 0 0; border: 0; padding-bottom: calc(8px + env(safe-area-inset-bottom));
 }
 .rbt-menu-portal .rbt-menu-title { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 15px; font-weight: 600; color: var(--t1); }
-/* 小按钮和只有图标的按钮（铅笔、⋯）：聊天工具箱、全局工具箱一样，都是 26px 高（字上下 4px）。
-   手机上看起来一样矮，能点的范围用一层透明的 ::after 往外撑 5px，还是 36px 高，好点 */
-:is(.rbt-panel, .rbt-scope) .rbt-iconbtn { width: 26px; height: 26px; }
-@media (max-width: 1000px) {
-  :is(.rbt-panel, .rbt-scope) .rbt-iconbtn { width: 26px; height: 26px; position: relative; }
-  :is(.rbt-panel, .rbt-scope) .rbt-iconbtn::after { content: ''; position: absolute; inset: -5px; }
-}
 .rbt-group-head { display: flex; align-items: baseline; gap: 8px; margin-top: var(--rbd-s-3); padding: 4px 0 2px; font-size: 13px; font-weight: 600; color: var(--t2); }
 .rbt-group-head:first-child { margin-top: 0; }
 .rbt-group-head small { font-weight: 400; color: var(--t3); font-size: 12px; }
@@ -1901,8 +1874,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 /* ✕：这段聊天里不再提醒这一种。右上角，手机上点得到 */
 .rbt-banner { position: relative; }
 .rbt-banner > div > p { padding-right: 32px; }
-.rbt-banner-x { position: absolute; top: var(--rbd-s-1); right: var(--rbd-s-1); width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--t3); cursor: pointer; }
-.rbt-banner-x:hover { background: color-mix(in srgb, var(--t1) 8%, transparent); color: var(--t1); }
+.rbt-banner-x.rbt-ib.rbt-ib { position: absolute; top: var(--rbd-s-2); right: var(--rbd-s-2); }
 /* 页面分两组：「整段聊天」「这一轮」（DESIGN.md 的分组标题） */
 .rbt-flow-g { display: flex; flex-direction: column; gap: var(--rbd-s-3); margin-top: var(--rbd-s-4); }
 .rbt-flow-g > * { margin-top: 0; margin-bottom: 0; }
@@ -2062,12 +2034,6 @@ button.rbt-mbar-btn.primary:hover:not(:disabled) { background: var(--rbd-accent-
 .rbt-vseg.rbt-mbar-seg > button > span { position: relative; top: 1px; line-height: 1.2; display: inline-flex; align-items: center; gap: 6px; }
 .rbt-vseg.rbt-mbar-seg > button > span > .rbt-wi-dot { position: relative; top: -1px; }
 .rbt-vseg.rbt-mbar-seg > button:disabled { opacity: 0.45; cursor: default; }
-/* ✕ 退出管理：和顶上的「退出管理」一样 */
-button.rbt-mbar-exit {
-  display: grid; place-items: center; line-height: 1; flex: none; width: 32px; height: 32px; border-radius: 50%;
-  background: transparent; color: var(--rbd-text2); font-size: 15px;
-}
-button.rbt-mbar-exit:hover { background: var(--rbd-fill); color: var(--rbd-text1); }
 /* 从这条弹出的菜单往上开，不被屏幕底边截掉 */
 .rbt-mbar .rbt-pick .rbt-menu { top: auto; bottom: calc(100% + 10px); }
 .rbt-mbar .rbt-pick.rbt-move .rbt-menu { left: 0; right: auto; }
@@ -2085,7 +2051,6 @@ button.rbt-mbar-exit:hover { background: var(--rbd-fill); color: var(--rbd-text1
   .rbt-mbar { flex-wrap: wrap; row-gap: 6px; }
   .rbt-mbar > .rbt-mbar-all { order: 1; flex: 1 1 auto; justify-content: flex-start; min-height: 40px; }
   .rbt-mbar > :is(.rbt-mbar-exit, .rbt-mbar-end) { order: 2; }
-  .rbt-mbar > .rbt-mbar-exit { width: 40px; height: 40px; }
   .rbt-mbar > .rbt-mbar-acts { order: 3; flex: 1 1 100%; margin-left: 0 !important; flex-wrap: wrap; }
   .rbt-mbar > :is(.rbt-mbar-acts, .rbt-mbar-exit, .rbt-mbar-end)::before { display: none; }
   .rbt-mbar-acts button.rbt-mbar-btn { min-height: 40px; padding: 0 8px; gap: 5px; }
@@ -2110,7 +2075,8 @@ button.rbt-mbar-exit:hover { background: var(--rbd-fill); color: var(--rbd-text1
 .rbt-side-tools.rbt-side-rows.rbt-grows .rbt-side-row:hover { background: color-mix(in srgb, var(--t1) 11%, transparent); }
 .rbt-grows .rbt-gadd-row { padding-left: 14px; }
 /* 全局世界书的一行：右边「编辑」「拿掉」两个图标按钮挨着 */
-.rbt-grows .rbt-side-row > .rbt-row-edit { flex: none; width: 38px; height: 40px; margin: 0; font-size: 16px; color: var(--t2); }
+.rbt-grows .rbt-side-row > .rbt-ib.rbt-ib { margin-left: 4px; }
+.rbt-grows .rbt-side-row > .rbt-ib + .rbt-ib { margin-left: 8px; }
 /* 全局模型、全局人设：一条整行的选择框，和「全局预设」那条一样高 */
 .rbt-gpickrow .rbt-pick-row { display: block; }
 .rbt-gpickrow .rbt-pick-k { display: none; }

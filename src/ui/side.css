@@ -165,9 +165,8 @@ textarea.text_pole.rbt-rx-area.code { font-family: ui-monospace, SFMono-Regular,
 .rbt-ext-note > div { white-space: pre-wrap; }
 .rbt-ext-note small { font-size: 13px; color: var(--t3); }
 .rbt-ext-note > .rbt-linkbtn { padding: 4px 0 0; }
-/* 按钮好点，但不撑高这一行；不要底色，两行的按钮才不会连成一片 */
-.rbt-ext-kv > .rbt-iconbtn { flex: none; margin: -3px -6px -3px 0; background: none; }
-.rbt-side.phone .rbt-ext-kv > .rbt-iconbtn { margin: -10px -10px -10px 0; }
+/* 按钮好点，但不撑高这一行 */
+.rbt-ext-kv > .rbt-ib.rbt-ib { margin: -4px -6px -4px 0; }
 h3.rbt-ext-h { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--t2); }
 .rbt-ext-openown { margin-top: 12px; }
 .rbt-ext-go { align-self: flex-start; margin-bottom: 18px; }
@@ -206,7 +205,6 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side.phone .rbt-side-ht { flex: 1 1 170px; }
 .rbt-side.phone .rbt-side-acts { min-height: 40px; }
 .rbt-side.phone .rbt-wi-pill { min-height: 36px; }
-.rbt-side.phone .rbt-iconbtn { min-width: 40px; min-height: 40px; }
 /* 手机：列表很短时，检查更新这一行也在屏幕最下面 */
 .rbt-side.phone:has(> .rbt-side-keep:not([hidden]) > .rbt-side-upd) { display: flex; flex-direction: column; min-height: 100%; }
 /* 竖排的弹性布局里上下留白不合并：免得这一行出现、消失时列表跳 4 */

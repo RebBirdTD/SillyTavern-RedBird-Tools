@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ctx } from '../st/st';
 import { t } from '../i18n/i18n';
 import { birdSvg } from './bird';
+import { IconBtn, LinkBtn } from './Btn';
 
 /** 一段字大约多少 Token：停止改动半秒后再算（用酒馆的分词器，和酒馆面板里显示的一样）。还没算出来是 null。 */
 export function useTokenCount(text: string): number | null {
@@ -51,8 +52,8 @@ export function Tip({ children, action, onDismiss }: { children: ComponentChildr
   return (
     <div class="rbt-hint rbt-tip">
       <i class="fa-solid fa-lightbulb rbt-tip-icon" aria-hidden="true" />
-      <p class="rbt-tip-text">{children} <button type="button" class="rbt-linkbtn" onClick={action[1]}>{action[0]}</button></p>
-      <button type="button" class="rbt-tip-x" aria-label={t('忽略这条提醒')} title={t('忽略这条提醒')} onClick={onDismiss}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+      <p class="rbt-tip-text">{children} <LinkBtn onClick={action[1]}>{action[0]}</LinkBtn></p>
+      <IconBtn class="rbt-tip-x" icon="fa-xmark" label={t('忽略这条提醒')} onClick={onDismiss} />
     </div>
   );
 }
@@ -168,7 +169,7 @@ export function ManageBar({ label, count, all, onExit, end, children }: {
       </button>
       {children && <div class="rbt-mbar-acts">{children}</div>}
       {end ? <div class="rbt-mbar-end">{end}</div> : onExit && (
-        <button type="button" class="rbt-mbar-exit" title={t('退出管理')} aria-label={t('退出管理')} onClick={onExit}><i class="fa-solid fa-xmark" /></button>
+        <IconBtn class="rbt-mbar-exit" icon="fa-xmark" label={t('退出管理')} onClick={onExit} />
       )}
     </div>
   );

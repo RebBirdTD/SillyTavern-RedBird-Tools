@@ -26,8 +26,8 @@ input.text_pole.rbt-in.rbt-in { box-sizing: border-box; height: var(--rbt-in-h);
 :is(.rbt-field-label, .rbt-field-hint, .rbt-long-label, .rbt-rx-f > span, .rbt-wi-f > .rbt-wi-label) { line-height: 1.35; }
 
 /* 放大按钮：图标贴着输入框的右边，能点的范围不变 */
-:is(.rbt-panel, .rbt-scope) .rbt-long-head > .rbt-iconbtn { flex: none; justify-items: end; margin-block: -12px; padding: 0; }
-:is(.rbt-panel, .rbt-scope) .rbt-long-head > .rbt-iconbtn, :is(.rbt-panel, .rbt-scope) .rbt-long-head > .rbt-iconbtn:hover { background: transparent; }
+.rbt-long-head > .rbt-ib.rbt-ib { justify-items: end; margin-block: -12px; }
+.rbt-long-head > .rbt-ib.rbt-ib:hover { background: transparent; }
 
 /* 手机：16px，不然 iPhone 点进去会放大页面 */
 @media (max-width: 1000px) {

@@ -20,6 +20,7 @@ import { extMode, ownPanel, rxSheet, showExtension, showRegexPanel } from '../..
 import type { ComponentChildren } from 'preact';
 import { t } from '../../i18n/i18n';
 import { SearchBox } from '../Field';
+import { IconBtn } from '../Btn';
 
 const KIND_LABEL: Record<EnvItem['kind'], string> = {
   worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('扩展@@类型'), preset: t('预设'),
@@ -95,7 +96,7 @@ function SubItemRow({ sub, scope }: { sub: EnvSubItem; scope: RxScope }) {
   return (
     <ListRow name={sub.name} sub={sub.detail} off={!sub.enabled}>
       <Toggle checked={sub.enabled} onChange={onToggle} label={sub.name} title={t('点击开 / 关这一条')} />
-      <button type="button" class="rbt-iconbtn" title={t('编辑这条正则')} aria-label={t('编辑这条正则')} onClick={() => editRegex(scope, sub.id)}><i class="fa-solid fa-pen" /></button>
+      <IconBtn fill small icon="fa-pen" label={t('编辑这条正则')} onClick={() => editRegex(scope, sub.id)} />
     </ListRow>
   );
 }
@@ -163,9 +164,7 @@ export function openScriptManager(): void {
 /** A small ✎ button for a row: opens the right editor. */
 export function EditButton({ title, onClick }: { title: string; onClick: () => void }) {
   return (
-    <button type="button" class="rbt-row-edit" title={title} aria-label={title} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }}>
-      <i class="fa-solid fa-pen" />
-    </button>
+    <IconBtn class="rbt-row-edit" icon="fa-pen" label={title} onClick={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); onClick(); }} />
   );
 }
 
@@ -194,7 +193,7 @@ export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */
           <SideRow key={w} id={w} name={w} sub={owner && t('角色卡「{owner}」的书', { owner })} onClick={() => onOpen(w)}
             end={<>
               <EditButton title={t('编辑')} onClick={() => onOpen(w)} />
-              <button type="button" class="rbt-row-edit" disabled={busy} title={t('从全局里拿掉（书不会删）')} aria-label={t('从全局里拿掉（书不会删）')} onClick={() => { void remove(w, owner); }}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+              <IconBtn class="rbt-row-edit" icon="fa-xmark" disabled={busy} label={t('从全局里拿掉（书不会删）')} onClick={() => { void remove(w, owner); }} />
             </>} />
         );
       })}

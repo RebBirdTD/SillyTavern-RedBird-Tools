@@ -38,7 +38,7 @@ import {
 } from './bridge';
 import { setWiMode } from './mount';
 import { LongField } from '../ui/LongField';
-import { Btn, btnClass } from '../ui/Btn';
+import { Btn, LinkBtn, btnClass } from '../ui/Btn';
 import { ModeBtn, TitleAct } from '../ui/TitleBtn';
 import { TextInput } from '../ui/Field';
 
@@ -71,7 +71,7 @@ function NoBook() {
         <button type="button" class="rbt-home-btn" onClick={() => bookActions.create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建世界书')}</button>
         <button type="button" class="rbt-home-btn" onClick={() => bookActions.import()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('导入世界书')}</button>
       </div>
-      {total > 0 && <button type="button" class="rbt-linkbtn rbt-wi-nobook-all" onClick={() => openGlobal('worlds')}>{t('查看全部 {n} 本世界书（全局工具箱）', { n: total })}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+      {total > 0 && <LinkBtn class="rbt-wi-nobook-all" onClick={() => openGlobal('worlds')}>{t('查看全部 {n} 本世界书（全局工具箱）', { n: total })}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></LinkBtn>}
     </div>
   );
 }
@@ -358,7 +358,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       {list.length > 0 && (
         <div class={`rbt-wi-colhead ${managing ? 'pick' : ''}`}>
           <span>{managing ? '' : t('开关')}</span>
-          <span class="rbt-wi-colname">{t('名称')}{!managing && open.size >= 2 && <button type="button" class="rbt-linkbtn rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</button>}</span>
+          <span class="rbt-wi-colname">{t('名称')}{!managing && open.size >= 2 && <LinkBtn class="rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</LinkBtn>}</span>
           <span>{t('触发方式')}</span>
           <span>{t('插入位置')}</span>
           <span class="end">{t('顺序')}</span>
@@ -505,7 +505,7 @@ function EditorHead({ book, total, locked, embedded, onGone, onFill, onApplyOrde
       <div class="rbt-wi-head">
         <h2 class="rbt-wi-title-h" title={book} onClick={(e) => e.currentTarget.classList.toggle('full')}><i class="fa-solid fa-book-atlas" aria-hidden="true" />{book}</h2>
         {!locked && !embedded && picker}
-        {!locked && <MoreMenu title={book} items={[
+        {!locked && <MoreMenu fill title={book} items={[
           { icon: 'fa-globe', text: global ? t('取消全局') : t('设为全局世界书'), onClick: () => { void toggleGlobal(book, !global); } },
           { icon: 'fa-note-sticky', text: t('备注和绑定的角色卡'), next: true, onClick: () => setAbout({ book, edit: false }) },
           { icon: 'fa-wand-magic-sparkles', text: t('用关键字填空白标题'), onClick: () => onFill?.() },
@@ -1045,7 +1045,7 @@ function MoreSettings({ e, a }: { e: WiEntry; a: RowActs }) {
       <div class="rbt-wi-grow-row filter">
         <span class="rbt-wi-gl">{t('角色过滤')}</span>
         <span class="rbt-wi-ctl rbt-wi-filtersum">{filter || t('不过滤，所有角色都生效')}</span>
-        <button type="button" class="rbt-linkbtn rbt-wi-filterlink" onClick={() => { openWorldInST(a.book); setWiMode('st', String(e.comment ?? '').trim() || (e.key ?? [])[0] || String(e.content ?? '').trim().slice(0, 30)); }}>{t('在原版界面里改')} <i class="fa-solid fa-arrow-right" aria-hidden="true" /></button>
+        <LinkBtn class="rbt-wi-filterlink" onClick={() => { openWorldInST(a.book); setWiMode('st', String(e.comment ?? '').trim() || (e.key ?? [])[0] || String(e.content ?? '').trim().slice(0, 30)); }}>{t('在原版界面里改')} <i class="fa-solid fa-arrow-right" aria-hidden="true" /></LinkBtn>
       </div>
     </>,
     other: () => <>

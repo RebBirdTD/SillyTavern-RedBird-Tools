@@ -94,11 +94,9 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-sub { min-width: 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-ps-row.off :is(.rbt-ps-main, .rbt-ps-c), .rbt-ps-group.off :is(.rbt-ps-gname, .rbt-ps-n), .rbt-ps-pick.off .rbt-wi-main { opacity: 0.5; }
 .rbt-ps-card .rbt-ps-cardhead > .rbt-pick { width: auto; min-width: 0; }
-.rbt-ps :is(.rbt-ps-pick, .rbt-ps-cardhead) .rbt-more-btn { width: 32px; background: transparent; color: var(--t3); }
-.rbt-ps :is(.rbt-ps-pick, .rbt-ps-cardhead) .rbt-more-btn:is(:hover, [aria-expanded="true"]) { background: var(--g3); color: var(--t1); }
-.rbt-ps-nomore { width: 32px; }
+.rbt-ps-nomore { width: 28px; }
 
-.rbt-ps-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px 14px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 0; }
+.rbt-ps-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px 14px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 0; }
 .rbt-ps-cardhead input.rbt-wi-titlein { margin-left: -8px !important; padding: 0 8px !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; font-size: 14px; }
 .rbt-ps-cardhead input.rbt-wi-titlein::placeholder { color: var(--t1) !important; opacity: 1 !important; }
 .rbt-ps-cardhead input.rbt-wi-titlein:is(:hover, :focus) { background: var(--g3) !important; }
@@ -147,8 +145,6 @@ button.rbt-ps-textbtn > i { color: var(--t3); font-size: 11px; }
 .rbt-ps.phone .rbt-ps-row { min-height: 44px; }
 .rbt-ps.phone .rbt-ps-names { flex-direction: column; align-items: flex-start; gap: 2px; }
 .rbt-ps.phone .rbt-ps-names > * { max-width: 100%; }
-.rbt-ps.phone .rbt-ps-cardhead { grid-template-columns: 40px minmax(0, 1fr) 36px 14px; }
-.rbt-ps.phone :is(.rbt-ps-pick, .rbt-ps-cardhead) .rbt-more-btn { width: 36px; }
 .rbt-ps.phone:not(.embedded) .rbt-ps-wrap > .rbt-ps-group.open { top: 56px; }
 .rbt-ps.phone button.rbt-ps-fold > .rbt-ps-sub { display: none; }
 .rbt-ps.phone .rbt-ps-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 12px; }

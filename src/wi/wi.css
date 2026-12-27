@@ -17,7 +17,6 @@ button.rbt-wi-book { width: 100%; min-height: 36px; gap: 8px; }
 .rbt-wi-book .rbt-pick-v { font-weight: 600; font-size: 14px; }
 .rbt-wi-book-icon { color: var(--t3); flex: none; }
 /* ⋯ 和选书框一样高 */
-.rbt-wi-head .rbt-more-btn { width: 36px; height: 36px; min-height: 36px; }
 .rbt-wi-headwrap { display: flex; flex-direction: column; gap: 4px; }
 .rbt-wi-headwrap > .rbt-wi-label { color: var(--t2); font-size: 12px; }
 button.rbt-wi-book[disabled] { opacity: 1; cursor: default; }
@@ -72,7 +71,7 @@ button.rbt-wi-main:focus-visible { outline: 2px solid var(--accent); outline-off
 
 /* 展开的条目：一张卡片，和上下的行、别的卡片分开 */
 .rbt-wi-card { border-radius: var(--rbd-r-m); background: var(--g2); }
-.rbt-wi-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px 14px; align-items: center; gap: 8px; padding: 4px 12px; }
+.rbt-wi-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px 14px; align-items: center; gap: 8px; padding: 4px 12px; }
 input.rbt-wi-titlein { flex: 1; min-width: 0; min-height: 34px; margin: 0 !important; font-weight: 600; font-size: 14px; background: transparent !important; border-color: transparent !important; }
 input.rbt-wi-titlein:hover { background: var(--g3) !important; }
 input.rbt-wi-titlein:focus { background: var(--g3) !important; border-color: var(--accent) !important; }
@@ -123,8 +122,6 @@ button.rbt-pick-box.rbt-wi-book.open { box-shadow: none; background: var(--g2); 
 .rbt-wi-book .rbt-pick-v { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-book .rbt-wi-book-icon { display: none; }
 .rbt-wi-book .rbt-pick-ar { color: var(--t3); font-size: 12px; }
-.rbt-wi-head .rbt-more-btn { background: transparent; color: var(--t2); }
-.rbt-wi-head .rbt-more-btn:hover { background: var(--g2); }
 .rbt-wi-head > .rbt-pick { width: auto; }
 .rbt-wi-book .rbt-pick-v { flex: none; min-width: 0; max-width: min(56vw, 560px); }
 .rbt-wi-head { gap: 4px; }
@@ -132,8 +129,6 @@ button.rbt-pick-box.rbt-wi-book.open { box-shadow: none; background: var(--g2); 
 .rbt-wi-cardhead input.rbt-wi-titlein { background: transparent !important; box-shadow: none !important; font-size: 15px; font-weight: 600; }
 .rbt-wi-cardhead input.rbt-wi-titlein:hover { background: var(--g3) !important; }
 .rbt-wi-cardhead input.rbt-wi-titlein:focus { background: var(--g3) !important; box-shadow: 0 0 0 2px var(--accent) !important; }
-.rbt-wi-cardhead :is(.rbt-more-btn, .rbt-iconbtn) { background: transparent; }
-.rbt-wi-cardhead :is(.rbt-more-btn, .rbt-iconbtn):hover { background: var(--g3); }
 
 /* 条目一行：电脑上只有标题一行，触发方式、插入位置、顺序各占一列；手机上标题下面一行灰字 */
 .rbt-wi-trig { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); font-size: 12px; white-space: nowrap; }
@@ -152,11 +147,8 @@ h2.rbt-wi-title-h { flex: 0 1 auto; min-width: 0; margin: 0 6px 0 0; font-size: 
 /* 还放不下的：点一下名字看全，再点收起 */
 h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-head > .rbt-pick { flex: none; width: auto; }
-.rbt-wi-head .rbt-more-btn { width: 40px; height: 32px; min-height: 32px; border-radius: 8px; background: var(--rbd-raise); color: var(--t1); }
-.rbt-wi-head .rbt-more-btn:hover { background: var(--rbd-raise-hover); }
 /* 手机：⋯ 和「切换」一样高，名字的第一行和它们对齐中线（按钮 34px，字 32px） */
 @media (max-width: 1000px) {
-  .rbt-wi-head .rbt-more-btn { height: 34px; min-height: 34px; }
   .rbt-wi-head > h2.rbt-wi-title-h { margin-top: 1px; }
 }
 .rbt-wi-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; min-width: 0; color: var(--t2); font-size: 12.5px; }
@@ -243,6 +235,7 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
 @media (max-width: 1000px) {
   /* 手机：名字自己占满一行，按钮换到下一行，不抢名字的宽度；名字短时还是同一行 */
   .rbt-wi-head { flex-wrap: wrap; justify-content: flex-end; }
+  .rbt-wi-head:not(:has(> .rbt-pick)) { flex-wrap: nowrap; } /* 只有「⋯」：跟在标题右边，不单独占一行 */
   h2.rbt-wi-title-h { font-size: 20px; flex: 1 1 auto; margin-right: auto; -webkit-line-clamp: 3; }
   /* 手机：面板从底部弹出 */
   .rbt-sheet2-wrap { align-items: flex-end; }

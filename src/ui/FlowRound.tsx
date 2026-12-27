@@ -19,7 +19,7 @@ import { ContextChart, CostChart, TimeChart, useFloors } from './FlowChat';
 import { PART_NAME } from './FlowSent';
 import type { SentView } from '../core/sentItems';
 import { labelText, t, type Label } from '../i18n/i18n';
-import { Btn } from './Btn';
+import { Btn, IconBtn, LinkBtn } from './Btn';
 
 // ------------------------------------------------------------- 公共 ---
 
@@ -54,7 +54,7 @@ const tok = (n: number) => <>{fmtInt(n)}<small>t</small></>;
 
 /** 紧跟在设置名后面的「修改 ↗」：打开酒馆的预设面板，滚到这一项 */
 function EditLink({ field }: { field: 'context' | 'reply' }) {
-  return <button type="button" class="rbt-linkbtn rbt-edit" onClick={() => openPresetField(field)}>{t('修改 ↗')}</button>;
+  return <LinkBtn class="rbt-edit" onClick={() => openPresetField(field)}>{t('修改 ↗')}</LinkBtn>;
 }
 
 function Sec({ title, right, children }: { title: string; right?: preact.ComponentChildren; children: preact.ComponentChildren }) {
@@ -265,13 +265,13 @@ export function Banner({ data, onOpenSent }: { data: BannerData | null; onOpenSe
       <i class="fa-solid fa-circle-exclamation" />
       <div>
         <p>{data.title}</p>
-        <button type="button" class="rbt-banner-x" aria-label={t('这段聊天里不再提醒这一种')} title={t('这段聊天里不再提醒这一种')} onClick={() => dismiss(data.kind)}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+        <IconBtn class="rbt-banner-x" icon="fa-xmark" label={t('这段聊天里不再提醒这一种')} onClick={() => dismiss(data.kind)} />
         {data.body.map((line) => <small key={line}>{line}</small>)}
-        {button && <button type="button" class="rbt-linkbtn" onClick={button[1]}>{button[0]}</button>}
+        {button && <LinkBtn onClick={button[1]}>{button[0]}</LinkBtn>}
         {data.howTo && steps && <ol class="rbt-banner-steps">{data.howTo.map((step) => <li key={step}>{step}</li>)}</ol>}
         {data.cache && (
           <div class="rbt-banner-help">
-            <button type="button" class="rbt-linkbtn" aria-expanded={what} onClick={() => setWhat(!what)}>{t('缓存是什么？')}</button>
+            <LinkBtn aria-expanded={what} onClick={() => setWhat(!what)}>{t('缓存是什么？')}</LinkBtn>
             {what && <small>{CACHE_IS}</small>}
           </div>
         )}
@@ -440,7 +440,7 @@ export function WholeChatGroup({ onOpen }: { onOpen: () => void }) {
           <div class="rbt-usage-row"><span>{t('OpenRouter 账户余额')}<small>{t('累计充值 {a} · 已消费 {b}', { a: fmtMoney(bal.total), b: fmtMoney(bal.used) })}</small></span><b>{fmtMoney(bal.remaining)}</b></div>
         )}
         {isOR && bal === null && <p class="rbt-sec-note">{U.balanceFail}</p>}
-        {isOR && <button type="button" class="rbt-linkbtn rbt-usage-bill" onClick={() => window.open('https://openrouter.ai/activity', '_blank', 'noopener')}>{U.bill}</button>}
+        {isOR && <LinkBtn class="rbt-usage-bill" onClick={() => window.open('https://openrouter.ai/activity', '_blank', 'noopener')}>{U.bill}</LinkBtn>}
         {/* 去第二层的入口：和「查看输入明细」同一种整行按钮，不和上面的数据行长一样 */}
         {floors.length >= 2 && <Btn class="rbt-in-btn" onClick={onOpen}>{t('按楼层查看详细统计')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>}
       </section>

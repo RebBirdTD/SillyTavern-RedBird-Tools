@@ -18,7 +18,7 @@ import { countAll, ListBar, SideHead, SidePanel, SideRow } from '../ui/SidePanel
 import { HOMES, borrow, extensionItems, giveBack, markShown, type ExtItem } from './blocks';
 import { redrawStRegex } from './regex';
 import { extDetail, extSel } from './state';
-import { Btn } from '../ui/Btn';
+import { Btn, IconBtn } from '../ui/Btn';
 import { TextInput } from '../ui/Field';
 
 type Filter = 'all' | 'own' | 'st' | 'off';
@@ -247,14 +247,14 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
     try { await navigator.clipboard.writeText(url); toast('success', t('已复制链接。')); } catch { toast('error', t('没能复制。请长按或选中链接再复制。')); }
   };
   const link = (label: string, url: string) => (
-    <div class="rbt-ext-kv"><span>{label}</span><a href={url} title={url} target="_blank" rel="noopener noreferrer">{bare(url)}</a><button type="button" class="rbt-iconbtn" title={t('复制链接')} aria-label={t('复制链接')} onClick={() => { void copy(url); }}><i class="fa-regular fa-copy" /></button></div>
+    <div class="rbt-ext-kv"><span>{label}</span><a href={url} title={url} target="_blank" rel="noopener noreferrer">{bare(url)}</a><IconBtn icon="fa-regular fa-copy" label={t('复制链接')} onClick={() => { void copy(url); }} /></div>
   );
   return (
     <div class="rbt-ext">
       <SideHead title={x.name} sub={x.own ? [s?.author && `by ${s.author}`, (s?.version || x.version) && t('版本 {v}', { v: s?.version || x.version })].filter(Boolean).join(' · ') : isBlock(x) ? t('没认出这是哪个扩展的设置') : t('酒馆自带，跟着酒馆一起更新')}>
         {(st === 'new' || st === 'updating') && <Btn kind="primary" disabled={st === 'updating' || deletingPlugins.value} onClick={() => { void updatePlugins([x]); }}>{st === 'updating' ? t('正在更新') : t('更新@@按钮')}</Btn>}
         {!isBlock(x) && <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
-        {x.own && <MoreMenu title={x.name} items={[
+        {x.own && <MoreMenu fill title={x.name} items={[
           { icon: 'fa-thumbtack', text: pinned().includes(x.key) ? t('取消置顶') : t('置顶'), onClick: () => togglePin(x.key) },
           { icon: 'fa-pen', text: t('改作者和备注'), onClick: () => setEditing(true) },
           { icon: 'fa-code-branch', text: t('换分支、移动位置'), next: true, onClick: openManager },
@@ -267,7 +267,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
           <div class="rbt-side-card">
             {remote && link(t('原链接'), remote)}
             {home && !same && link(t('主页'), home)}
-            <div class="rbt-ext-kv"><span>{t('我的备注')}</span><div class="rbt-ext-note">{note ? <><div ref={clamp.ref} class={clamp.open ? 'open' : ''}><LinkText text={note} /></div>{clamp.more}</> : <small>{t('没有备注')}</small>}</div><button type="button" class="rbt-iconbtn" title={t('编辑备注')} aria-label={t('编辑备注')} onClick={() => setEditing(true)}><i class="fa-solid fa-pen" /></button></div>
+            <div class="rbt-ext-kv"><span>{t('我的备注')}</span><div class="rbt-ext-note">{note ? <><div ref={clamp.ref} class={clamp.open ? 'open' : ''}><LinkText text={note} /></div>{clamp.more}</> : <small>{t('没有备注')}</small>}</div><IconBtn icon="fa-pen" label={t('编辑备注')} onClick={() => setEditing(true)} /></div>
           </div>
         ))}
       {!x.enabled ? <Empty note>{t('这个扩展停用着。启用并刷新页面后，这里会显示它的设置。')}</Empty>

@@ -363,7 +363,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       <SideHead title={nameOf(s)} sub={scopeLine(scope)}>
         <Toggle checked={isOn(scope, s)} onChange={(v) => { void setOn(scope, [id], v); }} title={t('启用或停用「{name}」', { name: nameOf(s) })} />
         <Popup title={t('把「{name}」移到', { name: nameOf(s) })} placeholder={t('搜角色卡或预设')} open={moving} onClose={() => setMoving(false)} options={targets} cls="rbt-move">
-          <MoreMenu title={nameOf(s)} items={items} />
+          <MoreMenu fill title={nameOf(s)} items={items} />
         </Popup>
       </SideHead>
       {held && <div class="rbt-side-note">{t('「{name}」单独设了要不要用这一条，这里的开关改的是其他聊天。', { name: held })}</div>}

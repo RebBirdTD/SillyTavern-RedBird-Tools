@@ -391,7 +391,7 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
       <div class="rbt-wi-head">
         <h2 class="rbt-wi-title-h" title={name} onClick={(e) => e.currentTarget.classList.toggle('full')}>{name}</h2>
         {!locked && live && <Switcher name={name} dirty={dirty} onMoved={onMoved} />}
-        {!locked && <MoreMenu title={name} items={items} />}
+        {!locked && <MoreMenu fill title={name} items={items} />}
       </div>
       <div class="rbt-wi-bio">
         <div class="rbt-wi-owner">

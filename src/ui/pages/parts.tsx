@@ -31,7 +31,7 @@ import { closeSheet, useFocusSection } from '../views';
 import { openBookInEditor } from '../../shell/worldNote';
 import { t } from '../../i18n/i18n';
 import { LongField } from '../LongField';
-import { Btn } from '../Btn';
+import { Btn, IconBtn, LinkBtn } from '../Btn';
 import { SearchBox, TextInput } from '../Field';
 
 export const OK = 'var(--rbd-ok)';
@@ -118,7 +118,7 @@ export function useClamp(text: string) {
     setLong(el.scrollHeight > el.clientHeight + 2);
     return () => ro.disconnect();
   }, [el, text, open]);
-  const more = long && <button type="button" class="rbt-linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('收起') : t('展开')}</button>;
+  const more = long && <LinkBtn aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('收起') : t('展开')}</LinkBtn>;
   return { ref, open, more };
 }
 
@@ -134,7 +134,7 @@ export function NotesBio({ kind, id, onEdit }: { kind: SourceKind; id: string; o
       <div ref={ref} class={`rbt-bio-text ${open ? 'open' : ''}`}><LinkText text={text} /></div>
       <div class="rbt-bio-acts">
         {more}
-        <button type="button" class="rbt-linkbtn" onClick={onEdit}>{t('编辑备注')}</button>
+        <LinkBtn onClick={onEdit}>{t('编辑备注')}</LinkBtn>
       </div>
     </div>
   );
@@ -353,7 +353,7 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
             <Btn onClick={() => { setAdding(false); setLabel(''); setUrl(''); }}>{t('取消')}</Btn>
           </div>
         ) : (
-          <button type="button" class="rbt-linkbtn rbt-self-start" onClick={() => setAdding(true)}>{t('＋ 添加链接')}</button>
+          <LinkBtn class="rbt-self-start" onClick={() => setAdding(true)}>{t('＋ 添加链接')}</LinkBtn>
         )}
       </div>
 
@@ -361,7 +361,7 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
         {rec?.notes && !editing && (
           <div class="rbt-row-between">
             <small class="rbt-muted">{t('作者说明')}</small>
-            <IconBtn icon="fa-pen" title={t('编辑作者说明')} onClick={() => { setDraft(rec?.notes ?? ''); setEditing(true); }} />
+            <IconBtn fill small icon="fa-pen" label={t('编辑作者说明')} onClick={() => { setDraft(rec?.notes ?? ''); setEditing(true); }} />
           </div>
         )}
         {editing ? (
@@ -372,7 +372,7 @@ export function SourceSection({ info, bare }: { info: CardInfo; bare?: boolean }
               <Btn onClick={() => setEditing(false)}>{t('取消')}</Btn>
             </div>
           </>
-        ) : rec?.notes ? <LongText text={rec.notes} limit={600} /> : <button type="button" class="rbt-linkbtn rbt-self-start" onClick={() => { setDraft(''); setEditing(true); }}>{t('＋ 添加作者说明')}</button>}
+        ) : rec?.notes ? <LongText text={rec.notes} limit={600} /> : <LinkBtn class="rbt-self-start" onClick={() => { setDraft(''); setEditing(true); }}>{t('＋ 添加作者说明')}</LinkBtn>}
       </div>
     </>
   );
@@ -390,11 +390,6 @@ export function openWorldInST(name: string): void {
 /** 分区右上角打开酒馆编辑面板的按钮：短字（「编辑」「API 设置」），带 ↗ 表示会打开别的面板。 */
 export function OpenBtn({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
   return <Btn small title={title} onClick={onClick}>{label} ↗</Btn>;
-}
-
-/** 一个只有图标的按钮（有边框，看得出能点）。 */
-function IconBtn({ icon, title, onClick }: { icon: string; title: string; onClick: () => void }) {
-  return <button type="button" class="rbt-iconbtn" title={title} aria-label={title} onClick={onClick}><i class={`fa-solid ${icon}`} /></button>;
 }
 
 export const personaTick = signal(0);

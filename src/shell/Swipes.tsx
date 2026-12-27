@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NowTag } from '../ui/common';
-import { Btn } from '../ui/Btn';
+import { Btn, IconBtn } from '../ui/Btn';
 import { ModeBtn } from '../ui/TitleBtn';
 import { t } from '../i18n/i18n';
 import { chatBusy, chatId, confirmText, ctx, escHtml, toast } from '../st/st';
@@ -192,8 +192,8 @@ function Swipes({ id }: { id: number }) {
       lead={!inFull && <ModeBtn red title={t('酒馆原来的重roll窗口')} onClick={() => setSwipeWindow(id, 'st')} />}
       onBack={inFull ? () => setFull(false) : undefined}
       tools={!phone ? <small class="rbt-swp-keys">{t('← → 换看，回车就用这条')}</small> : inFull && <>
-        <button type="button" class="rbt-iconbtn" aria-label={t('上一条')} disabled={i === 0} onClick={() => go(-1)}><i class="fa-solid fa-arrow-left" /></button>
-        <button type="button" class="rbt-iconbtn" aria-label={t('下一条')} disabled={i === list.length - 1} onClick={() => go(1)}><i class="fa-solid fa-arrow-right" /></button>
+        <IconBtn fill icon="fa-arrow-left" label={t('上一条')} disabled={i === 0} onClick={() => go(-1)} />
+        <IconBtn fill icon="fa-arrow-right" label={t('下一条')} disabled={i === list.length - 1} onClick={() => go(1)} />
       </>}>
       {phone ? (full ? fullView : listView) : <>{listView}{fullView}</>}
     </Sheet>

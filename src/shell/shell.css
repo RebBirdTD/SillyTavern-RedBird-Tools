@@ -63,7 +63,6 @@ body.rbt-wandMenu #extensionsMenu .extensionsMenuExtensionButton, body.rbt-chatM
 .rbt-we-name > small > i { margin: 0 2px; font-size: 0.85em; }
 .rbt-we .rbt-ps-pick.group .rbt-we-name { font-weight: 600; }
 .rbt-we .rbt-ps-pick.off :is(.rbt-we-ic, .rbt-we-name) { opacity: 0.55; }
-.rbt-we .rbt-more-btn { background: transparent; color: var(--t3); }
 .rbt-we-empty { padding: 12px 14px 12px 42px; color: var(--t3); font-size: 13px; }
 
 body.rbt-shell {
@@ -879,7 +878,6 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-home-api { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-radius: var(--rbd-r-m); background: var(--rbd-bg2); color: var(--rbd-text1); margin-top: 0 !important; }
 .rbt-home-api > .rbt-btn { flex: none; }
 .rbt-home-note { margin: -8px 0 20px; font-size: 13px; color: var(--rbd-text2); line-height: 1.6; }
-.rbt-linkbtn { padding: 0 2px; border: 0; background: none; color: var(--rbd-accent); font: inherit; cursor: pointer; }
 .rbt-home-gallery .rbt-empty { padding-block: 80px; }
 
 /* ---- 卡片 ---- */
@@ -1928,7 +1926,6 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp .rbt-sheet2-t > small { flex: 0 999 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-swp .rbt-sheet2-head > .rbt-modebtn { margin-right: auto; }
 .rbt-swp-red { margin-right: auto; }
-.rbt-swp .rbt-iconbtn:disabled { opacity: 0.35; }
 .rbt-swp-list { flex: none; width: 390px; box-sizing: border-box; overflow-y: auto; padding: 12px; border-right: 1px solid var(--rbd-hairline); }
 .rbt-swp-rows { display: flex; flex-direction: column; gap: 8px; }
 .rbt-swp-jump { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; gap: 6px; margin-top: -12px; padding: 8px 2px; background: var(--rbd-bg1); color: var(--rbd-text2); font-size: 13px; }
@@ -1961,7 +1958,6 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp-main { margin-left: auto; }
 @media (max-width: 1000px) {
   .rbt-sheet2.rbt-swp { height: calc(100dvh - 44px); max-height: none; }
-  .rbt-swp .rbt-iconbtn { width: 40px; height: 40px; }
   .rbt-swp-list { flex: 1; width: 100%; border-right: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .rbt-swp-list > .rbt-swp-why { display: block; padding: 0 2px 10px; }
   .rbt-swp-text { padding: 14px 16px; }

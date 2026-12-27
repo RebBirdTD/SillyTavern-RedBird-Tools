@@ -36,3 +36,29 @@
 .rbt-btn.rbt-btn:disabled { opacity: 0.45; cursor: default; }
 /* 看着是灰的、但点得动：点了弹窗说明为什么现在不能用 */
 .rbt-btn.rbt-btn[aria-disabled='true'] { opacity: 0.45; }
+
+/* 只有图标的按钮（IconBtn）。没有底的 28px 见方；有底的和旁边的 Btn 一样高 */
+.rbt-ib.rbt-ib {
+  position: relative; box-sizing: border-box; flex: none;
+  display: inline-grid; place-items: center; width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: var(--rbd-r-s); box-shadow: none;
+  background: transparent; color: var(--rbd-text2); font-size: 13px; line-height: 1; cursor: pointer;
+}
+.rbt-ib.rbt-ib:is(:hover, [aria-expanded='true']) { background: var(--rbd-bg3); color: var(--rbd-text1); }
+.rbt-ib.rbt-ib.fill { width: 36px; height: 32px; background: var(--rbd-raise); color: var(--rbd-text1); }
+.rbt-ib.rbt-ib.fill.small { width: 28px; height: 28px; font-size: 12px; }
+.rbt-ib.rbt-ib.fill:is(:hover, [aria-expanded='true']) { background: var(--rbd-raise-hover); }
+.rbt-ib.rbt-ib:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: 1px; }
+.rbt-ib.rbt-ib:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 1000px) {
+  .rbt-ib.rbt-ib { font-size: 14px; }
+  .rbt-ib.rbt-ib.fill { width: 40px; height: 34px; }
+  .rbt-ib.rbt-ib.fill.small { width: 28px; height: 28px; font-size: 13px; }
+  .rbt-ib::after { content: ''; position: absolute; inset: -6px; }
+  .rbt-ib.fill:not(.small)::after { inset: -3px 0; }
+}
+
+/* 链接式按钮（LinkBtn） */
+.rbt-linkbtn { padding: 0 2px; border: 0; background: none; color: var(--rbd-accent); font: inherit; cursor: pointer; }
+.rbt-linkbtn:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: 2px; border-radius: var(--rbd-r-xs); }
+@media (max-width: 1000px) { .rbt-linkbtn { display: inline-flex; align-items: center; min-height: 32px; } }

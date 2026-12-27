@@ -27,7 +27,7 @@ import { TitleBar } from './TitleBar';
 import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
 import { LongField } from './LongField';
-import { Btn } from './Btn';
+import { Btn, IconBtn, LinkBtn } from './Btn';
 import { SearchBox, TextInput } from './Field';
 
 const draft = signal<ImportItem[] | null>(null);
@@ -213,9 +213,9 @@ function PickStep() {
           }} />
         </div>
         <footer class="rbt-imp-foot">
-          <button type="button" class="rbt-linkbtn" onClick={() => { closeImport(); importCharacterUrl(); }}>
+          <LinkBtn onClick={() => { closeImport(); importCharacterUrl(); }}>
             <i class="fa-solid fa-link fa-fw" /> {t('从链接导入角色卡')}
-          </button>
+          </LinkBtn>
         </footer>
       </section>
     </>
@@ -410,7 +410,7 @@ function PickCard({ it, onChange }: { it: ImportItem; onChange: (patch: Partial<
 }
 
 const ClearTarget = ({ onChange }: { onChange: (patch: Partial<ImportItem>) => void }) => (
-  <button type="button" class="rbt-imp-clear" title={t('不更新，另存一张')} aria-label={t('不更新，另存一张')} onClick={() => onChange({ replace: '', target: undefined })}><i class="fa-solid fa-xmark" aria-hidden="true" /></button>
+  <IconBtn class="rbt-imp-clear" icon="fa-xmark" label={t('不更新，另存一张')} onClick={() => onChange({ replace: '', target: undefined })} />
 );
 
 /** 「更新哪张卡」：盖在导入窗口上面的一页，能搜索。名字很像的排最前，其余按最近聊过排。 */
@@ -539,7 +539,7 @@ const NO_SOURCE: Source = { author: '', linkLabel: '', url: '', notes: '' };
 function SourceFields({ src, set, count }: { src: Source; set: (s: Source) => void; count: number }) {
   const [open, setOpen] = useState(false);
   const bad = src.url.trim() && !normalizeUrl(src.url);
-  if (!open) return <button type="button" class="rbt-linkbtn rbt-imp-more" onClick={() => setOpen(true)}>{t('＋ 记下作者、链接和备注（选填）')}</button>;
+  if (!open) return <LinkBtn class="rbt-imp-more" onClick={() => setOpen(true)}>{t('＋ 记下作者、链接和备注（选填）')}</LinkBtn>;
   return (
     <div class="rbt-imp-source">
       <div class="rbt-imp-source-head">

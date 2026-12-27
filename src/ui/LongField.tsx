@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { Sheet } from './Sheet';
+import { IconBtn } from './Btn';
 
 export function LongField({ title, sub, head, value, onInput, onBlur, rows = 5, placeholder, cls = '', macros, disabled, spellcheck, grow, onEsc }: {
   /** 放大后的标题，也是输入框读出来的名字 */ title: string;
@@ -30,7 +31,7 @@ export function LongField({ title, sub, head, value, onInput, onBlur, rows = 5, 
     <>
       <div class="rbt-long-head">
         <div class="rbt-long-label">{head}</div>
-        <button type="button" class="rbt-iconbtn" disabled={disabled} title={t('放大编辑')} aria-label={t('放大编辑')} onClick={() => setBig(true)}><i class="fa-solid fa-maximize" aria-hidden="true" /></button>
+        <IconBtn icon="fa-maximize" disabled={disabled} label={t('放大编辑')} onClick={() => setBig(true)} />
       </div>
       <textarea ref={small} class={`text_pole ${cls}`} rows={rows} onFocus={() => { touched.current = true; }} onKeyDown={onEsc && ((e) => { if (e.key === 'Escape' && !e.isComposing) onEsc(); })} {...(macros ? { 'data-macros': true } : {})} {...field} />
       {big && <BigEditor title={title} sub={sub} cls={cls} field={field} at={touched.current ? small.current?.selectionEnd : 0} onClose={() => { onBlur?.(); setBig(false); }} />}

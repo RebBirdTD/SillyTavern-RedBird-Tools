@@ -22,6 +22,7 @@ import { Empty } from './common';
 import { Fold } from './Fold';
 import { quoteNames, t } from '../i18n/i18n';
 import { SearchBox } from './Field';
+import { LinkBtn } from './Btn';
 
 interface Row {
   path: string;
@@ -180,7 +181,7 @@ export function VarsView() {
           <Select title={t('看某一楼当时的变量')} value={current.floor.index} end cls="rbt-vfloor" onChange={setSelected}
             options={[...diffs].reverse().map((d, i) => ({ value: d.floor.index, label: [i === 0 ? t('最新') : '', t('第 {n} 楼', { n: d.floor.index }), d.prev ? (d.changes.length ? t('变了 {n} 个', { n: d.changes.length }) : '') : t('初始值')].filter(Boolean).join(' · ') }))} />
         </div>
-        {!latest && <small class="rbt-muted">{t('正在看第 {n} 楼当时的值。', { n: current.floor.index })}<button type="button" class="rbt-linkbtn" onClick={() => setSelected(null)}>{t('回到最新')}</button></small>}
+        {!latest && <small class="rbt-muted">{t('正在看第 {n} 楼当时的值。', { n: current.floor.index })}<LinkBtn onClick={() => setSelected(null)}>{t('回到最新')}</LinkBtn></small>}
         {readers.length > 0 && <small class="rbt-muted">{readers.length > 2
           ? t('{names} 等 {n} 处会把全部变量发给 AI，所以任何变化都会影响下一轮。', { names: quoteNames(readers.slice(0, 2).map((r) => r.label)), n: readers.length })
           : t('{names}会把全部变量发给 AI，所以任何变化都会影响下一轮。', { names: quoteNames(readers.slice(0, 2).map((r) => r.label)), n: readers.length })}</small>}

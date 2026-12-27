@@ -12,6 +12,7 @@ import { ctx } from '../st/st';
 import { fmtTokens } from './common';
 import { Fold } from './Fold';
 import { t } from '../i18n/i18n';
+import { LinkBtn } from './Btn';
 
 const C_REPLY = 'var(--rbd-accent)';
 const C_PLUGIN = 'color-mix(in srgb, var(--t1) 45%, transparent)';
@@ -96,7 +97,7 @@ function Bars({ bars, lines, detail, selected, onSelect, agg, hotBin }: {
       {many && (
         <div class="rbt-chart-pages">
           {range
-            ? <><button type="button" class="rbt-linkbtn" onClick={() => { setZoom(null); setMode('all'); onSelect(null); }}>{t('‹ 全部')}</button><span>{t('第 {a}–{b} 楼', { a: shown[0].floor, b: shown[shown.length - 1].floor })}</span></>
+            ? <><LinkBtn onClick={() => { setZoom(null); setMode('all'); onSelect(null); }}>{t('‹ 全部')}</LinkBtn><span>{t('第 {a}–{b} 楼', { a: shown[0].floor, b: shown[shown.length - 1].floor })}</span></>
             : <span class="rbt-seg2" role="tablist">
               <button type="button" role="tab" aria-selected={mode === 'recent'} class={mode === 'recent' ? 'on' : ''} onClick={() => { setMode('recent'); onSelect(null); }}>{t('最近 {n} 楼', { n: PAGE })}</button>
               <button type="button" role="tab" aria-selected={mode === 'all'} class={mode === 'all' ? 'on' : ''} onClick={() => { setMode('all'); onSelect(null); }}>{t('全部')}</button>
@@ -122,7 +123,7 @@ function Bars({ bars, lines, detail, selected, onSelect, agg, hotBin }: {
       {selIdx >= 0 && selected != null && (
         <div class="rbt-chart-detail">
           {detail(selected)}
-          {roundOf(selected) && <button type="button" class="rbt-linkbtn" onClick={() => { flowFocus.value = selected; }}>{t('看这一轮的明细')}</button>}
+          {roundOf(selected) && <LinkBtn onClick={() => { flowFocus.value = selected; }}>{t('看这一轮的明细')}</LinkBtn>}
         </div>
       )}
     </div>

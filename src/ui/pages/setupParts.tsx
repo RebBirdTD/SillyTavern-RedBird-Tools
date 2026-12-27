@@ -24,7 +24,7 @@ import { GLOBAL_TAB_LABELS, openDetail, openGlobal, useFocusSection, type Detail
 import { GlobalTag, Toggle, useBatch } from '../common';
 import { ListRow, OwnerIcon } from '../ListRow';
 import { t } from '../../i18n/i18n';
-import { Btn } from '../Btn';
+import { Btn, IconBtn } from '../Btn';
 import { FoldHead } from '../Fold';
 import { SearchBox, TextInput } from '../Field';
 
@@ -282,7 +282,7 @@ export function UseRow({ name, on, sub, lead, action, onToggle, onEdit }: {
     <ListRow lead={lead} name={name} sub={sub} off={!on}>
       {action && <Btn small onClick={action.onClick}>{action.label}</Btn>}
       {onToggle && <Toggle checked={on} onChange={onToggle} label={name} title={on ? t('停用「{name}」', { name }) : t('启用「{name}」', { name })} />}
-      {onEdit && <button type="button" class="rbt-iconbtn" title={t('编辑「{name}」', { name })} aria-label={t('编辑「{name}」', { name })} onClick={onEdit}><i class="fa-solid fa-pen" /></button>}
+      {onEdit && <IconBtn fill small icon="fa-pen" label={t('编辑「{name}」', { name })} onClick={onEdit} />}
     </ListRow>
   );
 }
@@ -496,7 +496,7 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
         options={all.map((id) => ({
           key: id, title: personaName(id), sub: personaTitle(id) || undefined, lead: personaThumb(id), selected: !isGlobal && id === cur,
           onPick: () => { void apply(kind === 'global' ? 'card' : kind, id); },
-          side: <button type="button" class="rbt-iconbtn" title={t('编辑「{name}」', { name: personaLabel(id) })} aria-label={t('编辑「{name}」', { name: personaLabel(id) })} onClick={() => goto({ kind: 'persona', id })}><i class="fa-solid fa-pen" /></button>,
+          side: <IconBtn icon="fa-pen" label={t('编辑「{name}」', { name: personaLabel(id) })} onClick={() => goto({ kind: 'persona', id })} />,
         }))} />
       {kind === 'chat' && cardLevel && <div class="rbt-pick-hint">{t('这张卡的其他聊天用「{name}」。', { name: personaLabel(cardLevel) })}</div>}
     </FoldSection>

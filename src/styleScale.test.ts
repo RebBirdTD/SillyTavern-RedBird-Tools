@@ -16,11 +16,11 @@ const KNOWN: Record<string, [number, number, number]> = {
   'persona/persona.css': [4, 6, 6],
   'preset/preset.css': [0, 3, 4],
   'shell/shell.css': [30, 25, 53],
-  'style.css': [29, 38, 71],
+  'style.css': [28, 38, 71],
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
-  'ui/listRow.css': [0, 0, 2],
-  'ui/side.css': [8, 12, 23],
-  'wi/wi.css': [11, 23, 23],
+  'ui/listRow.css': [0, 0, 1],
+  'ui/side.css': [8, 12, 21],
+  'wi/wi.css': [11, 22, 23],
 };
 
 export function count(css: string): [number, number, number] {
@@ -49,6 +49,9 @@ describe('按钮', () => {
   it('都用 ui/Btn.tsx，不自己写 rbt-btn', () => {
     // 自己写 class 就会又冒出新的大小和颜色
     expect(Object.keys(code).filter((f) => !/\.test\.|\/Btn\.tsx$/.test(f) && /['"`\s]rbt-btn(?=['"`\s-])/.test(code[f]))).toEqual([]);
+  });
+  it('只有图标的、链接式的也在 ui/Btn.tsx（IconBtn、LinkBtn）', () => {
+    expect(Object.keys(code).filter((f) => !/\.test\.|\/Btn\.tsx$/.test(f) && /['"`\s](rbt-ib|rbt-iconbtn|rbt-linkbtn)(?=['"`\s])/.test(code[f]))).toEqual([]);
   });
 });
 
