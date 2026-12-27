@@ -179,7 +179,9 @@ export function relate(items: ImportItem[]): ImportItem[] {
   for (const [name, group] of byName) {
     if (group.length < 2) continue;
     const keep = group.find((g) => /.png$/i.test(g.file.name)) ?? group[0];
-    for (const g of group) if (g !== keep) { g.skip = true; g.dupOf = keep.file.name; g.note = t('这和「{file}」是同一张卡（{name}）。导入 PNG 就够了，它带头像。', { file: keep.file.name, name }); }
+    for (const g of group) if (g !== keep) { g.skip = true; g.dupOf = keep.file.name; g.note = /.png$/i.test(keep.file.name)
+      ? t('这和「{file}」是同一张卡（{name}）。导入 PNG 就够了，它带头像。', { file: keep.file.name, name })
+      : t('这和「{file}」是同一张卡（{name}），默认只导入那一个。', { file: keep.file.name, name }); }
   }
   const cards = items.filter((i) => i.kind === 'character' && !i.skip);
   if (cards.length !== 1 || !cards[0].card) return items;

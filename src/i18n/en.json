@@ -1161,6 +1161,7 @@
   "这个聊天": "This chat",
   "这个聊天还没有变量。": "This chat has no variables yet.",
   "这和「{file}」是同一张卡（{name}）。导入 PNG 就够了，它带头像。": "This is the same character as “{file}” ({name}). Import just the PNG. It includes the avatar.",
+  "这和「{file}」是同一张卡（{name}），默认只导入那一个。": "This is the same character as “{file}” ({name}). Only that file is imported by default.",
   "这就是「{name}」自带的那本世界书，导入卡时会一起导入（卡里 {inCard} 条，这个文件 {inFile} 条）。": "Comes with “{name}” and is imported with it. (Entries in the card: {inCard}. In this file: {inFile}.)",
   "这里管的是酒馆助手脚本。": "This page manages JS-Slash-Runner scripts.",
   "这是初始值": "These are the starting values",

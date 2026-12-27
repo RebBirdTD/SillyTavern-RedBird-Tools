@@ -140,7 +140,7 @@ function blocked(name: string, who: string, onDisk: number | null, saving: numbe
 }
 
 /** 保存请求的正文：一般是字符串；酒馆开了请求压缩时是 gzip，要先解开。 */
-async function bodyText(init?: RequestInit): Promise<string | null> {
+export async function bodyText(init?: RequestInit): Promise<string | null> {
   const b = init?.body;
   if (typeof b === 'string') return b;
   if (!b || new Headers(init?.headers ?? {}).get('Content-Encoding') !== 'gzip') return null;

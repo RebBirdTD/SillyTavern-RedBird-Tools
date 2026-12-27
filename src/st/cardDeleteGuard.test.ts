@@ -1,0 +1,61 @@
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('./st', () => ({ ctx: () => ({}), toast: () => {} }));
+import { guardCardDeletes } from './cardDeleteGuard';
+
+const A = 'a.png';
+/** 假服务器：保存会把文件写出来，和酒馆一样 */
+function server() {
+  const files = new Set([A, 'b.png']);
+  const log: string[] = [];
+  const gates: Record<string, Promise<void>> = {};
+  const orig = (async (input: string, init: RequestInit) => {
+    const what = input.split('/').pop()!;
+    const who = init.body instanceof FormData ? String(init.body.get('avatar_url')) : JSON.parse(String(init.body)).avatar_url;
+    log.push(`${what} ${who}`);
+    await gates[what];
+    if (what === 'get') return new Response('{}', { status: files.has(who) ? 200 : 404 });
+    if (what === 'edit') files.add(who);
+    if (what === 'delete') { if (files.has('locked')) return new Response('', { status: 400 }); files.delete(who); }
+    return new Response('OK');
+  }) as unknown as typeof fetch;
+  const f = guardCardDeletes(orig, () => ({}));
+  const form = (who: string) => { const b = new FormData(); b.set('avatar_url', who); return b; };
+  return {
+    files, log, gates,
+    edit: (who = A) => f('/api/characters/edit', { method: 'POST', body: form(who) }),
+    del: (who = A) => f('/api/characters/delete', { method: 'POST', body: JSON.stringify({ avatar_url: who }) }),
+  };
+}
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+describe('guardCardDeletes', () => {
+  it('deletes only after a save in progress has finished', async () => {
+    const s = server(); let open = () => {};
+    s.gates.edit = new Promise((r) => { open = r; });
+    const e = s.edit(); await tick(); const d = s.del(); await tick();
+    expect(s.log).toEqual(['edit a.png']);
+    open(); await Promise.all([e, d]);
+    expect(s.files.has(A)).toBe(false);
+  });
+  it('drops a save that comes during or after the deletion', async () => {
+    const s = server(); let open = () => {};
+    s.gates.delete = new Promise((r) => { open = r; });
+    const d = s.del(); await tick(); const e = s.edit(); await tick(); open();
+    await d; expect((await e).ok).toBe(true); await s.edit();
+    expect(s.files.has(A)).toBe(false);
+    expect(s.log.filter((x) => x.startsWith('edit'))).toEqual([]);
+  });
+  it('saves again once a card with the same file name is back', async () => {
+    const s = server(); await s.del(); s.files.add(A); await s.edit(); await s.edit();
+    expect(s.log).toEqual(['delete a.png', 'get a.png', 'edit a.png', 'edit a.png']);
+  });
+  it('still saves when the deletion failed', async () => {
+    const s = server(); s.files.add('locked'); await s.del(); await s.edit();
+    expect(s.log).toEqual(['delete a.png', 'edit a.png']);
+  });
+  it('does not hold up other cards', async () => {
+    const s = server(); s.gates.delete = new Promise(() => {}); void s.del(); await tick();
+    await s.edit('b.png');
+    expect(s.log).toContain('edit b.png');
+  });
+});

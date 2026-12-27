@@ -12,6 +12,7 @@ import { installNoteExpand } from './shell/noteExpand';
 import { installChatGuard } from './st/chatGuard';
 import { langChoice, setLangChoice, t, type LangChoice } from './i18n/i18n';
 import { installAvatarRefresh } from './st/avatarRefresh';
+import { installCardDeleteGuard } from './st/cardDeleteGuard';
 import { installUploadProgress } from './st/upload';
 import { installSlowLoadNotice } from './tools/diag';
 import { render } from 'preact';
@@ -550,6 +551,8 @@ installChatGuard();
 installUploadProgress();
 // 换头像后，左栏、顶栏、聊天里的头像马上换成新的
 installAvatarRefresh();
+// 删卡和保存卡排好先后，删掉的卡不会被晚到的保存写回来
+installCardDeleteGuard();
 // 浏览器默认只记前 250 个请求，酒馆加载到这里时早就满了；调大后，接下来下载角色卡列表的大小才记得下（导出诊断里用）
 try { performance.setResourceTimingBufferSize(1000); } catch { /* 老浏览器没有 */ }
 // 酒馆加载完（APP_READY）时看角色卡下载了多大，手机上太大就提醒一次；要在 init 之前挂上，免得错过
