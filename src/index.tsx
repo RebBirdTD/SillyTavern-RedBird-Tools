@@ -44,6 +44,7 @@ import { installCardLook } from './look/cardLook';
 import { APP_NAME, ctx, preloadModules, reloadChatSafe, saveSettings, settings, toast } from './st/st';
 import { DEFAULT_THINK_TAGS, parseThinkTags, prefixTag } from './core/think';
 import { installThinkFold, refreshThinkFold, thinkFoldSupported, thinkTags } from './tools/thinkFold';
+import { installPersonaFolders } from './st/personas';
 import { installStore } from './st/store';
 import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateCheck } from './tools/update';
 import { activeConnection, apiConnected, installModelGuard } from './tools/model';
@@ -344,6 +345,7 @@ async function init(): Promise<void> {
   installVarsWatch();
   installEnvWatch();
   installCardsWatch();
+  installPersonaFolders();
 
   const root = document.createElement('div');
   root.id = 'rbt-root';

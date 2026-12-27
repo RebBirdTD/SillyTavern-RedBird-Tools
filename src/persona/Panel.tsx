@@ -150,8 +150,6 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   const linked = (x: string) => personaCards(x).length > 0 || personaGroups(x).length > 0;
   const hits = ids.filter((x) => matchText(q, personaName(x), personaTitle(x)));
   const shown = hits.filter((x) => f === 'all' || linked(x) === (f === 'linked')).sort((a, b) => rank(a) - rank(b));
-  // 只对看得到的这些操作：勾了以后又搜索、筛选掉的不算
-  const chosen = managing ? shown.filter((x) => picked.includes(x)) : [];
   /** 刚新建、正在挑人设放进去的文件夹 */
   const [target, setTarget] = useState('');
   const [moving, setMoving] = useState(false);
@@ -164,6 +162,9 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   const loose = groups.length ? shown.filter((x) => !folderOf(x)) : shown;
   const [, redraw] = useState(0);
   const shut = readCollapsed().persona ?? [];
+  // 只对看得到的这些操作：勾了以后又搜索、筛选掉的，和收起的文件夹里的，都不算
+  const seen = groups.length ? shown.filter((x) => !shut.includes(folderOf(x))) : shown;
+  const chosen = managing ? seen.filter((x) => picked.includes(x)) : [];
   const moveTo = (name: string) => { setSeries('persona', chosen, name); setPicked([]); setMoving(false); };
   const newFolder = async () => {
     const name = await askText(t('新建文件夹'), '', t('下一步'));
@@ -230,14 +231,15 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
         filter={f} onFilter={(v) => { setF(v); setN(60); }}
         filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
       {groups.map((g) => (
-        <Folder key={g.name} kind="persona" label={t('人设')} name={g.name} count={g.list.length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{shut.includes(g.name) ? null : take(g.list).map(row)}</Folder>
+        <Folder key={g.name} kind="persona" label={t('人设')} name={g.name} count={g.list.length} total={ids.filter((x) => folderOf(x) === g.name).length} managing={managing}
+          mark={<>{g.list.includes(now) && <NowTag />}{g.list.includes(def) && <GlobalTag />}</>} onToggle={() => redraw((v) => v + 1)}>{shut.includes(g.name) ? null : take(g.list).map(row)}</Folder>
       ))}
       {take(loose).map(row)}
       {end}
       {!shown.length && ids.length > 0 && <Empty>{t('没有符合的人设')}</Empty>}
       {managing && (
         <ManageBar label={t('对选中的人设')} count={target ? t('选择要移入「{name}」的{label}', { name: target, label: t('人设') }) : t('全选@@短')}
-          all={{ state: pickState(chosen.length, shown.length), disabled: busy || !shown.length, onClick: () => setPicked(chosen.length === shown.length ? [] : shown) }}
+          all={{ state: pickState(chosen.length, seen.length), disabled: busy || !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}
           end={target && <>
             <ManageBtn onClick={() => manage(false)}>{t('取消')}</ManageBtn>
             <ManageBtn primary disabled={!chosen.length} onClick={() => { moveTo(target); manage(false); }}>{chosen.length ? t('移入 {n} 个', { n: chosen.length }) : t('移入')}</ManageBtn>

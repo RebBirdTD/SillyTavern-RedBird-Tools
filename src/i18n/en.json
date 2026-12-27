@@ -2361,5 +2361,6 @@
   "这个文件夹还没有角色。": "No characters in this folder yet.",
   "角色都在文件夹里": "All characters are in folders",
   "放进去 ({n})": "Add ({n})",
-  "放进去": "Add"
+  "放进去": "Add",
+  "没能放进「{name}」。请刷新页面再试一次。": "Couldn't add to “{name}”. Refresh the page and try again."
 }

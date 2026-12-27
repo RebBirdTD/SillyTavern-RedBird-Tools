@@ -417,12 +417,12 @@ export function HomeGallery() {
   // 记住的筛选已经没有卡了（问题修好了、取消了置顶、删了标签）：菜单里也没有这一项了，当成「全部」
   const filter: Filter = base.some((it) => inFilter(chosenFilter, it)) ? chosenFilter : 'all';
   const query = q.trim().toLowerCase();
-  // 最外面：「只在文件夹里显示」的卡先不列；搜索、筛选时照样找得到
+  // 最外面：「只在文件夹里显示」的卡先不列；搜索、筛选时照样找得到。管理时刚放进去的还勾着，先留在原处
   const outer = !folder && !aim && !query && filter === 'all';
   const hidden = outer ? hiddenInFolders(folders) : null;
-  const shown = sortCharacters(base.filter((it) => !hidden?.has(it) && inFilter(filter, it) && matchSearch(q, it.name, it.note, ...it.tags.map((t) => t.name))), sort);
+  const shown = sortCharacters(base.filter((it) => (!hidden?.has(it) || (managing && picked.has(it.key))) && inFilter(filter, it) && matchSearch(q, it.name, it.note, ...it.tags.map((t) => t.name))), sort);
   // 换了搜索词、筛选或排序：从头画起
-  const [n, setN, more] = useBatch(mainRef, shown.length, HOME_STEP, keptCount);
+  const [n, setN, more] = useBatch(mainRef, listing ? 0 : shown.length, HOME_STEP, keptCount);
   keptCount = n;
   const nFav = base.filter((x) => x.fav).length;
   const nProblem = base.filter((x) => x.problems.length).length;
@@ -438,12 +438,16 @@ export function HomeGallery() {
     setPicked(next);
   };
   const toggleAll = () => setPicked(pickedItems.length === selectable.length ? new Set() : new Set(selectable.map((x) => x.key)));
-  const stopManaging = () => { setManaging(false); setPicked(new Set()); setTarget(''); };
+  // 往文件夹里挑卡时搜的、筛的只用来找卡：挑完或取消，回到文件夹就清掉
+  const stopManaging = () => { if (target) { setQ(''); setFilter('all'); } setManaging(false); setPicked(new Set()); setTarget(''); };
+  // 挑的时候文件夹没了（在别处删掉、变回标签）：退出来，不能带着勾好的卡变成普通的多选
+  const lost = !!target && !aim;
+  useEffect(() => { if (lost) stopManaging(); }, [lost]);
   /** 去挑卡放进这个文件夹：列出还不在里面的卡，选好点「放进去」 */
   const pickInto = (id: string) => { setPicked(new Set()); setTarget(id); setManaging(true); setQ(''); setFilter('all'); if (mainRef.current) mainRef.current.scrollTop = 0; };
   const putIn = async () => {
     const n = pickedItems.length;
-    await setTagOn(pickedItems, target, true);
+    if (!(await setTagOn(pickedItems, target, true))) { toast('error', t('没能放进「{name}」。请刷新页面再试一次。', { name: aim?.name ?? '' })); return; }
     toast('success', t('已把 {n} 张卡放进「{name}」。', { n, name: aim?.name ?? '' }));
     stopManaging();
   };
@@ -531,7 +535,7 @@ export function HomeGallery() {
           <ManageBtn primary icon="fa-folder-plus" disabled={!pickedItems.length} onClick={() => { void putIn(); }}>{pickedItems.length ? t('放进去 ({n})', { n: pickedItems.length }) : t('放进去')}</ManageBtn>
         </ManageBar>
       )}
-      {managing && !aim && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}
+      {managing && !target && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}
     </main>
   );
 }

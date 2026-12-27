@@ -8,6 +8,7 @@
  * - 开关就是开关，按钮就是按钮；其余文字不可点，也不上色。
  */
 import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { APP_NAME, askText, chatId, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
 import { type ListAt, PersonaEditor, PersonaList, PersonaPanel } from '../../persona/Panel';
@@ -158,7 +159,7 @@ export function readCollapsed(): Record<string, string[]> {
 }
 
 /** 一个文件夹：标题行点一下收起 / 展开，右边 ⋯ 里重命名、删除文件夹（里面的东西留着）。 */
-export function Folder({ kind, label, name, count, managing, onToggle, children }: { kind: SourceKind; /** 里面是什么（「预设」），删文件夹时要说 */ label: string; name: string; count: number; managing: boolean; onToggle?: () => void; children: preact.ComponentChildren }) {
+export function Folder({ kind, label, name, count, total = count, mark, managing, onToggle, children }: { /** 筛选前一共几个：删文件夹时全都会移出来 */ total?: number; /** 收起时写在名字后面（里面有当前人设） */ mark?: ComponentChildren; kind: SourceKind; /** 里面是什么（「预设」），删文件夹时要说 */ label: string; name: string; count: number; managing: boolean; onToggle?: () => void; children: preact.ComponentChildren }) {
   const [collapsed, setCollapsed] = useState(() => (readCollapsed()[kind] ?? []).includes(name));
   const toggle = () => {
     const all = readCollapsed();
@@ -174,7 +175,7 @@ export function Folder({ kind, label, name, count, managing, onToggle, children 
     if (to && to !== name) renameSeries(kind, name, to);
   };
   const remove = async () => {
-    if (await confirmText(t('删除文件夹「{name}」？', { name }), t('里面的 {n} 个{label}会保留在库中，不会被删除。', { n: count, label }), t('删除文件夹'))) renameSeries(kind, name, '');
+    if (await confirmText(t('删除文件夹「{name}」？', { name }), t('里面的 {n} 个{label}会保留在库中，不会被删除。', { n: total, label }), t('删除文件夹'))) renameSeries(kind, name, '');
   };
   return (
     <div class={`rbt-folder ${collapsed ? 'collapsed' : ''}`}>
@@ -183,6 +184,7 @@ export function Folder({ kind, label, name, count, managing, onToggle, children 
           <i class={`fa-solid ${collapsed ? 'fa-folder' : 'fa-folder-open'} fa-fw rbt-folder-icon`} />
           <span class="rbt-folder-name">{name}</span>
           <span class="rbt-folder-count">{count}</span>
+          {collapsed && mark}
           <i class={`fa-solid ${foldIcon(!collapsed)} rbt-folder-caret`} aria-hidden="true" />
         </button>
         {!managing && <MoreMenu title={name} items={[
@@ -247,7 +249,11 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   const loose = first && rest.includes(first) ? [first, ...rest.filter((n) => n !== first)] : rest;
   const deletable = picked.filter((n) => !locked?.(n));
   const toggle = (n: string) => setPicked((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
-  const allOn = names.length > 0 && names.every((n) => picked.includes(n));
+  // 全选只选看得到的：收起的文件夹里的不算
+  const [, redraw] = useState(0);
+  const shut = searching ? [] : readCollapsed()[kind] ?? [];
+  const seen = shut.length ? names.filter((n) => !shut.includes(sourceFor(kind, n).series)) : names;
+  const allOn = seen.length > 0 && seen.every((n) => picked.includes(n));
   const done = () => { org.stop(); setPicked([]); setTarget(null); };
   const moveTo = (folder: string) => { setSeries(kind, picked, folder); setPicked([]); setMoving(false); };
   const newFolder = async () => {
@@ -314,7 +320,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
       <div ref={org.ref} class={`rbt-folder-list ${kind === 'world' ? 'rbt-wi-books' : ''}`}>
         {!searching && groups.filter((g) => g.series).map((g) => (
-          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} managing={managing}>{g.names.map(row)}</Folder>
+          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={allNames.filter((n) => sourceFor(kind, n).series === g.series).length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{g.names.map(row)}</Folder>
         ))}
         <SideRows list={searching ? names : loose} render={row} />
         {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('还没有{label}', { label })}</Empty>}
@@ -322,7 +328,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       {managing && (
         <ManageBar label={t('对选中的{label}', { label })}
           count={target ? t('选择要移入「{name}」的{label}', { name: target, label }) : undefined}
-          all={{ state: allOn ? 'all' : pickState(picked.length, Infinity), disabled: !names.length, onClick: () => setPicked(allOn ? [] : names) }}
+          all={{ state: allOn ? 'all' : pickState(picked.length, Infinity), disabled: !seen.length, onClick: () => setPicked(allOn ? [] : seen) }}
           onExit={done}
           end={target && (
             <>

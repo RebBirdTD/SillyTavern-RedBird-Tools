@@ -79,7 +79,8 @@ function tagsFor(key: string): TagInfo[] {
   const c = ctx();
   const ids: string[] = c.tagMap?.[key] ?? [];
   const all: Any[] = c.tags ?? [];
-  return ids.map((id) => all.find((t) => t.id === id)).filter(Boolean).map((t) => ({ id: t.id, name: t.name, color: t.color || undefined, color2: t.color2 || undefined }));
+  // 有的存档里同一个标签记了两遍：只算一次
+  return [...new Set(ids)].map((id) => all.find((t) => t.id === id)).filter(Boolean).map((t) => ({ id: t.id, name: t.name, color: t.color || undefined, color2: t.color2 || undefined }));
 }
 
 /** 还没聊过的角色卡，新添加的在前。左栏用：只算画一行要的几样，不像 listCharacters 每张卡都查配套 */
@@ -304,21 +305,22 @@ export async function duplicateCharacter(it: CharItem): Promise<void> {
 /** 一个标签在选中的这些卡上：全都有 / 有的有 / 都没有。 */
 export function tagState(items: CharItem[], tagId: string): 'all' | 'some' | 'none' {
   const map = (ctx().tagMap ?? {}) as Record<string, string[]>;
-  const has = items.filter((it) => (map[charOf(it)?.avatar ?? ''] ?? []).includes(tagId)).length;
+  const has = items.filter((it) => it.kind === 'character' && map[it.ref]?.includes(tagId)).length;
   return has === 0 ? 'none' : has === items.length ? 'all' : 'some';
 }
 
-/** 给这些卡都加上（或都去掉）一个标签。 */
-export async function setTagOn(items: CharItem[], tagId: string, add: boolean): Promise<void> {
+/** 给这些卡都加上（或都去掉）一个标签。返回 false = 没有做（标签已经不在了） */
+export async function setTagOn(items: CharItem[], tagId: string, add: boolean): Promise<boolean> {
   const m = await stModule('/scripts/tags.js');
   const tag = (ctx().tags ?? []).find((t: Any) => t.id === tagId);
   // 去掉时只给真有这个标签的：酒馆的 removeTagFromMap 在没有这个标签时会误删最后一个标签
   const map = (ctx().tagMap ?? {}) as Record<string, string[]>;
-  const keys = (items.map((it) => charOf(it)?.avatar).filter(Boolean) as string[]).filter((k) => add || map[k]?.includes(tagId));
-  if (!m || !tag || !keys.length) return;
+  const keys = [...new Set(items.map((it) => charOf(it)?.avatar).filter(Boolean) as string[])].filter((k) => add || map[k]?.includes(tagId));
+  if (!m || !tag || !keys.length) return false;
   if (add) m.addTagsToEntity?.(tag, keys);
   else m.removeTagFromEntity?.(tag, keys);
   charsTick.value++;
+  return true;
 }
 
 /**
@@ -339,6 +341,12 @@ export function openTagManager(): void {
   watch();
 }
 
+/** 酒馆按名字找标签时不分大小写，也不分 é 和 e：判断重名要和它一样，不然会认错 */
+const sameTagName = (a: string, b: string): boolean => {
+  const plain = (x: string) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return plain(a) === plain(b);
+};
+
 /** 新建一个标签（同名的已经有了就用现有的），返回它的 id。 */
 export async function createTag(name: string): Promise<string | null> {
   const n = name.trim();
@@ -346,7 +354,7 @@ export async function createTag(name: string): Promise<string | null> {
   const m = await stModule('/scripts/tags.js');
   const list: Any[] = m?.tags ?? ctx().tags;
   if (!list) return null;
-  const same = list.find((t) => String(t.name).toLowerCase() === n.toLowerCase());
+  const same = list.find((t) => sameTagName(t.name, n));
   if (same) return same.id;
   const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   list.push({
@@ -389,7 +397,7 @@ export async function createFolder(name: string): Promise<string | null> {
 /** 给标签改名。和别的标签重名时不改，返回 false（酒馆按名字认标签，重名会分不清） */
 export async function renameTag(id: string, name: string): Promise<boolean> {
   const tag = rawTag(id);
-  if (!tag || ((ctx().tags ?? []) as Any[]).some((x) => x.id !== id && String(x.name).toLowerCase() === name.toLowerCase())) return false;
+  if (!tag || ((ctx().tags ?? []) as Any[]).some((x) => x.id !== id && sameTagName(x.name, name))) return false;
   tag.name = name;
   await tagChanged();
   (await stModule('/scripts/tags.js'))?.applyCharacterTagsToMessageDivs?.();

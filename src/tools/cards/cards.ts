@@ -734,6 +734,8 @@ export async function importArchive(text: string, mode: 'merge' | 'overwrite'): 
   if (mode === 'overwrite') {
     const ok = await confirmText(t('用文件里的档案替换现在的？'), t('现在所有的角色档案、记住的配套、正则归属，以及预设、世界书、扩展和美化的来源，都会换成文件里的。现在的会被替换，不能撤销。想留一份的话，先点「导出」。'), t('覆盖'));
     if (!ok) return;
+    // 旧版文件里没有人设文件夹，要留着现在的：先取回别的设备刚改的，下面整个替换时才不会丢
+    if (!inc.personaInfo) await syncStore();
   }
   s.cards = mergeRecords(s.cards, inc.cards, mode, (v) => v.updatedAt ?? '');
   s.profiles = mergeRecords(s.profiles, inc.profiles as Record<string, EnvProfile>, mode, (v) => v.updatedAt ?? v.savedAt ?? '');

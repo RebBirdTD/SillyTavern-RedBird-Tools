@@ -7,7 +7,7 @@
 import { t, uiLang } from '../i18n/i18n';
 import { APP_NAME, chatId, confirmText, ctx, currentCharacter, loaded, stModule, toast, type Any } from './st';
 import type { SourceRecord } from '../core/cards';
-import { restoreSource, takeSource } from '../tools/sources';
+import { restoreSource, setSeries, sourceFor, takeSource } from '../tools/sources';
 
 const pu = (): Any => ctx().powerUserSettings ?? {};
 export const currentPersona = (): string => String(loaded.personas?.user_avatar ?? '');
@@ -352,4 +352,15 @@ export function setPersonaPlace(id: string, patch: Partial<PersonaPlace>): void 
   }
   ctx().saveSettingsDebounced();
   emit('PERSONA_UPDATED', id);
+}
+
+/** 在酒馆原版人设面板里复制、删除时，文件夹也跟着：副本放进同一个文件夹，删掉的不留记录 */
+export function installPersonaFolders(): void {
+  const c = ctx();
+  const on = (k: string, f: (e: Any) => void) => { const ev = c.eventTypes?.[k]; if (ev) c.eventSource?.on(ev, f); };
+  on('PERSONA_CREATED', (e) => {
+    const folder = e?.duplicatedFromAvatarId && sourceFor('persona', e.duplicatedFromAvatarId).series;
+    if (folder) setSeries('persona', [e.avatarId], folder);
+  });
+  on('PERSONA_DELETED', (e) => { if (e?.avatarId) takeSource('persona', e.avatarId); });
 }
