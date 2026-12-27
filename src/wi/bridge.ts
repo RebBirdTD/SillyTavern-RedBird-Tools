@@ -85,10 +85,15 @@ export async function flushBook(): Promise<void> {
   await Promise.allSettled([...writing]);
 }
 
+/** 最多等 ms 毫秒：等到了是 true。移动条目时编辑区是锁着的，网络卡住也不能一直锁下去 */
+export function within(p: Promise<unknown>, ms = 20000): Promise<boolean> {
+  return Promise.race([p.then(() => true, () => true), new Promise<boolean>((r) => { setTimeout(() => r(false), ms); })]);
+}
+
 /** 直接问服务器要这本书的条目（酒馆存书失败时不报错，只能读回来看）。读不到是 null。 */
 export async function savedEntries(name: string): Promise<WiData['entries'] | null> {
   try {
-    const r = await fetch('/api/worldinfo/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name }), cache: 'no-cache' });
+    const r = await fetch('/api/worldinfo/get', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name }), cache: 'no-cache', signal: AbortSignal.timeout(20000) });
     return r.ok ? ((await r.json())?.entries ?? null) : null;
   } catch { return null; }
 }

@@ -35,8 +35,7 @@ import {
 } from './model';
 import {
   bookActions, bookNames, deleteEntry, duplicateEntry, editorBook, flushBook, loadBook, newEntry, numRange, openBook,
-  readCheck, readNum, readSelect, saveBook, savedEntries, wiTick, writeCheck, writeNum, writeSelect,
-} from './bridge';
+  readCheck, readNum, readSelect, saveBook, savedEntries, wiTick, writeCheck, writeNum, writeSelect, within } from './bridge';
 import { setWiMode } from './mount';
 import { LongField } from '../ui/LongField';
 import { Btn, LinkBtn, btnClass } from '../ui/Btn';
@@ -241,6 +240,9 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const moveNow = async (from: string, uids: number[], to: string, keep: boolean) => {
     // 编辑器还开着这本：用手上这份；关了：重新拿（书删了就是没有，不会再存出一本）
     const latest = async () => (alive.current && loadedRef.current?.name === from && loadedRef.current.data) || loadBook(from);
+    const failedText = () => (keep ? t('没能复制到「{book}」。请再试一次。', { book: to }) : t('没能移动到「{book}」，条目还在原来的世界书里。请再试一次。', { book: to }));
+    // 目标书刚改过、还在存的话先等它存完：晚到的旧内容会把搬过去的条目盖掉
+    if (!(await within(flushBook()))) { toast('error', failedText()); return; }
     const src = await latest();
     const target = await loadBook(to);
     if (!src || !target) { toast('error', t('没能打开世界书「{book}」。请再试一次。', { book: src ? to : from })); return; }
@@ -261,7 +263,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     if (!made.size) return;
     // 存目标书，读回来比对内容（只看编号不够：那个编号可能是别的条目）
     const store = async () => {
-      await saveBook(to, target, true).catch(() => {});
+      await within(saveBook(to, target, true));
       const got = await savedEntries(to);
       return !!got && [...made.keys()].every((nu) => JSON.stringify(got[nu]) === JSON.stringify(target.entries[nu]));
     };
@@ -269,7 +271,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       // 没写进去：酒馆缓存里的那份也拿掉，免得看着像搬过去了
       for (const nu of made.keys()) delete target.entries[nu];
       touch();
-      toast('error', keep ? t('没能复制到「{book}」。请再试一次。', { book: to }) : t('没能移动到「{book}」，条目还在原来的世界书里。请再试一次。', { book: to }));
+      toast('error', failedText());
     };
     if (!(await store())) { failed(); return; }
     if (!keep) {
@@ -284,13 +286,15 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
         if (JSON.stringify(x) !== m.was) { left++; continue; }
         back.push(x); delete now.entries[m.from];
       }
-      await saveBook(from, now, true).catch(() => {});
+      await within(saveBook(from, now, true));
       const got = await savedEntries(from);
       if (!got || back.some((e) => String(e.uid) in got)) {
         const again = (await latest()) ?? now;
         for (const e of back) again.entries[e.uid] ??= e;
         if (bookRef.current === from) touch();
-        toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from }));
+        // 有变过的条目时不叫人删：删了会丢掉刚改的内容
+        if (left) toast('info', t('已复制到「{to}」。「{from}」里有 {n} 条在移动时变了，所以还留着。', { to, from, n: left }));
+        else toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from }));
         return;
       }
       if (left) {
