@@ -66,17 +66,19 @@ button.rbt-pe-cam:focus-visible { outline: 2px solid var(--accent); outline-offs
 .rbt-pe-wr.chk > .rbt-check-row { flex: 1; margin: 0; padding: 10px 0; }
 .rbt-pe-wic { flex: none; width: 22px; display: grid; place-items: center; color: var(--t2); font-size: 15px; margin-top: 1px; }
 .rbt-pe-wt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rbt-pe-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-.rbt-pe-chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 4px 0 4px; border-radius: 16px; background: var(--g3); color: var(--t1); font-size: 13px; max-width: 100%; }
-.rbt-pe-chip > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
-.rbt-pe-chip > button { all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 12px; color: var(--t3); font-size: 11px; }
-.rbt-pe-chip > button:hover { color: var(--t1); background: var(--g2h); }
-button.rbt-pe-chip.add { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent-ink); font-size: 13px; cursor: pointer; }
-button.rbt-pe-chip.add:has(> img) { padding-left: 4px; }
-button.rbt-pe-chip.add > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-button.rbt-pe-chip.add > i { font-size: 11px; }
-button.rbt-pe-chip.add:hover { background: var(--accent-soft); }
-button.rbt-pe-chip.add:focus-visible, .rbt-pe-chip > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rbt-pe-chips { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+/* 一张绑定的卡：头像、名字、✕。点头像和名字打开角色档案 */
+.rbt-pe-chip { display: inline-flex; align-items: center; height: 32px; max-width: 100%; border-radius: 999px; background: var(--g3); color: var(--t1); font-size: 13px; line-height: 20px; }
+.rbt-pe-chip > button { all: unset; box-sizing: border-box; align-self: stretch; cursor: pointer; border-radius: 999px; }
+.rbt-pe-chip > button:focus-visible { outline: 2px solid var(--accent); }
+.rbt-pe-chip > .rbt-pe-chip-t { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 4px; }
+.rbt-pe-chip-t > img { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.rbt-pe-chip-t > i { flex: none; width: 24px; text-align: center; font-size: 12px; color: var(--t2); }
+.rbt-pe-chip-t > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.rbt-pe-chip-t:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.rbt-pe-chip > button.rbt-pe-chip-x { flex: none; width: 32px; display: grid; place-items: center; font-size: 12px; color: var(--t3); }
+.rbt-pe-chip > button.rbt-pe-chip-x:hover { color: var(--t1); }
+@media (max-width: 1000px) { .rbt-pe-chip { height: 36px; } .rbt-pe-chip-t > img { width: 28px; height: 28px; } .rbt-pe-chip > button.rbt-pe-chip-x { width: 36px; } }
 .rbt-pe-foot2 { padding: 12px 0 0; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--t3); }
 
 /* 更多设置 */
@@ -104,7 +106,6 @@ button.rbt-pe-back > i { font-size: 14px; }
   .rbt-pe-acts > .rbt-btn { flex: 1; }
   .rbt-pe-ml { width: 100%; }
   .rbt-pe-mrow .rbt-select { flex: 1 1 100%; }
-  button.rbt-pe-chip.add, .rbt-pe-chip { height: 36px; }
 }
 
 
@@ -130,6 +131,9 @@ button.rbt-pe-back > i { font-size: 14px; }
 .rbt-pe small { opacity: 1; }
 .rbt-pe-wt > small { font-size: 13px; line-height: 1.5; color: var(--t2); margin-top: 2px; overflow-wrap: anywhere; }
 :is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-act { margin-top: 8px; }
+/* 间距加在选择框外层：加在里面的按钮上，电脑上会算不出来 */
+.rbt-pick.rbt-pe-addpick { margin-top: 8px; }
+:is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-addcard { margin-top: 0; }
 @media (max-width: 1000px) {
   .rbt-pe-acts > .rbt-btn-primary { flex: 1 0 100%; }
 }
@@ -152,8 +156,6 @@ button.rbt-pe-back > i { font-size: 14px; }
   .rbt-pe-list > * { flex: none; }
 }
 /* 群组没有头像，用图标；✕ 在手机上放大到好点的大小 */
-.rbt-pe-chip > i { width: 24px; text-align: center; font-size: 12px; color: var(--t2); }
-@media (max-width: 1000px) { .rbt-pe-chip > button { width: 36px; height: 36px; } }
 
 /* 放在全局工具箱里：没有左边的列表，顶部的图不贴边 */
 .rbt-page.rbt-card-page.rbt-pe-embed { display: block; max-width: none; }
@@ -173,8 +175,5 @@ button.rbt-pe-back > i { font-size: 14px; }
 /* 原版界面的面板两边留白比三栏界面窄：头像铺满时按它来 */
 .rbt-panel .rbt-pe-embed { --rbt-pe-side: var(--rbd-s-3); }
 /* 工具箱里：点专用角色卡的名字打开它的角色档案 */
-.rbt-pe-chip > button.rbt-pe-chip-card { display: inline-flex; align-items: center; gap: 7px; width: auto; min-width: 0; height: 100%; color: inherit; font-size: inherit; overflow-wrap: anywhere; }
-.rbt-pe-chip-card > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
-.rbt-pe-chip-card > i { font-size: 10px; color: var(--t3); }
 /* 「添加角色卡」的选择框：按钮在左边，选择框也从左边对齐，不伸出面板 */
 .rbt-pick.rbt-pe-addpick .rbt-menu { left: 0; right: auto; width: 300px; }
