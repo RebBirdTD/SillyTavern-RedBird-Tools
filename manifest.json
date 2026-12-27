@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.16",
+  "version": "0.7.17",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "角色和人设都能放进文件夹了。首页点「新建 › 新建文件夹」，或把已有标签变成文件夹；一张卡可以同时在几个文件夹里。人设在「人设库」的「新建」里建文件夹。首页加载图片和 AI 输出时也更省资源。",
-  "rbt_whats_new_en": "You can now put characters and personas in folders. On the home page, click New › New folder, or turn a tag you already use into a folder; a character can be in several folders. For personas, click New in the persona library. Loading home page pictures and streaming replies also use fewer resources."
+  "rbt_whats_new": "整理预设、世界书、人设和美化时更清楚了：点「管理」后，每行的标签和绑定的角色都还在，删除前看得清选的是哪个。各个列表的勾选框和选中样式也统一了。",
+  "rbt_whats_new_en": "Managing presets, lorebooks, personas and themes is clearer. After you click Manage, each row keeps its labels and linked characters, so you can check what you selected before deleting. Checkboxes and selected rows now look the same in every list."
 }
