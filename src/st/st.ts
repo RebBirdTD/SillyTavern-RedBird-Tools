@@ -86,17 +86,24 @@ export const ST_MODULES = {
 } as const;
 
 /** Preload modules once so later synchronous reads have them. */
-export const loaded: { openai?: Any; worldInfo?: Any; extensions?: Any; regexEngine?: Any; personas?: Any } = {};
+export const loaded: { openai?: Any; worldInfo?: Any; extensions?: Any; regexEngine?: Any; personas?: Any; /** 只有 TauriTavern 有 */ listThumbs?: Any } = {};
+
+/**
+ * 列表、卡片里用的角色缩略图。TauriTavern 有个「用原图」选项，打开后普通缩略图地址给的是几 MB 的原图，
+ * 它自己的列表用另一个地址、一直给缩略图，这里跟着用；别的酒馆就是普通缩略图。
+ */
+export const listThumb = (file: string): string => (loaded.listThumbs?.getListThumbnailUrl ?? ctx().getThumbnailUrl)('avatar', file);
 
 export async function preloadModules(): Promise<void> {
-  const [openai, worldInfo, extensions, regexEngine, personas] = await Promise.all([
+  const [openai, worldInfo, extensions, regexEngine, personas, listThumbs] = await Promise.all([
     stModule(ST_MODULES.openai),
     stModule(ST_MODULES.worldInfo),
     stModule(ST_MODULES.extensions),
     stModule(ST_MODULES.regexEngine),
     stModule(ST_MODULES.personas),
+    (window as Any).__TAURI_RUNNING__ ? stModule('/scripts/tauri/list-thumbnails.js') : null,
   ]);
-  Object.assign(loaded, { openai, worldInfo, extensions, regexEngine, personas });
+  Object.assign(loaded, { openai, worldInfo, extensions, regexEngine, personas, listThumbs });
 }
 
 export function currentCharacter(): Any | null {
@@ -307,6 +314,8 @@ export interface RbtSettings {
   worldSources: Record<string, SourceRecord>;
   /** Author + links + series per ST UI theme (美化) name. */
   themeInfo: Record<string, SourceRecord>;
+  /** 人设放在哪个文件夹（series），按头像文件名记 */
+  personaInfo: Record<string, SourceRecord>;
   /** When records were deleted, so a merge with an older copy does not bring them back (see core/store). */
   deleted: Partial<Record<string, Record<string, string>>>;
   /** RedBird 美化 (look.css) on/off, and its accent colour id. */
@@ -428,6 +437,7 @@ export function settings(): RbtSettings {
   s.pluginInfo ??= {};
   s.worldSources ??= {};
   s.themeInfo ??= {};
+  s.personaInfo ??= {};
   s.deleted ??= {};
   // 美化默认开着；已经在用别人的美化（酒馆主题带自定义 CSS）的，默认不开，免得两套打架
   if (s.look === undefined) {

@@ -119,11 +119,12 @@ export function installToLatest(): void {
     scrolled = false;
     const rest = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
     // 鼠标还在按钮上（连着翻楼）：半屏以内也留着，真的到底了才收
-    const on = !editingMessage() && (rest > far(chat) || (rest > 1 && box.classList.contains('on') && hovered()));
-    if (!on) {
+    const away = rest > far(chat) || (rest > 1 && box.classList.contains('on') && hovered());
+    // 离底部够远才去找编辑框：找它要翻整个页面，AI 输出时这里几乎每一帧都跑
+    if (!away || editingMessage()) {
       off();
       // 触屏上编辑完（保存、取消）要马上回来：编辑框什么时候真的收起没有事件，编辑时每半秒看一眼
-      if (!mouse.matches && editingMessage()) { clearTimeout(editing); editing = window.setTimeout(soon, 500); }
+      if (away && !mouse.matches) { clearTimeout(editing); editing = window.setTimeout(soon, 500); }
       return;
     }
     place();

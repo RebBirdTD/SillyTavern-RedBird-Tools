@@ -9,12 +9,13 @@ import type { CardLink, SourceRecord } from '../core/cards';
 import { loaded, saveSettings, settings } from '../st/st';
 import { markDeleted } from '../st/store';
 
-export type SourceKind = 'preset' | 'plugin' | 'world' | 'theme';
+/** persona 只用来记文件夹，key 是头像文件名 */
+export type SourceKind = 'preset' | 'plugin' | 'world' | 'theme' | 'persona';
 
 /** Bumped after an edit so every view showing the same source re-reads it. */
 export const sourcesTick = signal(0);
 
-const SECTION = { preset: 'presetInfo', world: 'worldSources', plugin: 'pluginInfo', theme: 'themeInfo' } as const;
+const SECTION = { preset: 'presetInfo', world: 'worldSources', plugin: 'pluginInfo', theme: 'themeInfo', persona: 'personaInfo' } as const;
 
 function store(kind: SourceKind): Record<string, SourceRecord> {
   return settings()[SECTION[kind]];

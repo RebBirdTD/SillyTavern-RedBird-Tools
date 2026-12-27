@@ -153,12 +153,12 @@ function SeriesSuggestions({ kind, names }: { kind: SourceKind; names: string[] 
 
 /** 哪些文件夹收起来了：按种类记在浏览器里（只是看的方式，不用同步）。 */
 const COLLAPSE_KEY = 'rbt-series-collapsed';
-function readCollapsed(): Record<string, string[]> {
+export function readCollapsed(): Record<string, string[]> {
   try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? '{}'); } catch { return {}; }
 }
 
 /** 一个文件夹：标题行点一下收起 / 展开，右边 ⋯ 里重命名、删除文件夹（里面的东西留着）。 */
-function Folder({ kind, name, count, managing, children }: { kind: SourceKind & TrashKind; name: string; count: number; managing: boolean; children: preact.ComponentChildren }) {
+export function Folder({ kind, label, name, count, managing, onToggle, children }: { kind: SourceKind; /** 里面是什么（「预设」），删文件夹时要说 */ label: string; name: string; count: number; managing: boolean; onToggle?: () => void; children: preact.ComponentChildren }) {
   const [collapsed, setCollapsed] = useState(() => (readCollapsed()[kind] ?? []).includes(name));
   const toggle = () => {
     const all = readCollapsed();
@@ -167,13 +167,14 @@ function Folder({ kind, name, count, managing, children }: { kind: SourceKind & 
     all[kind] = [...set];
     try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(all)); } catch { /* ignore */ }
     setCollapsed(!collapsed);
+    onToggle?.();
   };
   const rename = async () => {
     const to = await askText(t('重命名文件夹'), name, t('保存'));
     if (to && to !== name) renameSeries(kind, name, to);
   };
   const remove = async () => {
-    if (await confirmText(t('删除文件夹「{name}」？', { name }), t('里面的 {n} 个{label}会保留在库中，不会被删除。', { n: count, label: TRASH_LABEL[kind] }), t('删除文件夹'))) renameSeries(kind, name, '');
+    if (await confirmText(t('删除文件夹「{name}」？', { name }), t('里面的 {n} 个{label}会保留在库中，不会被删除。', { n: count, label }), t('删除文件夹'))) renameSeries(kind, name, '');
   };
   return (
     <div class={`rbt-folder ${collapsed ? 'collapsed' : ''}`}>
@@ -313,7 +314,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
       <div ref={org.ref} class={`rbt-folder-list ${kind === 'world' ? 'rbt-wi-books' : ''}`}>
         {!searching && groups.filter((g) => g.series).map((g) => (
-          <Folder key={g.series} kind={kind} name={g.series} count={g.names.length} managing={managing}>{g.names.map(row)}</Folder>
+          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} managing={managing}>{g.names.map(row)}</Folder>
         ))}
         <SideRows list={searching ? names : loose} render={row} />
         {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('还没有{label}', { label })}</Empty>}

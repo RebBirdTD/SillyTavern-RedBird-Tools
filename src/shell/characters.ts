@@ -8,11 +8,12 @@ import { saveFiles } from '../st/saveFile';
 import { t, uiLang } from '../i18n/i18n';
 import { signal } from '@preact/signals';
 import { cleanPreview } from './recent';
-import { canSwitchChat, charaFileName, ctx, escHtml, loaded, openGroup, stModule, toast, type Any } from '../st/st';
+import { canSwitchChat, charaFileName, ctx, escHtml, listThumb, loaded, openGroup, stModule, toast, type Any } from '../st/st';
 import { openDrawer } from './drawers';
 import { openCard, opening } from '../tools/env/autoapply';
 import { cardFacts, cardInfo, extStatus, installedExtensions, requiredExtensions, worldNames } from '../tools/cards/cards';
 import { trash } from '../tools/trash';
+import { isFolderTag, type FolderType, type RawTag } from '../core/tagFolders';
 
 export interface TagInfo {
   id: string;
@@ -86,7 +87,7 @@ export type CharLine = Pick<CharItem, 'key' | 'kind' | 'ref' | 'name' | 'thumb' 
 export function newCards(q: string): CharLine[] {
   const c = ctx();
   return ((c.characters ?? []) as Any[]).filter((ch) => !toTime(ch.date_last_chat) && (!q || matchSearch(q, String(ch.name ?? ''), cleanPreview(ch.data?.creator_notes ?? ch.creatorcomment ?? ''))))
-    .map((ch) => ({ kind: 'character' as const, ref: String(ch.avatar), key: `c:${ch.avatar}`, name: String(ch.name ?? ''), thumb: c.getThumbnailUrl('avatar', ch.avatar), added: addedTime(ch), lastChat: 0 }))
+    .map((ch) => ({ kind: 'character' as const, ref: String(ch.avatar), key: `c:${ch.avatar}`, name: String(ch.name ?? ''), thumb: listThumb(ch.avatar), added: addedTime(ch), lastChat: 0 }))
     .filter((x) => x.added).sort((a, b) => b.added - a.added);
 }
 
@@ -108,7 +109,7 @@ export function listCharacters(): CharItem[] {
       ref: String(ch.avatar),
       key: `c:${ch.avatar}`,
       name: String(ch.name ?? ''),
-      thumb: c.getThumbnailUrl('avatar', ch.avatar),
+      thumb: listThumb(ch.avatar),
       fav: isFav(ch),
       note: notes,
       aux: String(ch.data?.[auxField] ?? ''),
@@ -311,7 +312,9 @@ export function tagState(items: CharItem[], tagId: string): 'all' | 'some' | 'no
 export async function setTagOn(items: CharItem[], tagId: string, add: boolean): Promise<void> {
   const m = await stModule('/scripts/tags.js');
   const tag = (ctx().tags ?? []).find((t: Any) => t.id === tagId);
-  const keys = items.map((it) => charOf(it)?.avatar).filter(Boolean) as string[];
+  // 去掉时只给真有这个标签的：酒馆的 removeTagFromMap 在没有这个标签时会误删最后一个标签
+  const map = (ctx().tagMap ?? {}) as Record<string, string[]>;
+  const keys = (items.map((it) => charOf(it)?.avatar).filter(Boolean) as string[]).filter((k) => add || map[k]?.includes(tagId));
   if (!m || !tag || !keys.length) return;
   if (add) m.addTagsToEntity?.(tag, keys);
   else m.removeTagFromEntity?.(tag, keys);
@@ -354,6 +357,46 @@ export async function createTag(name: string): Promise<string | null> {
   ctx().saveSettingsDebounced?.();
   return id;
 }
+
+const rawTag = (id: string): Any => (ctx().tags ?? []).find((x: Any) => x.id === id);
+/** 改了标签本身：存酒馆设置，原版角色列表跟着重画 */
+async function tagChanged(): Promise<void> {
+  ctx().saveSettingsDebounced?.();
+  charsTick.value++;
+  (await stModule('/script.js'))?.printCharactersDebounced?.();
+}
+
+/**
+ * 把标签变成文件夹，或变回普通标签。
+ * 酒馆的「标签作为文件夹」默认关着（换美化也会变），关着时原版列表不显示文件夹：在这里建了就顺手打开，和酒馆自己点文件夹筛选时一样。
+ */
+export async function setFolderType(id: string, type: FolderType): Promise<void> {
+  const tag = rawTag(id);
+  if (!tag) return;
+  tag.folder_type = type;
+  const on = document.querySelector<HTMLInputElement>('#bogus_folders');
+  if (isFolderTag(tag) && on && !on.checked) { on.checked = true; on.dispatchEvent(new Event('input', { bubbles: true })); }
+  await tagChanged();
+}
+
+/** 新建文件夹 = 新建一个标签再设成文件夹；同名的标签已经有了，就把它变成文件夹。返回标签 id */
+export async function createFolder(name: string): Promise<string | null> {
+  const id = await createTag(name);
+  if (id && !isFolderTag(rawTag(id))) await setFolderType(id, 'OPEN');
+  return id;
+}
+
+/** 给标签改名。和别的标签重名时不改，返回 false（酒馆按名字认标签，重名会分不清） */
+export async function renameTag(id: string, name: string): Promise<boolean> {
+  const tag = rawTag(id);
+  if (!tag || ((ctx().tags ?? []) as Any[]).some((x) => x.id !== id && String(x.name).toLowerCase() === name.toLowerCase())) return false;
+  tag.name = name;
+  await tagChanged();
+  (await stModule('/scripts/tags.js'))?.applyCharacterTagsToMessageDivs?.();
+  return true;
+}
+
+export const rawTags = (): RawTag[] => (ctx().tags ?? []) as RawTag[];
 
 /** Set favourite on several characters at once. */
 export async function setFavorite(items: CharItem[], fav: boolean): Promise<void> {

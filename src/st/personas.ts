@@ -6,6 +6,8 @@
  */
 import { t, uiLang } from '../i18n/i18n';
 import { APP_NAME, chatId, confirmText, ctx, currentCharacter, loaded, stModule, toast, type Any } from './st';
+import type { SourceRecord } from '../core/cards';
+import { restoreSource, takeSource } from '../tools/sources';
 
 const pu = (): Any => ctx().powerUserSettings ?? {};
 export const currentPersona = (): string => String(loaded.personas?.user_avatar ?? '');
@@ -254,7 +256,7 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
   const chatAt = chatId();
   const current = currentPersona();
   const locked = String(c.chatMetadata?.persona ?? '');
-  const done: { id: string; name: string; desc: Any | null; image: Blob | null }[] = [];
+  const done: { id: string; name: string; desc: Any | null; image: Blob | null; folder?: SourceRecord }[] = [];
   const failed: string[] = [];
   let why = '';
   // 一个一个删：中间有删不掉的，前面删掉的照样能撤销
@@ -267,7 +269,7 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
       const image = pic.ok ? await pic.blob() : null;
       const r = await fetch('/api/avatars/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: id }) });
       if (!r.ok) throw new Error(String(r.status));
-      done.push({ id, name, image, desc: p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null });
+      done.push({ id, name, image, desc: p.persona_descriptions?.[id] ? structuredClone(p.persona_descriptions[id]) : null, folder: takeSource('persona', id) });
       delete p.personas[id];
       delete p.persona_descriptions?.[id];
       if (p.default_persona === id) p.default_persona = null;
@@ -294,11 +296,12 @@ export async function deletePersonas(ids: string[], onUndo: () => void, onStart?
       const lost: string[] = [];
       let msg = '';
       const back = new Set<string>();
-      for (const { id, name, desc, image } of done) {
+      for (const { id, name, desc, image, folder } of done) {
         try {
           if (image) await upload(id, image);
           p.personas[id] = name;
           if (desc) p.persona_descriptions[id] = desc;
+          if (folder) restoreSource('persona', id, folder);
           // 删完又选了别的全局人设：听新的
           if (id === def && !p.default_persona) p.default_persona = id;
           back.add(id);

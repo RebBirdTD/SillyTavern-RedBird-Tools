@@ -88,8 +88,14 @@ async function shrink(blob: Blob): Promise<Blob | null> {
   const g = canvas.getContext('2d');
   if (g) { g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, w, h); }
   bmp.close();
-  // 不支持 webp 的浏览器（Safari）会存成 png，大一些，但照样清楚
-  return new Promise((r) => canvas.toBlob(r, 'image/webp', 0.85));
+  const save = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.85));
+  const webp = await save('image/webp');
+  if (!g || webp?.type === 'image/webp') return webp;
+  // 不能存 webp 的浏览器会给一张 png，比 jpeg 大十倍左右。jpeg 没有透明，先在图后面垫上卡片底色
+  g.globalCompositeOperation = 'destination-over';
+  g.fillStyle = getComputedStyle(document.body).getPropertyValue('--rbd-bg2').trim() || '#2a2a2e';
+  g.fillRect(0, 0, w, h);
+  return save('image/jpeg');
 }
 
 async function make(avatar: string, thumb: string): Promise<string | null> {

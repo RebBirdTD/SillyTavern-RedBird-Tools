@@ -239,6 +239,8 @@ export interface ArchiveFile {
   pluginInfo?: Record<string, SourceRecord>;
   worldSources?: Record<string, SourceRecord>;
   themeInfo?: Record<string, SourceRecord>;
+  /** 人设的文件夹。0.7.15 之前导出的文件里没有 */
+  personaInfo?: Record<string, SourceRecord>;
 }
 
 export function parseArchive(text: string): ArchiveFile {

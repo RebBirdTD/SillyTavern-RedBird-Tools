@@ -723,7 +723,7 @@ export function exportArchive(): void {
   const file: ArchiveFile = {
     format: ARCHIVE_FORMAT, version: 1, exportedAt: new Date().toISOString(),
     cards: s.cards, profiles: s.profiles, regexOwners: s.regexOwners,
-    presetInfo: s.presetInfo, pluginInfo: s.pluginInfo, worldSources: s.worldSources, themeInfo: s.themeInfo,
+    presetInfo: s.presetInfo, pluginInfo: s.pluginInfo, worldSources: s.worldSources, themeInfo: s.themeInfo, personaInfo: s.personaInfo,
   };
   void saveFiles([new File([JSON.stringify(file, null, 2)], `RedBird-${t('角色档案@@文件名')}-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })]);
 }
@@ -742,6 +742,8 @@ export async function importArchive(text: string, mode: 'merge' | 'overwrite'): 
   s.pluginInfo = mergeRecords(s.pluginInfo, inc.pluginInfo ?? {}, mode, (v) => v.updatedAt ?? '');
   s.worldSources = mergeRecords(s.worldSources, inc.worldSources ?? {}, mode, (v) => v.updatedAt ?? '');
   s.themeInfo = mergeRecords(s.themeInfo, inc.themeInfo ?? {}, mode, (v) => v.updatedAt ?? '');
+  // 旧版导出的文件里没有人设文件夹：覆盖导入时也留着现在的
+  if (inc.personaInfo) s.personaInfo = mergeRecords(s.personaInfo, inc.personaInfo, mode, (v) => v.updatedAt ?? '');
   saveSettings();
   // 覆盖导入：文件里的就是全部，直接写进工具箱自己的存档，不和旧的合并
   if (mode === 'overwrite') { s.deleted = {}; void syncStore(true); }

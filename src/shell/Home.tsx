@@ -5,12 +5,13 @@
 import { sharpImage, sharpNow, sharpRev } from './sharpImg';
 import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openCardUpdate, openImport } from '../ui/ImportDialog';
 import { Menu } from '../ui/Menu';
 import { Empty, ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
 import { mark } from '../st/perf';
-import { ctx } from '../st/st';
+import { ctx, toast } from '../st/st';
 import { openDrawer } from './drawers';
 import { recentChats, recentFailed, recentLoading } from './recent';
 import { apiOnline, compact } from './Shell';
@@ -29,6 +30,7 @@ import {
   openCharacter,
   openSaves,
   createTag,
+  rawTags,
   setTagOn,
   openTagManager,
   tagState,
@@ -40,6 +42,8 @@ import {
 } from './characters';
 import { Btn } from '../ui/Btn';
 import { SearchBox, TextInput } from '../ui/Field';
+import { hiddenInFolders, isFolderTag, tagFolders } from '../core/tagFolders';
+import { FolderGrid, FolderMenu, FolderStrip, NewFolder } from './Folders';
 
 const SORT_KEY = 'rbt-shell-char-sort';
 /** 首页怎么排：大图（默认）或列表（一屏看到更多卡，找卡快）。两种用同一个卡片，只是样式不同（shell.css「列表」） */
@@ -117,7 +121,9 @@ function useCardImage(it: CharItem): { src: string; ref: (el: HTMLElement | null
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      void sharpImage(avatar, it.thumb).then((url) => {
+      // 缩略图本来就够大（TauriTavern 是 512×768，关了缩略图的酒馆给原图）：不用再下载几 MB 的原图来做清晰图
+      const thumb = el as HTMLImageElement;
+      void thumb.decode().catch(() => undefined).then(() => (thumb.naturalWidth >= 500 ? null : sharpImage(avatar, it.thumb))).then((url) => {
         if (!url || !alive) return;
         // 先在后台解码好再换，换的时候不闪
         const img = new Image();
@@ -131,9 +137,11 @@ function useCardImage(it: CharItem): { src: string; ref: (el: HTMLElement | null
   return { src, ref: setEl };
 }
 
-/** 「＋ 新建」：新建角色、新建群组收在一个次要按钮里。 */
-function NewMenu() {
-  const [open, setOpen] = useState(false);
+/** 「＋ 新建」：新建角色、新建群组、新建文件夹收在一个次要按钮里。folderOnly：「全部文件夹」那一页，直接新建文件夹 */
+function NewMenu({ all, folderOnly, onFolder }: { all: CharItem[]; folderOnly?: boolean; onFolder: (id: string, empty: boolean) => void }) {
+  const [open, setOpenState] = useState(false);
+  const [folder, setFolder] = useState(false);
+  const setOpen = (v: boolean) => { setOpenState(v); setFolder(!!folderOnly); };
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -148,12 +156,18 @@ function NewMenu() {
   return (
     <div class="rbt-home-new" ref={ref}>
       <button type="button" class={'rbt-home-btn' + (open ? ' active' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <i class="fa-solid fa-plus" /> {t('新建')} <i class="fa-solid fa-chevron-down rbt-home-new-chev" />
+        <i class="fa-solid fa-plus" /> {folderOnly ? t('新建文件夹') : <>{t('新建')} <i class="fa-solid fa-chevron-down rbt-home-new-chev" /></>}
       </button>
-      {open && (
+      {open && folder && (
+        <Menu title={t('新建文件夹')} cls="rbt-tag-menu below" menuRef={menuRef} onClose={() => setOpen(false)}>
+          <NewFolder all={all} onDone={(id, empty) => { setOpen(false); onFolder(id, empty); }} />
+        </Menu>
+      )}
+      {open && !folder && (
         <Menu title={t('新建')} cls="rbt-home-newmenu" menuRef={menuRef} onClose={() => setOpen(false)}>
           <button type="button" role="menuitem" onClick={run(createCharacter)}><i class="fa-solid fa-user-plus fa-fw" /> {t('新建角色')}</button>
           <button type="button" role="menuitem" onClick={run(createGroup)}><i class="fa-solid fa-users fa-fw" /> {t('新建群组')}</button>
+          <button type="button" role="menuitem" onClick={() => setFolder(true)}><i class="fa-solid fa-folder-plus fa-fw" /> {t('新建文件夹')}<i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" /></button>
         </Menu>
       )}
     </div>
@@ -257,6 +271,7 @@ function Card({ it, list, managing, selected, onSelect }: { it: CharItem; list?:
   );
 }
 
+const FOLDER_HEAD = t('文件夹'), TAG_HEAD = t('标签');
 /** 「标签」：给选中的卡一起加、减标签。每个标签前的勾选框：全都有 / 有的有 / 都没有，点一下全加或全去掉。 */
 function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void }) {
   void charsTick.value;
@@ -270,6 +285,8 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
   }, []);
   const all = [...(ctx().tags ?? [])].sort((a, b) => String(a.name).localeCompare(String(b.name), 'zh-Hans-CN'));
+  // 文件夹也是标签，排在前面：勾几个，卡就在几个文件夹里
+  const folders = all.filter(isFolderTag);
   const add = async () => {
     const id = await createTag(name);
     if (id) { await setTagOn(picked, id, true); setName(''); }
@@ -281,14 +298,17 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
         <Btn small disabled={!name.trim()} onClick={() => { void add(); }}>{t('添加')}</Btn>
       </div>
       <div class="rbt-tag-list">
-        {all.map((t) => {
+        {[...folders, ...all.filter((x) => !isFolderTag(x))].map((t, i) => {
           const st = tagState(picked, t.id);
-          return (
-            <button key={t.id} type="button" role="menuitemcheckbox" aria-checked={st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false'} class={`rbt-tag-row ${st}`} onClick={() => { void setTagOn(picked, t.id, st !== 'all'); }}>
+          const head = folders.length ? (i === 0 ? FOLDER_HEAD : i === folders.length ? TAG_HEAD : '') : '';
+          return (<Fragment key={t.id}>
+            {head && <div class="rbt-tag-group">{head}</div>}
+            <button type="button" role="menuitemcheckbox" aria-checked={st === 'all' ? 'true' : st === 'some' ? 'mixed' : 'false'} class={`rbt-tag-row ${st}`} onClick={() => { void setTagOn(picked, t.id, st !== 'all'); }}>
               <i class={`fa-solid ${st === 'all' ? 'fa-square-check' : st === 'some' ? 'fa-square-minus' : 'fa-square'} fa-fw rbt-tag-box`} />
+              {i < folders.length && <i class="fa-solid fa-folder fa-fw rbt-tag-kind" aria-hidden="true" />}
               <span>{t.name}</span>
             </button>
-          );
+          </Fragment>);
         })}
         {!all.length && <Empty>{t('还没有标签，在上面输入一个。')}</Empty>}
       </div>
@@ -354,6 +374,9 @@ function inFilter(f: Filter, it: CharItem): boolean {
 // 进卡再退回首页时，回到原来的筛选和滚动位置。只记在内存里：刷新页面后从头开始
 let keptFilter: Filter = 'all';
 let keptScroll = 0;
+/** 现在在哪：'' = 首页最外面，ALL_FOLDERS = 「全部文件夹」，别的 = 这个文件夹（标签 id）。up：从「全部」进去的，返回时回到「全部」 */
+const ALL_FOLDERS = '*';
+let keptPlace = { at: '', up: '' };
 /** 卡片一次画多少张，快滑到底再加这么多（见 useBatch）。回首页时按上次画到的数量画，才能回到原来的位置 */
 const HOME_STEP = 60;
 let keptCount = HOME_STEP;
@@ -379,17 +402,31 @@ export function HomeGallery() {
   // 整理角色列表要把每张卡看一遍；搜索框每打一个字都会重画，所以只在角色数据变了时重算
   const chars = ctx().characters;
   const all = useMemo(() => listCharacters(), [charsTick.value, chars, chars?.length, ctx().groups?.length]);
-  const tags = useMemo(() => allTags(all), [all]);
+  const rawTagList = rawTags();
+  const folders = useMemo(() => tagFolders(rawTagList, all), [all]);
+  const [place, setPlace] = useState(keptPlace);
+  /** 正在往这个文件夹里挑卡（标签 id）；'' = 没有 */
+  const [target, setTarget] = useState('');
+  const go = (at: string, up = '') => { keptPlace = { at, up }; setPlace(keptPlace); setQ(''); setFilter('all'); keptScroll = 0; if (mainRef.current) mainRef.current.scrollTop = 0; };
+  // 文件夹在酒馆里被删掉、变回标签了：回到最外面
+  const folder = folders.find((f) => f.id === place.at);
+  const listing = place.at === ALL_FOLDERS && folders.length > 0;
+  const aim = folders.find((f) => f.id === target);
+  const base = aim ? all.filter((it) => it.kind === 'character' && !aim.items.includes(it)) : folder ? folder.items : all;
+  const tags = useMemo(() => allTags(base), [base]);
   // 记住的筛选已经没有卡了（问题修好了、取消了置顶、删了标签）：菜单里也没有这一项了，当成「全部」
-  const filter: Filter = all.some((it) => inFilter(chosenFilter, it)) ? chosenFilter : 'all';
+  const filter: Filter = base.some((it) => inFilter(chosenFilter, it)) ? chosenFilter : 'all';
   const query = q.trim().toLowerCase();
-  const shown = sortCharacters(all.filter((it) => inFilter(filter, it) && matchSearch(q, it.name, it.note, ...it.tags.map((t) => t.name))), sort);
+  // 最外面：「只在文件夹里显示」的卡先不列；搜索、筛选时照样找得到
+  const outer = !folder && !aim && !query && filter === 'all';
+  const hidden = outer ? hiddenInFolders(folders) : null;
+  const shown = sortCharacters(base.filter((it) => !hidden?.has(it) && inFilter(filter, it) && matchSearch(q, it.name, it.note, ...it.tags.map((t) => t.name))), sort);
   // 换了搜索词、筛选或排序：从头画起
   const [n, setN, more] = useBatch(mainRef, shown.length, HOME_STEP, keptCount);
   keptCount = n;
-  const nFav = all.filter((x) => x.fav).length;
-  const nProblem = all.filter((x) => x.problems.length).length;
-  const nGroup = all.filter((x) => x.kind === 'group').length;
+  const nFav = base.filter((x) => x.fav).length;
+  const nProblem = base.filter((x) => x.problems.length).length;
+  const nGroup = base.filter((x) => x.kind === 'group').length;
   const filterText = filter === 'all' ? t('筛选') : filter === 'problem' ? t('有问题') : filter === 'fav' ? t('置顶@@状态') : filter === 'group' ? t('群组')
     : (tags.find((x) => 'tag:' + x.tag.id === filter)?.tag.name ?? t('筛选'));
   // 管理模式：只能选角色（群组不在这里管）；选中的里面被删掉 / 筛掉的不算
@@ -401,7 +438,18 @@ export function HomeGallery() {
     setPicked(next);
   };
   const toggleAll = () => setPicked(pickedItems.length === selectable.length ? new Set() : new Set(selectable.map((x) => x.key)));
-  const stopManaging = () => { setManaging(false); setPicked(new Set()); };
+  const stopManaging = () => { setManaging(false); setPicked(new Set()); setTarget(''); };
+  /** 去挑卡放进这个文件夹：列出还不在里面的卡，选好点「放进去」 */
+  const pickInto = (id: string) => { setPicked(new Set()); setTarget(id); setManaging(true); setQ(''); setFilter('all'); if (mainRef.current) mainRef.current.scrollTop = 0; };
+  const putIn = async () => {
+    const n = pickedItems.length;
+    await setTagOn(pickedItems, target, true);
+    toast('success', t('已把 {n} 张卡放进「{name}」。', { n, name: aim?.name ?? '' }));
+    stopManaging();
+  };
+  // 新建好就打开它；里面还没有卡时接着挑
+  const made = (id: string, empty: boolean) => { go(id, listing ? ALL_FOLDERS : ''); if (empty) pickInto(id); };
+  const inside = !!folder && !aim;
 
   // 筛选 / 排序 / 管理：电脑上在搜索框下面靠右；手机上在搜索框下面单独一行（只放图标时大家看不懂是什么）
   const phone = compact.value;
@@ -410,7 +458,7 @@ export function HomeGallery() {
             <IconPicker icon="fa-filter" name={t('筛选')} label={filterText} title={t('只看有问题的、置顶的、群组，或带某个标签的角色')} active={filter !== 'all'} dot={nProblem > 0 && filter !== 'problem'}
               placeholder={t('搜标签名字')} value={filter} onChange={(v) => setFilter(v as Filter)}
               options={[
-                { value: 'all', text: t('全部（{n}）', { n: all.length }) },
+                { value: 'all', text: t('全部（{n}）', { n: base.length }) },
                 ...(nProblem > 0 ? [{ value: 'problem', text: t('有问题（{n}）', { n: nProblem }) }] : []),
                 ...(nFav > 0 ? [{ value: 'fav', text: t('置顶（{n}）', { n: nFav }) }] : []),
                 ...(nGroup > 0 ? [{ value: 'group', text: t('群组（{n}）', { n: nGroup }) }] : []),
@@ -419,45 +467,56 @@ export function HomeGallery() {
             <IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={t('排序：{by}', { by: SORT_TEXT[sort] })} title={t('排序方式')} value={sort} onChange={(v) => setSort(v as CharSort)}
               options={(Object.keys(SORT_TEXT) as CharSort[]).map((k) => ({ value: k, text: SORT_TEXT[k] }))} />
             <button type="button" class={'rbt-home-select rbt-home-manage' + (managing ? ' active' : '')} aria-pressed={managing} title={t('多选：批量置顶、加减标签、导出、删除')} onClick={() => (managing ? stopManaging() : setManaging(true))}>
-              <i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'} fa-fw`} /> <span class="rbt-home-picker-text">{managing ? t('退出管理') : t('管理')}</span>
+              <i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'} fa-fw`} /> <span class="rbt-home-picker-text">{aim ? t('取消') : managing ? t('退出管理') : t('管理')}</span>
             </button>
           </div>
   );
 
   return (
     <main ref={mainRef} class="rbt-home-gallery" aria-label={t('角色')} data-lint-spacing="ok" onScroll={(e) => { keptScroll = e.currentTarget.scrollTop; }}>
+      {(folder || listing) && !managing && <button type="button" class="rbt-back rbt-home-back" onClick={() => go(folder ? place.up : '')}><i class="fa-solid fa-chevron-left" aria-hidden="true" /> {folder && place.up ? t('全部文件夹') : t('所有角色')}</button>}
       <header class="rbt-home-head">
-        <h1>{t('角色')} <small>{all.length}</small></h1>
+        <h1 class={folder || listing ? 'in' : undefined}>{aim ? t('放进「{name}」', { name: aim.name }) : folder ? <><i class="fa-solid fa-folder" aria-hidden="true" /> {folder.name}</> : listing ? t('全部文件夹') : t('角色')} <small>{listing ? folders.length : aim || folder ? base.length : all.length}</small></h1>
         <div class="rbt-home-searchrow">
-          <SearchBox class="rbt-home-search" placeholder={t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />
+          <SearchBox class="rbt-home-search" placeholder={listing ? t('搜索文件夹') : t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />
           {/* 大图 / 列表：两个图标，亮的是现在的 */}
-          <div class="rbt-home-view" role="group" aria-label={t('显示方式')}>
+          {!listing && <div class="rbt-home-view" role="group" aria-label={t('显示方式')}>
             <button type="button" class={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} title={t('大图')} aria-label={t('大图')} onClick={() => setView('grid')}><i class="fa-solid fa-table-cells-large" /></button>
             <button type="button" class={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} title={t('列表')} aria-label={t('列表')} onClick={() => setView('list')}><i class="fa-solid fa-list" /></button>
-          </div>
+          </div>}
         </div>
-        {phone && !managing && tools}
+        {phone && !managing && !listing && tools}
         {/* 管理时藏起和多选无关的：导入、新建 */}
         {!managing && <div class="rbt-home-actions">
           {/* 手机上左栏收在 ☰ 里，导入放到这里（电脑上隐藏，用左栏那个） */}
-          <button type="button" class="rbt-home-btn accent rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>
-          <NewMenu />
+          {inside ? <>
+            <Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn>
+            <FolderMenu f={folder} onGone={() => go(place.up)} />
+          </> : <>
+          {!listing && <button type="button" class="rbt-home-btn accent rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>}
+          <NewMenu key={String(listing)} all={all} folderOnly={listing} onFolder={made} />
+          </>}
         </div>}
       </header>
       {/* 管理时这一行钉在顶上：列表再长，「退出管理」也一直看得到 */}
-      {(!phone || managing) && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
+      {(!phone || managing) && !listing && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
       {!apiOnline.value && !recentLoading.value && !recentFailed.value && !recentChats.value.length && (
         <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><Btn onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div>
       )}
       {filter === 'problem' && (
         <div class="rbt-home-note">{t('这些卡缺扩展或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
       )}
+      {outer && !listing && !managing && folders.length > 0 && <FolderStrip folders={folders} box={mainRef} onOpen={(id) => go(id)} onAll={() => go(ALL_FOLDERS)} />}
+      {listing ? <FolderGrid folders={folders.filter((f) => matchSearch(q, f.name))} onOpen={(id) => go(id, ALL_FOLDERS)} /> : <>
       <div class={'rbt-home-grid' + (view === 'list' ? ' list' : '')}>
         {shown.slice(0, n).map((it) => <Card key={it.key} it={it} list={view === 'list'} managing={managing} selected={picked.has(it.key)} onSelect={toggle} />)}
       </div>
       {more}
       {!shown.length && (query || filter !== 'all'
         ? <Empty>{t('没有符合的角色')}</Empty>
+        : aim ? <Empty>{t('所有角色都在这个文件夹里了')}</Empty>
+        : folder ? <Empty><p>{t('这个文件夹还没有角色。')}</p><div class="rbt-empty-actions"><Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn></div></Empty>
+        : all.length ? <Empty>{t('角色都在文件夹里')}</Empty>
         // 不写按钮在哪（手机和电脑位置不一样），直接把按钮放在这里
         : <Empty>
             <p>{t('还没有角色。')}</p>
@@ -466,7 +525,13 @@ export function HomeGallery() {
               <Btn onClick={() => createCharacter()}><i class="fa-solid fa-user-plus" /> {t('新建角色')}</Btn>
             </div>
           </Empty>)}
-      {managing && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}
+      </>}
+      {managing && aim && (
+        <ManageBar label={t('放进「{name}」', { name: aim.name })} all={{ state: pickState(pickedItems.length, selectable.length), disabled: !selectable.length, onClick: toggleAll }} onExit={stopManaging}>
+          <ManageBtn primary icon="fa-folder-plus" disabled={!pickedItems.length} onClick={() => { void putIn(); }}>{pickedItems.length ? t('放进去 ({n})', { n: pickedItems.length }) : t('放进去')}</ManageBtn>
+        </ManageBar>
+      )}
+      {managing && !aim && <HomeManageBar picked={pickedItems} total={selectable.length} onAll={toggleAll} onDone={stopManaging} />}
     </main>
   );
 }

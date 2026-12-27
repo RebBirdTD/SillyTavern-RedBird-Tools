@@ -8,18 +8,19 @@ import { signal } from '@preact/signals';
 import { FoldHead } from '../ui/Fold';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { chatId, ctx, currentCharacter, loaded, toast, confirmText } from '../st/st';
+import { chatId, ctx, currentCharacter, loaded, toast, askText, confirmText } from '../st/st';
 import { personaLabel,
   createPersona, currentPersona, deletePersonas, linkedPersonas, lockChatPersona, personaCards, personaDesc, personaForChat, personaGroups, personaIds, personaImage,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
 import { CheckRow, Empty, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
 import { countAll, ListBar, SideRow } from '../ui/SidePanel';
-import { isPhone } from '../ui/Menu';
+import { isPhone, MoreMenu } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
 import { bindPersona, boundPersonas, matchText, personaTick, Section, unbindPersona, watchPersonas } from '../ui/pages/parts';
-import { setGlobalPersona } from '../ui/pages/GlobalToolbox';
+import { Folder, readCollapsed, setGlobalPersona } from '../ui/pages/GlobalToolbox';
+import { setSeries, sourceFor, sourcesTick } from '../tools/sources';
 import { compact, isTempChat, shellOn } from '../shell/Shell';
 import { openDrawer } from '../shell/drawers';
 import { allCharacters, thumbnailUrl } from '../tools/cards/cards';
@@ -28,7 +29,7 @@ import { personaStatus } from '../shell/StatusBar';
 import { bookNames } from '../wi/bridge';
 import { setPeMode } from './mount';
 import { LongField } from '../ui/LongField';
-import { Btn } from '../ui/Btn';
+import { Btn, btnClass } from '../ui/Btn';
 import { TitleAct } from '../ui/TitleBtn';
 import { TextInput } from '../ui/Field';
 
@@ -151,7 +152,33 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   const shown = hits.filter((x) => f === 'all' || linked(x) === (f === 'linked')).sort((a, b) => rank(a) - rank(b));
   // 只对看得到的这些操作：勾了以后又搜索、筛选掉的不算
   const chosen = managing ? shown.filter((x) => picked.includes(x)) : [];
-  const manage = (v: boolean) => { setManaging(v); setPicked([]); };
+  /** 刚新建、正在挑人设放进去的文件夹 */
+  const [target, setTarget] = useState('');
+  const [moving, setMoving] = useState(false);
+  const manage = (v: boolean) => { setManaging(v); setPicked([]); setTarget(''); setMoving(false); };
+  // 文件夹：一个人设在一个里。搜索时不分文件夹，在所有人设里找
+  void sourcesTick.value;
+  const folderOf = (x: string) => sourceFor('persona', x).series;
+  const names = [...new Set(ids.map(folderOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh'));
+  const groups = q.trim() ? [] : names.map((name) => ({ name, list: shown.filter((x) => folderOf(x) === name) })).filter((g) => g.list.length);
+  const loose = groups.length ? shown.filter((x) => !folderOf(x)) : shown;
+  const [, redraw] = useState(0);
+  const shut = readCollapsed().persona ?? [];
+  const moveTo = (name: string) => { setSeries('persona', chosen, name); setPicked([]); setMoving(false); };
+  const newFolder = async () => {
+    const name = await askText(t('新建文件夹'), '', t('下一步'));
+    if (name) { manage(true); setTarget(name); }
+  };
+  const moveToNew = async () => {
+    setMoving(false);
+    const name = await askText(t('新建文件夹'), '', t('移入'));
+    if (name) moveTo(name);
+  };
+  const folderOptions: Opt[] = [
+    { key: ' none', title: t('移出文件夹'), onPick: () => moveTo('') },
+    ...names.map((name) => ({ key: name, title: name, onPick: () => moveTo(name) })),
+    { key: ' new', title: t('新建文件夹'), trail: <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />, onPick: () => { void moveToNew(); } },
+  ];
   const remove = async () => {
     try {
       if ((await deletePersonas(chosen, () => { personaTick.value++; }, () => setBusy(true))).length) manage(false);
@@ -159,7 +186,10 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
   };
   // 几百个人设时先画 60 个，往下滚再加。电脑上的人设面板是列表自己滚，手机和工具箱里是外面那层滚
   const listRef = useRef<HTMLElement | null>(null);
-  const [n, setN, end] = useBatch(listRef as RefObject<HTMLElement>, shown.length, 60, keep.n);
+  const [n, setN, end] = useBatch(listRef as RefObject<HTMLElement>, groups.reduce((sum, g) => sum + (shut.includes(g.name) ? 0 : g.list.length), loose.length), 60, keep.n);
+  // 先画的 n 个从上往下分：展开的文件夹先占，剩下的给没放进文件夹的
+  let left = n;
+  const take = (list: string[]) => { const some = list.slice(0, Math.max(0, left)); left -= list.length; return some; };
   useEffect(() => { keep.n = n; keep.q = q; keep.f = f; }, [n, q, f]);
   const create = async () => {
     setBusy(true);
@@ -173,37 +203,51 @@ export function PersonaList({ ids, cur = '', onPick, nav, keep, stay }: { ids: s
       onPick(nid);
     } catch (e) { toast('error', t('没能创建人设。请再试一次。（{error}）', { error: (e as Error).message })); } finally { setBusy(false); }
   };
+  const row = (x: string) => {
+    const cards = personaCards(x);
+    const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
+    const title = personaTitle(x);
+    const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
+    const mark = (x === now || x === def) && <>
+      {x === now && <NowTag />}
+      {x === def && <GlobalTag />}
+    </>;
+    return (
+      <SideRow key={x} id={x} name={personaName(x)} img={personaThumb(x)} tags={mark} selected={x === cur} nav={nav} onClick={() => onPick(x)}
+        sub={(title || desc) && <>{title && <em>{title}</em>}{title && desc && ' · '}{desc}</>}
+        trail={cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, max).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > max && <span class="rbt-avstack-more">+{cards.length - max}</span>}</span>}
+        pick={managing ? { on: picked.includes(x), disabled: busy, toggle: () => setPicked((c) => (c.includes(x) ? c.filter((k) => k !== x) : [...c, x])) } : undefined} />
+    );
+  };
   return (
     <div class="rbt-pe-list" ref={(el) => { listRef.current = el && (nav ? el.closest<HTMLElement>('.rbt-sheet-body, .rbt-body') ?? scroller() : el); }}>
       {!managing && ids.length > 0 && <GlobalPick ids={ids} />}
       <Section title={t('人设库')}>
         <div class="rbt-pe-rows">
       <ListBar side phone={isPhone()} q={q} setQ={(v) => { setQ(v); setN(60); }} placeholder={t('搜索人设')} managing={managing} noManage={busy} onManage={() => manage(!managing)}
-        add={<Btn disabled={busy} aria-label={t('新建人设')} onClick={() => void create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
+        add={busy ? <Btn disabled><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>
+          : <MoreMenu title={t('新建')} items={[{ icon: 'fa-user-plus', text: t('新建人设'), onClick: () => { void create(); } }, { icon: 'fa-folder-plus', text: t('新建文件夹'), next: true, onClick: () => { void newFolder(); } }]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
         filter={f} onFilter={(v) => { setF(v); setN(60); }}
         filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
-      {shown.slice(0, n).map((x) => {
-        const cards = personaCards(x);
-        const max = nav ? 3 : 1; // 左边窄栏：地方留给名字
-        const title = personaTitle(x);
-        const desc = personaDesc(x).slice(0, 200).replace(/\{\{user\}\}/gi, () => personaName(x)).trim();
-        const mark = (x === now || x === def) && <>
-          {x === now && <NowTag />}
-          {x === def && <GlobalTag />}
-        </>;
-        return (
-          <SideRow key={x} id={x} name={personaName(x)} img={personaThumb(x)} tags={mark} selected={x === cur} nav={nav} onClick={() => onPick(x)}
-            sub={(title || desc) && <>{title && <em>{title}</em>}{title && desc && ' · '}{desc}</>}
-            trail={cards.length > 0 && <span class="rbt-avstack" title={cards.map((c) => c.name).join('、')}>{cards.slice(0, max).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{cards.length > max && <span class="rbt-avstack-more">+{cards.length - max}</span>}</span>}
-            pick={managing ? { on: picked.includes(x), disabled: busy, toggle: () => setPicked((c) => (c.includes(x) ? c.filter((k) => k !== x) : [...c, x])) } : undefined} />
-        );
-      })}
+      {groups.map((g) => (
+        <Folder key={g.name} kind="persona" label={t('人设')} name={g.name} count={g.list.length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{shut.includes(g.name) ? null : take(g.list).map(row)}</Folder>
+      ))}
+      {take(loose).map(row)}
       {end}
       {!shown.length && ids.length > 0 && <Empty>{t('没有符合的人设')}</Empty>}
       {managing && (
-        <ManageBar label={t('对选中的人设')} count={t('全选@@短')}
-          all={{ state: pickState(chosen.length, shown.length), disabled: busy || !shown.length, onClick: () => setPicked(chosen.length === shown.length ? [] : shown) }}>
+        <ManageBar label={t('对选中的人设')} count={target ? t('选择要移入「{name}」的{label}', { name: target, label: t('人设') }) : t('全选@@短')}
+          all={{ state: pickState(chosen.length, shown.length), disabled: busy || !shown.length, onClick: () => setPicked(chosen.length === shown.length ? [] : shown) }}
+          end={target && <>
+            <ManageBtn onClick={() => manage(false)}>{t('取消')}</ManageBtn>
+            <ManageBtn primary disabled={!chosen.length} onClick={() => { moveTo(target); manage(false); }}>{chosen.length ? t('移入 {n} 个', { n: chosen.length }) : t('移入')}</ManageBtn>
+          </>}>
+          {!target && <>
+          <Popup title={t('移到文件夹')} open={moving} onClose={() => setMoving(false)} options={folderOptions} cls="rbt-move">
+            <ManageBtn icon="fa-folder-open" chevron disabled={busy || !chosen.length} pressed={moving} onClick={() => setMoving(!moving)}>{t('移动')}</ManageBtn>
+          </Popup>
           <ManageBtn danger icon="fa-trash-can" disabled={busy || !chosen.length} onClick={() => void remove()}>{busy ? t('正在删除…') : chosen.length ? t('删除 ({n})', { n: chosen.length }) : t('删除')}</ManageBtn>
+          </>}
         </ManageBar>
       )}
         </div>
@@ -236,6 +280,9 @@ export function PersonaEditor({ id, onOpen, onGone, onCard }: { id: string; onOp
   const copy = () => run(async () => {
     const to = t('{name} 副本', { name: personaName(id) });
     const nid = await createPersona({ name: to, description: personaDesc(id), from: id });
+    // 副本和原来的放在同一个文件夹
+    const folder = sourceFor('persona', id).series;
+    if (folder) setSeries('persona', [nid], folder);
     toast('success', t('已复制成「{name}」。', { name: to }));
     if (here.current) onOpen(nid);
   });
