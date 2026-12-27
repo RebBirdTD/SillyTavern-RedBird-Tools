@@ -474,6 +474,10 @@ export async function deleteCharacters(items: CharItem[]): Promise<boolean> {
     const left = new Set((ctx().characters ?? []).map((x: Any) => x.avatar));
     const own = new Set(ownWorlds(chars.filter((x) => !left.has(x.avatar))));
     const gone = worlds.filter((w) => own.has(w));
+    // 酒馆的角色表单里还留着刚删的卡。删它绑着的世界书时，酒馆会把这张卡再存一次，等于又写回来：先解开表单里的绑定
+    const world = document.querySelector<HTMLInputElement>('#character_world');
+    const shown = document.querySelector<HTMLInputElement>('#avatar_url_pole')?.value;
+    if (world && shown && !left.has(shown)) world.value = '';
     if (gone.length) await trash('world', gone);
   }
   charsTick.value++;
