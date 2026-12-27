@@ -304,15 +304,18 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
   // 一组一块底板，包着标题和展开的条目；没分组的条目，连着的几条也是一块底板。
   // 收起时也留着这一层：展开、收起不重建标题，键盘焦点不丢
   const drawn: ComponentChildren[] = [];
+  // 没分组的一块按「在哪个组后面」认：按第一条认的话，删掉第一条，整块会重建，别的条目展开的内容就收起来了
+  let after = '';
   for (let i = 0; i < Math.min(n, rows.length);) {
     const { row } = rows[i];
     const inner: ComponentChildren[] = [];
     if (row.kind !== 'group') {
       for (; i < Math.min(n, rows.length) && rows[i].row.kind === 'item' && !(rows[i].row as { group?: string }).group; i++) inner.push(line(rows[i], i));
-      drawn.push(<div key={`o:${row.id}`} class="rbt-ps-ones" role="presentation">{inner}</div>);
+      drawn.push(<div key={`o:${after}`} class="rbt-ps-ones" role="presentation">{inner}</div>);
       continue;
     }
     const head = i++;
+    after = row.id;
     for (; i < Math.min(n, rows.length); i++) { const r = rows[i].row; if (r.kind !== 'item' || r.group !== row.id) break; inner.push(line(rows[i], i)); }
     drawn.push(<div key={`w:${row.id}`} class="rbt-ps-wrap" role="presentation">{line(rows[head], head)}{inner.length > 0 && <div class="rbt-ps-inner" role="presentation">{inner}</div>}</div>);
   }
@@ -524,11 +527,11 @@ function ItemMenu({ it, g, acts, foot }: { it: Item; g?: Group; acts: ItemActs; 
   const p = it.p;
   const items: MoreItem[] = [];
   if (!p.marker) items.push({ icon: 'fa-clone', text: t('复制'), onClick: () => { addPrompt(p); } });
-  if (canEditGroups() && !it.loose) items.push({ icon: 'fa-folder-open', text: t('移到分组'), next: true, onClick: () => setMoving(true) });
+  if (canEditGroups() && !it.loose) items.push({ icon: 'fa-folder-open', text: t('移到分组'), next: true, onClick: () => setMoving(!moving) });
   if (canDelete(p)) items.push({ icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: () => removePrompts([p.identifier]) });
   if (!items.length) return foot ? null : <span class="rbt-ps-nomore" />;
   const move = (button: ComponentChildren) => <GroupPop groupsList={acts.groupsList} cur={g?.id} open={moving} onClose={() => setMoving(false)} onPick={(to) => acts.moveTo([p.identifier], to)} onNew={() => { void acts.toNewGroup([p.identifier]); }}>{button}</GroupPop>;
-  return foot ? <ActionRow items={items} wrapNext={move} /> : move(<MoreMenu title={nameOf(p)} items={items} />);
+  return foot ? <ActionRow items={items} wrapNext={move} nextOpen={moving} /> : move(<MoreMenu title={nameOf(p)} items={items} onOpen={() => setMoving(false)} />);
 }
 
 function GroupPop({ groupsList, cur, open, onClose, onPick, onNew, children }: { groupsList: Group[]; cur?: string; open: boolean; onClose: () => void; onPick: (to: string | null) => void; onNew: () => void; children: ComponentChildren }) {

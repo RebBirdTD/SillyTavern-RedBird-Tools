@@ -102,9 +102,10 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-empty.note { padding: 8px 0; text-align: left; text-wrap: wrap; }
 /*
  * 说明文字一个样子：12px、三级灰。<small> 不写的话，浏览器按上一级的字号缩小，酒馆还给它加 0.7 的透明，
- * 同一张卡片里就有大有小、有深有浅。:where 不加权重（只和酒馆那条一样重，靠排在后面生效），单独写了的照旧
+ * 同一张卡片里就有大有小、有深有浅。:where 不加权重（只和酒馆那条一样重，靠排在后面生效），单独写了的照旧。
+ * 别的插件的设置借到扩展面板里显示时（.rbt-ext-host），保持它自己的样子
  */
-:where(.rbt-scope, .rbt-panel) small { font-size: 12px; color: var(--rbd-text3); opacity: 1; }
+:where(.rbt-scope, .rbt-panel) small:where(:not(.rbt-ext-host *)) { font-size: 12px; color: var(--rbd-text3); opacity: 1; }
 .rbt-muted { color: var(--rbt-muted); }
 .rbt-danger { color: var(--rbd-bad); }
 .rbt-ok { color: var(--rbd-ok); }

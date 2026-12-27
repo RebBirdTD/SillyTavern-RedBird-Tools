@@ -243,11 +243,13 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     const target = await loadBook(to);
     if (!src || !target) { toast('error', t('没能打开世界书「{book}」。请再试一次。', { book: src ? to : from })); return; }
     // 目标书里的编号 → 从哪条来的、搬的时候它是什么样
-    const made = new Map<number, { from: number; was: string }>();
+    const made = new Map<number, { from: number; was: string; ref: WiEntry }>();
+    // 编号会重复用：等的时候原条目被删、又复制了一条，同一个编号就是别的条目了。那条不搬也不删
+    const isSame = (m: { was: string; ref: WiEntry }, x: WiEntry | undefined): x is WiEntry => !!x && (x === m.ref || JSON.stringify(x) === m.was);
     const put = (nu: number, e: WiEntry) => {
       const maxIdx = Object.values(target.entries).reduce((m, x) => Math.max(m, Number(x.displayIndex ?? -1)), -1);
       target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: target.entries[nu]?.displayIndex ?? maxIdx + 1 };
-      made.set(nu, { from: e.uid, was: JSON.stringify(e) });
+      made.set(nu, { from: e.uid, was: JSON.stringify(e), ref: e });
     };
     for (const u of uids) {
       const e = src.entries[u];
@@ -274,7 +276,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       let now = await latest();
       // 等的这会儿又改过要搬的条目：把新内容也搬过去，再删
       for (let i = 0; now && i < 5; i++) {
-        const changed = [...made].filter(([, m]) => now!.entries[m.from] && JSON.stringify(now!.entries[m.from]) !== m.was);
+        const changed = [...made].filter(([, m]) => now!.entries[m.from] === m.ref && JSON.stringify(m.ref) !== m.was);
         if (!changed.length) break;
         for (const [nu, m] of changed) put(nu, now.entries[m.from]);
         if (i === 4 || !(await store())) { failed(); void saveBook(to, target, true); return; }
@@ -282,12 +284,14 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       }
       if (now) {
         const back: WiEntry[] = [];
-        for (const { from: u } of made.values()) if (now.entries[u]) { back.push(now.entries[u]); delete now.entries[u]; }
+        // 等的时候面板关了，重新读到的是另一份：编号一样、内容变了，分不清是改过还是别的条目，留着不删，下面说一声
+        const unsure = now !== src && [...made.values()].some((m) => now!.entries[m.from] && !isSame(m, now!.entries[m.from]));
+        for (const m of made.values()) { const x = now.entries[m.from]; if (isSame(m, x)) { back.push(x); delete now.entries[m.from]; } }
         await saveBook(from, now, true).catch(() => {});
         const got = await savedEntries(from);
-        if (!got || back.some((e) => String(e.uid) in got)) {
+        if (unsure || !got || back.some((e) => String(e.uid) in got)) {
           const again = (await latest()) ?? now;
-          for (const e of back) again.entries[e.uid] ??= e;
+          if (!got || back.some((e) => String(e.uid) in got)) for (const e of back) again.entries[e.uid] ??= e;
           if (bookRef.current === from) touch();
           toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from }));
           return;
@@ -358,7 +362,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       {list.length > 0 && (
         <div class={`rbt-wi-colhead ${managing ? 'pick' : ''}`}>
           <span>{managing ? '' : t('开关')}</span>
-          <span class="rbt-wi-colname">{t('名称')}{!managing && open.size >= 2 && <LinkBtn class="rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</LinkBtn>}</span>
+          <span class="rbt-wi-colname">{t('名称')}{!managing && list.filter((x) => open.has(x.uid)).length >= 2 && <LinkBtn class="rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</LinkBtn>}</span>
           <span>{t('触发方式')}</span>
           <span>{t('插入位置')}</span>
           <span class="end">{t('顺序')}</span>
@@ -374,7 +378,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
           ? <PickRowItem key={e.uid} e={e} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
           : open.has(e.uid)
             ? <EntryCard key={e.uid} e={e} book={book} edit={edit} onClose={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />
-            : <EntryRow key={e.uid} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}
+            : <EntryRow key={e.uid} narrow={narrow} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}
         {end}
       </div>
 
@@ -735,7 +739,7 @@ function TrigPick({ e, a }: { e: WiEntry; a: RowActs }) {
 
 /**
  * 一条的复制、移动到、删除：行尾的「⋯」（收起、展开都在同一个位置），和展开内容最底部的按钮（foot）。
- * trig：手机上收起的一行没有「触发方式」那一列，换触发方式也放进「⋯」
+ * trig：手机上、很窄时收起的一行没有「触发方式」那一列，换触发方式也放进「⋯」
  */
 function EntryActions({ e, a, foot, trig }: { e: WiEntry; a: RowActs; foot?: boolean; trig?: boolean }) {
   const [moving, setMoving] = useState(false);
@@ -743,11 +747,11 @@ function EntryActions({ e, a, foot, trig }: { e: WiEntry; a: RowActs; foot?: boo
   const items: MoreItem[] = [
     ...(trig ? TRIGGERS.filter((x) => x.v !== cur).map((x) => ({ icon: '', dot: x.v, text: t('改成{type}', { type: x.label }), onClick: () => setTrig(e, a, x.v) })) : []),
     { icon: 'fa-clone', text: t('复制'), onClick: a.onDuplicate },
-    { icon: 'fa-folder-open', text: t('移动到'), next: true, onClick: () => setMoving(true) },
+    { icon: 'fa-folder-open', text: t('移动到'), next: true, onClick: () => setMoving(!moving) },
     { icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: a.onDelete },
   ];
   const move = (button: ComponentChildren) => <MoveTo book={a.book} open={moving} onClose={() => setMoving(false)} onPick={a.onMove}>{button}</MoveTo>;
-  return foot ? <ActionRow items={items} wrapNext={move} /> : move(<MoreMenu title={titleOf(e)} items={items} />);
+  return foot ? <ActionRow items={items} wrapNext={move} nextOpen={moving} /> : move(<MoreMenu title={titleOf(e)} items={items} onOpen={() => setMoving(false)} />);
 }
 
 /** 就地展开的箭头：每一行最右边，收起朝下、展开朝上 */
@@ -756,7 +760,7 @@ export function Chev({ open, onClick, disabled }: { open: boolean; onClick?: () 
   return <button type="button" class="rbt-wi-chev" aria-label={text} title={text} aria-expanded={open} disabled={disabled} onClick={onClick}><i class={`fa-solid ${foldIcon(open)}`} aria-hidden="true" /></button>;
 }
 
-function EntryRow({ e, onOpen, ...a }: RowActs & { e: WiEntry; onOpen: () => void }) {
+function EntryRow({ e, onOpen, narrow, ...a }: RowActs & { e: WiEntry; onOpen: () => void; /** 停靠的工具箱很窄，没有「触发方式」那一列 */ narrow: boolean }) {
   const p = chance(e);
   return (
     <div class={'rbt-wi-row' + (e.disable ? ' off' : '')} role="listitem">
@@ -766,7 +770,7 @@ function EntryRow({ e, onOpen, ...a }: RowActs & { e: WiEntry; onOpen: () => voi
         <PhoneMeta e={e} />
       </button>
       <RowMeta e={e} a={a} />
-      <EntryActions e={e} a={a} trig={isPhone()} />
+      <EntryActions e={e} a={a} trig={narrow || isPhone()} />
       <Chev open={false} onClick={onOpen} />
     </div>
   );

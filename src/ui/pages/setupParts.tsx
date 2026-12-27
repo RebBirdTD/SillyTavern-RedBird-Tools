@@ -123,6 +123,14 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
     document.addEventListener('keydown', esc, true);
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); window.removeEventListener('scroll', scroll, true); };
   }, [open]);
+  // 手机上选择框盖住整页：键盘焦点也移进去，不然按 Tab 会走到后面看不见的按钮上。关掉时还回来
+  useLayoutEffect(() => {
+    if (!open || !isPhone()) return;
+    const from = document.activeElement as HTMLElement | null;
+    const sheet = sheetRef.current;
+    sheet?.focus({ preventScroll: true });
+    return () => { if (!document.activeElement || document.activeElement === document.body || sheet?.contains(document.activeElement)) from?.focus({ preventScroll: true }); };
+  }, [open]);
   // fixed：贴着按钮左下角；下面放不下就放到按钮上面。全局工具箱的窗口带 transform，fixed 是相对窗口算的：先放上去，量一下差多少再挪
   useLayoutEffect(() => {
     // 没打开时不量：量位置会逼浏览器马上排一遍整页，打开酒馆时每个选择框都白排一次
@@ -160,7 +168,7 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
       {children}
       {open && sheet(<>
         <div class="rbt-menu-scrim" onClick={onClose} />
-        <div class="rbt-menu" role="listbox" aria-label={title} ref={sheetRef}>
+        <div class="rbt-menu" role="listbox" aria-label={title} tabIndex={-1} ref={sheetRef}>
           <div class="rbt-menu-title">{title}<button type="button" class="rbt-titlebar-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
           {!noSearch && (search || (options?.length ?? 0) > 8) && <SearchBox class="rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={setQ} />}
           {tools?.(list.length)}

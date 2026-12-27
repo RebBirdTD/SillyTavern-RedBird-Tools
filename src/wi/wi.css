@@ -193,6 +193,11 @@ h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 /* 宽 30、高 36 好点；左右各伸出去一点，看着还是一个小箭头 */
 button.rbt-wi-chev { all: unset; box-sizing: border-box; width: 30px; height: 36px; margin: 0 -8px; display: grid; place-items: center; border-radius: 6px; color: var(--t3); cursor: pointer; font-size: 11px; }
 button.rbt-wi-chev:hover { color: var(--t1); }
+/* 手机上「⋯」和箭头挨着：各占一半空隙，点按范围不重叠；箭头再往右伸到行边 */
+@media (max-width: 1000px) {
+  .rbt-more-btn:has(+ .rbt-wi-chev)::after, .rbt-more:has(+ .rbt-wi-chev) .rbt-ib::after, .rbt-pick:has(+ .rbt-wi-chev) .rbt-ib::after { inset: -6px -2px -6px -6px; }
+  button.rbt-wi-chev { width: 32px; height: 40px; margin: 0 -12px 0 -6px; padding-right: 6px; }
+}
 button.rbt-wi-chev:disabled { opacity: 0.4; cursor: default; }
 button.rbt-wi-chev:focus-visible { outline: 2px solid var(--accent); }
 .rbt-wi-row > .rbt-toggle, .rbt-wi-row > .rbt-mbar-check { justify-self: start; }
