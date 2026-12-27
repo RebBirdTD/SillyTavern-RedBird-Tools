@@ -283,13 +283,12 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   };
   const row = (n: string) => {
     // 记了链接的，名字后面有个链接图标：一眼看出点进去有发布帖、教程
-    if (!managing) return <NavRow key={n} title={<>{n}{(sourceFor(kind, n).links.length > 0 || /https?:\/\//.test(sourceFor(kind, n).notes)) && <i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} />}{mark?.(n)}</>} sub={sub(n) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)} />;
-    const why = locked?.(n);
+    const link = sourceFor(kind, n).links.length > 0 || /https?:\/\//.test(sourceFor(kind, n).notes);
+    // 管理时只是前面多一个勾选框：标签和小字都还在，删之前看得清是哪个
     return (
-      <label key={n} class={`rbt-pickrow ${picked.includes(n) ? 'on' : ''}`}>
-        <input type="checkbox" checked={picked.includes(n)} onChange={() => toggle(n)} />
-        <span class="rbt-navrow-main"><span class="rbt-navrow-title">{n}</span>{(why || sub(n)) && <span class="rbt-navrow-sub">{why ?? sub(n)}</span>}</span>
-      </label>
+      <NavRow key={n} sub={sub(n) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)}
+        title={<>{n}{link && <i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} />}{mark?.(n)}</>}
+        pick={managing ? { on: picked.includes(n), toggle: () => toggle(n) } : undefined} />
     );
   };
   const folderOptions: Opt[] = [
@@ -320,7 +319,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
       )}
       {/* 提醒说的是下面的列表：放在搜索和筛选下面、紧贴列表；关掉它时上面的控件不会跳 */}
       {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
-      <div ref={org.ref} class={`rbt-folder-list ${kind === 'world' ? 'rbt-wi-books' : ''}`}>
+      <div ref={org.ref} class="rbt-folder-list">
         {!searching && groups.filter((g) => g.series).map((g) => (
           <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={() => allNames.filter((n) => sourceFor(kind, n).series === g.series).length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{g.names.map(row)}</Folder>
         ))}
@@ -331,7 +330,6 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
         <ManageBar label={t('对选中的{label}', { label })}
           count={target ? t('选择要移入「{name}」的{label}', { name: target, label }) : undefined}
           all={{ state: allOn ? 'all' : pickState(chosen.length, Infinity), disabled: !seen.length, onClick: () => setPicked(allOn ? [] : seen) }}
-          onExit={done}
           end={target && (
             <>
               <ManageBtn onClick={done}>{t('取消')}</ManageBtn>

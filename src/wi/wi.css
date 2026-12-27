@@ -183,10 +183,8 @@ h2.rbt-wi-title-h.full { -webkit-line-clamp: unset; }
 .rbt-wi-booksub .rbt-wi-avs > img, .rbt-wi-booksub .rbt-wi-avs > .more { width: 16px; height: 16px; }
 .rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t { font-weight: 600; font-size: 14px; }
 .rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t > small { font-weight: 400; }
-.rbt-wi-books .rbt-navrow-title { font-weight: 600; font-size: 14px; }
-.rbt-wi-books .rbt-navrow-sub { font-size: 12px; }
 .rbt-menu > .rbt-side-tools { flex: none; padding: 2px 8px 0; }
-@media (max-width: 1000px) { .rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t, .rbt-wi-books .rbt-navrow-title { font-size: 15px; } }
+@media (max-width: 1000px) { .rbt-menu > .rbt-side-tools + .rbt-menu-scroll .rbt-menu-t { font-size: 15px; } }
 @media (min-width: 1001px) { .rbt-wi-switchpop .rbt-menu { min-width: 420px; max-height: min(600px, 72vh); } }
 
 /* 条目一行：开关、名字，最右边是箭头；点名字也能展开 */

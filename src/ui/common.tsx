@@ -93,11 +93,16 @@ export function CheckRow({ label, detail, checked, onChange }: { label: Componen
   );
 }
 
+/** 列表管理时每行最前面的圆形勾选框（整行都能点）。所有列表都用它，和底部「全选」的圆圈一样 */
+export function PickMark({ checked, disabled, onChange }: { checked: boolean; disabled?: boolean; onChange: () => void }) {
+  return <input type="checkbox" class="rbt-pickmark" checked={checked} disabled={disabled} onChange={onChange} />;
+}
+
 /**
  * 可点的一行。规则：整行可点、悬停整行变亮；结尾 › = 在工具箱里打开详情，↗ = 去酒馆面板或网页。
  * 不可点的东西不用这个组件，也不用彩色文字。
  */
-export function NavRow({ title, sub, img, icon, trailing, external, onClick, hint }: {
+export function NavRow({ title, sub, img, icon, trailing, external, onClick, hint, pick }: {
   title: ComponentChildren;
   sub?: ComponentChildren;
   img?: string;
@@ -107,15 +112,29 @@ export function NavRow({ title, sub, img, icon, trailing, external, onClick, hin
   external?: boolean;
   onClick: () => void;
   hint?: string;
+  /** 管理时：左边是勾选框，点整行勾选，不再打开 */
+  pick?: { on: boolean; toggle: () => void };
 }) {
+  const main = (
+    <span class="rbt-navrow-main">
+      <span class="rbt-navrow-title">{title}</span>
+      {sub && <span class="rbt-navrow-sub">{sub}</span>}
+    </span>
+  );
+  if (pick) {
+    return (
+      <label class={`rbt-navrow ${pick.on ? 'on' : ''}`} title={hint}>
+        <PickMark checked={pick.on} onChange={pick.toggle} />
+        {main}
+        {trailing && <span class="rbt-navrow-trail">{trailing}</span>}
+      </label>
+    );
+  }
   return (
     <button type="button" class="rbt-navrow" onClick={onClick} title={hint}>
       {img && <img class="rbt-navrow-img" src={img} alt="" loading="lazy" />}
       {!img && icon && <span class="rbt-navrow-img rbt-navrow-ic"><i class={`fa-solid ${icon}`} /></span>}
-      <span class="rbt-navrow-main">
-        <span class="rbt-navrow-title">{title}</span>
-        {sub && <span class="rbt-navrow-sub">{sub}</span>}
-      </span>
+      {main}
       {trailing && <span class="rbt-navrow-trail">{trailing}</span>}
       <i class={`fa-solid ${external ? 'fa-arrow-up-right-from-square' : 'fa-chevron-right'} rbt-navrow-icon`} />
     </button>

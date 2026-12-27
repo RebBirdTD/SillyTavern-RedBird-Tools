@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
-import { useBatch } from './common';
+import { PickMark, useBatch } from './common';
 import { Btn } from './Btn';
 import { SearchBox } from './Field';
 
@@ -123,7 +123,7 @@ export function SideRow({ id, name, img, tags, trail, pin, sub, lead, end, selec
   if (pick) {
     return (
       <label class={`rbt-side-row ${pick.on ? 'on' : ''} ${off ? 'off' : ''}`} data-side={id}>
-        <input type="checkbox" class="rbt-side-check" checked={pick.on} disabled={pick.disabled} onChange={pick.toggle} />
+        <PickMark checked={pick.on} disabled={pick.disabled} onChange={pick.toggle} />
         {/* 开关换成了勾选框：开着还是停着写在右边 */}
         {text}{end}{off !== undefined && <span class="rbt-side-st">{off ? t('已停用') : t('已启用')}</span>}
       </label>

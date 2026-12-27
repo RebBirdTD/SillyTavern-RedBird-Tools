@@ -40,7 +40,6 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty
 .rbt-ps-tabs > button { min-width: 112px; white-space: nowrap; }
 .rbt-ps-tabn { margin-left: 5px; color: var(--t3); font-weight: 400; font-variant-numeric: tabular-nums; }
 .rbt-ps-tabs > button.active > .rbt-ps-tabn { color: inherit; }
-.rbt-ps-rx .rbt-side-check { border-radius: 50% !important; }
 .rbt-ps > .rbt-card-section { margin: 0; }
 :is(.rbt-scope, .rbt-panel) .rbt-ps h3.rbt-card-section-title { margin: 0; }
 .rbt-ps-gate { margin: 0; background: var(--g2); }
