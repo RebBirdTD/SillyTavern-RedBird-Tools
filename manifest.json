@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.17",
+  "version": "0.7.18",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "整理预设、世界书、人设和美化时更清楚了：点「管理」后，每行的标签和绑定的角色都还在，删除前看得清选的是哪个。各个列表的勾选框和选中样式也统一了。",
-  "rbt_whats_new_en": "Managing presets, lorebooks, personas and themes is clearer. After you click Manage, each row keeps its labels and linked characters, so you can check what you selected before deleting. Checkboxes and selected rows now look the same in every list."
+  "rbt_whats_new": "修复了删掉的角色卡又冒出来的问题：刚打开或刚改过一张卡就删掉它时，旧卡可能还在，头像变成问号，和新导入的卡一起出现。之前冒出来的旧卡，请再删一次。",
+  "rbt_whats_new_en": "Fixed deleted character cards coming back. If you deleted a card right after opening or editing it, the old card could return with a question-mark picture, next to the version you imported. If an old card came back earlier, please delete it once more."
 }
