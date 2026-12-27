@@ -225,6 +225,19 @@ export function recordBaseline(avatar: string, targets: Record<string, unknown>)
   saveSettings();
 }
 
+/** 世界书改了名：各张卡单独的启用、停用，和停用着、等离卡恢复的，都跟着换成新名字。 */
+export function renameHeldWorld(from: string, to: string): void {
+  for (const [avatar, p] of Object.entries(settings().profiles)) {
+    const on = p.worlds?.[from];
+    if (on !== undefined) writeProfile(avatar, p.cardName, (q) => { setProfileKey(q, `w:${from}`, undefined); setProfileKey(q, `w:${to}`, on); });
+  }
+  const items = baseline()?.items;
+  if (!items?.[`w:${from}`]) return;
+  items[`w:${to}`] = items[`w:${from}`];
+  delete items[`w:${from}`];
+  saveSettings();
+}
+
 /** 换完以后：没换成的项，after 改成现在实际的值（不然离卡时会把全局的值当成玩家改的，存进这张卡）。 */
 export function settleBaseline(avatar: string, keys: string[], done: string[]): void {
   const b = baseline();
@@ -255,6 +268,22 @@ function dropPaid(keys: string[]): void {
   }
   if (!Object.keys(b.items).length) delete s.baseline;
   saveSettings();
+}
+
+/**
+ * 这张卡不再单独设这几项时，酒馆里该换成的值：一般就是全局的；绑在别的卡上的全局书，这张卡没单独设就仍然停用。
+ * 调用前先改好这张卡的记录（writeProfile）。
+ */
+function withoutOwn(avatar: string, keys: string[]): Record<string, unknown> {
+  return Object.fromEntries(keys.flatMap((k) => {
+    const it = heldItem(k);
+    return it ? [[k, k.startsWith('w:') ? !!cardUses(avatar, k) : it.before]] : [];
+  }));
+}
+/** 换完以后：仍然停用着的全局书接着记原值，离卡时恢复；换回全局的不用再记。 */
+function settleWorlds(to: Record<string, unknown>): void {
+  const b = baseline();
+  for (const [k, v] of Object.entries(to)) if (k.startsWith('w:') && b?.items[k] && liveValue(k) === v) b.items[k].after = v;
 }
 
 /** 上一张卡（不是 avatar 这张）换上、还没换回全局的项，各自该换回成什么。没有就是空的。 */
@@ -323,13 +352,14 @@ async function applyCardItem(avatar: string, key: string, value: unknown): Promi
     const it = b?.avatar === avatar ? heldItem(key) : undefined;
     if (b && it) {
       const before = it.before;
-      const changes: Record<string, unknown> = { [key]: before };
+      const changes: Record<string, unknown> = { [key]: before, ...withoutOwn(avatar, [key]) };
       // 模型按「角色卡专用 > 预设专用 > 全局」重新定：去掉预设或模型后可能还有另一个专用模型；都没有就换回原来的全局模型
       const m = key === 'preset' || key === 'model' ? modelFor(avatar, key === 'preset' ? String(before) : currentPresetName()) : undefined;
       if (m) { recordBaseline(avatar, { model: m }); changes.model = m; }
       // 换回全局预设：模型也说清楚是全局的，不让酒馆按预设里存的换
       else if (key === 'preset') changes.model = globalValue('model');
       const done = await applyLive(changes, { quiet: true });
+      settleWorlds(changes);
       // 换成 m 的模型还归这张卡，接着记；别的换回去了才不记
       dropPaid(Object.keys(changes).filter((k) => !(k === 'model' && m)));
       if (m) settleBaseline(avatar, ['model'], done);
@@ -411,6 +441,12 @@ async function setGlobalNow(key: string, value: unknown): Promise<void> {
   const it = heldItem(key);
   if (it && heldByCard(key) !== null) {
     it.before = value;
+    // 绑在别的卡上的书：全局开关变了，这张卡里该开该关也可能跟着变（「只给「X」用」会先删掉这张卡的记录）
+    if (key.startsWith('w:')) {
+      const to = { [key]: !!cardUses(b!.avatar, key) };
+      await applyLive(to);
+      settleWorlds(to);
+    }
     saveSettings();
     archiveVersion.value++;
     return;
@@ -542,7 +578,9 @@ export async function revertCard(avatar: string): Promise<() => Promise<void>> {
     const now = baseline();
     if (!now || now.avatar !== avatar || !isCurrent(avatar)) return;
     const keys = Object.keys(now.items);
-    await applyLive(Object.fromEntries(keys.filter((k) => heldItem(k)).map((k) => [k, now.items[k].before])));
+    const to = withoutOwn(avatar, keys);
+    await applyLive(to);
+    settleWorlds(to);
     dropPaid(keys);
   });
   archiveVersion.value++;
@@ -625,11 +663,11 @@ export function bookOwners(avatar: string): Map<string, string> {
   return out;
 }
 
-/** 真正的全局世界书：正在聊的卡换掉的，按进卡前的算。 */
+/** 真正的全局世界书：正在聊的卡换掉的，按进卡前的算；之后在酒馆面板里又改过的、已经删掉的书，按现在的算。 */
 export function trueGlobalWorlds(): string[] {
   const out = new Set(globalWorlds());
   const b = baseline();
-  if (b) for (const [k, v] of Object.entries(b.items)) if (k.startsWith('w:')) { if (v.before) out.add(k.slice(2)); else out.delete(k.slice(2)); }
+  if (b) for (const [k, v] of Object.entries(b.items)) if (k.startsWith('w:') && heldItem(k) && canBe(k, v.before)) { if (v.before) out.add(k.slice(2)); else out.delete(k.slice(2)); }
   return [...out];
 }
 

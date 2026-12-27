@@ -12,6 +12,7 @@ import { t } from '../i18n/i18n';
 import { ctx, loaded, toast } from '../st/st';
 import { openBookInEditor } from '../shell/worldNote';
 import { renameSource } from '../tools/sources';
+import { renameHeldWorld } from '../tools/env/setup';
 import type { WiData } from './model';
 
 /** 书、书的内容、全局设置变了就加一，界面重新读。 */
@@ -232,10 +233,11 @@ export const bookActions = {
     for (let i = 0; i < 3000; i++) {
       await sleep(100);
       const box = document.querySelector<HTMLInputElement>('dialog[open] .popup-input');
-      if (box) typed = box.value;
+      // 酒馆的确认框里也有一个藏着的空输入框，不能算
+      if (box?.offsetParent) typed = box.value;
       const now = bookNames();
       const added = now.filter((n) => !before.includes(n));
-      if (!now.includes(name)) { if (added.length === 1 && added[0] === typed.trim()) renameSource('world', name, added[0]); break; }
+      if (!now.includes(name)) { if (added.length === 1 && added[0] === typed.trim()) { renameSource('world', name, added[0]); renameHeldWorld(name, added[0]); } break; }
       // 名字框关了十秒、名字没变：取消了
       idle = document.querySelector('dialog[open]') ? 0 : idle + 1;
       if (idle > 100) break;

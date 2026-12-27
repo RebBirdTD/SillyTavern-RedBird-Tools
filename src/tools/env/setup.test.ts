@@ -12,6 +12,8 @@ const h = vi.hoisted(() => {
     failPreset: false,
     failModel: false,
     slow: 0,
+    worlds: [] as string[],
+    books: ['W', 'X'],
   };
   const store: { profiles: Record<string, unknown>; baseline?: { avatar: string; items: Record<string, { before: unknown; after: unknown }> } } = { profiles: {} };
   const toasts: string[] = [];
@@ -22,10 +24,11 @@ const h = vi.hoisted(() => {
 vi.mock('../../st/st', () => ({
   APP_NAME: 'x',
   charaFileName: (a: string) => a.replace(/\.png$/, ''),
-  ctx: () => ({ getCurrentChatId: () => 'chat', characters: [{ avatar: 'a.png', name: 'A卡' }, { avatar: 'b.png', name: 'B卡' }] }),
+  ctx: () => ({ getCurrentChatId: () => 'chat', characters: [{ avatar: 'a.png', name: 'A卡' }, { avatar: 'b.png', name: 'B卡' }, { avatar: 'c.png', name: 'C卡', data: { extensions: { world: 'W' } } }] }),
   currentCharacter: () => (h.live.char ? { avatar: h.live.char, name: h.live.char } : undefined),
-  loaded: { worldInfo: { selected_world_info: [], world_names: [] }, regexEngine: { getScriptsByType: () => [], saveScriptsByType: async () => {} } },
+  loaded: { worldInfo: { get selected_world_info() { return h.live.worlds; }, get world_names() { return h.live.books; } }, regexEngine: { getScriptsByType: () => [], saveScriptsByType: async () => {} } },
   reloadChatSafe: async () => {},
+  setWorldOn: async (n: string, on: boolean) => { h.live.worlds = h.live.worlds.filter((x) => x !== n); if (on) h.live.worlds.push(n); },
   runSlash: async () => {},
   saveSettings: () => {},
   settings: () => h.store,
@@ -40,7 +43,7 @@ vi.mock('../cards/cards', () => ({
   currentPresetName: () => h.live.preset,
   presetApi: () => 'openai',
   presetNames: () => h.live.presets,
-  worldNames: () => [],
+  worldNames: () => h.live.books,
   switchPreset: async (name: string) => { await h.wait(h.live.slow); if (!h.live.failPreset) h.live.preset = name; return true; },
 }));
 vi.mock('../model', () => {
@@ -59,13 +62,13 @@ vi.mock('../model', () => {
   };
 });
 
-import { globalValue, inTurn, keepPreset, moveTo, revertCard, setCardItem } from './setup';
+import { globalValue, inTurn, keepForOwner, keepPreset, moveTo, renameHeldWorld, revertCard, setCardItem, setCardUse, trueGlobalWorlds } from './setup';
 
 const G = { source: 'custom', model: 'g' };
 const A1 = { source: 'custom', model: 'a1' };
 
 beforeEach(() => {
-  Object.assign(h.live, { preset: 'G', model: G, presets: ['G', 'A', 'B'], char: 'a.png', failPreset: false, failModel: false, slow: 0 });
+  Object.assign(h.live, { preset: 'G', model: G, presets: ['G', 'A', 'B'], char: 'a.png', failPreset: false, failModel: false, slow: 0, worlds: [], books: ['W', 'X'] });
   h.store.profiles = {};
   delete h.store.baseline;
   h.toasts.length = 0;
@@ -177,6 +180,61 @@ describe('在角色档案里改回全局', () => {
     await Promise.all([first, revert, sw]);
     expect(h.live.preset).toBe('B');
     expect(h.store.baseline).toEqual({ avatar: 'b.png', items: { preset: { before: 'G', after: 'B' } } });
+  });
+});
+
+describe('绑在别的卡上的全局世界书', () => {
+  /** W 是全局的、也绑在 C 卡上；打开 A 卡时停用 */
+  const pausedInA = async () => { h.live.worlds = ['W', 'X']; await moveTo('a.png', { 'w:W': false }, ['w:W']); };
+  const goHome = async () => { h.live.char = null; await moveTo(null); };
+
+  it('停用着，仍算全局的；离开恢复', async () => {
+    await pausedInA();
+    expect(h.live.worlds).toEqual(['X']);
+    expect(trueGlobalWorlds().sort()).toEqual(['W', 'X']);
+    await goHome();
+    expect(h.live.worlds.sort()).toEqual(['W', 'X']);
+    expect(h.store.baseline).toBeUndefined();
+  });
+  it('在这张卡启用再停用：真的停用，离开恢复', async () => {
+    await pausedInA();
+    await setCardUse('a.png', 'A卡', 'w:W', true);
+    expect(h.live.worlds).toContain('W');
+    await setCardUse('a.png', 'A卡', 'w:W', false);
+    expect(h.live.worlds).toEqual(['X']);
+    await goHome();
+    expect(h.live.worlds).toContain('W');
+  });
+  it('把这张卡别的设置改回全局：不会把它打开；撤销也不会', async () => {
+    await pausedInA();
+    h.store.profiles = { 'a.png': { cardName: 'A卡', preset: { api: 'openai', name: 'A' }, v: 2 } };
+    const undo = await revertCard('a.png');
+    expect(h.live.worlds).toEqual(['X']);
+    await undo();
+    expect(h.live.worlds).toEqual(['X']);
+    await goHome();
+    expect(h.live.worlds).toContain('W');
+  });
+  it('在这张卡启用后点「只给 C 用」：马上停用，不再是全局的；撤销都恢复', async () => {
+    await pausedInA();
+    await setCardUse('a.png', 'A卡', 'w:W', true);
+    const undo = await keepForOwner('W');
+    expect(h.live.worlds).toEqual(['X']);
+    expect(trueGlobalWorlds()).toEqual(['X']);
+    await undo();
+    expect(h.live.worlds).toContain('W');
+    await goHome();
+    expect(h.live.worlds).toContain('W');
+  });
+  it('停用时改名：新名字离开后仍是全局的；删掉的不再列出', async () => {
+    await pausedInA();
+    h.live.books = ['W2', 'X'];
+    expect(trueGlobalWorlds()).toEqual(['X']);
+    h.store.profiles = { 'b.png': { cardName: 'B卡', worlds: { W: false }, v: 2 } };
+    renameHeldWorld('W', 'W2');
+    expect((h.store.profiles['b.png'] as { worlds: unknown }).worlds).toEqual({ W2: false });
+    await goHome();
+    expect(h.live.worlds.sort()).toEqual(['W2', 'X']);
   });
 });
 

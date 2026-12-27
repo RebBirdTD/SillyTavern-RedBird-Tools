@@ -13,6 +13,7 @@ import { ctx, loaded, reloadChatSafe, setWorldOn, toast, type Any } from '../st/
 import { loadThemes, stThemes, type StTheme } from '../look/look';
 import { archiveVersion } from './cards/cards';
 import { refreshEnv } from './env/env';
+import { setGlobal, trueGlobalWorlds } from './env/setup';
 import { flushBook } from '../wi/bridge';
 import { putBack } from '../core/regexList';
 import { newRegexId, readRegex, storedPreset, updateGlobalRegex } from '../st/regexStore';
@@ -31,6 +32,8 @@ interface Removed {
   data: Any;
   /** 世界书：删之前是不是全局开着；正则：原来在列表里的位置 */
   wasGlobal?: boolean;
+  /** 世界书：删之前酒馆里是不是开着（可能只是正在聊的卡单独启用的） */
+  wasOn?: boolean;
   index?: number;
   /** 世界书：哪些卡附加了它（charLore 里的名字） */
   aux?: string[];
@@ -89,7 +92,7 @@ async function collect(kind: TrashKind, ids: string[]): Promise<Removed[]> {
   } else if (kind === 'world') {
     for (const name of ids) {
       const data = await loaded.worldInfo?.loadWorldInfo?.(name);
-      if (data) out.push({ kind, id: name, name, data: structuredClone(data), wasGlobal: globalWorlds().includes(name), aux: auxOwners(name) });
+      if (data) out.push({ kind, id: name, name, data: structuredClone(data), wasGlobal: trueGlobalWorlds().includes(name), wasOn: globalWorlds().includes(name), aux: auxOwners(name) });
     }
   } else if (kind === 'theme') {
     for (const name of ids) {
@@ -162,8 +165,11 @@ async function restore(items: Removed[]): Promise<void> {
     else if (kind === 'world') {
       await loaded.worldInfo?.saveWorldInfo?.(it.name, it.data, true);
       await loaded.worldInfo?.updateWorldInfoList?.();
-      if (it.wasGlobal) await setWorldOn(it.name, true);
+      // 先恢复它是哪张卡的附加世界书：正在聊的卡该不该用它要看这个
       if (it.aux?.length) setAuxOwners(it.name, it.aux);
+      if (it.wasGlobal) await setGlobal(`w:${it.name}`, true);
+      // 不是全局的、只有正在聊的卡单独启用：照样启用，离卡时会换回
+      else if (it.wasOn) await setWorldOn(it.name, true);
     } else if (kind === 'theme') {
       await fetch('/api/themes/save', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(it.data) });
     }
