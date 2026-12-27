@@ -1,6 +1,7 @@
 /**
  * 点了在原地展开 / 收起的标题行，都用这一个。
- * 箭头在最左边：收起时朝下，展开时朝上。朝右的 › 只表示去下一页、打开别的面板。右边放当前的值，或者面板按钮（action）。
+ * 箭头在最右边：收起时朝下，展开时朝上，所以标题和下面的内容左边对齐。朝右的 › 只表示去下一页、打开别的面板。
+ * 箭头左边放当前的值，或者面板按钮（action）。
  * 高度、字号、箭头只在 fold.css 里定，不要再写一种。
  */
 import type { ComponentChildren } from 'preact';
@@ -23,21 +24,21 @@ export interface FoldHeadProps {
   /** 右边现在的值，写不下时截断 */
   value?: ComponentChildren;
   tone?: 'ok' | 'warn' | 'dim' | 'set';
-  /** 箭头和标题之间的东西，比如花费明细的色块 */
+  /** 标题前面的东西，比如花费明细的色块 */
   lead?: ComponentChildren;
-  /** 右边的按钮。不在整行的点击范围里 */
+  /** 箭头左边的按钮。不在整行的点击范围里 */
   action?: ComponentChildren;
-  /** 没有能展开的内容：不显示箭头，留着位置，标题和别的卡片对齐 */
+  /** 没有能展开的内容：不显示箭头，留着位置，按钮和别的卡片对齐 */
   fixed?: boolean;
   class?: string;
 }
 
 export function FoldHead({ title, level = 'sub', sub, value, tone, lead, action, fixed, open, onToggle, class: cls }: FoldHeadProps & { open: boolean; onToggle: () => void }) {
   const inner = <>
-    <i class={`rbt-fh-ar${fixed ? '' : ` fa-solid ${foldIcon(open)}`}`} aria-hidden="true" />
     {lead}
     <span class="rbt-fh-t">{title}{sub && <small>{sub}</small>}</span>
     {value != null && value !== '' && <span class={`rbt-fh-v ${tone ?? ''}`} title={typeof value === 'string' ? value : undefined}>{value}</span>}
+    {!fixed && <i class={`rbt-fh-ar fa-solid ${foldIcon(open)}`} aria-hidden="true" />}
   </>;
   const main = fixed ? <span class="rbt-fh-btn">{inner}</span>
     : <button type="button" class="rbt-fh-btn" aria-expanded={open} onClick={onToggle}>{inner}</button>;

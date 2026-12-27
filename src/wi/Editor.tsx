@@ -356,8 +356,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
 
       {/* 表头：和条目同样的列，每一列都写名字。手机上没有这些列，只留「全部收起」 */}
       {list.length > 0 && (
-        <div class="rbt-wi-colhead">
-          <span />
+        <div class={`rbt-wi-colhead ${managing ? 'pick' : ''}`}>
           <span>{managing ? '' : t('开关')}</span>
           <span class="rbt-wi-colname">{t('名称')}{!managing && open.size >= 2 && <button type="button" class="rbt-linkbtn rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</button>}</span>
           <span>{t('触发方式')}</span>
@@ -735,18 +734,15 @@ function TrigPick({ e, a }: { e: WiEntry; a: RowActs }) {
 }
 
 /** 一条的「⋯」：复制、移动到、删除。手机上这一行没有「触发方式」那一列，换触发方式也放在这里 */
-function rowMenu(e: WiEntry, a: RowActs, pickBook: () => void, withTrigger = false) {
-  const cur = triggerOf(e);
-  const trig = withTrigger ? TRIGGERS.filter((x) => x.v !== cur).map((x) => ({ icon: '', dot: x.v, text: t('改成{type}', { type: x.label }), onClick: () => setTrig(e, a, x.v) })) : [];
+function rowMenu(e: WiEntry, a: RowActs, pickBook: () => void) {
   return <MoreMenu title={titleOf(e)} items={[
-    ...trig,
     { icon: 'fa-clone', text: t('复制'), onClick: a.onDuplicate },
     { icon: 'fa-folder-open', text: t('移动到'), next: true, onClick: pickBook },
     { icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: a.onDelete },
   ]} />;
 }
 
-/** 就地展开的箭头：每一行最左边，收起朝下、展开朝上 */
+/** 就地展开的箭头：每一行最右边，收起朝下、展开朝上 */
 export function Chev({ open, onClick, disabled }: { open: boolean; onClick?: () => void; disabled?: boolean }) {
   const text = open ? t('收起') : t('展开');
   return <button type="button" class="rbt-wi-chev" aria-label={text} title={text} aria-expanded={open} disabled={disabled} onClick={onClick}><i class={`fa-solid ${foldIcon(open)}`} aria-hidden="true" /></button>;
@@ -754,19 +750,15 @@ export function Chev({ open, onClick, disabled }: { open: boolean; onClick?: () 
 
 function EntryRow({ e, onOpen, ...a }: RowActs & { e: WiEntry; onOpen: () => void }) {
   const p = chance(e);
-  const [moving, setMoving] = useState(false);
   return (
     <div class={'rbt-wi-row' + (e.disable ? ' off' : '')} role="listitem">
-      <Chev open={false} onClick={onOpen} />
       <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
       <button type="button" class="rbt-wi-main" aria-expanded={false} onClick={onOpen}>
         <span class="rbt-wi-title"><Dot e={e} /><span class="rbt-wi-name">{titleOf(e)}</span>{p < 100 && <span class="rbt-wi-prob">{p}%</span>}</span>
         <PhoneMeta e={e} />
       </button>
       <RowMeta e={e} a={a} />
-      <span class="rbt-wi-rowmore">
-        <MoveTo book={a.book} open={moving} onClose={() => setMoving(false)} onPick={a.onMove}>{rowMenu(e, a, () => setMoving(true), isPhone())}</MoveTo>
-      </span>
+      <Chev open={false} onClick={onOpen} />
     </div>
   );
 }
@@ -792,7 +784,6 @@ function PickRowItem({ e, picked, onPick }: { e: WiEntry; picked: boolean; onPic
   const p = chance(e);
   return (
     <button type="button" role="listitem" aria-pressed={picked} class={'rbt-wi-row pick' + (e.disable ? ' off' : '') + (picked ? ' picked' : '')} onClick={onPick}>
-      <span />
       <span class={`rbt-mbar-check ${picked ? 'all' : 'none'}`} aria-hidden="true">{picked && <i class="fa-solid fa-check" />}</span>
       <span class="rbt-wi-main">
         <span class="rbt-wi-title"><Dot e={e} /><span class="rbt-wi-name">{titleOf(e)}</span>{p < 100 && <span class="rbt-wi-prob">{p}%</span>}</span>
@@ -827,11 +818,11 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
   return (
     <div class={'rbt-wi-card' + (e.disable ? ' off' : '')} role="listitem">
       <div class="rbt-wi-cardhead">
-        <Chev open onClick={onClose} />
         <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
         <span class="rbt-wi-cardname"><Dot e={e} /><TextInput class="rbt-wi-titlein" value={String(e.comment ?? '')} placeholder={titleOf(e)} aria-label={t('标题')}
           onInput={(ev) => a.edit(e, { comment: (ev.currentTarget as HTMLInputElement).value })} /></span>
         <MoveTo book={a.book} open={moving} onClose={() => setMoving(false)} onPick={a.onMove}>{rowMenu(e, a, () => setMoving(true))}</MoveTo>
+        <Chev open onClick={onClose} />
       </div>
       <div class="rbt-wi-cardbody">
         <div class="rbt-wi-label">{t('触发方式')}</div>

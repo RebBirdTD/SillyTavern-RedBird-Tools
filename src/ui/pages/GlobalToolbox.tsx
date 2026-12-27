@@ -179,10 +179,10 @@ function Folder({ kind, name, count, managing, children }: { kind: SourceKind & 
     <div class={`rbt-folder ${collapsed ? 'collapsed' : ''}`}>
       <div class="rbt-folder-head">
         <button type="button" class="rbt-folder-toggle" aria-expanded={!collapsed} onClick={toggle}>
-          <i class={`fa-solid ${foldIcon(!collapsed)} fa-fw rbt-folder-caret`} />
           <i class={`fa-solid ${collapsed ? 'fa-folder' : 'fa-folder-open'} fa-fw rbt-folder-icon`} />
           <span class="rbt-folder-name">{name}</span>
           <span class="rbt-folder-count">{count}</span>
+          <i class={`fa-solid ${foldIcon(!collapsed)} rbt-folder-caret`} aria-hidden="true" />
         </button>
         {!managing && <MoreMenu title={name} items={[
           { icon: 'fa-pen', text: t('重命名'), onClick: () => { void rename(); } },

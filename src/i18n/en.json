@@ -1551,7 +1551,6 @@
   "（都不选 = 都触发）": " (none selected = all)",
   "在原版界面里改": "Edit in Classic UI",
   "换触发方式": "Change how it triggers",
-  "改成{type}": "Change to {type}",
   "绑定：{names}": "Linked: {names}",
   "绑定：{names}等 {n} 张卡": "Linked: {names} and others ({n})",
   "选一本世界书来编辑": "Pick a lorebook to edit",

@@ -14,7 +14,7 @@ const KNOWN: Record<string, [number, number, number]> = {
   'look/look.css': [4, 1, 6],
   'orbs/orbs.css': [0, 7, 3],
   'persona/persona.css': [4, 6, 6],
-  'preset/preset.css': [0, 3, 6],
+  'preset/preset.css': [0, 3, 4],
   'shell/shell.css': [30, 25, 53],
   'style.css': [29, 38, 71],
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
@@ -77,7 +77,7 @@ describe('展开收起的标题行', () => {
     const bad = Object.keys(all).filter((f) => !/\.test\./.test(f) && /\?\s*'fa-chevron-(right'\s*:\s*'fa-chevron-down|down'\s*:\s*'fa-chevron-right)/.test(all[f]));
     expect(bad).toEqual([]);
   });
-  it('箭头在最左边：右边的 ⌃⌄ 只给下拉框', () => {
+  it('展开的箭头都用 FoldHead 或 Chev（在最右边），不自己写', () => {
     /** 不是标题行的几处：按钮「预览发送内容」，列表里写不下的灰字，左栏图标格子的「更多」 */
     const OWN: Record<string, number> = { './preset/Panel.tsx': 1, './ui/ListRow.tsx': 1, './shell/Shell.tsx': 1 };
     const found: Record<string, number> = {};
@@ -89,5 +89,16 @@ describe('展开收起的标题行', () => {
       if (n) found[f] = n;
     }
     expect(found).toEqual(OWN);
+  });
+});
+
+describe('样式文件', () => {
+  // 少一个 }，后面所有样式会一起失效，打包时却不报错
+  const css = import.meta.glob<string>('./**/*.css', { query: '?raw', import: 'default', eager: true });
+  it.each(Object.keys(css))('%s 大括号成对', (f) => {
+    const s = css[f].replace(/\/\*[\s\S]*?\*\//g, '').replace(/"[^"\n]*"|'[^'\n]*'/g, '');
+    let depth = 0;
+    for (const c of s) { if (c === '{') depth++; else if (c === '}' && --depth < 0) break; }
+    expect(depth).toBe(0);
   });
 });

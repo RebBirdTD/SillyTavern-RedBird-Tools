@@ -102,12 +102,12 @@ function MenuEditor({ menu }: { menu: EditableMenu }) {
       <div key={`g:${g}`} class="rbt-ps-wrap">
         <div class="rbt-ps-pick group rbt-we-row" role="listitem" data-row={at} data-key={`group:${g}`}>
           {grip(at, name)}
-          <Chev open={isOpen(g)} onClick={() => setFolded(isOpen(g) ? [...folded, g] : folded.filter((x) => x !== g))} />
           <span class="rbt-we-name">{name}<small>{b.ids.length}</small></span>
           <MoreMenu title={name} items={[
             { icon: 'fa-pen', text: t('重命名'), next: true, onClick: () => { void rename(g, name); } },
             { icon: 'fa-object-ungroup', text: t('解散分组'), next: true, onClick: () => { void ungroup(g, name); } },
           ]} />
+          <Chev open={isOpen(g)} onClick={() => setFolded(isOpen(g) ? [...folded, g] : folded.filter((x) => x !== g))} />
         </div>
         {isOpen(g) && <div class="rbt-ps-inner">{ids.length ? ids : <div class="rbt-we-empty">{t('把菜单项拖到这里')}</div>}</div>}
       </div>,
@@ -124,8 +124,8 @@ function MenuEditor({ menu }: { menu: EditableMenu }) {
           <div key="more" class="rbt-ps-wrap">
             <div class="rbt-ps-pick group rbt-we-row" role="listitem" data-row={shown.length}>
               <span class="rbt-we-nogrip" />
-              <Chev open={isOpen(MORE)} onClick={() => setFolded(isOpen(MORE) ? [...folded, MORE] : folded.filter((x) => x !== MORE))} />
               <span class="rbt-we-name">{t('更多')}<small>{more.length}</small></span>
+              <Chev open={isOpen(MORE)} onClick={() => setFolded(isOpen(MORE) ? [...folded, MORE] : folded.filter((x) => x !== MORE))} />
             </div>
             {isOpen(MORE) && <div class="rbt-ps-inner">{more.length ? more.map((id, k) => item(id, shown.length + 1 + k, true)) : <div class="rbt-we-empty">{t('把菜单项拖到这里')}</div>}</div>}
           </div>

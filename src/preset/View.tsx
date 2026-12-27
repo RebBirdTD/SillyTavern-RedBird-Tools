@@ -1,5 +1,5 @@
 /** 没在用的预设：提示词只能看。读的是预设文件里存的那份。 */
-import { useMemo, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { Empty } from '../ui/common';
 import { countAll, ListBar } from '../ui/SidePanel';
@@ -22,14 +22,12 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (id: string) => { const x = new Set(open); if (!x.delete(id)) x.add(id); setOpen(x); };
-  const all = flatten(units);
-  const seq = useMemo(() => new Map(all.filter((i) => !i.loose).map((i, k) => [i.p.identifier, k + 1])), [units]);
   const searching = !!q.trim() || filter !== 'all';
   const hits = filterUnits(units, q, 'all');
   const nAll = flatten(hits).length;
   const nOn = flatten(filterUnits(units, q, 'on')).length;
   const shown = filterUnits(units, q, filter);
-  const row = (it: Item, g?: Group) => <ViewRow key={it.p.identifier} it={it} g={g} seq={seq.get(it.p.identifier)} open={open.has(it.p.identifier)} onFold={() => flip(it.p.identifier)} />;
+  const row = (it: Item, g?: Group) => <ViewRow key={it.p.identifier} it={it} g={g} open={open.has(it.p.identifier)} onFold={() => flip(it.p.identifier)} />;
   return (
     <>
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索提示词')}
@@ -48,11 +46,11 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
           return (
             <div key={id} class="rbt-ps-wrap" role="presentation">
               <div class={`rbt-ps-group ${yes ? 'open' : ''} ${u.g.enabled === false ? 'off' : ''}`} role="listitem">
-                <Chev open={yes} disabled={searching} onClick={() => flip(id)} />
                 <button type="button" class="rbt-ps-fold" disabled={searching} aria-expanded={yes} onClick={() => flip(id)}>
                   <span class="rbt-ps-gname">{u.g.name || t('（没有名字）')}</span>
                   <span class="rbt-ps-n">{u.items.filter((x) => x.on).length}/{u.items.length}{u.g.enabled === false && ` · ${t('整组已关闭')}`}</span>
                 </button>
+                <Chev open={yes} disabled={searching} onClick={() => flip(id)} />
               </div>
               {yes && u.items.length > 0 && <div class="rbt-ps-inner" role="presentation">{u.items.map((it) => row(it, u.g))}</div>}
             </div>
@@ -63,17 +61,16 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
   );
 }
 
-function ViewRow({ it, g, seq, open, onFold }: { it: Item; g?: Group; seq?: number; open: boolean; onFold: () => void }) {
+function ViewRow({ it, g, open, onFold }: { it: Item; g?: Group; open: boolean; onFold: () => void }) {
   const p = it.p;
   const sub = [special(p), it.on ? '' : t('已关闭')].filter(Boolean).join(' · ');
   return (
     <div class="rbt-ps-viewitem" role="listitem">
       <div class={`rbt-ps-row ${sends(it, g) ? '' : 'off'}`}>
-        <Chev open={open} onClick={onFold} />
         <button type="button" class="rbt-wi-main rbt-ps-main" aria-expanded={open} onClick={onFold}>
-          <span class="rbt-ps-seq">{seq}</span>
           <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{sub && <span class="rbt-ps-sub">{sub}</span>}</span>
         </button>
+        <Chev open={open} onClick={onFold} />
       </div>
       {open && <div class="rbt-ps-cardbody">{p.marker ? <small class="rbt-muted">{SOURCE[p.identifier] ?? t('内容由酒馆自动填写。')}</small> : <pre class="rbt-ps-sent">{p.content || t('（空）')}</pre>}</div>}
     </div>

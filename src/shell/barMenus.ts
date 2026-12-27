@@ -168,12 +168,15 @@ function apply(menu: BarMenu): void {
   };
   const group = (g: string, name: string, ids: string[]) => {
     const open = menu.opened.has(g);
-    const b = row('rbt-wand-g', foldIcon(open), name, o++); // 点击在 toggleGroup 里接
+    const b = row('rbt-wand-g', g ? (open ? 'fa-folder-open' : 'fa-folder') : 'fa-ellipsis', name, o++); // 点击在 toggleGroup 里接
     b.dataset.g = g;
     b.setAttribute('aria-expanded', String(open));
     const n = document.createElement('small');
     n.textContent = String(ids.length);
-    b.append(n);
+    const ar = document.createElement('i');
+    ar.className = `fa-solid ${foldIcon(open)}`;
+    ar.setAttribute('aria-hidden', 'true');
+    b.append(n, ar);
     box.append(b);
     for (const id of ids) put(id, true, open);
   };
