@@ -23,6 +23,11 @@ button.rbt-fh-btn:hover > .rbt-fh-ar { color: var(--t1); }
 .rbt-fh.row .rbt-fh-t { font-weight: 400; }
 .rbt-fh.note { --fh-y: 4px; font-size: 12px; color: var(--t3); }
 .rbt-fh.note .rbt-fh-t { font-weight: 400; }
+/* 标题行自己上下有留白，外面的卡片就少留一点，不叠成两份 */
+:is(.rbt-fold, .rbt-show, .rbt-help, .rbt-pe-more):has(> .rbt-fh) { padding-top: 4px; }
+:is(.rbt-fold, .rbt-show, .rbt-help, .rbt-pe-more, .rbt-card-hero):has(> .rbt-fh:last-child) { padding-bottom: 4px; }
+.rbt-look-set:has(> .rbt-fh:last-child) { margin-bottom: -8px; }
+:is(.rbt-wi-cardbody, .rbt-ps-cardbody):has(> .rbt-fh:last-child) { padding-bottom: 0; }
 @media (max-width: 1000px) {
   .rbt-fh { --fh-y: 12px; }
   .rbt-fh.note { --fh-y: 8px; }

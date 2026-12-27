@@ -60,12 +60,13 @@ button.rbt-pe-cam:focus-visible { outline: 2px solid var(--accent); outline-offs
 .rbt-pe-card > h4 + .rbt-field { margin-top: 12px; }
 
 .rbt-pe-wr { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--hair); }
+.rbt-pe-wr:last-child { padding-bottom: 0; }
 .rbt-pe-hint + .rbt-pe-wr { border-top: 0; margin-top: 4px; }
 .rbt-pe-wr.chk { padding: 2px 0; }
 .rbt-pe-wr.chk > .rbt-check-row { flex: 1; margin: 0; padding: 10px 0; }
 .rbt-pe-wic { flex: none; width: 22px; display: grid; place-items: center; color: var(--t2); font-size: 15px; margin-top: 1px; }
 .rbt-pe-wt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rbt-pe-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.rbt-pe-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .rbt-pe-chip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 4px 0 4px; border-radius: 16px; background: var(--g3); color: var(--t1); font-size: 13px; max-width: 100%; }
 .rbt-pe-chip > img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
 .rbt-pe-chip > button { all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 12px; color: var(--t3); font-size: 11px; }
@@ -79,7 +80,6 @@ button.rbt-pe-chip.add:focus-visible, .rbt-pe-chip > button:focus-visible { outl
 .rbt-pe-foot2 { padding: 12px 0 0; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--t3); }
 
 /* 更多设置 */
-.rbt-pe-more { padding-top: 6px; padding-bottom: 6px; } /* 标题行自己有上下留白 */
 .rbt-pe-mrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--hair); }
 .rbt-pe-ml { width: 150px; flex: none; font-size: 13px; color: var(--t1); }
 .rbt-pe-mrow .rbt-select { flex: 0 1 260px; min-width: 0; }
@@ -129,7 +129,7 @@ button.rbt-pe-back > i { font-size: 14px; }
 .rbt-pe-wt > b { font-size: 14px; font-weight: 600; color: var(--t1); overflow-wrap: anywhere; }
 .rbt-pe small { opacity: 1; }
 .rbt-pe-wt > small { font-size: 13px; line-height: 1.5; color: var(--t2); margin-top: 2px; overflow-wrap: anywhere; }
-:is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-act { margin-top: 10px; }
+:is(#rbt-pe-root, .rbt-pe-embed) button.rbt-pe-act { margin-top: 8px; }
 @media (max-width: 1000px) {
   .rbt-pe-acts > .rbt-btn-primary { flex: 1 0 100%; }
 }
