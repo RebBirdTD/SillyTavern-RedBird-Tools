@@ -6,7 +6,7 @@
  * 「管理」和首页、全局工具箱是同一个管理条。右上「酒馆原版」切回酒馆自己的编辑器（别的插件对编辑器的改动都在那边）。
  */
 import type { ComponentChildren } from 'preact';
-import { FoldHead } from '../ui/Fold';
+import { FoldHead, foldIcon } from '../ui/Fold';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
@@ -746,10 +746,10 @@ function rowMenu(e: WiEntry, a: RowActs, pickBook: () => void, withTrigger = fal
   ]} />;
 }
 
-/** 就地展开的箭头：每一行最左边，收起朝右、展开朝下 */
+/** 就地展开的箭头：每一行最左边，收起朝下、展开朝上 */
 export function Chev({ open, onClick, disabled }: { open: boolean; onClick?: () => void; disabled?: boolean }) {
   const text = open ? t('收起') : t('展开');
-  return <button type="button" class="rbt-wi-chev" aria-label={text} title={text} aria-expanded={open} disabled={disabled} onClick={onClick}><i class={`fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`} aria-hidden="true" /></button>;
+  return <button type="button" class="rbt-wi-chev" aria-label={text} title={text} aria-expanded={open} disabled={disabled} onClick={onClick}><i class={`fa-solid ${foldIcon(open)}`} aria-hidden="true" /></button>;
 }
 
 function EntryRow({ e, onOpen, ...a }: RowActs & { e: WiEntry; onOpen: () => void }) {

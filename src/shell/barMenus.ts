@@ -3,6 +3,7 @@
  * 用的还是酒馆自己的菜单：条目不搬家、不重建，只用 CSS 的 order 换位置，所以酒馆和各扩展绑在条目上的点击照常，
  * 位置（贴着按钮）、点外面关闭也都是酒馆原来的。每次打开时重排一遍，新装的扩展自动出现。
  */
+import { foldIcon } from '../ui/Fold';
 import { effect } from '@preact/signals';
 import { wandView } from '../core/wand';
 import { APP_NAME } from '../st/st';
@@ -167,7 +168,7 @@ function apply(menu: BarMenu): void {
   };
   const group = (g: string, name: string, ids: string[]) => {
     const open = menu.opened.has(g);
-    const b = row('rbt-wand-g', open ? 'fa-chevron-down' : 'fa-chevron-right', name, o++); // 点击在 toggleGroup 里接
+    const b = row('rbt-wand-g', foldIcon(open), name, o++); // 点击在 toggleGroup 里接
     b.dataset.g = g;
     b.setAttribute('aria-expanded', String(open));
     const n = document.createElement('small');

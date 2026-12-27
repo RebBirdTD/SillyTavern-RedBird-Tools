@@ -1316,8 +1316,8 @@ html.rbt-en #rbt_settings .rbt-set-text > small { white-space: normal; }
   list-style: none; cursor: pointer; user-select: none;
 }
 :is(.mes_text, .TH-streaming) .custom-rbt-think > summary::-webkit-details-marker { display: none; }
-:is(.mes_text, .TH-streaming) .custom-rbt-think > summary::after { content: '›'; display: inline-block; transition: transform 0.15s; }
-:is(.mes_text, .TH-streaming) .custom-rbt-think[open] > summary::after { transform: rotate(90deg); }
+:is(.mes_text, .TH-streaming) .custom-rbt-think > summary::after { content: '›'; display: inline-block; transform: rotate(90deg); transition: transform 0.15s; }
+:is(.mes_text, .TH-streaming) .custom-rbt-think[open] > summary::after { transform: rotate(-90deg); }
 /* 思考中：前面一个小圈在转，后面浅色的字数在涨。
    圈只转（transform），浏览器不用每一帧重算样式。以前试过让光扫过字（动 background-position），
    每一帧都要重算整页样式，消息长的卡在生成时会更卡 */

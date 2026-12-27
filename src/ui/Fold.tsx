@@ -1,10 +1,13 @@
 /**
  * 点了在原地展开 / 收起的标题行，都用这一个。
- * 箭头在最左边（› 收起，⌄ 展开）；右边的 › 只留给「去下一页」。右边放当前的值，或者面板按钮（action）。
+ * 箭头在最左边：收起时朝下，展开时朝上。朝右的 › 只表示去下一页、打开别的面板。右边放当前的值，或者面板按钮（action）。
  * 高度、字号、箭头只在 fold.css 里定，不要再写一种。
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+
+/** 原地展开的箭头，标题行、列表行、文件夹、菜单分组都用它 */
+export const foldIcon = (open: boolean) => (open ? 'fa-chevron-up' : 'fa-chevron-down');
 
 export type FoldLevel =
   | 'card' // 一张卡片的标题，15px 粗
@@ -31,7 +34,7 @@ export interface FoldHeadProps {
 
 export function FoldHead({ title, level = 'sub', sub, value, tone, lead, action, fixed, open, onToggle, class: cls }: FoldHeadProps & { open: boolean; onToggle: () => void }) {
   const inner = <>
-    <i class={`rbt-fh-ar${fixed ? '' : ` fa-solid ${open ? 'fa-chevron-down' : 'fa-chevron-right'}`}`} aria-hidden="true" />
+    <i class={`rbt-fh-ar${fixed ? '' : ` fa-solid ${foldIcon(open)}`}`} aria-hidden="true" />
     {lead}
     <span class="rbt-fh-t">{title}{sub && <small>{sub}</small>}</span>
     {value != null && value !== '' && <span class={`rbt-fh-v ${tone ?? ''}`} title={typeof value === 'string' ? value : undefined}>{value}</span>}

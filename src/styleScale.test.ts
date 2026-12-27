@@ -72,6 +72,11 @@ describe('展开收起的标题行', () => {
   it('都用 ui/Fold.tsx，不用浏览器自带的 details', () => {
     expect(Object.keys(code).filter((f) => /<(details|summary)\b/.test(code[f]))).toEqual(['./ui/pages/GlobalPage.tsx']); // 整行带开关的那种，点哪里都能展开
   });
+  it('原地展开的箭头用 foldIcon：朝右只表示去下一页', () => {
+    const all = import.meta.glob<string>('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+    const bad = Object.keys(all).filter((f) => !/\.test\./.test(f) && /\?\s*'fa-chevron-(right'\s*:\s*'fa-chevron-down|down'\s*:\s*'fa-chevron-right)/.test(all[f]));
+    expect(bad).toEqual([]);
+  });
   it('箭头在最左边：右边的 ⌃⌄ 只给下拉框', () => {
     /** 不是标题行的几处：按钮「预览发送内容」，列表里写不下的灰字，左栏图标格子的「更多」 */
     const OWN: Record<string, number> = { './preset/Panel.tsx': 1, './ui/ListRow.tsx': 1, './shell/Shell.tsx': 1 };

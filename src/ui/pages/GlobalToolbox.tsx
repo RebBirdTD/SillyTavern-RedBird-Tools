@@ -52,6 +52,7 @@ import { quoteNames, t } from '../../i18n/i18n';
 import { currentStTheme, lookOn, stThemes, themeHasCss, themesLoading, useStTheme } from '../../look/look';
 import { GlobalLook, RedbirdLooks, Swatches, useThemes } from './Looks';
 import { LongField } from '../LongField';
+import { foldIcon } from '../Fold';
 import { Btn, btnClass } from '../Btn';
 import { TextInput } from '../Field';
 
@@ -178,7 +179,7 @@ function Folder({ kind, name, count, managing, children }: { kind: SourceKind & 
     <div class={`rbt-folder ${collapsed ? 'collapsed' : ''}`}>
       <div class="rbt-folder-head">
         <button type="button" class="rbt-folder-toggle" aria-expanded={!collapsed} onClick={toggle}>
-          <i class={`fa-solid ${collapsed ? 'fa-chevron-right' : 'fa-chevron-down'} fa-fw rbt-folder-caret`} />
+          <i class={`fa-solid ${foldIcon(!collapsed)} fa-fw rbt-folder-caret`} />
           <i class={`fa-solid ${collapsed ? 'fa-folder' : 'fa-folder-open'} fa-fw rbt-folder-icon`} />
           <span class="rbt-folder-name">{name}</span>
           <span class="rbt-folder-count">{count}</span>
