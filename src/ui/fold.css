@@ -27,3 +27,4 @@ button.rbt-fh-btn:hover > .rbt-fh-ar { color: var(--t1); }
   .rbt-fh { --fh-y: 12px; }
   .rbt-fh.note { --fh-y: 8px; }
 }
+.rbt-fh.two { --fh-y: 8px; } /* 两行字已经够高，少留一点白 */

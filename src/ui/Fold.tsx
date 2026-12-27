@@ -39,7 +39,7 @@ export function FoldHead({ title, level = 'sub', sub, value, tone, lead, action,
   const main = fixed ? <span class="rbt-fh-btn">{inner}</span>
     : <button type="button" class="rbt-fh-btn" aria-expanded={open} onClick={onToggle}>{inner}</button>;
   return (
-    <div class={`rbt-fh ${level} ${cls ?? ''}`}>
+    <div class={`rbt-fh ${level} ${sub ? 'two' : ''} ${cls ?? ''}`}>
       {level === 'card' ? <h3 class="rbt-fh-h">{main}</h3> : main}
       {action && <span class="rbt-setup-acts">{action}</span>}
     </div>
