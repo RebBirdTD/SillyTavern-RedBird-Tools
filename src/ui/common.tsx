@@ -102,8 +102,10 @@ export function PickMark({ checked, disabled, onChange }: { checked: boolean; di
  * 可点的一行。规则：整行可点、悬停整行变亮；结尾 › = 在工具箱里打开详情，↗ = 去酒馆面板或网页。
  * 不可点的东西不用这个组件，也不用彩色文字。
  */
-export function NavRow({ title, sub, img, icon, trailing, external, onClick, hint, pick }: {
+export function NavRow({ title, tags, sub, img, icon, trailing, external, onClick, hint, pick }: {
   title: ComponentChildren;
+  /** 名字后面的标签：名字太长时省略名字，标签一直看得到 */
+  tags?: ComponentChildren;
   sub?: ComponentChildren;
   img?: string;
   /** 没有头像的行在头像的位置放一个图标（和有头像的行排在一份列表里时对齐） */
@@ -117,7 +119,7 @@ export function NavRow({ title, sub, img, icon, trailing, external, onClick, hin
 }) {
   const main = (
     <span class="rbt-navrow-main">
-      <span class="rbt-navrow-title">{title}</span>
+      {tags ? <span class="rbt-navrow-head"><span class="rbt-navrow-title">{title}</span>{tags}</span> : <span class="rbt-navrow-title">{title}</span>}
       {sub && <span class="rbt-navrow-sub">{sub}</span>}
     </span>
   );

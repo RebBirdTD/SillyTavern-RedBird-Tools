@@ -47,7 +47,8 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
 /**
  * 列表上面的工具，所有列表同一个排法：
  * 第一行 搜索、管理、新建；第二行 排序（有的话，固定在左边）、分隔线、筛选（放不下就左右滑）。条数写在「全部」上（countAll）。
- * side：在左边栏或卡片里的列表，管理时不钉在顶上。
+ * side：在左边栏或卡片里的列表。
+ * 管理时这一条都钉在顶上：列表再长，「退出管理」也一直看得到。
  * line：电脑上并成一行：搜索、筛选、管理、新建（筛选少的列表用，比如预设）。
  */
 export function ListBar<T extends string>({ cls = '', side, line, phone, q, setQ, placeholder, managing, onManage, noManage, add, sort, filter, filters, onFilter }: {
@@ -55,7 +56,7 @@ export function ListBar<T extends string>({ cls = '', side, line, phone, q, setQ
   add?: ComponentChildren; sort?: ComponentChildren; filter: T; filters: FilterOption<T>[]; onFilter: (v: T) => void;
 }) {
   return (
-    <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${side ? 'side' : managing ? 'managing' : ''} ${cls}`}>
+    <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${side ? 'side' : ''} ${managing ? 'managing' : ''} ${cls}`}>
       <div class="rbt-lb-top">
         <SearchBox placeholder={placeholder} value={q} onInput={setQ} />
         {onManage && <Btn disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}

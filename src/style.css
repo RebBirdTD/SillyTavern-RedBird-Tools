@@ -588,6 +588,8 @@ label.rbt-navrow.on { background: var(--accent-soft); }
 .rbt-navrow-ic { display: grid; place-items: center; background: var(--g3); color: var(--t2); font-size: 12px; }
 .rbt-navrow-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rbt-navrow-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-navrow-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rbt-navrow-head > .rbt-tag { flex: none; }
 .rbt-navrow-sub { font-size: 12px; color: var(--t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-navrow-trail { flex: none; display: flex; gap: 6px; align-items: center; }
 .rbt-navrow-icon { flex: none; width: 12px; font-size: 11px; color: var(--t3); text-align: center; }
@@ -2038,7 +2040,7 @@ button.rbt-mbar-btn.primary:hover:not(:disabled) { background: var(--rbd-accent-
 .rbt-mbar .rbt-pick.rbt-move .rbt-menu { left: 0; right: auto; }
 /* 顶上的「管理 / 退出管理」：管理时是按下去的样子 */
 /* 管理时，列表标题那一行（标题 +「退出管理」）钉在顶上 */
-.rbt-card-section:has(> .rbt-mbar) > .rbt-card-section-head {
+.rbt-card-section:has(> .rbt-mbar):not(:has(> .rbt-lb)) > .rbt-card-section-head {
   /* 钉的位置减掉滚动区上方的内边距（电脑 16、手机 12），不然上面露出一截列表 */
   position: sticky; top: calc(-1 * var(--rbd-s-4)); z-index: 6;
   margin: calc(-1 * var(--rbd-card)) calc(-1 * var(--rbd-card)) 0; padding: var(--rbd-card) var(--rbd-card) var(--rbd-s-2);
@@ -2060,7 +2062,7 @@ button.rbt-mbar-btn.primary:hover:not(:disabled) { background: var(--rbd-accent-
   /* 世界书的操作多：手机上按钮收紧一点，两行放得下 */
   .rbt-mbar-acts:has(.rbt-mbar-seg) { gap: 4px; }
   .rbt-mbar-acts:has(.rbt-mbar-seg) button.rbt-mbar-btn { padding: 0 7px; gap: 4px; }
-  .rbt-card-section:has(> .rbt-mbar) > .rbt-card-section-head { top: calc(-1 * var(--rbd-s-3)); }
+  .rbt-card-section:has(> .rbt-mbar):not(:has(> .rbt-lb)) > .rbt-card-section-head { top: calc(-1 * var(--rbd-s-3)); }
 }
 /* 选项小字前面的小头像（世界书属于哪几张卡）：名字是主角，头像跟着小字 */
 .rbt-menu-t small.rbt-menu-subav { display: flex; align-items: center; gap: 5px; margin-top: 2px; }

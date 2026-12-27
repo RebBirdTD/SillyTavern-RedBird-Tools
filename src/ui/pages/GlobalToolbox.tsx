@@ -217,7 +217,8 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   /** Index of the filter selected when the list opens. */
   defaultFilter?: number;
   back: string;
-  sub: (n: string) => preact.ComponentChildren;
+  /** 名字下面的小字；第二个参数是现在在不在管理 */
+  sub: (n: string, managing: boolean) => preact.ComponentChildren;
   trail?: (n: string) => preact.ComponentChildren;
   /** 名字后面的小标记（「正在用」「全局」） */
   mark?: (n: string) => preact.ComponentChildren;
@@ -286,8 +287,8 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     const link = sourceFor(kind, n).links.length > 0 || /https?:\/\//.test(sourceFor(kind, n).notes);
     // 管理时只是前面多一个勾选框：标签和小字都还在，删之前看得清是哪个
     return (
-      <NavRow key={n} sub={sub(n) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)}
-        title={<>{n}{link && <i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} />}{mark?.(n)}</>}
+      <NavRow key={n} sub={sub(n, managing) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)}
+        title={<>{n}{link && <i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} />}</>} tags={mark?.(n)}
         pick={managing ? { on: picked.includes(n), toggle: () => toggle(n) } : undefined} />
     );
   };
@@ -963,10 +964,11 @@ function LooksPage() {
               title={t('其他美化')}
               search={t('搜索美化')}
               back={back}
-              sub={(n) => {
+              sub={(n, managing) => {
                 const v = sourceFor('theme', n);
                 const used = ov.byTheme.get(n)?.length;
-                return [v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('绑定 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
+                // 开着红鸟美化时这一套不标「当前」，管理时要写明它为什么删不了
+                return [managing && builtIn && n === cur && t('当前美化'), v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('绑定 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
               }}
               trail={(n) => {
                 const th = list.find((x) => x.name === n);

@@ -9,7 +9,7 @@ body.rbt-shell #rm_extensions_block.rbt-ext-own > :not(.rbt-sheet-head):not(#rbt
 /* 左栏 360：英文的搜索提示和两个按钮能排在一行；窗口窄时让一点给右边（人设也用） */
 body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-side:not(.phone) { display: grid; grid-template-columns: var(--rbt-side-w) minmax(0, 1fr); height: 100%; min-height: 0; }
-.rbt-side-l { box-sizing: border-box; min-height: 0; overflow-y: auto; padding: 14px 12px; background: var(--g2); display: flex; flex-direction: column; }
+.rbt-side-l { --side-y: 14px; box-sizing: border-box; min-height: 0; overflow-y: auto; padding: var(--side-y) 12px; background: var(--g2); display: flex; flex-direction: column; }
 .rbt-side-r { box-sizing: border-box; min-width: 0; min-height: 0; overflow-y: auto; padding: 22px 28px 32px; }
 @media (min-width: 1001px) {
   body.rbt-shell #rm_extensions_block.rbt-ext-own { overflow: hidden !important; padding-bottom: 0 !important; }
@@ -57,6 +57,14 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 /* 管理时停在标题栏下面，不盖住标题和 ✕ */
 .rbt-lb.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-bg1); }
 @media (max-width: 1000px) { .rbt-lb.managing { top: 56px; } }
+/* 在卡片、左边栏里：钉的位置减掉滚动区上方的内边距，不然上面露出一截列表；左右盖满行的底色 */
+.rbt-lb.side.managing { --lb-x: 8px; top: calc(-1 * var(--rbd-s-4)); margin: -8px calc(-1 * var(--lb-x)) 0; padding: 8px var(--lb-x); background: var(--rbd-bg2); }
+.rbt-side-l > .rbt-lb.side.managing { --lb-x: 12px; top: calc(-1 * var(--side-y)); margin-top: calc(-1 * var(--side-y)); padding-top: var(--side-y); }
+@media (max-width: 1000px) { .rbt-lb.side.managing { top: calc(-1 * var(--rbd-s-3)); } }
+@media (min-width: 1001px) { .rbt-pe-side > .rbt-pe-list .rbt-lb.side.managing { top: 0; } } /* 这一栏自己滚，上面没有内边距 */
+/* 手机上单独打开的扩展、正则、人设面板：停在标题栏下面 */
+@media (max-width: 1000px) { #rbt-ext-root > .rbt-side.phone .rbt-lb.side.managing { top: var(--rbt-ext-head, 56px); background: var(--rbd-bg1); }
+  #rbt-pe-root .rbt-lb.side.managing { top: 56px; } }
 
 /* 列表的表头：每一列都写名字，同一个字号、同一个灰 */
 .rbt-wi-colhead { color: var(--t3); font-size: 12px; line-height: 16px; white-space: nowrap; }

@@ -19,7 +19,7 @@ const KNOWN: Record<string, [number, number, number]> = {
   'style.css': [27, 38, 71],
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
   'ui/listRow.css': [0, 0, 1],
-  'ui/side.css': [7, 10, 20],
+  'ui/side.css': [7, 10, 19],
   'wi/wi.css': [11, 21, 19],
 };
 
