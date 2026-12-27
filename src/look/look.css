@@ -42,6 +42,7 @@
   --rbd-accent-soft: color-mix(in srgb, var(--rbd-accent) 18%, transparent);
   --rbd-accent-hover: color-mix(in srgb, var(--rbd-accent) 88%, #fff);
   --rbd-wheel: conic-gradient(#ff5f57, #febc2e, #28c840, #0a84ff, #bf5af2, #ff5f57); /* 「自定义颜色」的彩虹圆点 */
+  --rbd-on-photo: #fff;      /* 压暗的图片上的字，不跟着强调色变 */
   --rbd-on-accent: #fff;     /* 强调色、状态色实底上的字 */
   /* 状态色：好了、当前 / 要留意 / 出错和删除，另有金色只给「全局」。字、图标、圆点都用它，淡底用 -soft。
      别的主题下和正文色混，所以浅色主题会自动变深；自带美化在下面各写一份。字放在 -soft 上也有 4.5:1 */

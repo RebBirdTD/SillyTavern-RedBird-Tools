@@ -134,7 +134,7 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
       <img src={who ? thumbnailUrl(who.avatar) : '/img/ai4.png'} alt="" />
       <div>
         <b>{who?.name ?? t('角色')}</b>
-        <span>{t('窗推开一条缝，风里有桂花的味道。')}<span style={{ color: quoteColor(quoteId.value, kind) ?? 'inherit' }}>{t('“那就等雨停了再走。”')}</span></span>
+        <span>{t('窗推开一条缝，风里有桂花的味道。')}<span style={{ color: quoteColor(quoteId.value, kind, !!m) ?? 'inherit' }}>{t('“那就等雨停了再走。”')}</span></span>
       </div>
     </div>
   );

@@ -1544,9 +1544,9 @@ body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_button.ui-tabs
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .heading-controls { position: static; transform: none; margin-left: auto; gap: 8px; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_tabs .bg_tab_panel { padding: 2px; } /* 当前那张图的外框要露出来 */
 /* 图片名、文件夹名压在图上的暗底里：浅色外观也用白字 */
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.BGSampleTitle, .bg_folder_tile_name, .bg_folder_tile_name ~ i, .bg_folder_tile i:has(~ .bg_folder_tile_name)) { color: var(--rbd-on-accent); }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.BGSampleTitle, .bg_folder_tile_name, .bg_folder_tile_name ~ i, .bg_folder_tile i:has(~ .bg_folder_tile_name)) { color: var(--rbd-on-photo); }
 /* 每张图右上角的 ⋮：和首页卡片上的一样，深色圆底 */
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.bg_example, .bg_folder_tile) .mobile-only-menu-toggle { background: radial-gradient(circle, rgba(0, 0, 0, 0.5) 13px, transparent 13.5px); color: var(--rbd-on-accent); }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.bg_example, .bg_folder_tile) .mobile-only-menu-toggle { background: radial-gradient(circle, rgba(0, 0, 0, 0.5) 13px, transparent 13.5px); color: var(--rbd-on-photo); }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds.bg-selection-mode .bg_example .mobile-only-menu-toggle { display: none; } /* 管理时点图就是勾选 */
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-2::before { content: 'Sort'; }
 html.rbt-en body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { content: 'Fit'; }

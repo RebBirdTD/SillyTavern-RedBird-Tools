@@ -52,6 +52,8 @@ describe('自选颜色', () => {
     }
     expect(quoteColor('#ffd200', 'dark')).toBe('#ffd200');
     expect(readableOn('#000000', '#2a2a2e', 3)).not.toBe('#000000');
+    // 背景图上：再深的自选颜色，全白的图盖上最深的自动遮罩后也有 4:1
+    expect(contrast(quoteColor('#000000', 'dark', true)!, [76, 76, 76])).toBeGreaterThanOrEqual(4);
   });
   it('只认 #rrggbb', () => {
     expect(['#abc', 'blue', '', null, '#12345g'].some(isCustomColor)).toBe(false);

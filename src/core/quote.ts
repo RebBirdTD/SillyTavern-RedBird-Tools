@@ -38,9 +38,10 @@ export function readableOn(color: string, bg: string, min: number): string {
   return to ? '#ffffff' : '#000000';
 }
 
-/** 这种颜色在这套美化上的值；没选（null）或不认识的 id 返回 null。自选的颜色也保证 4.5:1。 */
-export function quoteColor(id: string | null | undefined, look: LookKind): string | null {
-  if (id && isCustomColor(id)) return readableOn(id, CANVAS[look], 4.5);
+/** 这种颜色在这套美化上的值；没选（null）或不认识的 id 返回 null。自选的颜色也保证 4.5:1；
+ * onImage：盖在背景图上，图比底色亮，深底时要更亮一档（和预设颜色差不多亮），自动遮罩才压得住 */
+export function quoteColor(id: string | null | undefined, look: LookKind, onImage = false): string | null {
+  if (id && isCustomColor(id)) return readableOn(id, CANVAS[look], onImage && look === 'dark' ? 9 : 4.5);
   return QUOTE_COLORS.find((q) => q.id === id)?.[look] ?? null;
 }
 

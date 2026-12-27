@@ -57,7 +57,7 @@ function imageTone(url: string): Promise<ImageTone | null> {
 
 /** 换一种遮罩会是什么样（不改设置） */
 export function maskPreview(mask: BgMask | undefined = settings().bgMask): ReturnType<typeof maskFor> {
-  const q = quoteColor(quoteChoice(settings().quoteColor), 'dark');
+  const q = quoteColor(quoteChoice(settings().quoteColor), 'dark', true);
   return maskFor(mask, settings().bgShade, lastTone, q ? [ON_IMAGE_TEXT, q] : [ON_IMAGE_TEXT]);
 }
 

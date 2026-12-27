@@ -374,3 +374,7 @@ button.rbt-wi-nobook-all { margin-top: 10px; }
 .rbt-wi.narrow .rbt-wi-grow-row:has(> .rbt-wi-ctl) { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
 .rbt-wi.narrow .rbt-wi-search { flex: 1 1 100%; }
 .rbt-sheet2:focus { outline: none; }
+
+/* 移动条目时锁住：一般很快，超过 0.3 秒才变淡，免得闪一下 */
+.rbt-wi { transition: opacity 0.15s 0s; }
+.rbt-wi[inert] { opacity: 0.5; transition-delay: 0.3s; }

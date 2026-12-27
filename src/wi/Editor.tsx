@@ -8,6 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { FoldHead, foldIcon } from '../ui/Fold';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
 import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
@@ -119,7 +120,6 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const [managing, setManaging] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const listRef = useRef<HTMLDivElement>(null);
-  const moving = useRef<Promise<void>>(Promise.resolve());
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -230,11 +230,13 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   /**
    * 移到 / 复制到另一本书：自己搬（提示一次），不一条条调用酒馆的移动。
    * 先存目标书，读回来确认真的写进去了，才从这本里删：中间断网、存失败，条目还在原来的书里。
-   * 一次搬一批：上一批没搬完时排队，不然两批各拿一份目标书，后存的会盖掉先存的。
+   * 搬的时候整个编辑区锁住（inert）：等保存时再改、再删、再复制，编号会对到别的条目上。
+   * 一次搬一批：两批各拿一份目标书的话，后存的会盖掉先存的。
    */
   const move = (uids: number[], to: string, keep: boolean) => {
     if (!book || !uids.length || to === book) return;
-    moving.current = moving.current.then(() => moveNow(book, uids, to, keep)).catch((e) => { console.error('[RedBird] move failed', e); });
+    movesRunning.value++;
+    moveQueue = moveQueue.then(() => moveNow(book, uids, to, keep)).catch((e) => { console.error('[RedBird] move failed', e); }).finally(() => { movesRunning.value--; });
   };
   const moveNow = async (from: string, uids: number[], to: string, keep: boolean) => {
     // 编辑器还开着这本：用手上这份；关了：重新拿（书删了就是没有，不会再存出一本）
@@ -243,13 +245,11 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     const target = await loadBook(to);
     if (!src || !target) { toast('error', t('没能打开世界书「{book}」。请再试一次。', { book: src ? to : from })); return; }
     // 目标书里的编号 → 从哪条来的、搬的时候它是什么样
-    const made = new Map<number, { from: number; was: string; ref: WiEntry }>();
-    // 编号会重复用：等的时候原条目被删、又复制了一条，同一个编号就是别的条目了。那条不搬也不删
-    const isSame = (m: { was: string; ref: WiEntry }, x: WiEntry | undefined): x is WiEntry => !!x && (x === m.ref || JSON.stringify(x) === m.was);
+    const made = new Map<number, { from: number; was: string }>();
     const put = (nu: number, e: WiEntry) => {
       const maxIdx = Object.values(target.entries).reduce((m, x) => Math.max(m, Number(x.displayIndex ?? -1)), -1);
       target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: target.entries[nu]?.displayIndex ?? maxIdx + 1 };
-      made.set(nu, { from: e.uid, was: JSON.stringify(e), ref: e });
+      made.set(nu, { from: e.uid, was: JSON.stringify(e) });
     };
     for (const u of uids) {
       const e = src.entries[u];
@@ -273,29 +273,30 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     };
     if (!(await store())) { failed(); return; }
     if (!keep) {
-      let now = await latest();
-      // 等的这会儿又改过要搬的条目：把新内容也搬过去，再删
-      for (let i = 0; now && i < 5; i++) {
-        const changed = [...made].filter(([, m]) => now!.entries[m.from] === m.ref && JSON.stringify(m.ref) !== m.was);
-        if (!changed.length) break;
-        for (const [nu, m] of changed) put(nu, now.entries[m.from]);
-        if (i === 4 || !(await store())) { failed(); void saveBook(to, target, true); return; }
-        now = await latest();
+      const now = await latest();
+      if (!now) { toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from })); return; }
+      const back: WiEntry[] = [];
+      let left = 0;
+      for (const m of made.values()) {
+        const x = now.entries[m.from];
+        if (!x) continue;
+        // 搬的时候这里锁着，内容不该变；在别处（酒馆原版面板）改过，或同一个编号换成了别的条目，就留着不删
+        if (JSON.stringify(x) !== m.was) { left++; continue; }
+        back.push(x); delete now.entries[m.from];
       }
-      if (now) {
-        const back: WiEntry[] = [];
-        // 等的时候面板关了，重新读到的是另一份：编号一样、内容变了，分不清是改过还是别的条目，留着不删，下面说一声
-        const unsure = now !== src && [...made.values()].some((m) => now!.entries[m.from] && !isSame(m, now!.entries[m.from]));
-        for (const m of made.values()) { const x = now.entries[m.from]; if (isSame(m, x)) { back.push(x); delete now.entries[m.from]; } }
-        await saveBook(from, now, true).catch(() => {});
-        const got = await savedEntries(from);
-        if (unsure || !got || back.some((e) => String(e.uid) in got)) {
-          const again = (await latest()) ?? now;
-          if (!got || back.some((e) => String(e.uid) in got)) for (const e of back) again.entries[e.uid] ??= e;
-          if (bookRef.current === from) touch();
-          toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from }));
-          return;
-        }
+      await saveBook(from, now, true).catch(() => {});
+      const got = await savedEntries(from);
+      if (!got || back.some((e) => String(e.uid) in got)) {
+        const again = (await latest()) ?? now;
+        for (const e of back) again.entries[e.uid] ??= e;
+        if (bookRef.current === from) touch();
+        toast('error', t('已复制到「{to}」，但没能从「{from}」里删除。请在「{from}」里删掉它们。', { to, from }));
+        return;
+      }
+      if (left) {
+        if (bookRef.current === from) { setPicked(new Set()); touch(); }
+        toast('info', t('已复制到「{to}」。「{from}」里有 {n} 条在移动时变了，所以还留着。', { to, from, n: left }));
+        return;
       }
     }
     if (bookRef.current === from) { setPicked(new Set()); touch(); }
@@ -347,7 +348,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const pickAll = () => setPicked(allState === 'all' ? new Set() : new Set(list.map((e) => e.uid)));
 
   return (
-    <div class={'rbt-wi' + (narrow || isPhone() ? ' narrow' : '')} data-lint-spacing="ok" ref={rootRef}>
+    <div class={'rbt-wi' + (narrow || isPhone() ? ' narrow' : '')} data-lint-spacing="ok" ref={rootRef} inert={movesRunning.value > 0} aria-busy={movesRunning.value > 0}>
       {/* 管理时只管条目：书不能换，书的操作也收起来 */}
       <EditorHead book={book} total={total} locked={managing} embedded={embedded} onGone={onGone} onFill={fill} onApplyOrder={() => { void applyOrder(); }} />
       <ListBar phone={narrow || isPhone()} q={q} setQ={setQ} placeholder={t('搜索条目')} managing={managing} onManage={() => (managing ? stopManaging() : setManaging(true))} noManage={!total}
@@ -715,6 +716,10 @@ function RowMeta({ e, a }: { e: WiEntry; a?: RowActs }) {
 function PhoneMeta({ e }: { e: WiEntry }) {
   return <span class="rbt-wi-sub"><Dot e={e} />{trigLabel(e)} · {positionLabel(e)} · {t('顺序 {n}', { n: e.order })}</span>;
 }
+
+/** 正在移动或复制到别的书的批数。放在组件外面：面板关了再开、工具箱里另一个编辑区，也一起锁住 */
+const movesRunning = signal(0);
+let moveQueue: Promise<void> = Promise.resolve();
 
 interface RowActs { book: string; edit: (e: WiEntry, patch: Partial<WiEntry>, now?: boolean) => void; onDuplicate: () => void; onMove: (to: string, keep: boolean) => void; onDelete: () => void }
 

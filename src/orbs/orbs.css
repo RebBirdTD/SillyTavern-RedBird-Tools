@@ -60,7 +60,7 @@
 .rbt-orb-cover .rbt-orb-hint > .rbt-btn { flex: none; border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--rbd-on-accent); }
 .rbt-orb-hint.miss { background: #c2410c; animation: rbt-orb-shake 0.35s; }
 @keyframes rbt-orb-shake { 25% { transform: translateX(calc(-50% - 8px)); } 50% { transform: translateX(calc(-50% + 8px)); } 75% { transform: translateX(calc(-50% - 4px)); } }
-.rbt-orb-miss { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #c2410c; color: var(--rbd-on-accent); font-size: 20px; pointer-events: none; animation: rbt-orb-in 0.2s ease-out; }
+.rbt-orb-miss { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #c2410c; color: var(--rbd-on-photo); font-size: 20px; pointer-events: none; animation: rbt-orb-in 0.2s ease-out; }
 /* 排在最前面：手机上按钮多时，排在后面要滑动才看得到。只改显示顺序，酒馆助手会按元素顺序找它要用的那组 */
 .qr--buttons.rbt-orb-qr, .rbt-orb-qr > .qr--button { order: -1; }
 /* 快速回复关着时自己放的那一排，和酒馆的同一个样子 */

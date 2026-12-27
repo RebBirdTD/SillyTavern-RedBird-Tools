@@ -47,7 +47,7 @@ h2.rbt-pe-name { margin: 4px 0 0; font-size: 36px; line-height: 1.15; font-weigh
 .rbt-pe-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .rbt-pe-pic { position: relative; flex: none; height: 300px; max-width: 46%; border-radius: 14px; overflow: hidden; box-shadow: var(--rbd-shadow-menu); }
 .rbt-pe-pic > img { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; }
-button.rbt-pe-cam { all: unset; box-sizing: border-box; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 17px; background: color-mix(in srgb, var(--rbd-img-ink) 55%, transparent); backdrop-filter: blur(8px); border: 1px solid color-mix(in srgb, var(--rbd-img-text) 16%, transparent); color: var(--rbd-on-accent); font-size: 13px; cursor: pointer; white-space: nowrap; }
+button.rbt-pe-cam { all: unset; box-sizing: border-box; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 17px; background: color-mix(in srgb, var(--rbd-img-ink) 55%, transparent); backdrop-filter: blur(8px); border: 1px solid color-mix(in srgb, var(--rbd-img-text) 16%, transparent); color: var(--rbd-on-photo); font-size: 13px; cursor: pointer; white-space: nowrap; }
 button.rbt-pe-cam:hover { background: color-mix(in srgb, var(--rbd-img-ink) 70%, transparent); }
 button.rbt-pe-cam:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

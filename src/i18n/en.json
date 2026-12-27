@@ -2340,5 +2340,6 @@
   "所有世界书": "All lorebooks",
   "所有美化": "All themes",
   "改成{type}": "Change to {type}",
-  "自定义颜色": "Custom color"
+  "自定义颜色": "Custom color",
+  "已复制到「{to}」。「{from}」里有 {n} 条在移动时变了，所以还留着。": "Copied to “{to}”. {n} in “{from}” changed during the move, so they were kept there."
 }
