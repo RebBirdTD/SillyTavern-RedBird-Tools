@@ -963,9 +963,9 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-quote-none { --c: var(--t3); background: transparent; box-shadow: inset 0 0 0 1.5px var(--t3); position: relative; }
 .rbt-quote-none::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 1.5px; background: var(--t3); transform: rotate(45deg); }
 .rbt-quote-none.on { box-shadow: inset 0 0 0 1.5px var(--t3), 0 0 0 2px var(--rbd-bg1), 0 0 0 4px var(--t3); }
-/* 别的颜色：没选时是彩虹圆，选了是那个颜色 */
-.rbt-dot-any { position: relative; overflow: hidden; background: conic-gradient(#ff5f57, #febc2e, #28c840, #0a84ff, #bf5af2, #ff5f57); }
-.rbt-dot-any.on { overflow: visible; background: var(--c); }
+/* 自定义颜色：没选时是彩虹圆；选了中间是那个颜色，外圈还是彩虹，看得出能再点开换 */
+.rbt-dot-any { position: relative; overflow: hidden; background: var(--rbd-wheel); }
+.rbt-dot-any.on { overflow: visible; background: radial-gradient(var(--c) 58%, transparent 61%), var(--rbd-wheel); }
 .rbt-dot-any input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .rbt-dot-any:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rbt-look-mask .rbt-accent-dot.on { box-shadow: 0 0 0 2px var(--rbd-bg1), 0 0 0 4px var(--accent); }

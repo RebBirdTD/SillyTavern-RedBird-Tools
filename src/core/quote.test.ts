@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CANVAS, contrast, ON_IMAGE_TEXT, QUOTE_COLORS, quoteChoice, quoteColor, SHADE_MAX, SHADE_MIN, shadeFor, type LookKind } from './quote';
+import { CANVAS, contrast, isCustomColor, readableOn, ON_IMAGE_TEXT, QUOTE_COLORS, quoteChoice, quoteColor, SHADE_MAX, SHADE_MIN, shadeFor, type LookKind } from './quote';
 
 describe('quote colors', () => {
   for (const q of QUOTE_COLORS) {
@@ -40,5 +40,20 @@ describe('background shade', () => {
       expect(a).toBeLessThanOrEqual(SHADE_MAX);
       expect(contrast(q.dark, [255, 255, 255].map((v) => v * (1 - a)))).toBeGreaterThanOrEqual(3.5);
     }
+  });
+});
+
+describe('自选颜色', () => {
+  it('在三套底色上都看得清，本来就清楚的不改', () => {
+    for (const look of ['dark', 'light', 'warm'] as LookKind[]) {
+      for (const c of ['#000000', '#ffffff', '#ff0000', '#0000ff', '#ffff00', '#777777', '#123456']) {
+        expect(contrast(quoteColor(c, look)!, CANVAS[look])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(quoteColor('#ffd200', 'dark')).toBe('#ffd200');
+    expect(readableOn('#000000', '#2a2a2e', 3)).not.toBe('#000000');
+  });
+  it('只认 #rrggbb', () => {
+    expect(['#abc', 'blue', '', null, '#12345g'].some(isCustomColor)).toBe(false);
   });
 });

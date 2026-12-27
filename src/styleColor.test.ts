@@ -10,7 +10,7 @@ const KNOWN: Record<string, number> = {
   'look/look.css': 20,
   'orbs/orbs.css': 3,
   'shell/shell.css': 1,
-  'style.css': 11,
+  'style.css': 5,
   'wi/wi.css': 3,
 };
 

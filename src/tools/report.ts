@@ -73,7 +73,7 @@ function toolSettings(red: boolean): [string, string][] {
   const ver = (m?: string) => (m === 'st' ? t('原版') : t('红鸟版'));
   return [
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
-    [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
+    [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? quoteId.value ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
     ...(red ? [[t('正文宽度'), readWidth.value === 'custom' ? t('自己调 · 一行约 {n} 字', { n: readChars.value }) : label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图遮罩'), maskText()]] as [string, string][] : []),
     // 原版界面里这两个面板都是酒馆自己的
     ...(shellActive.value ? [[t('世界书面板'), ver(s.wiEditor)], [t('人设面板'), ver(s.personaEditor)], [t('预设面板'), ver(s.presetEditor)]] as [string, string][] : []),

@@ -2100,7 +2100,6 @@
   "背景图": "Background",
   "没有设": "None",
   "自己调": "Custom",
-  "别的颜色": "Other color",
   "浓度": "Opacity",
   "适中": "Medium",
   "宽": "Wide",
@@ -2340,5 +2339,6 @@
   "所有预设": "All presets",
   "所有世界书": "All lorebooks",
   "所有美化": "All themes",
-  "改成{type}": "Change to {type}"
+  "改成{type}": "Change to {type}",
+  "自定义颜色": "Custom color"
 }

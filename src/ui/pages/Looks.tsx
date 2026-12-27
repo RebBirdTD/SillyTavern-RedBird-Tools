@@ -5,11 +5,11 @@ import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
-import { ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
+import { isCustomColor, ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
 import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
-import { ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { accentColor, ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
@@ -106,6 +106,15 @@ function Dot({ c, label, on, onClick }: { c: string; label: string; on: boolean;
   return <button type="button" class={`rbt-accent-dot ${on ? 'on' : ''}`} title={label} aria-label={label} aria-pressed={on} style={{ '--c': c }} onClick={onClick} />;
 }
 
+/** 自己选颜色：点开系统的取色窗口，边选边变。value 是选过的颜色，shown 是调到看得清以后实际用的 */
+function AnyDot({ value, shown = value, on, onPick }: { value: string; shown?: string; on: boolean; onPick: (c: string) => void }) {
+  return (
+    <label class={`rbt-accent-dot rbt-dot-any ${on ? 'on' : ''}`} title={t('自定义颜色')} style={on ? { '--c': shown } : undefined}>
+      <input type="color" value={value} aria-label={t('自定义颜色')} onInput={(e) => onPick((e.currentTarget as HTMLInputElement).value)} />
+    </label>
+  );
+}
+
 const cssUrl = (u: string) => `url("${u.replace(/["\\\n]/g, encodeURIComponent)}")`;
 
 /** 手机沉浸阅读开着：头像 32px 宽、在名字旁边，正文占满 */
@@ -174,10 +183,7 @@ function MaskRow() {
         {m.mode === 'custom' && <>
           <div class="rbt-look-dots">
             {MASK_COLORS.map((c, i) => <Dot key={c} c={c} label={MASK_NAMES[i]} on={m.color === c} onClick={() => setBgMask({ ...m, color: c })} />)}
-            {/* 别的颜色：系统的取色窗口，边选边变 */}
-            <label class={`rbt-accent-dot rbt-dot-any ${custom ? 'on' : ''}`} title={t('别的颜色')} style={custom ? { '--c': m.color } : undefined}>
-              <input type="color" value={m.color} aria-label={t('别的颜色')} onInput={(e) => setBgMask({ ...m, color: (e.currentTarget as HTMLInputElement).value })} />
-            </label>
+            <AnyDot value={m.color} on={custom} onPick={(color) => setBgMask({ ...m, color })} />
           </div>
           <Ruler label={t('浓度')} value={m.alpha} min={0} max={100} unit="%" onChange={(v) => setBgMask({ ...m, alpha: Math.min(100, Math.max(0, Math.round(v))) })} />
         </>}
@@ -238,12 +244,14 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
         {open && <>
           {look ? <>
             <LookRow k={t('强调色')}>
-              <div class="rbt-look-dots">{ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentId.value === a.id} onClick={() => setAccent(a.id)} />)}</div>
+              <div class="rbt-look-dots">{ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentId.value === a.id} onClick={() => setAccent(a.id)} />)}
+                <AnyDot value={isCustomColor(accentId.value) ? accentId.value : accentColor()} shown={accentColor()} on={isCustomColor(accentId.value)} onPick={setAccent} /></div>
             </LookRow>
             <LookRow k={t('对白颜色')}>
               <div class="rbt-look-dots">
                 <button type="button" class={`rbt-accent-dot rbt-quote-none ${quoteId.value ? '' : 'on'}`} title={t('不上色')} aria-label={t('不上色')} aria-pressed={!quoteId.value} onClick={() => setQuoteColor(null)} />
                 {QUOTE_COLORS.map((q) => <Dot key={q.id} c={q[kind]} label={q.label} on={quoteId.value === q.id} onClick={() => setQuoteColor(q.id)} />)}
+                <AnyDot value={isCustomColor(quoteId.value) ? quoteId.value! : quoteColor(quoteId.value, kind) ?? look.preview.text} shown={quoteColor(quoteId.value, kind) ?? undefined} on={isCustomColor(quoteId.value)} onPick={setQuoteColor} />
               </div>
             </LookRow>
             <BackgroundRow />

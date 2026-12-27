@@ -24,8 +24,23 @@ export function quoteChoice(saved: string | null | undefined): string | null {
   return saved === QUOTE_NONE ? null : saved ?? QUOTE_DEFAULT;
 }
 
-/** 这种颜色在这套美化上的值；没选（null）或不认识的 id 返回 null。 */
+/** 玩家用取色盘选的颜色：设置里直接存 #rrggbb，和预设颜色的 id 分得开。 */
+export const isCustomColor = (v: string | null | undefined): boolean => /^#[0-9a-f]{6}$/i.test(v ?? '');
+
+/** 自选的颜色和底色太接近时，往白（深底）或黑（浅底）调到对比度够为止；够了就原样用。 */
+export function readableOn(color: string, bg: string, min: number): string {
+  const to = relLum(hexRgb(bg)) < 0.18 ? 255 : 0;
+  const rgb = hexRgb(color);
+  for (let i = 0; i <= 50; i++) {
+    const c = `#${rgb.map((v) => Math.round(v + (to - v) * (i / 50)).toString(16).padStart(2, '0')).join('')}`;
+    if (contrast(c, bg) >= min) return c;
+  }
+  return to ? '#ffffff' : '#000000';
+}
+
+/** 这种颜色在这套美化上的值；没选（null）或不认识的 id 返回 null。自选的颜色也保证 4.5:1。 */
 export function quoteColor(id: string | null | undefined, look: LookKind): string | null {
+  if (id && isCustomColor(id)) return readableOn(id, CANVAS[look], 4.5);
   return QUOTE_COLORS.find((q) => q.id === id)?.[look] ?? null;
 }
 

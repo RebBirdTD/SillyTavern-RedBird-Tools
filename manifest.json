@@ -10,6 +10,6 @@
   "version": "0.7.14",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "世界书和预设更好点了：展开的箭头移到每行最右边；展开后，复制、移动、删除在最底部也有按钮，看完长内容不用滑回去。小红鸟也换了更圆的新样子。",
-  "rbt_whats_new_en": "Lorebooks and presets are easier to use: the expand arrow is now at the right end of each row, and an expanded entry also has Duplicate, Move, and Delete buttons at the bottom, so there is no need to scroll back up. The red bird has a new, rounder look."
+  "rbt_whats_new": "世界书和预设更好点了：展开的箭头移到每行最右边；展开后，复制、移动、删除在最底部也有按钮，看完长内容不用滑回去。用红鸟适配美化时，强调色和对白颜色可以用取色盘自己选，在「全局工具箱 › 美化」里。小红鸟也换了更圆的新样子。",
+  "rbt_whats_new_en": "Lorebooks and presets are easier to use: the expand arrow is now at the right end of each row, and an expanded entry also has Duplicate, Move, and Delete buttons at the bottom, so there is no need to scroll back up. With the RedBird theme, you can now pick any accent and dialogue color in Global Toolbox › Themes. The red bird has a new, rounder look."
 }
