@@ -13,12 +13,13 @@ function server() {
     const who = init.body instanceof FormData ? String(init.body.get('avatar_url')) : JSON.parse(String(init.body)).avatar_url;
     log.push(`${what} ${who}`);
     await gates[what];
+    if (what === 'get' && files.has('down')) return new Response('', { status: 502 });
     if (what === 'get') return new Response('{}', { status: files.has(who) ? 200 : 404 });
     if (what === 'edit') files.add(who);
     if (what === 'delete') { if (files.has('locked')) return new Response('', { status: 400 }); files.delete(who); }
     return new Response('OK');
   }) as unknown as typeof fetch;
-  const f = guardCardDeletes(orig, () => ({}));
+  const f = guardCardDeletes(orig, () => ({}), 60);
   const form = (who: string) => { const b = new FormData(); b.set('avatar_url', who); return b; };
   return {
     files, log, gates,
@@ -51,11 +52,37 @@ describe('guardCardDeletes', () => {
   });
   it('still saves when the deletion failed', async () => {
     const s = server(); s.files.add('locked'); await s.del(); await s.edit();
-    expect(s.log).toEqual(['delete a.png', 'edit a.png']);
+    expect(s.log).toEqual(['delete a.png', 'get a.png', 'edit a.png']);
   });
   it('does not hold up other cards', async () => {
     const s = server(); s.gates.delete = new Promise(() => {}); void s.del(); await tick();
     await s.edit('b.png');
     expect(s.log).toContain('edit b.png');
+  });
+  it('does not hold a save forever when the deletion never answers', async () => {
+    const s = server(); s.gates.delete = new Promise(() => {}); void s.del();
+    expect((await s.edit()).ok).toBe(true);
+  });
+  it('keeps order when both start in the same turn', async () => {
+    const s = server(); await Promise.all([s.del(), s.edit()]);
+    expect(s.files.has(A)).toBe(false);
+  });
+  it('does not delete while a save never finishes', async () => {
+    const s = server(); s.gates.edit = new Promise(() => {}); void s.edit();
+    expect((await s.del()).status).toBe(504);
+    expect(s.log).toEqual(['edit a.png']);
+  });
+  it('reports a failed save when the server cannot say whether the card exists', async () => {
+    const s = server(); await s.del(); s.files.add('down');
+    expect((await s.edit()).ok).toBe(false);
+    expect(s.files.has(A)).toBe(false);
+  });
+  it('waits for a save that is still being checked, and asks once for several', async () => {
+    const s = server(); await s.del(); s.files.add(A); let open = () => {};
+    s.gates.get = new Promise((r) => { open = r; });
+    const e = [s.edit(), s.edit()]; await tick(); const d = s.del(); await tick(); open();
+    await Promise.all([...e, d]);
+    expect(s.log).toEqual(['delete a.png', 'get a.png', 'edit a.png', 'edit a.png', 'delete a.png']);
+    expect(s.files.has(A)).toBe(false);
   });
 });
