@@ -20,7 +20,7 @@ import { extMode, ownPanel, rxSheet, showExtension, showRegexPanel } from '../..
 import type { ComponentChildren } from 'preact';
 import { t } from '../../i18n/i18n';
 import { SearchBox } from '../Field';
-import { IconBtn } from '../Btn';
+import { Btn, IconBtn } from '../Btn';
 
 const KIND_LABEL: Record<EnvItem['kind'], string> = {
   worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('扩展@@类型'), preset: t('预设'),
@@ -197,7 +197,7 @@ export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */
             </>} />
         );
       })}
-      <AddGlobalWorld />
+      <AddGlobalWorld empty={!books.length} />
     </div>
   );
 }
@@ -205,8 +205,9 @@ export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */
 /**
  * 全局世界书列表最下面的一行「添加全局世界书」：点开是能搜的列表，列着所有的书，已经是全局的打着勾。
  * 点一本就加上或拿掉，列表不关，可以接着点。
+ * empty：一本都没有时是一个按钮，居中放在小鸟和「暂无」下面，合成一组。
  */
-function AddGlobalWorld() {
+function AddGlobalWorld({ empty }: { empty: boolean }) {
   void archiveVersion.value;
   const global = new Set(trueGlobalWorlds());
   const scopes = currentBookScopes();
@@ -222,8 +223,10 @@ function AddGlobalWorld() {
   };
   const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, selected: global.has(w), sub: scopes.character.has(w) ? t('已绑定当前角色卡') : undefined, onPick: () => { void flip(w); } })) : [];
   return (
-    <Popup title={t('全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls="rbt-gadd">
-      <button type="button" class="rbt-gadd-row" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</button>
+    <Popup title={t('全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls={`rbt-gadd${empty ? ' empty' : ''}`}>
+      {empty
+        ? <Btn aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</Btn>
+        : <button type="button" class="rbt-gadd-row" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</button>}
     </Popup>
   );
 }

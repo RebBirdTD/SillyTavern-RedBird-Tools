@@ -2086,6 +2086,7 @@ button.rbt-mbar-btn.primary:hover:not(:disabled) { background: var(--rbd-accent-
 .rbt-gpickrow .rbt-pick-v small { font-weight: 400; }
 /* 全局世界书列表最下面的「添加全局世界书」：一整行，和上面的书左边对齐，蓝字 */
 .rbt-gadd { display: block; }
+.rbt-gadd.empty { width: fit-content; margin: -4px auto 16px; }
 .rbt-pick.rbt-gadd .rbt-menu { left: 0; right: auto; width: 340px; }
 .rbt-gadd-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 4px; border: 0; background: none; color: var(--rbd-accent); font: inherit; font-size: 14px; text-align: start; cursor: pointer; border-radius: var(--rbd-r-s); }
 .rbt-gadd-row:hover { background: var(--g2); }
