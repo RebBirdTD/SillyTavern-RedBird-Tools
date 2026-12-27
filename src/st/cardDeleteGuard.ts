@@ -35,8 +35,6 @@ export function guardCardDeletes(orig: typeof fetch, headers: () => HeadersInit,
   const deletes = new Map<string, Promise<unknown>>();
   /** 发过删除请求的（没删成的也算：删聊天失败时酒馆会报错，卡却已经没了），还没确认文件在 */
   const deleted = new Set<string>();
-  /** 正在问服务器的：同一张卡的几次保存等同一个答案，先后不会乱 */
-  const checks = new Map<string, Promise<Response>>();
 
   /** 等这些请求做完，成没成都算。超时返回 false */
   const settled = async (list: Promise<unknown>[]): Promise<boolean> => {
@@ -46,27 +44,19 @@ export function guardCardDeletes(orig: typeof fetch, headers: () => HeadersInit,
     return done;
   };
 
-  const check = (avatar: string): Promise<Response> => {
-    let p = checks.get(avatar);
-    if (!p) {
-      p = orig('/api/characters/get', { method: 'POST', headers: headers(), cache: 'no-cache', body: JSON.stringify({ avatar_url: avatar }), signal: AbortSignal.timeout(maxWait) })
-        .finally(() => { checks.delete(avatar); });
-      checks.set(avatar, p);
-    }
-    return p;
-  };
+  const check = (avatar: string): Promise<Response> => orig('/api/characters/get', { method: 'POST', headers: headers(), cache: 'no-cache', body: JSON.stringify({ avatar_url: avatar }), signal: AbortSignal.timeout(maxWait) });
+  const tooLate = (): Response => new Response('', { status: 504, statusText: 'An earlier request for this character has not finished' });
 
   const remove = async (avatar: string, busy: Promise<unknown>[], input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     // 等不到就不删：现在删，晚到的保存又会把它写回来
-    if (busy.length && !(await settled(busy))) {
-      return new Response('', { status: 504, statusText: 'The character is still being saved' });
-    }
+    if (busy.length && !(await settled(busy))) return tooLate();
     deleted.add(avatar);
     return orig(input, init);
   };
 
-  const write = async (avatar: string, deleting: Promise<unknown> | undefined, input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    if (deleting) await settled([deleting]);
+  const write = async (avatar: string, before: Promise<unknown>[], input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    // 等不到就不存：删除可能还没轮到，现在存了又会写回来
+    if (before.length && !(await settled(before))) return tooLate();
     // 只有这一种保存会重新建文件，别的在文件没了时自己会失败
     if (deleted.has(avatar) && EDIT.test(urlOf(input))) {
       const res = await check(avatar);
@@ -93,8 +83,10 @@ export function guardCardDeletes(orig: typeof fetch, headers: () => HeadersInit,
       p.catch(forget).finally(() => { if (deletes.get(avatar) === p) deletes.delete(avatar); });
       return p;
     }
-    const p = write(avatar, deletes.get(avatar), input, init);
     const set = writes.get(avatar) ?? new Set();
+    const deleting = deletes.get(avatar);
+    // 平时的保存照常各发各的。删过、正在删的，一个做完再做下一个，先后不会乱
+    const p = write(avatar, deleting || deleted.has(avatar) ? [...(deleting ? [deleting] : []), ...set] : [], input, init);
     writes.set(avatar, set.add(p));
     p.catch(forget).finally(() => { set.delete(p); if (!set.size && writes.get(avatar) === set) writes.delete(avatar); });
     return p;

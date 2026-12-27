@@ -469,7 +469,13 @@ export async function deleteCharacters(items: CharItem[]): Promise<boolean> {
   // 酒馆自己会提示「角色已删除」，这里不再重复
   const ok = await script.deleteCharacter(chars.map((x) => x.avatar), { deleteChats });
   // 世界书先备份再删，删完的通知里可以撤销
-  if (ok && deleteWorlds) await trash('world', worlds);
+  // 一批里有没删成的：酒馆只要删成一张就算成功，所以按列表里真的没了的卡来算，留下的卡的世界书不动
+  if (ok && deleteWorlds) {
+    const left = new Set((ctx().characters ?? []).map((x: Any) => x.avatar));
+    const own = new Set(ownWorlds(chars.filter((x) => !left.has(x.avatar))));
+    const gone = worlds.filter((w) => own.has(w));
+    if (gone.length) await trash('world', gone);
+  }
   charsTick.value++;
   return !!ok;
 }

@@ -24,6 +24,7 @@ function server() {
   return {
     files, log, gates,
     edit: (who = A) => f('/api/characters/edit', { method: 'POST', body: form(who) }),
+    merge: (who = A) => f('/api/characters/merge-attributes', { method: 'POST', body: JSON.stringify({ avatar: who, avatar_url: who }) }),
     del: (who = A) => f('/api/characters/delete', { method: 'POST', body: JSON.stringify({ avatar_url: who }) }),
   };
 }
@@ -61,7 +62,15 @@ describe('guardCardDeletes', () => {
   });
   it('does not hold a save forever when the deletion never answers', async () => {
     const s = server(); s.gates.delete = new Promise(() => {}); void s.del();
-    expect((await s.edit()).ok).toBe(true);
+    expect((await s.edit()).status).toBe(504);
+    expect(s.log).toEqual(['delete a.png']);
+  });
+  it('keeps saves in order after a deletion that failed', async () => {
+    const s = server(); s.files.add('locked'); let open = () => {};
+    s.gates.get = new Promise((r) => { open = r; });
+    const d = s.del(), a = s.edit(); await d; await Promise.resolve(); const m = s.merge(); await tick(); open();
+    await Promise.all([a, m]);
+    expect(s.log).toEqual(['delete a.png', 'get a.png', 'edit a.png', 'merge-attributes a.png']);
   });
   it('keeps order when both start in the same turn', async () => {
     const s = server(); await Promise.all([s.del(), s.edit()]);
@@ -77,7 +86,7 @@ describe('guardCardDeletes', () => {
     expect((await s.edit()).ok).toBe(false);
     expect(s.files.has(A)).toBe(false);
   });
-  it('waits for a save that is still being checked, and asks once for several', async () => {
+  it('waits for a save that is still being checked, in order', async () => {
     const s = server(); await s.del(); s.files.add(A); let open = () => {};
     s.gates.get = new Promise((r) => { open = r; });
     const e = [s.edit(), s.edit()]; await tick(); const d = s.del(); await tick(); open();
