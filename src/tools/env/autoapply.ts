@@ -114,7 +114,7 @@ function targetsOf(plan: ApplyPlan, withModel: boolean): Record<string, unknown>
 /**
  * 换上这张卡的设置。`deferModel` 时先把预设、世界书、正则换好就返回（换卡时酒馆在等这一步才显示聊天），
  * 模型放到后面再换：换模型要连 API、等模型列表，手机上要一两秒，而显示聊天用不到它。
- * 给本卡专用的项和这张卡换上的模型（卡专用或预设专用）记原值，以后换回；别的卡的书、正则归属这些规则改的不记，改了就留着。
+ * 离卡时要换回的都记原值：本卡专用的项、这张卡换上的模型（卡专用或预设专用的）、因为绑在别的卡上而停用的全局书。
  * 没什么要换的也要走一遍：本卡专用的项要记下原值（这时在全局工具箱里改全局，这张卡才能接着用自己的），上一张卡没换回的也在这里换回。
  */
 export async function applyPlan(plan: ApplyPlan, opts: { deferModel?: boolean; onModel?: (changes: string[]) => void } = {}): Promise<string[]> {
@@ -127,7 +127,8 @@ export async function applyPlan(plan: ApplyPlan, opts: { deferModel?: boolean; o
   const wasOnline = apiConnected();
   // 本卡专用的项都记原值，包括进卡时本来就一样的（这时在全局工具箱里改全局，这张卡才能接着用自己的）。
   // 模型只要这张卡要换（卡专用或预设专用的）也记：换预设时酒馆会顺带换模型，离卡要换回全局模型
-  const mine = plan.model && !own.includes('model') ? [...own, 'model'] : own;
+  // 绑在别的卡上的全局书只在这张卡里停用：不记原值的话，离卡后它就不再是全局的了，玩家设的全局世界书会丢
+  const mine = [...new Set([...own, ...(plan.model ? ['model'] : []), ...plan.worldsOff.map((w) => `w:${w}`)])];
   // 这张卡要换模型（本卡专用或预设推荐的，模型可能稍后才换）：换预设顺带换掉模型是预料之中，不弹「模型变了」
   // 换成功的项里也有换回全局的（上一张卡的），那些不报
   const done = new Set(await moveTo(plan.avatar, first, mine, { inChatLoad: true, quiet: !!plan.model }));
