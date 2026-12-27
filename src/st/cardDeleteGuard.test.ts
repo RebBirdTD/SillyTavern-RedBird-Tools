@@ -72,6 +72,14 @@ describe('guardCardDeletes', () => {
     await Promise.all([a, m]);
     expect(s.log).toEqual(['delete a.png', 'get a.png', 'edit a.png', 'merge-attributes a.png']);
   });
+  it('keeps a third save behind the ones still waiting', async () => {
+    const s = server(); await s.del(); s.files.add(A); let open = () => {};
+    s.gates.edit = new Promise((r) => { open = r; });
+    const a = s.edit(), b = s.edit(); await tick(); const c = s.merge(); await tick();
+    expect(s.log).toEqual(['delete a.png', 'get a.png', 'edit a.png']);
+    open(); await Promise.all([a, b, c]);
+    expect(s.log.slice(2)).toEqual(['edit a.png', 'edit a.png', 'merge-attributes a.png']);
+  });
   it('keeps order when both start in the same turn', async () => {
     const s = server(); await Promise.all([s.del(), s.edit()]);
     expect(s.files.has(A)).toBe(false);

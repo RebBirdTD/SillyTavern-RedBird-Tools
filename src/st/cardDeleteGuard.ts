@@ -35,6 +35,8 @@ export function guardCardDeletes(orig: typeof fetch, headers: () => HeadersInit,
   const deletes = new Map<string, Promise<unknown>>();
   /** 发过删除请求的（没删成的也算：删聊天失败时酒馆会报错，卡却已经没了），还没确认文件在 */
   const deleted = new Set<string>();
+  /** 保存正在排队的卡。确认文件在以后，也要等排着的都做完，后来的才能照常直接发 */
+  const queued = new Set<string>();
 
   /** 等这些请求做完，成没成都算。超时返回 false */
   const settled = async (list: Promise<unknown>[]): Promise<boolean> => {
@@ -86,9 +88,10 @@ export function guardCardDeletes(orig: typeof fetch, headers: () => HeadersInit,
     const set = writes.get(avatar) ?? new Set();
     const deleting = deletes.get(avatar);
     // 平时的保存照常各发各的。删过、正在删的，一个做完再做下一个，先后不会乱
-    const p = write(avatar, deleting || deleted.has(avatar) ? [...(deleting ? [deleting] : []), ...set] : [], input, init);
+    if (deleting || deleted.has(avatar)) queued.add(avatar);
+    const p = write(avatar, queued.has(avatar) ? [...(deleting ? [deleting] : []), ...set] : [], input, init);
     writes.set(avatar, set.add(p));
-    p.catch(forget).finally(() => { set.delete(p); if (!set.size && writes.get(avatar) === set) writes.delete(avatar); });
+    p.catch(forget).finally(() => { set.delete(p); if (!set.size && writes.get(avatar) === set) { writes.delete(avatar); queued.delete(avatar); } });
     return p;
   }) as typeof fetch;
 }
