@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.15",
+  "version": "0.7.16",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复：全局世界书如果也绑定了某张角色卡，打开别的卡后会从全局里消失。现在只在那张卡里暂停，离开后自动恢复。之前消失的，请在「全局工具箱 › 世界书」里重新添加。",
-  "rbt_whats_new_en": "Fixed: a global lorebook that was also linked to a character was removed from your global lorebooks when you opened another character. It is now only paused in that chat and comes back when you leave. If one is missing, add it again in Global Toolbox › Lorebooks."
+  "rbt_whats_new": "角色和人设都能放进文件夹了。首页点「新建 › 新建文件夹」，或把已有标签变成文件夹；一张卡可以同时在几个文件夹里。人设在「人设库」的「新建」里建文件夹。首页加载图片和 AI 输出时也更省资源。",
+  "rbt_whats_new_en": "You can now put characters and personas in folders. On the home page, click New › New folder, or turn a tag you already use into a folder; a character can be in several folders. For personas, click New in the persona library. Loading home page pictures and streaming replies also use fewer resources."
 }
