@@ -187,7 +187,7 @@ function NotesForm({ kind, id, sub, startEditing, onDone }: NotesProps) {
           {v.author && <div>{t('作者')} <b>{v.author}</b></div>}
           {v.autoLinks.map((l) => <div key={l.url}>{l.label} <LinkText text={l.url} /></div>)}
           {text && <div class="rbt-notes-text"><LinkText text={text} /></div>}
-          {!text && !v.author && !v.autoLinks.length && <small class="rbt-muted">{t('暂无备注。可记录作者、来源链接或版本修改内容。')}</small>}
+          {!text && !v.author && !v.autoLinks.length && <small class="rbt-muted">{t('暂无备注。可记录作者、来源链接和版本信息。')}</small>}
         </div>
       )}
     </Section>

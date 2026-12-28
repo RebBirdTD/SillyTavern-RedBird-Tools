@@ -280,7 +280,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, art
     const shown = deletable.length <= 6 ? quoteNames(deletable) : t('{names} 等 {n} 个@@列表', { names: quoteNames(deletable.slice(0, 6)), n: deletable.length, more: deletable.length - 6 });
     const kept = chosen.filter((n) => locked?.(n));
     const note = deleteNote?.(deletable);
-    const keptLine = kept.length ? `${t('{names}{why}，不会删除。', { names: quoteNames(kept), why: String(locked?.(kept[0])) })}\n\n` : '';
+    const keptLine = kept.length ? `${t('以下不会删除：{names}（{why}）。', { names: quoteNames(kept), why: String(locked?.(kept[0])) })}\n\n` : '';
     const ok = await confirmText(t('删除 {n} 个{label}？', { n: deletable.length, label }), `${shown}\n\n${keptLine}${note ? `${note}\n\n` : ''}${t('删除前自动备份。删除后 15 秒内可撤销。')}`, t('删除'));
     if (!ok) return;
     setBusy(true);
@@ -972,11 +972,11 @@ function LooksPage() {
                 const v = sourceFor('theme', n);
                 const used = ov.byTheme.get(n)?.length;
                 // 开着红鸟美化时这一套不标「当前」，管理时要写明它为什么删不了
-                return [managing && builtIn && n === cur && t('当前美化'), v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('绑定 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
+                return [managing && builtIn && n === cur && t('酒馆当前主题'), v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('绑定 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
               }}
               art={(n) => <ThemeArt name={n} th={list.find((x) => x.name === n)} size="row" />}
               trail={(n) => (!builtIn && n === cur ? <NowTag /> : undefined)}
-              locked={(n) => (n === cur ? t('当前美化') : null)}
+              locked={(n) => (n === cur ? (lookOn.value ? t('酒馆当前主题') : t('当前全局美化')) : null)}
             />
             )}
           </Section>
@@ -1030,7 +1030,7 @@ function PreviewSection({ name }: { name: string }) {
       <Btn small disabled={busy} onClick={() => void upload()}>{busy ? t('正在上传…') : cur ? t('更换预览图') : t('上传预览图')}</Btn>
       {cur && <Btn small disabled={busy} onClick={remove}>{t('移除')}</Btn>}
     </>}>
-      {cur ? <img class="rbt-look-preview" src={cur} alt={t('「{name}」的预览图', { name })} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /> : <small class="rbt-muted">{t('暂无预览图。可上传这套美化的截图，方便记住它的样子。')}</small>}
+      {cur ? <img class="rbt-look-preview" src={cur} alt={t('「{name}」的预览图', { name })} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /> : <small class="rbt-muted">{t('暂无预览图。上传截图后，会显示在美化列表中。')}</small>}
     </Section>
   );
 }
@@ -1053,12 +1053,12 @@ function ThemeDetail({ name }: { name: string }) {
         note={lookOn.value && th ? LOOK_COPY.willTurnOff : undefined}
         actions={th ? <>
           {!inUse && <Btn kind="primary" small disabled={busy} onClick={async () => { setBusy(true); try { await useStTheme(name); } finally { setBusy(false); } }}>{t('设为全局美化')}</Btn>}
-          <Btn small title={t('在酒馆的「用户设置」里改颜色和自定义样式')} onClick={() => openDrawer('settings')}>{t('编辑美化')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn>
+          <Btn small title={t('在酒馆「用户设置」中修改颜色和自定义 CSS')} onClick={() => openDrawer('settings')}>{t('编辑美化')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn>
         </> : undefined} />
-      {!th && !themesLoading.value && <div class="rbt-warn">{t('找不到这个美化，可能被删除了。')}</div>}
+      {!th && !themesLoading.value && <div class="rbt-warn">{t('找不到这套美化，可能已被删除。')}</div>}
       <NotesSection kind="theme" id={name} />
       {th && (
-        <Section title={t('颜色')} hint={css ? t('含自定义样式，可能影响排版。') : t('仅配色，不影响排版。')}>
+        <Section title={t('颜色')} hint={css ? t('含自定义 CSS，可能影响排版。') : t('仅包含配色，不影响排版。')}>
           <div class="rbt-theme-colors">
             {colors.filter(([, c]) => !!c).map(([label, c]) => (
               <div key={label} class="rbt-theme-color"><i style={{ background: c }} /><span>{label}</span></div>
@@ -1067,9 +1067,9 @@ function ThemeDetail({ name }: { name: string }) {
         </Section>
       )}
       <PreviewSection name={name} />
-      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此美化。')} cards={users} back={name} empty={t('暂无绑定的角色卡。')}
+      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动使用这套美化。')} cards={users} back={name} empty={t('暂无绑定的角色卡。')}
         onAdd={(c) => setCardTheme(c.avatar, c.name, name)} onRemove={(c) => setCardTheme(c.avatar, c.name, null)} />
-      {th && <DeleteOne kind="theme" name={name} locked={name === cur ? t('当前美化') : null} note={users.length ? t('有 {n} 张卡用这个美化，删除后和它们聊天时会用全局美化。', { n: users.length }) : undefined} />}
+      {th && <DeleteOne kind="theme" name={name} locked={name !== cur ? null : inUse ? t('当前全局美化') : t('酒馆当前主题，关闭{look}后会恢复使用', { look: LOOK_COPY.lookLabel })} note={users.length ? t('已绑定 {n} 张角色卡。删除后，这些角色卡将使用全局美化。', { n: users.length }) : undefined} />}
     </div>
   );
 }
