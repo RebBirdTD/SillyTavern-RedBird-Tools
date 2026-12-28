@@ -157,7 +157,7 @@ export function VarsView() {
     return (
       <div class="rbt-vars">
         <Empty>
-          {t('这个聊天还没有变量。')}<br />
+          {t('这个聊天暂无变量。')}<br />
           {t('用 MVU 的卡在 AI 回复后会把变量存进每一楼，这里会列出它在跟踪的所有变量和每一轮的变化。')}
         </Empty>
         <LocalVars data={local} />

@@ -202,7 +202,7 @@ function chatLines(): string[] {
   const out = [kv(t('存档楼层数'), String(ctx().chat?.length ?? 0))];
   if (cost.replies > 0) out.push(kv(t('存档总花费'), `${fmtMoney(cost.total)}（${t('共 {n} 次回复（含重新生成），平均 {m} / 次', { n: cost.replies, m: fmtMoney(cost.total / cost.replies) })}）`));
   else if (cost.used) out.push(kv(t('存档总 Token 用量'), `${tokens(cost.tokens)}（${U.chatTokensSub(cost.used)}）`));
-  else out.push(t('这个存档还没有花费记录。'));
+  else out.push(t('这个存档暂无花费记录。'));
   if (avg.time != null) out.push(kv(t('平均回复用时'), `${sec(avg.time)}（${t('从发送消息到 AI 完成回复')}）`));
   return out;
 }
@@ -211,7 +211,7 @@ function chatLines(): string[] {
 function floorLines(): string[] {
   const chat = ctx().chat ?? [];
   const floors = floorStats(chat);
-  if (!floors.length) return [t('这个存档还没有花费记录。')];
+  if (!floors.length) return [t('这个存档暂无花费记录。')];
   const out = [t('花费和 Token 合计包含这一楼所有回复版本（含重新生成）和扩展后台调用；输入、已缓存、回复、回复用时是现在显示的这一版。'), ''];
   for (const s of floors) {
     const u = readUsage(chat[s.floor]?.extra) ?? undefined;
@@ -236,7 +236,7 @@ function floorLines(): string[] {
 
 /** 第四部分：这个存档记录到的各轮，从新到旧，一轮一行。全文只有第一部分那一轮。 */
 function recordLines(list: Capture[], cap: Capture | null): string[] {
-  if (!list.length) return [t('还没有记录到任何一轮。')];
+  if (!list.length) return [t('暂无记录。')];
   const out = [t('从新到旧。只有第一部分那一轮带输入内容全文。'), ''];
   list.forEach((c, i) => {
     const u = c.usage;

@@ -325,7 +325,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
           <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={() => allNames.filter((n) => sourceFor(kind, n).series === g.series).length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{g.names.map(row)}</Folder>
         ))}
         <SideRows list={searching ? names : loose} render={row} />
-        {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('还没有{label}', { label })}</Empty>}
+        {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('暂无{label}', { label })}</Empty>}
       </div>
       {managing && (
         <ManageBar label={t('对选中的{label}', { label })}
@@ -534,9 +534,9 @@ function ModelsPage() {
               {filters.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={f === id} class={f === id ? 'active' : ''} onClick={() => { modelFilter.value = id; }}>{label} {n}</button>)}
             </div>
             {rows}
-            {!rows.length && f === 'all' && <Empty>{t('还没有绑定的模型。在预设详情、角色档案或「角色」标签里可以设。')}</Empty>}
-            {!rows.length && f === 'cards' && <Empty>{t('还没有角色卡绑定模型。在角色档案或「角色」标签里可以设。')}</Empty>}
-            {!rows.length && f === 'presets' && presetBindsConnection() && <Empty>{t('还没有预设绑定模型。在预设详情里可以设。')}</Empty>}
+            {!rows.length && f === 'all' && <Empty>{t('暂无绑定的模型。可在预设详情、角色档案或「角色」标签中设置。')}</Empty>}
+            {!rows.length && f === 'cards' && <Empty>{t('暂无绑定模型的角色卡。可在角色档案或「角色」标签中设置。')}</Empty>}
+            {!rows.length && f === 'presets' && presetBindsConnection() && <Empty>{t('暂无绑定模型的预设。可在预设详情中设置。')}</Empty>}
             {f !== 'cards' && !presetBindsConnection() && <small class="rbt-muted">{t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型。')}</small>}
           </Section>
         </div>
@@ -566,7 +566,7 @@ function PersonaLibrary() {
   return (
     <div class="rbt-page" ref={pageRef}>
       <PersonaList ids={all} nav keep={at} stay={stayMark} onPick={(id) => openDetail({ kind: 'persona', id }, GLOBAL_TAB_LABELS.personas, undefined, { ...at, top: box()?.scrollTop ?? 0 })} />
-      {!all.length && <Empty>{t('还没有人设。')}</Empty>}
+      {!all.length && <Empty>{t('暂无人设。')}</Empty>}
     </div>
   );
 }
@@ -743,7 +743,7 @@ export function PresetSettings({ name, onProfile }: { name: string; onProfile?: 
   void archiveVersion.value;
   return <>
     <PresetModelSection name={name} />
-    <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('还没有绑定的角色卡。')} onProfile={onProfile}
+    <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此预设。')} cards={presetCards(name)} back={name} empty={t('暂无绑定的角色卡。')} onProfile={onProfile}
       onAdd={async (c) => { await setCardPreset(c.avatar, c.name, name); archiveVersion.value++; refreshEnv(); }} onRemove={async (c) => { await setCardPreset(c.avatar, c.name, null); archiveVersion.value++; refreshEnv(); }} />
   </>;
 }
@@ -760,7 +760,7 @@ export function WorldAbout({ name, onProfile, onDone }: { name: string; onProfil
   return (
     <>
       <NotesSection kind="world" id={name} startEditing={!!onDone} onDone={onDone} />
-      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('还没有绑定的角色卡。')} removeText={t('解除绑定')} note={t('手动绑定')} onProfile={onProfile}
+      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动加载此世界书。')} cards={cards} back={name} empty={t('暂无绑定的角色卡。')} removeText={t('解除绑定')} note={t('手动绑定')} onProfile={onProfile}
         fixed={(avatar) => (cards.find((c) => c.avatar === avatar)?.world.name === name ? t('角色卡绑定 · 在角色档案中管理') : null)}
         onAdd={(c) => attachBook(c.avatar, name)} onRemove={(c) => detachBook(c.avatar, name)} />
     </>
@@ -868,11 +868,11 @@ function BackupPage() {
         <div class="rbt-page-group">
           <Section title={t('角色卡备份')} hint={t('更新角色卡前自动备份原卡，每张卡保留最近 3 份')}>
             {cardList.map((b) => <CardBackupRow key={b.file} b={b} />)}
-            {!cardList.length && <Empty>{t('还没有备份。')}</Empty>}
+            {!cardList.length && <Empty>{t('暂无备份。')}</Empty>}
           </Section>
           <Section title={t('世界书备份')} hint={t('替换世界书或更新角色卡前，都会自动备份原版本')}>
             {backups.map((b) => <BackupRow key={b.file} b={b} />)}
-            {!backups.length && <Empty>{t('还没有备份。')}</Empty>}
+            {!backups.length && <Empty>{t('暂无备份。')}</Empty>}
           </Section>
         </div>
       </div>
@@ -1059,7 +1059,7 @@ function ThemeDetail({ name }: { name: string }) {
         </Section>
       )}
       <PreviewSection name={name} />
-      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此美化。')} cards={users} back={name} empty={t('还没有绑定的角色卡。')}
+      <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动切换至此美化。')} cards={users} back={name} empty={t('暂无绑定的角色卡。')}
         onAdd={(c) => setCardTheme(c.avatar, c.name, name)} onRemove={(c) => setCardTheme(c.avatar, c.name, null)} />
       {th && <DeleteOne kind="theme" name={name} locked={name === cur ? t('当前美化') : null} note={users.length ? t('有 {n} 张卡用这个美化，删除后和它们聊天时会用全局美化。', { n: users.length }) : undefined} />}
     </div>

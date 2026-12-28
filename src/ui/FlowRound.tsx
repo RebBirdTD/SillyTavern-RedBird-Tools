@@ -434,7 +434,7 @@ export function WholeChatGroup({ onOpen }: { onOpen: () => void }) {
           ? <div class="rbt-usage-row"><span>{t('存档总花费')}<small>{t('共 {n} 次回复（含重新生成），平均 {m} / 次', { n: cost.replies, m: fmtMoney(cost.total / cost.replies) })}</small></span><b>{fmtMoney(cost.total)}</b></div>
           : cost.used
             ? <div class="rbt-usage-row"><span>{t('存档总 Token 用量')}<small>{U.chatTokensSub(cost.used)}</small></span><b>{fmtTokens(cost.tokens)} Token</b></div>
-            : <p class="rbt-sec-note">{t('这个存档还没有花费记录。')}</p>}
+            : <p class="rbt-sec-note">{t('这个存档暂无花费记录。')}</p>}
         {avgTime && <div class="rbt-usage-row"><span>{t('平均回复用时')}<small>{t('从发送消息到 AI 完成回复')}</small></span><b>{avgTime}</b></div>}
         {isOR && bal && (
           <div class="rbt-usage-row"><span>{t('OpenRouter 账户余额')}<small>{t('累计充值 {a} · 已消费 {b}', { a: fmtMoney(bal.total), b: fmtMoney(bal.used) })}</small></span><b>{fmtMoney(bal.remaining)}</b></div>

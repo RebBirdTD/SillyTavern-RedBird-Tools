@@ -320,7 +320,7 @@ function differences(info: CardInfo): [string, string, string, string][] {
   const persona = boundPersonas(info.avatar);
   const def = String(ctx().powerUserSettings?.default_persona ?? '');
   const pname = (id: string) => (ctx().powerUserSettings?.personas ?? {})[id] || id;
-  if (persona.length) lines.push(['persona', t('人设'), persona.map(pname).join(t('、')), t('全局：{v}', { v: def ? pname(def) : t('酒馆里还没设默认人设') })]);
+  if (persona.length) lines.push(['persona', t('人设'), persona.map(pname).join(t('、')), t('全局：{v}', { v: def ? pname(def) : t('酒馆未设置默认人设') })]);
   const theme = cardThemeOf(info.avatar);
   if (theme) lines.push(['theme', t('美化'), lookLabel(theme), t('全局：{v}', { v: globalLookLabel() })]);
   return lines;

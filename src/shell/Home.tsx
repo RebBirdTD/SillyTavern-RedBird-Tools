@@ -310,7 +310,7 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
             </button>
           </Fragment>);
         })}
-        {!all.length && <Empty>{t('还没有标签，在上面输入一个。')}</Empty>}
+        {!all.length && <Empty>{t('暂无标签。在上面输入名称即可添加。')}</Empty>}
       </div>
       {/* 标签本身的改名、改颜色、删除：用酒馆自带的窗口 */}
       <button type="button" class="rbt-tag-row rbt-tag-manage" onClick={() => { onClose(); openTagManager(); }}>
@@ -519,11 +519,11 @@ export function HomeGallery() {
       {!shown.length && (query || filter !== 'all'
         ? <Empty>{t('没有符合的角色')}</Empty>
         : aim ? <Empty>{t('所有角色都在这个文件夹里了')}</Empty>
-        : folder ? <Empty><p>{t('这个文件夹还没有角色。')}</p><div class="rbt-empty-actions"><Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn></div></Empty>
+        : folder ? <Empty><p>{t('这个文件夹暂无角色。')}</p><div class="rbt-empty-actions"><Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn></div></Empty>
         : all.length ? <Empty>{t('角色都在文件夹里')}</Empty>
         // 不写按钮在哪（手机和电脑位置不一样），直接把按钮放在这里
         : <Empty>
-            <p>{t('还没有角色。')}</p>
+            <p>{t('暂无角色。')}</p>
             <div class="rbt-empty-actions">
               <Btn kind="primary" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</Btn>
               <Btn onClick={() => createCharacter()}><i class="fa-solid fa-user-plus" /> {t('新建角色')}</Btn>

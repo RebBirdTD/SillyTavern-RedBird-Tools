@@ -340,7 +340,7 @@ function ChatList({ q, auto }: { q: string; auto?: boolean }) {
         </section>
       ))}
       {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
-      {!groups.length && <Empty busy={recentLoading.value}>{recentLoading.value ? t('读取中…') : q ? t('没有符合的聊天') : t('还没有聊天')}</Empty>}
+      {!groups.length && <Empty busy={recentLoading.value}>{recentLoading.value ? t('读取中…') : q ? t('没有符合的聊天') : t('暂无聊天')}</Empty>}
     </div>
   );
 }
@@ -358,7 +358,7 @@ function setLeftMode(m: LeftMode): void {
 
 function CharRow({ it, by }: { it: CharLine; by: 'chars' | 'added' | 'auto' }) {
   const current = isCurrentChar(it);
-  const chatted = it.lastChat ? t('上次聊过 {time}', { time: shortTime(it.lastChat) }) : t('还没聊过');
+  const chatted = it.lastChat ? t('上次聊过 {time}', { time: shortTime(it.lastChat) }) : t('暂无聊天');
   return (
     <button type="button" class={`rbt-recent-row ${current ? 'current' : ''}`} onClick={() => { void openCharacter(it); }} title={it.name}>
       <img class="rbt-recent-avatar" src={it.thumb} alt="" loading="lazy" />
@@ -367,7 +367,7 @@ function CharRow({ it, by }: { it: CharLine; by: 'chars' | 'added' | 'auto' }) {
           <span class="rbt-recent-name">{it.name}</span>
           <span class="rbt-recent-time">{by !== 'chars' ? shortTime(it.added) : it.lastChat ? shortTime(it.lastChat) : ''}</span>
         </span>
-        <span class="rbt-recent-preview">{by === 'auto' ? t('新添加，还没聊过') : by === 'added' ? chatted : it.added ? t('{when} 添加', { when: shortTime(it.added) }) : ''}</span>
+        <span class="rbt-recent-preview">{by === 'auto' ? t('新添加，暂无聊天') : by === 'added' ? chatted : it.added ? t('{when} 添加', { when: shortTime(it.added) }) : ''}</span>
       </span>
     </button>
   );
@@ -388,7 +388,7 @@ function CharList({ q, by }: { q: string; by: 'chars' | 'added' }) {
     const out: { label: string; items: CharItem[] }[] = [];
     for (const it of more ? matched.slice(0, limit) : matched) {
       const time = by === 'added' ? it.added : it.lastChat;
-      const label = !time ? (by === 'added' ? t('更早') : t('还没聊过')) : by === 'added' ? t('{when}添加', { when: timeGroup({ time } as RecentChat) }) : timeGroup({ time } as RecentChat);
+      const label = !time ? (by === 'added' ? t('更早') : t('暂无聊天')) : by === 'added' ? t('{when}添加', { when: timeGroup({ time } as RecentChat) }) : timeGroup({ time } as RecentChat);
       const last = out[out.length - 1];
       if (last?.label === label) last.items.push(it);
       else out.push({ label, items: [it] });
@@ -404,7 +404,7 @@ function CharList({ q, by }: { q: string; by: 'chars' | 'added' }) {
         </section>
       ))}
       {more > 0 && <button type="button" class="rbt-recent-showmore" onClick={() => setLimit((n) => n + RECENT_PAGE * 2)}>{t('显示更多（还有 {n} 个）', { n: more })}</button>}
-      {!groups.length && <Empty>{q ? t('没有符合的角色') : t('还没有角色卡')}</Empty>}
+      {!groups.length && <Empty>{q ? t('没有符合的角色') : t('暂无角色卡')}</Empty>}
     </div>
   );
 }

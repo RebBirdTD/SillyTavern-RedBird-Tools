@@ -158,7 +158,7 @@ function BackgroundRow() {
     <LookRow k={t('全局背景图')}>
       <button type="button" class="rbt-look-bg" title={name} onClick={() => (own ? openChatBg() : openDrawer('backgrounds'))}>
         <span class="im" style={img ? { backgroundImage: cssUrl(img) } : undefined} aria-hidden="true">{!img && <i class="fa-regular fa-image" />}</span>
-        <span class="tx"><span>{img || css === null ? name || t('背景图') : t('没有设')}</span><small class={own ? 'wrap' : ''}>{own ? t('这个聊天单独设了背景图，在聊天工具箱里换') : t('和酒馆「背景」面板是同一张')}</small></span>
+        <span class="tx"><span>{img || css === null ? name || t('背景图') : t('未设置')}</span><small class={own ? 'wrap' : ''}>{own ? t('这个聊天单独设了背景图，在聊天工具箱里换') : t('和酒馆「背景」面板是同一张')}</small></span>
         <i class="fa-solid fa-chevron-right" aria-hidden="true" />
       </button>
     </LookRow>

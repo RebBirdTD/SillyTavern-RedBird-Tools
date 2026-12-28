@@ -48,7 +48,7 @@ export interface CharItem {
 
 /** 「3 天前聊过」：首页列表和导入时选同名卡都用它。 */
 export function lastChatText(at: number, now = Date.now()): string {
-  if (!at) return t('还没聊过');
+  if (!at) return t('暂无聊天');
   const day = 86400000;
   const start = new Date(now).setHours(0, 0, 0, 0);
   if (at >= start) return t('今天聊过');

@@ -497,7 +497,7 @@ export function PersonaSetupSection({ info }: { info: CardInfo }) {
           <MenuLine />
           <MenuAct icon="fa-plus" title={t('新建人设')} onPick={() => goto({ kind: 'persona-new', ...(kind === 'chat' ? { forChat: String(c.getCurrentChatId?.() ?? ''), chatKey: chatId() } : { forCard: info.avatar }) })} />
           {/* 不单独设，跟着全局人设走（这张卡连的、这段聊天锁定的都解开） */}
-          <MenuOpt title={def ? t('使用全局人设：{name}', { name: personaLabel(def) }) : t('使用全局人设')} sub={def ? undefined : t('酒馆里还没设默认人设，会沿用上次用的')} lead={def ? personaThumb(def) : undefined}
+          <MenuOpt title={def ? t('使用全局人设：{name}', { name: personaLabel(def) }) : t('使用全局人设')} sub={def ? undefined : t('酒馆未设置默认人设，会沿用上次的人设')} lead={def ? personaThumb(def) : undefined}
             selected={isGlobal} onPick={() => { if (isGlobal) close(); else void apply('global', ''); }} />
         </>}
         // 点一个人设：换成它，设在哪一层不变；原来跟着全局的话算本卡专用（和预设、模型一样）
@@ -587,7 +587,7 @@ export function WorldSetupSection({ info, openWorld, cardBook }: { info: CardInf
       <Popup title={t('绑定世界书')} open={open} onClose={() => setOpen(false)} wide
         options={addOpts}
         bottom={<>
-          {addOpts.length ? <MenuLine /> : <div class="rbt-menu-empty">{t('还没有世界书。')}</div>}
+          {addOpts.length ? <MenuLine /> : <div class="rbt-menu-empty">{t('暂无世界书。')}</div>}
           <MenuAct icon="fa-plus" title={t('从文件导入并绑定')} onPick={() => { setOpen(false); fileRef.current?.click(); }} />
         </>}>
         <div class="rbt-use-add"><Btn small aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('绑定世界书')}</Btn></div>

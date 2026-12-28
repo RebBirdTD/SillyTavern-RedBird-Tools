@@ -107,7 +107,7 @@ export function PersonaPanel({ embedded, onCard }: { key?: string; embedded?: bo
   return (
     <div class={`rbt-pe ${embedded ? 'embedded' : ''}`}>
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} stay={stayPick} /></div>
-      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <Empty>{t('还没有人设。点左边「新建」建一个。')}</Empty>}</div>
+      <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <Empty>{t('暂无人设。点左边「新建」添加。')}</Empty>}</div>
     </div>
   );
 }
@@ -125,7 +125,7 @@ function GlobalPick({ ids }: { ids: string[] }) {
   };
   return (
     <Section title={t('全局人设')} hint={t('默认应用于所有角色卡，单独绑定的人设优先。')}>
-      <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('还没设')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id), lead: personaThumb(id) }))} />
+      <Select title={t('全局人设')} value={def} disabled={busy} placeholder={t('未设置')} onChange={(id) => { void pick(id); }} options={ids.map((id) => ({ value: id, label: personaLabel(id), lead: personaThumb(id) }))} />
       {held && <small class="rbt-muted">{t('「{card}」用自己的「{persona}」。在这里换的全局人设，离开这张卡后生效。', { card: chatTarget()!.name, persona: now.name })}</small>}
     </Section>
   );
@@ -506,7 +506,7 @@ function Where({ id, run, isGlobal, toggleGlobal, onCard }: { id: string; run: R
         <span class="rbt-pe-wic"><i class="fa-solid fa-crown" aria-hidden="true" /></span>
         <div class="rbt-pe-wt">
           <b>{t('全局')}</b>
-          <small>{def && pu().personas?.[def] !== undefined ? t('其他所有聊天都用{name}', { name: personaName(def) }) : t('没有设全局人设')}</small>
+          <small>{def && pu().personas?.[def] !== undefined ? t('其他所有聊天都用{name}', { name: personaName(def) }) : t('未设置全局人设')}</small>
           <Btn small class="rbt-pe-act" onClick={() => void toggleGlobal()}><i class={`fa-solid ${isGlobal ? 'fa-xmark' : 'fa-crown'}`} aria-hidden="true" /> {isGlobal ? t('取消全局人设') : t('设为全局人设')}</Btn>
         </div>
       </div>
