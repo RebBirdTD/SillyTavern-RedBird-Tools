@@ -302,9 +302,10 @@ async function onReceived(id: unknown, type: unknown): Promise<void> {
   const timeout = new Promise<'late'>((r) => setTimeout(() => r('late'), 1000));
   const got = g.usage ? await Promise.race([g.usage, timeout]) : null;
   const split = splitClock(g.clock, end);
+  const added = g.base ? { added: Math.max(0, bodyChars(String(m.mes ?? '')) - bodyChars(g.base)) } : {};
   const write = (u: ReplyUsage | null, side?: ReplyUsage['side']) => {
     // 重新生成时酒馆会把上一版的附加信息带过来：插件在后台花的从零记（用量晚到时留着这期间记下的）
-    const rec: ReplyUsage = { ...(u ?? blankUsage()), ...split, ...(g.stopped ? { stopped: true } : {}), ...(newPart(String(m.extra?.reasoning ?? ''), g.baseThink).trim() ? { thought: true } : {}), ...(side ? { side } : {}) };
+    const rec: ReplyUsage = { ...(u ?? blankUsage()), ...split, ...added, ...(g.stopped ? { stopped: true } : {}), ...(newPart(String(m.extra?.reasoning ?? ''), g.baseThink).trim() ? { thought: true } : {}), ...(side ? { side } : {}) };
     setExtra(m, 'rbt_usage', rec, sid);
     // 也挂到这一轮抓到的提示词上（花费明细要用）
     if (g.round) setRoundUsage(g.round, rec);
@@ -325,6 +326,9 @@ async function onReceived(id: unknown, type: unknown): Promise<void> {
   }
   renderOne(i);
 }
+
+/** 正文多少字，不算标签里的思考。和生成时小红鸟那行同一个算法 */
+const bodyChars = (text: string): number => streamLengths(text, '', thinkTags()).body;
 
 /** 「继续」：去掉之前就有的，只留这次新写的 */
 const newPart = (all: string, base: string): string => (base && all.startsWith(base) ? all.slice(base.length) : all);
@@ -404,7 +408,8 @@ function doneText(m: Any): string {
   const u = readUsage(m.extra);
   if (!u) return '';
   const t = readTiming(m, u.output || null);
-  const chars = String(m.mes ?? '').length;
+  // 没有用时的是只记了插件花费的消息（比如开场白），不是这次写的，不写字数
+  const chars = u.added ?? (u.wait === undefined ? 0 : bodyChars(String(m.mes ?? '')));
   const written = chars ? T.liveChars(chars) : '';
   if (u.stopped) return [T.liveStopped, t?.ok ? fmtDuration(t.total) : '', written].filter(Boolean).join(' · ');
   const money = costOn() ? moneyOf(u)?.full ?? '' : '';

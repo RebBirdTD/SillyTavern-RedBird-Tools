@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.19",
+  "version": "0.7.20",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复了在 TauriTavern 里，点消息「⋯」菜单中的「复制」和「查看提示词」没有反应。现在点了就能复制、能打开。",
-  "rbt_whats_new_en": "Fixed Copy and View prompt in the message ⋯ menu doing nothing in TauriTavern. Both now work."
+  "rbt_whats_new": "页面过期、导入和保存被酒馆拒绝时，现在会提示你刷新页面，不再只说文件损坏。另外修复了接口没给用量时，小红鸟写完后只显示用时：现在会加上字数。",
+  "rbt_whats_new_en": "When the page has expired and SillyTavern rejects imports and saves, you are now told to refresh the page. Also fixed: when the API reports no usage, the bird status row now shows the character count after a reply, not only the time."
 }
