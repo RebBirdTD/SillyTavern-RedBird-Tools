@@ -1,0 +1,23 @@
+/* 美化的自动封面（ThemeCover）：小的在列表和选择框里，大的在详情页 */
+.rbt-cover { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background-color: var(--g2); color: var(--t1); }
+.rbt-cover-chat { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; height: 100%; padding: 4px; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--hair); }
+.rbt-cover-mes { display: flex; align-items: flex-start; gap: 4px; }
+.rbt-cover-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; box-sizing: border-box; padding: 1px 0; border-radius: var(--rbd-r-xs); }
+.rbt-cover.bubble .rbt-cover-text { padding: 4px 2px; }
+.rbt-cover i { display: block; height: 2px; background-color: currentColor; }
+.rbt-cover .rbt-cover-av { flex: none; width: 7px; height: 7px; opacity: 0.7; border-radius: 50%; }
+.rbt-cover.av1 .rbt-cover-av { height: 10px; border-radius: 20%; }
+.rbt-cover.av2 .rbt-cover-av { border-radius: 0; }
+.rbt-cover.av3 .rbt-cover-av { border-radius: 25%; }
+.rbt-lookcard-art.auto { padding: 0; align-items: stretch; }
+
+.rbt-cover.big { height: auto; border-radius: var(--rbd-r-m); font-size: 14px; line-height: 1.6; }
+.rbt-cover.big .rbt-cover-chat { gap: 10px; padding: 12px; box-shadow: none; }
+.rbt-cover.big .rbt-cover-mes { gap: 10px; }
+.rbt-cover.big .rbt-cover-text { display: block; padding: 0 0 4px; border-radius: var(--rbd-r-m); overflow-wrap: anywhere; }
+.rbt-cover.big.bubble .rbt-cover-text { padding: 10px 12px; }
+.rbt-cover.big b { display: block; font-size: 13px; font-weight: 600; }
+.rbt-cover.big img { flex: none; width: 42px; height: 42px; margin: 0; object-fit: cover; border-radius: 50%; }
+.rbt-cover.big.av1 img { height: 63px; border-radius: 10%; }
+.rbt-cover.big.av2 img { border-radius: 0; }
+.rbt-cover.big.av3 img { border-radius: 25%; }

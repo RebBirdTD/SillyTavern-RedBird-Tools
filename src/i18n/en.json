@@ -349,7 +349,7 @@
   "跟踪 {n} 个变量": "Variables tracked: {n}",
   "更多": "More",
   "更多设置": "More settings",
-  "更换预览图": "Change preview",
+  "更换截图": "Change screenshot",
   "更新": "Update",
   "更新@@按钮": "Update",
   "更新后刷新页面生效": "Refresh the page afterward",
@@ -758,7 +758,7 @@
   "上传的图": "Uploaded image",
   "上传的图 {time}": "Uploaded image {time}",
   "上传图片": "Upload image",
-  "上传预览图": "Upload preview",
+  "上传截图": "Upload screenshot",
   "上次聊过 {time}": "Last chat {time}",
   "上面的总开关关着，所以下面这些都不会运行。": "The main switch above is off, so none of these run.",
   "上下文": "Context",
@@ -1136,7 +1136,7 @@
   "暂无含脚本的角色卡。": "No characters with scripts.",
   "暂无含脚本的预设。": "No presets with scripts.",
   "暂无全局世界书。": "No global lorebooks yet.",
-  "暂无预览图。上传截图后，会显示在美化列表中。": "No preview yet. An uploaded screenshot appears in the theme list.",
+  "暂无预览图。": "No preview yet.",
   "怎么装酒馆助手 ↗": "How to install JS-Slash-Runner ↗",
   "展开「{name}」": "Expand “{name}”",
   "展开全部": "Show all",
@@ -2365,5 +2365,9 @@
   "放进去": "Add",
   "没能放进「{name}」。请刷新页面再试一次。": "Couldn't add to “{name}”. Refresh the page and try again.",
   "页面已过期": "Page expired",
-  "酒馆不再接受这个页面的请求，导入和保存都不会成功。请先复制还没保存的内容，再刷新页面。": "SillyTavern no longer accepts requests from this page, so imports and saves will fail. Copy any unsaved text, then refresh the page."
+  "酒馆不再接受这个页面的请求，导入和保存都不会成功。请先复制还没保存的内容，再刷新页面。": "SillyTavern no longer accepts requests from this page, so imports and saves will fail. Copy any unsaved text, then refresh the page.",
+  "这套美化含自定义 CSS，实际效果可能不同。": "This theme has custom CSS, so it may look different in use.",
+  "我": "Me",
+  "我点点头，把伞收了起来。": "I nodded and folded my umbrella.",
+  "他望向窗外。": "He looked out the window. "
 }

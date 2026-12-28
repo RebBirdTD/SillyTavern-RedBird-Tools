@@ -1008,8 +1008,8 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-lookcard-art:is(.sm, .row) { flex: none; width: 54px; height: 38px; aspect-ratio: auto; align-items: center; margin: 0; padding: 5px; overflow: hidden; }
 .rbt-lookcard-art.row { width: 64px; height: 44px; }
 .rbt-lookcard-art:is(.sm, .row) .rbt-lookcard-panel { gap: 3px; padding: 4px 5px; border-radius: 4px; }
-.rbt-lookcard-art:is(.sm, .row) i { height: 3px; }
-.rbt-lookcard-art:is(.sm, .row) b { width: 10px; height: 3px; margin-top: 0; }
+.rbt-lookcard-art:is(.sm, .row) .rbt-lookcard-panel i { height: 3px; }
+.rbt-lookcard-art:is(.sm, .row) .rbt-lookcard-panel b { width: 10px; height: 3px; margin-top: 0; }
 /* 上传的截图：手机的竖图只露中间一块，放大到看得出底色和字的颜色 */
 .rbt-lookcard-art.rbt-look-shot { padding: 0; background: var(--g2); }
 .rbt-look-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }

@@ -19,7 +19,8 @@ import { Toggle } from '../common';
 import { FoldHead } from '../Fold';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { Ruler } from '../Ruler';
-import { filesOf, solid } from '../../core/lookThumb';
+import { ThemeCover } from '../ThemeCover';
+import { filesOf } from '../../core/lookThumb';
 import { sourceFor } from '../../tools/sources';
 import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
@@ -27,12 +28,12 @@ import { openGlobal } from '../views';
 import { openChatBg } from './CardPage';
 
 /**
- * 美化的缩略图：上传过预览图的用截图，没有的按它的颜色画一张小样（底色、面板、正文、斜体、对白）。
- * 竖的截图（手机）只露中间一块：整张缩到这么小，字会糊成一片。读不到图时换成小样。
+ * 美化的缩略图：上传过预览图的用截图，没有的按它的设置自动画一张（见 ThemeCover）。
+ * 竖的截图（手机）只露中间一块：整张缩到这么小，字会糊成一片。读不到图时换成自动画的。
  */
 export function ThemeArt({ name, th, size }: { name: string; th?: StTheme; size: 'row' | 'sm' }) {
   const src = sourceFor('theme', name).preview;
-  // 读不到的那一张：先从小图退到原图，再退到小样
+  // 读不到的那一张：先从小图退到原图，再退到自动画的
   const [bad, setBad] = useState<string[]>([]);
   const pic = filesOf(src).reverse().find((x) => !bad.includes(x));
   if (pic) {
@@ -43,17 +44,7 @@ export function ThemeArt({ name, th, size }: { name: string; th?: StTheme; size:
       </span>
     );
   }
-  const base = solid(th?.blur_tint_color) || solid(th?.chat_tint_color) || undefined;
-  const text = solid(th?.main_text_color) || undefined;
-  return (
-    <span class={`rbt-lookcard-art ${size}`} style={{ backgroundColor: base }} aria-hidden="true">
-      <span class="rbt-lookcard-panel" style={{ backgroundColor: base && text ? `color-mix(in srgb, ${base} 88%, ${text})` : undefined }}>
-        <i style={{ backgroundColor: text }} />
-        <i style={{ backgroundColor: solid(th?.italics_text_color) || text }} />
-        <b style={{ backgroundColor: solid(th?.quote_text_color) || text }} />
-      </span>
-    </span>
-  );
+  return <span class={`rbt-lookcard-art auto ${size}`} aria-hidden="true"><ThemeCover th={th} /></span>;
 }
 
 export function useThemes(): void {

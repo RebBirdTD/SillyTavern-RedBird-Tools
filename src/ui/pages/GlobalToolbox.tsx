@@ -50,7 +50,8 @@ import { ScriptsPage } from './ScriptsPage';
 import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, type Opt } from './setupParts';
 import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
-import { currentStTheme, lookOn, stThemes, themeHasCss, themesLoading, useStTheme } from '../../look/look';
+import { currentStTheme, lookOn, stThemes, type StTheme, themeHasCss, themesLoading, useStTheme } from '../../look/look';
+import { ThemeCover } from '../ThemeCover';
 import { GlobalLook, RedbirdLooks, ThemeArt, useThemes } from './Looks';
 import { filesOf, THUMB_W } from '../../core/lookThumb';
 import { shrinkImage } from '../shrinkImage';
@@ -990,10 +991,13 @@ function LooksPage() {
  * 美化的预览图：玩家自己上传的一张截图，存在酒馆的 user/files 里，路径记在这个美化的备注里。
  * 换一张时删掉旧的那张文件，移除时也删。
  */
-function PreviewSection({ name }: { name: string }) {
+/** 上传过截图的显示截图，没有或读不到的显示自动封面 */
+function PreviewSection({ name, th }: { name: string; th?: StTheme }) {
   void sourcesTick.value;
   const cur = sourceFor('theme', name).preview;
   const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState('');
+  const shot = filesOf(cur).length && bad !== cur ? cur : '';
   const drop = (path: string) => Promise.all(filesOf(path).map((x) => fetch('/api/files/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ path: x }) }).catch(() => undefined)));
   const save = async (name: string, blob: Blob): Promise<string> => {
     const data = await new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] ?? ''); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
@@ -1026,11 +1030,11 @@ function PreviewSection({ name }: { name: string }) {
   };
   const remove = () => { void drop(cur); updateSource('theme', name, { preview: '' }); };
   return (
-    <Section title={t('预览图')} actions={<>
-      <Btn small disabled={busy} onClick={() => void upload()}>{busy ? t('正在上传…') : cur ? t('更换预览图') : t('上传预览图')}</Btn>
+    <Section title={t('预览图')} hint={!th?.custom_css?.trim() ? undefined : shot ? t('含自定义 CSS，可能影响排版。') : t('这套美化含自定义 CSS，实际效果可能不同。')} actions={<>
+      <Btn small disabled={busy} onClick={() => void upload()}>{busy ? t('正在上传…') : cur ? t('更换截图') : t('上传截图')}</Btn>
       {cur && <Btn small disabled={busy} onClick={remove}>{t('移除')}</Btn>}
     </>}>
-      {cur ? <img class="rbt-look-preview" src={cur} alt={t('「{name}」的预览图', { name })} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /> : <small class="rbt-muted">{t('暂无预览图。上传截图后，会显示在美化列表中。')}</small>}
+      {shot ? <img class="rbt-look-preview" src={shot} alt={t('「{name}」的预览图', { name })} onError={() => setBad(shot)} /> : th ? <ThemeCover th={th} big /> : !themesLoading.value && <small class="rbt-muted">{t('暂无预览图。')}</small>}
     </Section>
   );
 }
@@ -1056,17 +1060,17 @@ function ThemeDetail({ name }: { name: string }) {
           <Btn small title={t('在酒馆「用户设置」中修改颜色和自定义 CSS')} onClick={() => openDrawer('settings')}>{t('编辑美化')} <i class="fa-solid fa-arrow-up-right-from-square" /></Btn>
         </> : undefined} />
       {!th && !themesLoading.value && <div class="rbt-warn">{t('找不到这套美化，可能已被删除。')}</div>}
+      <PreviewSection key={name} name={name} th={th} />
       <NotesSection kind="theme" id={name} />
       {th && (
-        <Section title={t('颜色')} hint={css ? t('含自定义 CSS，可能影响排版。') : t('仅包含配色，不影响排版。')}>
+        <Section title={t('颜色')} hint={css ? undefined : t('仅包含配色，不影响排版。')}>
           <div class="rbt-theme-colors">
-            {colors.filter(([, c]) => !!c).map(([label, c]) => (
-              <div key={label} class="rbt-theme-color"><i style={{ background: c }} /><span>{label}</span></div>
+            {colors.filter(([, c]) => typeof c === 'string' && CSS.supports('color', c)).map(([label, c]) => (
+              <div key={label} class="rbt-theme-color"><i style={{ backgroundColor: c }} /><span>{label}</span></div>
             ))}
           </div>
         </Section>
       )}
-      <PreviewSection name={name} />
       <BoundCards title={t('绑定角色卡')} hint={t('与以下角色聊天时，自动使用这套美化。')} cards={users} back={name} empty={t('暂无绑定的角色卡。')}
         onAdd={(c) => setCardTheme(c.avatar, c.name, name)} onRemove={(c) => setCardTheme(c.avatar, c.name, null)} />
       {th && <DeleteOne kind="theme" name={name} locked={name !== cur ? null : inUse ? t('当前全局美化') : t('酒馆当前主题，关闭{look}后会恢复使用', { look: LOOK_COPY.lookLabel })} note={users.length ? t('已绑定 {n} 张角色卡。删除后，这些角色卡将使用全局美化。', { n: users.length }) : undefined} />}
@@ -1129,9 +1133,28 @@ export function GlobalTabs({ vertical }: { vertical?: boolean } = {}) {
   );
 }
 
+/** 点进详情从头看，返回时回到点进去之前的位置；换标签从头看 */
+function useDetailScroll(): void {
+  const box = () => document.querySelector<HTMLElement>('.rbt-sheet-main > .rbt-sheet-body') ?? document.querySelector('.rbt-dock-global')?.closest<HTMLElement>('.rbt-body');
+  const tab = globalTab.value;
+  const depth = detailStack.value.length;
+  const top = detailStack.value[depth - 1]?.d;
+  const was = useRef({ tab, depth, top, tops: [] as number[] });
+  const w = was.current;
+  // 这时画面还没换，记下的是上一层滚到哪
+  if (tab === w.tab && depth > w.depth) w.tops[w.depth] = box()?.scrollTop ?? 0;
+  useLayoutEffect(() => {
+    if (tab === w.tab && top === w.top) return;
+    const b = box();
+    if (b) b.scrollTop = tab === w.tab && depth < w.depth ? w.tops[depth] ?? 0 : 0;
+    if (tab !== w.tab) w.tops = [];
+    Object.assign(w, { tab, depth, top });
+  }, [tab, top]);
+}
+
 /** The body of 全局工具箱 (tabs are drawn by the host: the overlay header, or the dock). */
 export function GlobalToolbox() {
-  void detailStack.value;
+  useDetailScroll();
   const tab: GlobalTab = globalTab.value;
   if (currentDetail()) return <DetailBody />;
   if (tab === 'cards') return <CardsTablePage />;
