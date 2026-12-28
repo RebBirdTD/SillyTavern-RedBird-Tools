@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
+import { copyText } from '../st/copy';
 import { ctx, loaded, saveSettings, settings, toast } from '../st/st';
 import { extButtonHandlers, extDrawers } from '../shell/drawers';
 import { loose } from '../tools/cards/cards';
@@ -244,7 +245,7 @@ function ExtensionDetail({ x }: { x: ExtItem }) {
   const clamp = useClamp(note);
   const own = extDrawers.value.find((d) => { const a = loose(d.label); return a.length >= 2 && [loose(x.name), loose(x.id)].some((k) => k && (k === a || k.includes(a) || a.includes(k))); });
   const copy = async (url: string) => {
-    try { await navigator.clipboard.writeText(url); toast('success', t('已复制链接。')); } catch { toast('error', t('没能复制。请长按或选中链接再复制。')); }
+    if (await copyText(url)) toast('success', t('已复制链接。')); else toast('error', t('没能复制。请长按或选中链接再复制。'));
   };
   const link = (label: string, url: string) => (
     <div class="rbt-ext-kv"><span>{label}</span><a href={url} title={url} target="_blank" rel="noopener noreferrer">{bare(url)}</a><IconBtn icon="fa-regular fa-copy" label={t('复制链接')} onClick={() => { void copy(url); }} /></div>

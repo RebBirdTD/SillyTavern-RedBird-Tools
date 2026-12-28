@@ -4,7 +4,7 @@
  */
 export async function copyText(text: string): Promise<boolean> {
   try {
-    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    if (navigator.clipboard) { await navigator.clipboard.writeText(text); return true; }
   } catch { /* 用下面的办法 */ }
   const before = document.activeElement as HTMLElement | null;
   const box = document.createElement('textarea');

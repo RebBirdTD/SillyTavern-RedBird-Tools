@@ -31,9 +31,6 @@ const ROWS: Row[] = [
 ];
 const NATIVE = new Set(ROWS.flatMap((r) => r.buttons.map((b) => b[0])));
 
-/** 酒馆这两个按钮听的是 pointerup，不是 click */
-const ON_POINTERUP = ['mes_copy', 'mes_prompt'];
-
 /** 没整理过时，别的扩展加的按钮最多留几个在外面，其余进「更多」 */
 const PLUGIN_ROWS = 3;
 
@@ -88,7 +85,9 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   const click = (el: HTMLElement) => {
     if (!same() || !mes.contains(el)) return;
     const at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.bottom };
-    el.dispatchEvent(ON_POINTERUP.some((c) => el.classList.contains(c)) ? new PointerEvent('pointerup', at) : new MouseEvent('click', at));
+    // 和手指真的点一下一样，两个都发：「复制」「查看提示词」在酒馆里听 pointerup，在 TauriTavern 里听 click
+    el.dispatchEvent(new PointerEvent('pointerup', at));
+    el.dispatchEvent(new MouseEvent('click', at));
   };
   // 这条消息上用得了的，一项一行
   const rows = new Map<string, FloatMenuItem>();
