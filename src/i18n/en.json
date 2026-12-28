@@ -2363,5 +2363,7 @@
   "角色都在文件夹里": "All characters are in folders",
   "放进去 ({n})": "Add ({n})",
   "放进去": "Add",
-  "没能放进「{name}」。请刷新页面再试一次。": "Couldn't add to “{name}”. Refresh the page and try again."
+  "没能放进「{name}」。请刷新页面再试一次。": "Couldn't add to “{name}”. Refresh the page and try again.",
+  "页面已过期": "Page expired",
+  "酒馆不再接受这个页面的请求，导入和保存都不会成功。请先复制还没保存的内容，再刷新页面。": "SillyTavern no longer accepts requests from this page, so imports and saves will fail. Copy any unsaved text, then refresh the page."
 }

@@ -4,6 +4,7 @@
  * 控制台里插件自己打印的内容不记：里面常有聊天内容。
  */
 import { cleanError, errorPlace, ownPath, type FailedRequest, type ReportError } from '../core/report';
+import { checkPageExpired } from './pageExpired';
 
 const MAX = 10;
 const list: ReportError[] = [];
@@ -30,6 +31,7 @@ export function addFailed(url: string, status: number): void {
     const path = ownPath(url, location.origin);
     // 工具箱自己的文件第一次用时还没有，404 是正常的
     if (!path || (status === 404 && path.startsWith('/user/files/'))) return;
+    if (status === 403) void checkPageExpired();
     const i = failed.findIndex((x) => x.path === path && x.status === status);
     const old = i >= 0 ? failed.splice(i, 1)[0] : null;
     failed.push({ at: Date.now(), path, status, count: (old?.count ?? 0) + 1 });

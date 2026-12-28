@@ -399,17 +399,16 @@ function moneyOf(u: ReplyUsage): { full: string; short: string } | null {
   return { full: sc ? `${total}${T.sideCost(fmtMoney(sc))}` : total, short: total };
 }
 
-/** 写完以后，最新一楼底下那一行：写完了 / 已停止 · 用时 · tokens（或字数）· 花费。没有记录 = ''。 */
+/** 写完以后，最新一楼底下那一行：写完了 / 已停止 · 用时 · tokens · 花费。接口没给用量时没有后两样，写字数。没有记录 = ''。 */
 function doneText(m: Any): string {
   const u = readUsage(m.extra);
   if (!u) return '';
   const t = readTiming(m, u.output || null);
-  if (u.stopped) {
-    const chars = String(m.mes ?? '').length;
-    return [T.liveStopped, t?.ok ? fmtDuration(t.total) : '', chars ? T.liveChars(chars) : ''].filter(Boolean).join(' · ');
-  }
+  const chars = String(m.mes ?? '').length;
+  const written = chars ? T.liveChars(chars) : '';
+  if (u.stopped) return [T.liveStopped, t?.ok ? fmtDuration(t.total) : '', written].filter(Boolean).join(' · ');
   const money = costOn() ? moneyOf(u)?.full ?? '' : '';
-  return [T.liveDone, t?.ok ? fmtDuration(t.total) : '', u.output ? T.liveTokens(u.output) : '', money].filter(Boolean).join(' · ');
+  return [T.liveDone, t?.ok ? fmtDuration(t.total) : '', u.output ? T.liveTokens(u.output) : written, money].filter(Boolean).join(' · ');
 }
 
 /**
