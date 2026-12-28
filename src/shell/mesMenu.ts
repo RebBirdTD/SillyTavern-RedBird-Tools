@@ -151,6 +151,8 @@ export function installMesMenu(): void {
   const toggle = (e: Event, hint: HTMLElement, mes: HTMLElement) => {
     e.preventDefault();
     e.stopPropagation();
+    // 正在选从哪一楼开始删：酒馆把消息里的任何点击都算成选楼层。开了菜单再点「复制」会悄悄改掉起点，所以不开菜单，直接算选中这一楼
+    if (mes.querySelector<HTMLElement>(':scope > .del_checkbox')?.offsetWidth) { mes.click(); return; }
     if (floatMenuOpen() && opener === hint) { closeFloatMenu(); return; }
     opener = hint;
     openMesMenu(hint, mes);
