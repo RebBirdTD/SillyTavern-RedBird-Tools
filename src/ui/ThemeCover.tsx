@@ -28,7 +28,8 @@ export function ThemeCover({ th, big }: { th?: StTheme; big?: boolean }) {
   const row = (user: boolean) => (
     <span class="rbt-cover-mes">
       {!plain && (big
-        ? <img src={user ? (me ? personaThumb(me) : '/img/user-default.png') : who ? thumbnailUrl(who.avatar) : '/img/ai4.png'} alt="" />
+        ? <img src={user ? (me ? personaThumb(me) : '/img/user-default.png') : who ? thumbnailUrl(who.avatar) : '/img/ai4.png'} alt=""
+          onError={(e) => { const i = e.currentTarget as HTMLImageElement, no = user ? '/img/user-default.png' : '/img/ai4.png'; if (!i.src.endsWith(no)) i.src = no; }} />
         : <i class="rbt-cover-av" style={{ backgroundColor: user ? italic : text }} />)}
       <span class="rbt-cover-text" style={bubble ? { backgroundColor: raw(user ? th?.user_mes_blur_tint_color : th?.bot_mes_blur_tint_color) } : undefined}>
         {!big ? (user

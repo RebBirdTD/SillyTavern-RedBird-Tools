@@ -27,7 +27,7 @@ import { BookFaces, bookOwner, WiEditor, WorldSettingsButton } from '../../wi/Ed
 import { bookActions, wiTick } from '../../wi/bridge';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, pickedModel, stModelList, type ModelChoice } from '../../tools/model';
-import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail } from '../views';
+import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail, globalScroller } from '../views';
 import { isChatApi, presetActs, psTick, unsaved } from '../../preset/bridge';
 import { setCardPreset } from '../../preset/leave';
 import { PresetPage } from '../../preset/Panel';
@@ -1132,35 +1132,29 @@ export function GlobalTabs({ vertical }: { vertical?: boolean } = {}) {
   );
 }
 
-/** 点进详情从头看，返回时回到点进去之前的位置；换标签从头看 */
+/** 点进详情从头看，返回时回到点进去之前的位置（记在 detailStack 里，中途关掉工具箱再打开也还在）；换标签从头看 */
 function useDetailScroll(): void {
-  const box = () => document.querySelector<HTMLElement>('.rbt-sheet-main > .rbt-sheet-body') ?? document.querySelector('.rbt-dock-global')?.closest<HTMLElement>('.rbt-body');
   const tab = globalTab.value;
   const depth = detailStack.value.length;
-  const top = detailStack.value[depth - 1]?.d;
-  const was = useRef({ tab, depth, top, tops: [] as number[] });
-  const w = was.current;
-  // 这时画面还没换，记下的是上一层滚到哪
-  if (tab === w.tab && depth > w.depth) w.tops[w.depth] = box()?.scrollTop ?? 0;
+  const entry = currentDetail();
+  const was = useRef({ tab, depth, entry });
   useLayoutEffect(() => {
-    if (tab === w.tab && top === w.top) return undefined;
-    const b = box();
-    const back = tab === w.tab && depth < w.depth;
-    // 返回时没有记录（面板关过又打开）：列表自己会恢复位置，不动它
-    const to = back ? w.tops[depth] : 0;
+    const w = was.current;
+    was.current = { tab, depth, entry };
+    if (tab === w.tab && entry?.d === w.entry?.d) return undefined;
+    const b = globalScroller();
+    if (!b) return undefined;
+    const to = tab === w.tab && depth < w.depth ? w.entry?.top ?? 0 : 0;
+    // 长列表是一批批画出来的，第一批不够高：滚到底会接着画，跟着往下滚，直到回到原来的位置
+    let left = 60;
     let raf = 0;
-    if (b && to !== undefined) {
-      // 长列表是一批批画出来的，第一批不够高：滚到底会接着画，跟着往下滚，直到回到原来的位置
-      let left = 60;
-      const go = () => { b.scrollTop = to; if (b.scrollTop < to - 2 && left-- > 0) raf = requestAnimationFrame(go); };
-      go();
-      const stop = () => cancelAnimationFrame(raf);
-      for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) b.addEventListener(ev, stop, { once: true, passive: true });
-    }
-    if (tab !== w.tab) w.tops = [];
-    Object.assign(w, { tab, depth, top });
-    return () => cancelAnimationFrame(raf);
-  }, [tab, top]);
+    const go = () => { b.scrollTop = to; if (b.scrollTop < to - 2 && left-- > 0) raf = requestAnimationFrame(go); };
+    const stop = () => cancelAnimationFrame(raf);
+    go();
+    const evs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    for (const ev of evs) b.addEventListener(ev, stop, { once: true, passive: true });
+    return () => { stop(); for (const ev of evs) b.removeEventListener(ev, stop); };
+  }, [tab, entry?.d]);
 }
 
 /** The body of 全局工具箱 (tabs are drawn by the host: the overlay header, or the dock). */

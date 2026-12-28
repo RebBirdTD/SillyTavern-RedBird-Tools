@@ -117,7 +117,11 @@ export function setGlobalTab(tab: GlobalTab): void {
 
 export type Detail = { kind: 'card'; avatar: string } | { kind: 'preset'; name: string } | { kind: 'world'; name: string } | { kind: 'theme'; name: string }
   | { kind: 'persona'; id: string } | { kind: 'persona-new'; forCard?: string; forChat?: string; chatKey?: string };
-interface DetailEntry { d: Detail; back: string; /** 从哪张列表点进来的：列表当时的位置，返回时交还给它 */ list?: unknown }
+interface DetailEntry { d: Detail; back: string; /** 从哪张列表点进来的：列表当时的位置，返回时交还给它 */ list?: unknown; /** 点进来之前滚到哪，返回时回到那里 */ top: number }
+
+/** 全局工具箱里滚动的那一块（三栏界面的大窗口，或者侧边面板） */
+export const globalScroller = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>('.rbt-sheet-main > .rbt-sheet-body') ?? document.querySelector('.rbt-dock-global')?.closest<HTMLElement>('.rbt-body') ?? null;
 
 /** A stack, so card → preset → card can go back step by step. Cleared when switching tabs. */
 export const detailStack = signal<DetailEntry[]>([]);
@@ -130,7 +134,7 @@ export function currentDetail(): DetailEntry | null {
 /** `back` names where 「‹」 returns to, e.g. the tab name or the previous detail title. */
 export function openDetail(d: Detail, back: string, focus?: string, list?: unknown): void {
   focusSection.value = focus ?? null;
-  detailStack.value = [...detailStack.value, { d, back, list }];
+  detailStack.value = [...detailStack.value, { d, back, list, top: globalScroller()?.scrollTop ?? 0 }];
 }
 
 /** 现在的详情换成另一个（换了预设、改了名），返回还是回原处 */
