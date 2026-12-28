@@ -12,7 +12,14 @@ describe('预览图的小图', () => {
   });
 });
 
+describe('只认自己存的文件', () => {
+  it('别的文件、外部网址：不加载也不删', () => {
+    for (const x of ['/user/files/photo-t.png', 'https://example.com/rbt-look-preview-a.png', '/user/files/../rbt-look-preview-a.png', '']) expect(filesOf(x)).toEqual([]);
+  });
+});
+
 describe('solid', () => {
+  it('不是文字：空', () => { expect(solid(3)).toBe(''); expect(solid([1])).toBe(''); });
   it('去掉透明度', () => expect(solid('rgba(23, 30, 33, 0.61)')).toBe('rgb(23, 30, 33)'));
   it('完全透明、没有：空', () => { expect(solid('rgba(23, 23, 23, 0)')).toBe(''); expect(solid(undefined)).toBe(''); });
   it('别的写法不动', () => expect(solid('#1d2128')).toBe('#1d2128'));

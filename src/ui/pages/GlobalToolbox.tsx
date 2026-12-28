@@ -1015,7 +1015,7 @@ function PreviewSection({ name }: { name: string }) {
       const id = `rbt-look-preview-${Date.now().toString(36)}`;
       // 列表用的小图先存：存好了原图的名字才写成「有小图」的；缩不了就只存原图
       const small = await shrinkImage(file, THUMB_W, 'image/jpeg').then((b) => (b ? save(`${id}-s.jpg`, b) : '')).catch(() => '');
-      const path = await save(`${id}${small ? '-t' : ''}.${ext}`, file);
+      const path = await save(`${id}${small ? '-t' : ''}.${ext}`, file).catch((e) => { if (small) void drop(small); throw e; });
       updateSource('theme', name, { preview: path });
       if (cur) void drop(cur);
     } catch (e) {

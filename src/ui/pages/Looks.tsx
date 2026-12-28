@@ -34,7 +34,7 @@ export function ThemeArt({ name, th, size }: { name: string; th?: StTheme; size:
   const src = sourceFor('theme', name).preview;
   // 读不到的那一张：先从小图退到原图，再退到小样
   const [bad, setBad] = useState<string[]>([]);
-  const pic = src ? filesOf(src).reverse().find((x) => !bad.includes(x)) : undefined;
+  const pic = filesOf(src).reverse().find((x) => !bad.includes(x));
   if (pic) {
     return (
       <span class={`rbt-lookcard-art rbt-look-shot ${size}`} aria-hidden="true">
@@ -44,13 +44,13 @@ export function ThemeArt({ name, th, size }: { name: string; th?: StTheme; size:
     );
   }
   const base = solid(th?.blur_tint_color) || solid(th?.chat_tint_color) || undefined;
-  const text = th?.main_text_color;
+  const text = solid(th?.main_text_color) || undefined;
   return (
-    <span class={`rbt-lookcard-art ${size}`} style={{ background: base }} aria-hidden="true">
-      <span class="rbt-lookcard-panel" style={{ background: base && text ? `color-mix(in srgb, ${base} 88%, ${text})` : undefined }}>
-        <i style={{ background: text }} />
-        <i style={{ background: th?.italics_text_color ?? text }} />
-        <b style={{ background: th?.quote_text_color ?? text }} />
+    <span class={`rbt-lookcard-art ${size}`} style={{ backgroundColor: base }} aria-hidden="true">
+      <span class="rbt-lookcard-panel" style={{ backgroundColor: base && text ? `color-mix(in srgb, ${base} 88%, ${text})` : undefined }}>
+        <i style={{ backgroundColor: text }} />
+        <i style={{ backgroundColor: solid(th?.italics_text_color) || text }} />
+        <b style={{ backgroundColor: solid(th?.quote_text_color) || text }} />
       </span>
     </span>
   );

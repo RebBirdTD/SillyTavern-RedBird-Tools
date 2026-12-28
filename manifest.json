@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.20",
+  "version": "0.7.21",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "页面过期、导入和保存被酒馆拒绝时，现在会提示你刷新页面，不再只说文件损坏。另外修复了接口没给用量时，小红鸟写完后只显示用时：现在会加上字数。",
-  "rbt_whats_new_en": "When the page has expired and SillyTavern rejects imports and saves, you are now told to refresh the page. Also fixed: when the API reports no usage, the bird status row now shows the character count after a reply, not only the time."
+  "rbt_whats_new": "全局工具箱 › 美化：每套美化左边现在有一张缩略图，挑的时候不用一个个点进去看。上传过预览图的显示截图，没有的按它的配色画一张小样。",
+  "rbt_whats_new_en": "Global Toolbox › Themes: every theme now has a thumbnail, so you can choose without opening each one. It shows the preview you uploaded, or a small sample in the theme's colors."
 }
