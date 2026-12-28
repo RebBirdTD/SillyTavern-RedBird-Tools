@@ -1,0 +1,12 @@
+/** 把图片缩到指定的宽。画不出来 = null 或抛出错误。type 不写时存成 PNG。 */
+export async function shrinkImage(file: Blob, width: number, type?: string): Promise<Blob | null> {
+  let bmp: ImageBitmap | undefined;
+  try {
+    // 有的浏览器不认缩小的参数：先整张解开，画完马上放掉
+    bmp = await createImageBitmap(file, { resizeWidth: width, resizeQuality: 'medium' }).catch(() => createImageBitmap(file));
+    const cv = document.createElement('canvas');
+    cv.width = width; cv.height = Math.max(1, Math.round(width * bmp.height / bmp.width));
+    cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
+    return await new Promise<Blob | null>((ok) => cv.toBlob(ok, type, 0.85));
+  } finally { bmp?.close(); }
+}

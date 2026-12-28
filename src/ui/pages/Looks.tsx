@@ -19,16 +19,41 @@ import { Toggle } from '../common';
 import { FoldHead } from '../Fold';
 import { LOOK_COPY, LOOK_NAME } from '../copy';
 import { Ruler } from '../Ruler';
+import { filesOf, solid } from '../../core/lookThumb';
+import { sourceFor } from '../../tools/sources';
 import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
 import { openGlobal } from '../views';
 import { openChatBg } from './CardPage';
 
-/** 几个关键颜色的小色块：面板底色、正文、斜体、引号。 */
-export function Swatches({ t, big }: { t: StTheme; big?: boolean }) {
-  const cols = [t.blur_tint_color, t.main_text_color, t.italics_text_color, t.quote_text_color].filter(Boolean) as string[];
-  if (!cols.length) return null;
-  return <span class={`rbt-swatches ${big ? 'big' : ''}`} aria-hidden="true">{cols.map((c, i) => <i key={i} style={{ background: c }} />)}</span>;
+/**
+ * 美化的缩略图：上传过预览图的用截图，没有的按它的颜色画一张小样（底色、面板、正文、斜体、对白）。
+ * 竖的截图（手机）只露中间一块：整张缩到这么小，字会糊成一片。读不到图时换成小样。
+ */
+export function ThemeArt({ name, th, size }: { name: string; th?: StTheme; size: 'row' | 'sm' }) {
+  const src = sourceFor('theme', name).preview;
+  // 读不到的那一张：先从小图退到原图，再退到小样
+  const [bad, setBad] = useState<string[]>([]);
+  const pic = src ? filesOf(src).reverse().find((x) => !bad.includes(x)) : undefined;
+  if (pic) {
+    return (
+      <span class={`rbt-lookcard-art rbt-look-shot ${size}`} aria-hidden="true">
+        <img key={pic} src={pic} alt="" loading="lazy" decoding="async" onError={() => setBad([...bad, pic])}
+          onLoad={(e) => { const el = e.currentTarget as HTMLImageElement; el.classList.toggle('tall', el.naturalHeight > el.naturalWidth * 1.3); }} />
+      </span>
+    );
+  }
+  const base = solid(th?.blur_tint_color) || solid(th?.chat_tint_color) || undefined;
+  const text = th?.main_text_color;
+  return (
+    <span class={`rbt-lookcard-art ${size}`} style={{ background: base }} aria-hidden="true">
+      <span class="rbt-lookcard-panel" style={{ background: base && text ? `color-mix(in srgb, ${base} 88%, ${text})` : undefined }}>
+        <i style={{ background: text }} />
+        <i style={{ background: th?.italics_text_color ?? text }} />
+        <b style={{ background: th?.quote_text_color ?? text }} />
+      </span>
+    </span>
+  );
 }
 
 export function useThemes(): void {
@@ -76,12 +101,12 @@ function LookPicker({ list }: { list: StTheme[] }) {
   const cur = currentStTheme();
   const look = lookOn.value ? LOOKS.find((l) => l.id === lookId.value) ?? LOOKS[0] : null;
   const theme = list.find((x) => x.name === cur);
-  const options: Opt[] = list.map((th) => ({ key: th.name, title: th.name, group: t('其他美化'), trail: <Swatches t={th} />, selected: !look && cur === th.name, onPick: () => { setOpen(false); void useStTheme(th.name); } }));
+  const options: Opt[] = list.map((th) => ({ key: th.name, title: th.name, group: t('其他美化'), art: <ThemeArt name={th.name} th={th} size="row" />, selected: !look && cur === th.name, onPick: () => { setOpen(false); void useStTheme(th.name); } }));
   return (
     <Popup title={t('美化')} placeholder={t('搜索美化')} open={open} onClose={() => setOpen(false)} options={options} groupLines cls="rbt-lookpick"
       top={<div class="rbt-lookpick-top"><div class="rbt-look-grp">{LOOK_NAME}<Recommend /></div><LookCards onPick={() => setOpen(false)} /></div>}>
       <button type="button" class={`rbt-pick-box rbt-lookpick-box ${open ? 'open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {look ? <LookArt l={look} small /> : theme && <Swatches t={theme} />}
+        {look ? <LookArt l={look} small /> : cur && <ThemeArt key={cur} name={cur} th={theme} size="sm" />}
         <span class="rbt-pick-v">{look ? look.label : (cur || t('酒馆默认'))}</span>
         <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} rbt-pick-ar`} aria-hidden="true" />
       </button>

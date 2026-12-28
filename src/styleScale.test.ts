@@ -16,7 +16,7 @@ const KNOWN: Record<string, [number, number, number]> = {
   'persona/persona.css': [4, 6, 6],
   'preset/preset.css': [0, 3, 4],
   'shell/shell.css': [29, 23, 53],
-  'style.css': [27, 38, 71],
+  'style.css': [27, 38, 70],
   'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
   'ui/listRow.css': [0, 0, 1],
   'ui/side.css': [7, 10, 19],

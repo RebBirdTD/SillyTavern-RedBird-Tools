@@ -102,7 +102,7 @@ export function PickMark({ checked, disabled, onChange }: { checked: boolean; di
  * 可点的一行。规则：整行可点、悬停整行变亮；结尾 › = 在工具箱里打开详情，↗ = 去酒馆面板或网页。
  * 不可点的东西不用这个组件，也不用彩色文字。
  */
-export function NavRow({ title, tags, sub, img, icon, trailing, external, onClick, hint, pick }: {
+export function NavRow({ title, tags, sub, img, icon, art, trailing, external, onClick, hint, pick }: {
   title: ComponentChildren;
   /** 名字后面的标签：名字太长时省略名字，标签一直看得到 */
   tags?: ComponentChildren;
@@ -110,6 +110,8 @@ export function NavRow({ title, tags, sub, img, icon, trailing, external, onClic
   img?: string;
   /** 没有头像的行在头像的位置放一个图标（和有头像的行排在一份列表里时对齐） */
   icon?: string;
+  /** 名字左边的缩略图（美化），管理时也在 */
+  art?: ComponentChildren;
   trailing?: ComponentChildren;
   external?: boolean;
   onClick: () => void;
@@ -127,6 +129,7 @@ export function NavRow({ title, tags, sub, img, icon, trailing, external, onClic
     return (
       <label class={`rbt-navrow ${pick.on ? 'on' : ''}`} title={hint}>
         <PickMark checked={pick.on} onChange={pick.toggle} />
+        {art}
         {main}
         {trailing && <span class="rbt-navrow-trail">{trailing}</span>}
       </label>
@@ -136,6 +139,7 @@ export function NavRow({ title, tags, sub, img, icon, trailing, external, onClic
     <button type="button" class="rbt-navrow" onClick={onClick} title={hint}>
       {img && <img class="rbt-navrow-img" src={img} alt="" loading="lazy" />}
       {!img && icon && <span class="rbt-navrow-img rbt-navrow-ic"><i class={`fa-solid ${icon}`} /></span>}
+      {art}
       {main}
       {trailing && <span class="rbt-navrow-trail">{trailing}</span>}
       <i class={`fa-solid ${external ? 'fa-arrow-up-right-from-square' : 'fa-chevron-right'} rbt-navrow-icon`} />

@@ -980,10 +980,6 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
   .rbt-look-k { min-height: 20px; }
   .rbt-look-dots { gap: 10px; }
 }
-/* 主题的几个关键颜色，叠在一起的小圆点 */
-.rbt-swatches { display: inline-flex; align-items: center; margin-left: 8px; }
-.rbt-swatches i { width: 12px; height: 12px; margin-left: -3px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--rbd-bg2); }
-.rbt-swatches i:first-child { margin-left: 0; }
 .rbt-theme-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; }
 .rbt-theme-color { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--t2); }
 .rbt-theme-color i { flex: none; width: 22px; height: 22px; border-radius: var(--rbd-r-s); box-shadow: inset 0 0 0 1px var(--rbd-hairline); }
@@ -1009,10 +1005,17 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-lookcard-name { text-align: center; font-size: 13px; font-weight: 600; color: var(--t1); }
 .rbt-lookcard.on .rbt-lookcard-name { color: var(--accent-ink, var(--accent)); }
 /* 换美化的框里的小样 */
-.rbt-lookcard-art.sm { flex: none; width: 54px; height: 38px; aspect-ratio: auto; margin: 0; padding: 5px; }
-.rbt-lookcard-art.sm .rbt-lookcard-panel { gap: 3px; padding: 4px 5px; border-radius: 4px; }
-.rbt-lookcard-art.sm i { height: 3px; }
-.rbt-lookcard-art.sm b { width: 10px; height: 3px; margin-top: 0; }
+.rbt-lookcard-art:is(.sm, .row) { flex: none; width: 54px; height: 38px; aspect-ratio: auto; align-items: center; margin: 0; padding: 5px; overflow: hidden; }
+.rbt-lookcard-art.row { width: 64px; height: 44px; }
+.rbt-lookcard-art:is(.sm, .row) .rbt-lookcard-panel { gap: 3px; padding: 4px 5px; border-radius: 4px; }
+.rbt-lookcard-art:is(.sm, .row) i { height: 3px; }
+.rbt-lookcard-art:is(.sm, .row) b { width: 10px; height: 3px; margin-top: 0; }
+/* 上传的截图：手机的竖图只露中间一块，放大到看得出底色和字的颜色 */
+.rbt-lookcard-art.rbt-look-shot { padding: 0; background: var(--g2); }
+.rbt-look-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.rbt-look-shot img.tall { transform: scale(2.4); transform-origin: 38% 50%; }
+.rbt-menu-opt:has(> .rbt-lookcard-art) { gap: 12px; min-height: 60px; padding-right: 8px; }
+.rbt-menu-opt > .rbt-lookcard-art ~ .rbt-menu-tick { margin-left: auto; }
 
 
 /* 行内的 ✎：打开对应的编辑界面（单条正则 → 酒馆的正则编辑窗口；一组 → 正则面板；脚本 → 酒馆助手） */
@@ -1730,7 +1733,6 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-form-row.rbt-wrap { flex-wrap: wrap; }
 /* 分区标题后面紧跟的小标签（美化库的「推荐」） */
 .rbt-card-section-title > .rbt-tag { margin-left: 8px; vertical-align: 2px; }
-.rbt-menu-opt > .rbt-swatches { flex: none; margin-left: auto; padding-left: 8px; }
 
 /* ---- 信息流 › 用量：生成中的小红鸟、聊天里那一行（tools/flow/usage.ts） ---- */
 /* 酒馆自己的计时和 token 数换成我们这一行（它只在收到一段字时才更新，看起来会卡住） */

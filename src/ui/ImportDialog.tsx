@@ -23,6 +23,7 @@ import { KIND_LABEL, KIND_TAB, markSameName, prepareImport, runImport, type Card
 import { refreshStatus } from '../shell/EnvStatus';
 import { importCharacterUrl, lastChatText, listCharacters, type CharItem } from '../shell/characters';
 import { CheckMark, CheckRow, Empty, useBatch } from './common';
+import { shrinkImage } from './shrinkImage';
 import { TitleBar } from './TitleBar';
 import { loadThemes } from '../look/look';
 import { setGlobalTab, sheetOpen } from './views';
@@ -267,17 +268,9 @@ function facts(it: ImportItem): string {
 /** 一次只缩一张：几十张立绘同时解开，手机内存不够。 */
 let shrinking: Promise<unknown> = Promise.resolve();
 async function smallPicture(file: File): Promise<string | null> {
-  let bmp: ImageBitmap | undefined;
-  try {
-    // 有的浏览器不认缩小的参数：先整张解开，画完马上放掉
-    bmp = await createImageBitmap(file, { resizeWidth: 160, resizeQuality: 'medium' }).catch(() => createImageBitmap(file));
-    const cv = document.createElement('canvas');
-    cv.width = 160; cv.height = Math.max(1, Math.round(160 * bmp.height / bmp.width));
-    cv.getContext('2d')!.drawImage(bmp, 0, 0, cv.width, cv.height);
-    const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok));
-    if (blob) return URL.createObjectURL(blob);
-  } catch { /* 缩不了就只显示图标：几十张原图会占满手机内存 */ } finally { bmp?.close(); }
-  return null;
+  // 缩不了就只显示图标：几十张原图会占满手机内存
+  const blob = await shrinkImage(file, 160).catch(() => null);
+  return blob && URL.createObjectURL(blob);
 }
 
 /** 角色卡 PNG 的头像，缩小过的。 */

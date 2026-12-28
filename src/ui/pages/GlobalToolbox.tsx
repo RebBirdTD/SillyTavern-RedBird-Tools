@@ -51,7 +51,9 @@ import { MenuHead, MenuOpt, ModelForm, PickRow, Popup, type Opt } from './setupP
 import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
 import { currentStTheme, lookOn, stThemes, themeHasCss, themesLoading, useStTheme } from '../../look/look';
-import { GlobalLook, RedbirdLooks, Swatches, useThemes } from './Looks';
+import { GlobalLook, RedbirdLooks, ThemeArt, useThemes } from './Looks';
+import { filesOf, THUMB_W } from '../../core/lookThumb';
+import { shrinkImage } from '../shrinkImage';
 import { LongField } from '../LongField';
 import { foldIcon } from '../Fold';
 import { Btn, btnClass } from '../Btn';
@@ -203,7 +205,7 @@ export function Folder({ kind, label, name, count, total, mark, managing, onTogg
  * 新建文件夹：起好名字后直接进管理，选好放进去的（文件夹存在每一项身上，空文件夹存不下来）。
  * 正在用的（`locked` 返回原因）可以选、可以移，只是不能删。
  */
-function FolderList({ kind, names: allNames, title, search, hint, back, sub, trail, mark, first, filters, defaultFilter = 0, locked, deleteNote, embed, news }: {
+function FolderList({ kind, names: allNames, title, search, hint, back, sub, art, trail, mark, first, filters, defaultFilter = 0, locked, deleteNote, embed, news }: {
   kind: SourceKind & TrashKind;
   names: string[];
   title: string;
@@ -224,6 +226,8 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
   mark?: (n: string) => preact.ComponentChildren;
   /** 排在最前面的那一个（正在用的）；在文件夹里的不动 */
   first?: string;
+  /** 名字左边的缩略图（美化） */
+  art?: (n: string) => ComponentChildren;
   /** 给了就用ListBar（搜索、管理、新建一行，筛选一行），「新建」点开是这几项加「新建文件夹」 */
   news?: MenuItem[];
   /** 不能删的（比如正在用的），返回原因。 */
@@ -287,7 +291,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, tra
     const link = sourceFor(kind, n).links.length > 0 || /https?:\/\//.test(sourceFor(kind, n).notes);
     // 管理时只是前面多一个勾选框：标签和小字都还在，删之前看得清是哪个
     return (
-      <NavRow key={n} sub={sub(n, managing) || undefined} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)}
+      <NavRow key={n} sub={sub(n, managing) || undefined} art={art?.(n)} trailing={trail?.(n)} onClick={() => openItem(kind, n, back)}
         title={<>{n}{link && <i class="fa-solid fa-link rbt-navrow-link" role="img" aria-label={t('有链接')} />}</>} tags={mark?.(n)}
         pick={managing ? { on: picked.includes(n), toggle: () => toggle(n) } : undefined} />
     );
@@ -970,10 +974,8 @@ function LooksPage() {
                 // 开着红鸟美化时这一套不标「当前」，管理时要写明它为什么删不了
                 return [managing && builtIn && n === cur && t('当前美化'), v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version }), used && t('绑定 {n} 张卡', { n: used })].filter(Boolean).join(' · ');
               }}
-              trail={(n) => {
-                const th = list.find((x) => x.name === n);
-                return <>{!builtIn && n === cur && <NowTag />}{th && <Swatches t={th} />}</>;
-              }}
+              art={(n) => <ThemeArt name={n} th={list.find((x) => x.name === n)} size="row" />}
+              trail={(n) => (!builtIn && n === cur ? <NowTag /> : undefined)}
               locked={(n) => (n === cur ? t('当前美化') : null)}
             />
             )}
@@ -992,7 +994,13 @@ function PreviewSection({ name }: { name: string }) {
   void sourcesTick.value;
   const cur = sourceFor('theme', name).preview;
   const [busy, setBusy] = useState(false);
-  const drop = (path: string) => fetch('/api/files/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ path }) }).catch(() => undefined);
+  const drop = (path: string) => Promise.all(filesOf(path).map((x) => fetch('/api/files/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ path: x }) }).catch(() => undefined)));
+  const save = async (name: string, blob: Blob): Promise<string> => {
+    const data = await new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] ?? ''); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
+    const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name, data }) });
+    if (!res.ok) throw new Error(`${res.status}`);
+    return String((await res.json()).path);
+  };
   const upload = async () => {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif' });
     const file = await new Promise<File | null>((resolve) => {
@@ -1003,13 +1011,13 @@ function PreviewSection({ name }: { name: string }) {
     if (!file) return;
     setBusy(true);
     try {
-      const data = await new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] ?? ''); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
       const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
-      const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: `rbt-look-preview-${Date.now().toString(36)}.${ext}`, data }) });
-      if (!res.ok) throw new Error(`${res.status}`);
-      const { path } = await res.json();
+      const id = `rbt-look-preview-${Date.now().toString(36)}`;
+      // 列表用的小图先存：存好了原图的名字才写成「有小图」的；缩不了就只存原图
+      const small = await shrinkImage(file, THUMB_W, 'image/jpeg').then((b) => (b ? save(`${id}-s.jpg`, b) : '')).catch(() => '');
+      const path = await save(`${id}${small ? '-t' : ''}.${ext}`, file);
+      updateSource('theme', name, { preview: path });
       if (cur) void drop(cur);
-      updateSource('theme', name, { preview: String(path) });
     } catch (e) {
       toast('error', t('没能上传「{name}」的预览图。请换一张图片再试。（{error}）', { name, error: (e as Error).message }));
     } finally {
