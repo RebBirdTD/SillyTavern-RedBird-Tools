@@ -13,13 +13,16 @@ import { allCharacters, thumbnailUrl } from '../tools/cards/cards';
 /** 半透明的颜色原样留着，一层层叠出来；美化文件写坏了、不是文字的不用 */
 const raw = (c: unknown): string | undefined => (typeof c === 'string' && c.trim() ? c.trim() : undefined);
 
+/** 0–3 的选项；写成文字的数字也认，别的当 0 */
+const choice = (v: unknown): number => (typeof v === 'number' || typeof v === 'string' ? Number(v) || 0 : 0);
+
 export function ThemeCover({ th, big }: { th?: StTheme; big?: boolean }) {
   const text = solid(th?.main_text_color) || undefined;
   const italic = solid(th?.italics_text_color) || text;
   const quote = solid(th?.quote_text_color) || text;
-  const bubble = Number(th?.chat_display) === 1;
+  const bubble = choice(th?.chat_display) === 1;
   // 酒馆的「文档」样式不显示头像和名字
-  const plain = Number(th?.chat_display) === 2;
+  const plain = choice(th?.chat_display) === 2;
   const who = big ? currentCharacter() ?? allCharacters()[0] : undefined;
   const me = big ? currentPersona() : '';
   const row = (user: boolean) => (
@@ -41,7 +44,7 @@ export function ThemeCover({ th, big }: { th?: StTheme; big?: boolean }) {
     </span>
   );
   return (
-    <span class={`rbt-cover av${Number(th?.avatar_style) || 0} ${big ? 'big' : ''} ${bubble ? 'bubble' : ''}`} style={{ backgroundColor: solid(th?.blur_tint_color) || undefined, color: text }} aria-hidden="true">
+    <span class={`rbt-cover av${choice(th?.avatar_style)} ${big ? 'big' : ''} ${bubble ? 'bubble' : ''}`} style={{ backgroundColor: solid(th?.blur_tint_color) || undefined, color: text }} aria-hidden="true">
       <span class="rbt-cover-chat" style={{ backgroundColor: raw(th?.chat_tint_color) }}>{row(false)}{row(true)}</span>
     </span>
   );

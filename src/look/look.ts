@@ -421,7 +421,8 @@ export function currentStTheme(): string {
 }
 
 export function themeHasCss(t: StTheme | undefined): boolean {
-  return !!t?.custom_css?.trim();
+  // 别人做的美化文件里，这一项可能不是文字
+  return typeof t?.custom_css === 'string' && !!t.custom_css.trim();
 }
 
 /** A theme without custom CSS to sit under the toolbox's own look (so two looks don't fight). */

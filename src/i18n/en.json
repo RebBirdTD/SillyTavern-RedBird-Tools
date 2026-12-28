@@ -484,7 +484,6 @@
   "今天 {hm}": "Today {hm}",
   "今天聊过": "Chatted today",
   "仅管理员可更新为所有用户安装的扩展。": "Only an admin can update extensions installed for all users.",
-  "仅包含配色，不影响排版。": "Colors only. Layout unchanged.",
   "进「{name}」时换了：{changes}。点这里查看。": "Opened “{name}”: {changes}. Click to see details.",
   "进这张卡时换成它": "Used whenever you open this character",
   "进这张卡时用这些。在这里改的只给这张卡用。": "Changes here apply to this character only.",

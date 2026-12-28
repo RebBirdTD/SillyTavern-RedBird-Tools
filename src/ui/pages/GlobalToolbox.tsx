@@ -1030,7 +1030,7 @@ function PreviewSection({ name, th }: { name: string; th?: StTheme }) {
   };
   const remove = () => { void drop(cur); updateSource('theme', name, { preview: '' }); };
   return (
-    <Section title={t('预览图')} hint={!th?.custom_css?.trim() ? undefined : shot ? t('含自定义 CSS，可能影响排版。') : t('这套美化含自定义 CSS，实际效果可能不同。')} actions={<>
+    <Section title={t('预览图')} hint={!themeHasCss(th) ? undefined : shot ? t('含自定义 CSS，可能影响排版。') : t('这套美化含自定义 CSS，实际效果可能不同。')} actions={<>
       <Btn small disabled={busy} onClick={() => void upload()}>{busy ? t('正在上传…') : cur ? t('更换截图') : t('上传截图')}</Btn>
       {cur && <Btn small disabled={busy} onClick={remove}>{t('移除')}</Btn>}
     </>}>
@@ -1047,7 +1047,6 @@ function ThemeDetail({ name }: { name: string }) {
   const cur = currentStTheme();
   const inUse = !lookOn.value && name === cur;
   const [busy, setBusy] = useState(false);
-  const css = th?.custom_css?.trim() ?? '';
   const colors: [string, string | undefined][] = th ? [
     [t('面板底色'), th.blur_tint_color], [t('聊天底色'), th.chat_tint_color], [t('正文'), th.main_text_color], [t('斜体（动作、旁白）'), th.italics_text_color], [t('对白'), th.quote_text_color],
   ] : [];
@@ -1063,7 +1062,7 @@ function ThemeDetail({ name }: { name: string }) {
       <PreviewSection key={name} name={name} th={th} />
       <NotesSection kind="theme" id={name} />
       {th && (
-        <Section title={t('颜色')} hint={css ? undefined : t('仅包含配色，不影响排版。')}>
+        <Section title={t('颜色')}>
           <div class="rbt-theme-colors">
             {colors.filter(([, c]) => typeof c === 'string' && CSS.supports('color', c)).map(([label, c]) => (
               <div key={label} class="rbt-theme-color"><i style={{ backgroundColor: c }} /><span>{label}</span></div>
@@ -1144,11 +1143,23 @@ function useDetailScroll(): void {
   // 这时画面还没换，记下的是上一层滚到哪
   if (tab === w.tab && depth > w.depth) w.tops[w.depth] = box()?.scrollTop ?? 0;
   useLayoutEffect(() => {
-    if (tab === w.tab && top === w.top) return;
+    if (tab === w.tab && top === w.top) return undefined;
     const b = box();
-    if (b) b.scrollTop = tab === w.tab && depth < w.depth ? w.tops[depth] ?? 0 : 0;
+    const back = tab === w.tab && depth < w.depth;
+    // 返回时没有记录（面板关过又打开）：列表自己会恢复位置，不动它
+    const to = back ? w.tops[depth] : 0;
+    let raf = 0;
+    if (b && to !== undefined) {
+      // 长列表是一批批画出来的，第一批不够高：滚到底会接着画，跟着往下滚，直到回到原来的位置
+      let left = 60;
+      const go = () => { b.scrollTop = to; if (b.scrollTop < to - 2 && left-- > 0) raf = requestAnimationFrame(go); };
+      go();
+      const stop = () => cancelAnimationFrame(raf);
+      for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) b.addEventListener(ev, stop, { once: true, passive: true });
+    }
     if (tab !== w.tab) w.tops = [];
     Object.assign(w, { tab, depth, top });
+    return () => cancelAnimationFrame(raf);
   }, [tab, top]);
 }
 
