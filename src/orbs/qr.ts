@@ -38,12 +38,12 @@ function make(open: () => void): HTMLElement {
 }
 
 const isOff = (e: Element): boolean => getComputedStyle(e).display === 'none';
-/** 开着「合并」时放在酒馆的那一组里。整组被别的扩展藏起来了（QR 助手这类收纳），就不能待在里面 */
-const stuck = (): boolean => { const p = button?.parentElement; return !!p?.matches('[id="qr--bar"] > .qr--buttons, #qr--popout > .qr--body > .qr--buttons') && isOff(p); };
+/** 开着「合并」时放在酒馆的那一组里。别的扩展（QR 助手这类收纳）藏起整组，或者只藏里面的按钮，就不能待在里面 */
+const stuck = (): boolean => { const p = button?.parentElement; return !!p?.matches('[id="qr--bar"] > .qr--buttons, #qr--popout > .qr--body > .qr--buttons') && (isOff(p) || isOff(button!)); };
 
 /** 弹出窗口 › 酒馆（或酒馆助手）的那排 › 都没有时自己放一排 */
-function home(form: Element): Element {
-  const inner = (box: Element) => { const e = box.querySelector(':scope > .qr--buttons:not(.rbt-orb-qr)'); return e && !isOff(e) ? e : null; };
+function home(form: Element, outside: boolean): Element {
+  const inner = (box: Element) => { if (outside) return null; const e = box.querySelector(':scope > .qr--buttons:not(.rbt-orb-qr)'); return e && !isOff(e) ? e : null; };
   const combined = !!document.querySelector<HTMLInputElement>('#qr--isCombined')?.checked;
   const pop = document.querySelector('#qr--popout > .qr--body');
   if (pop) return (combined && inner(pop)) || pop;
@@ -57,8 +57,9 @@ function home(form: Element): Element {
 
 function place(): void {
   const form = document.getElementById('send_form');
-  if (!button || !form || (button.isConnected && button.parentElement !== ownRow && !stuck())) return;
-  const to = home(form);
+  const out = stuck();
+  if (!button || !form || (button.isConnected && button.parentElement !== ownRow && !out)) return;
+  const to = home(form, out);
   if (button.parentElement !== to) to.append(button);
   if (ownRow && to !== ownRow) { ownRow.remove(); ownRow = null; }
 }
