@@ -10,6 +10,7 @@
  * 插件（酒馆不能在运行中开关）提示一键启用并刷新。
  */
 import { t } from '../../i18n/i18n';
+import { queueOpen } from '../../core/openQueue';
 import { signal } from '@preact/signals';
 import { presetScriptLine } from '../scripts/notice';
 import { ctx, currentCharacter, loaded, settings, toast, type Any } from '../../st/st';
@@ -227,23 +228,22 @@ let waitSeq = 0;
 /** 等浏览器把刚改的界面画出来（页面在后台时不出帧，最多等 150 毫秒）。 */
 const afterPaint = () => new Promise<void>((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 150); });
 
-let openSeq = 0;
-/** 玩家又点开了一个：返回的函数告诉你，后来有没有再点别的 */
-export function startOpen(): () => boolean {
-  const mine = ++openSeq;
-  return () => mine === openSeq;
+/** 同一张卡里换存档很快，不显示「正在打开」；上一个还没开完的提示也收掉，不然会一直写着上一个的名字 */
+export function openQuietly(job: (latest: () => boolean) => Promise<unknown>): Promise<void> {
+  waiting.value = null;
+  return queueOpen(job);
 }
 
 /**
  * 打开一张卡或一个群聊（job）。点了以后酒馆要忙几秒、页面不动，所以先把「正在打开谁」画出来，再让酒馆开始。
- * 画在哪见 Shell.tsx 的 OpeningWho。job 收到的 latest() 是 false 时，玩家已经又点了别的，该停下。
+ * 画在哪见 Shell.tsx 的 OpeningWho。
  */
-export async function opening<T>(who: { name: string; char?: Any; group?: string; chat?: string }, job: (latest: () => boolean) => Promise<T>): Promise<T> {
-  const latest = startOpen();
+export async function opening(who: { name: string; char?: Any; group?: string; chat?: string }, job: (latest: () => boolean) => Promise<unknown>): Promise<void> {
   const id = ++waitSeq;
   waiting.value = { id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false };
-  await afterPaint();
-  try { return await job(latest); } finally { if (waiting.value?.id === id) waiting.value = null; }
+  try {
+    await queueOpen(async (latest) => { await afterPaint(); if (latest()) await job(latest); });
+  } finally { if (waiting.value?.id === id) waiting.value = null; }
 }
 
 /**
@@ -253,11 +253,11 @@ export async function opening<T>(who: { name: string; char?: Any; group?: string
 export async function openCard(avatar: string, name?: string): Promise<boolean> {
   const char = findChar(avatar)?.char;
   if (!char) return false;
-  return opening({ name: name ?? String(char.name), char }, async () => {
+  await opening({ name: name ?? String(char.name), char }, async () => {
     const at = findChar(avatar);
     if (at) await ctx().selectCharacterById(at.chid);
-    return !!at;
   });
+  return !!findChar(avatar);
 }
 
 async function applyForCard(char: Any, openStatus: () => void): Promise<void> {
