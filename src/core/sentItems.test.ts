@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AttributedMessage, Category } from './attribute';
-import { buildSent, fitRound, type WIInfo } from './sentItems';
+import { bySource, buildSent, chatSpots, fitRound, type WIInfo } from './sentItems';
 
 /** 一条消息，里面一段一个来源：[类别, 名字, 文字, refKey?] */
 function msg(index: number, segs: [Category, string, string, string?][], chatIndex?: number): AttributedMessage {
@@ -97,5 +97,27 @@ describe('role and message number', () => {
       { ...msg(1, [['character', '角色描述', 'cccc']]), role: 'user' },
     ], wi: [], total: 12 }, null);
     expect(v.items.map((it) => [it.role, it.msg])).toEqual([['system', [1, 1]], ['system/user', [1, 2]]]);
+  });
+});
+
+describe('bySource', () => {
+  const messages = [
+    msg(0, [['extension', '扩展 · a-1', 'xx', 'a-1']]),
+    msg(1, [['chat_user', '#0 你', 'hi'.repeat(5)]], 0),
+    msg(2, [['wi_character', '书 · 世界观', 'cccc', 'w1']]),
+    msg(3, [['chat_char', '#1 他', 'yo'.repeat(5)]], 1),
+    msg(4, [['extension', '扩展 · a-2', 'yyy', 'a-2']]),
+    msg(5, [['wi_character', '书 · 宿傩', 'dddd', 'w2']]),
+  ];
+  const v = buildSent({ messages, wi: [wi('w1', true), wi('w2', false)], total: 33 }, null);
+
+  it('one row per source, biggest first, nothing lost', () => {
+    const g = bySource(v.items, () => '甲');
+    expect(g.map((x) => [x.id, x.items.length, x.tokens])).toEqual([['chat:', 2, 20], ['wi:书', 2, 8], ['extension:甲', 2, 5]]);
+  });
+
+  it('says where in the chat an insert sits', () => {
+    const at = chatSpots(v.items);
+    expect(v.items.filter((i) => i.part !== 'chat').map((i) => at.get(i.key))).toEqual(['before', 1, 'end', 'end']);
   });
 });

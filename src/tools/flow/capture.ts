@@ -17,6 +17,7 @@ import {
 } from '../../core/attribute';
 import { contentToText } from '../../core/text';
 import { charaFileName, chatId, ctx, currentCharacter, loaded, substitute, type Any } from '../../st/st';
+import { currentPersona } from '../../st/personas';
 import { slow } from '../../st/perf';
 import type { ReplyUsage } from '../../core/usage';
 
@@ -36,6 +37,9 @@ export interface Capture {
   targetFloor: number | null;
   presetName: string;
   cardName: string;
+  /** 角色卡和用户人设的头像文件，发这一轮时的 */
+  cardAvatar?: string;
+  personaId?: string;
   result: AttributionResult;
   wi: ActivatedWI[];
   rawChat: { role: string; content: string }[];
@@ -367,6 +371,8 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
     targetFloor,
     presetName: presetName(),
     cardName: char?.name ?? (c.groupId ? t('群聊') : ''),
+    cardAvatar: char?.avatar,
+    personaId: currentPersona(),
     result,
     wi,
     rawChat: chatOut.map((m: Any) => ({ role: String(m.role), content: contentToText(m.content) })),

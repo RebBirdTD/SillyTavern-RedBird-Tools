@@ -528,7 +528,7 @@ export function lineParts(m: Any): { full: string; short: string }[] {
     const t = readTiming(m, tokens);
     if (t?.ok) { const d = fmtDuration(t.total); parts.push({ full: d, short: d.replace(/ /g, '') }); }
   }
-  if (tokensOn() && tokens) parts.push({ full: `${fmtTokens(tokens)} tokens`, short: `${fmtTokens(tokens)}t` });
+  if (tokensOn() && tokens) parts.push({ full: `${fmtTokens(tokens)} tokens`, short: `${fmtTokens(tokens)}tk` });
   // 写一个总数（这条回复 + 插件在后台为它花的），括号里说清插件那部分
   const money = costOn() && u ? moneyOf(u) : null;
   if (money) parts.push(money);

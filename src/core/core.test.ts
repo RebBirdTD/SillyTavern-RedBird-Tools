@@ -173,3 +173,17 @@ describe('vars', () => {
     expect(d).toContainEqual(expect.objectContaining({ path: '状态', kind: 'changed', before: ['流血', '力竭'], after: ['流血', '中毒'] }));
   });
 });
+
+describe('attribute: the same entry in two lorebooks', () => {
+  it('gives each copy to its own book', () => {
+    const text = '石桥从这头到那头共铺了十二块青石板。';
+    const entry = (book: string) => ({ key: book, book, title: '石桥', content: text, category: 'wi_global' as const });
+    const r = attribute(baseInput({ chat: [{ role: 'system', content: `${text}\n${text}` }], identifiers: ['worldInfoBefore'], wiEntries: [entry('甲'), entry('乙')] as AttributionInput['wiEntries'] }));
+    expect(r.messages[0].segments.filter((s) => s.refKey).map((s) => s.refKey)).toEqual(['甲', '乙']);
+  });
+
+  it('names an extension insert by its original key', () => {
+    const r = attribute(baseInput({ chat: [{ role: 'system', content: '电量 62%' }], identifiers: ['phone_sms'], extensionPrompts: [{ key: 'phone-sms', value: '电量 62%', inChat: false, depth: 0 }] }));
+    expect(r.messages[0].segments[0].refKey).toBe('phone-sms');
+  });
+});

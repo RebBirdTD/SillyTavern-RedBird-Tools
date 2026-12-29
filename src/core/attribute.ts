@@ -161,11 +161,17 @@ interface Known {
   injection: boolean;
 }
 
-function findRange(content: string, text: string): [number, number] | null {
+/** taken：这个位置已经有主了。一样的文字发了几遍时（两本世界书有同一条），每条认一处，不都挤在第一处 */
+function findRange(content: string, text: string, taken: (at: number) => boolean): [number, number] | null {
   const t = text.trim();
   if (t.length < 2) return null;
   let i = content.indexOf(t);
-  if (i >= 0) return [i, i + t.length];
+  if (i >= 0) {
+    let free = i;
+    while (free >= 0 && taken(free)) free = content.indexOf(t, free + t.length);
+    if (free >= 0) i = free;
+    return [i, i + t.length];
+  }
   // Long texts may be altered by macros/EJS in the middle: anchor on the first substantial line.
   if (t.length > 60) {
     const firstLine = t.split('\n').map((l) => l.trim()).find((l) => l.length >= 12 && !/[{<]/.test(l));
@@ -183,7 +189,7 @@ function paint(content: string, knowns: Known[]): Int32Array {
     .map((k, i) => ({ k, i }))
     .sort((a, b) => b.k.priority - a.k.priority || b.k.text.length - a.k.text.length);
   for (const { k, i } of order) {
-    const r = findRange(content, k.text);
+    const r = findRange(content, k.text, (at) => owner[at] !== -1);
     if (!r) continue;
     for (let p = r[0]; p < r[1]; p++) if (owner[p] === -1) owner[p] = i;
   }
@@ -331,7 +337,8 @@ export function attribute(input: AttributionInput): AttributionResult {
       continue;
     }
     const { category, label } = extensionPromptLabel(ep.key);
-    knowns.push({ text: ep.value, category, label, priority: 2, injection: ep.inChat });
+    // refKey：插入时用的名字，花费明细靠它找是哪个扩展插的
+    knowns.push({ text: ep.value, category, label, refKey: category === 'extension' ? ep.key : undefined, priority: 2, injection: ep.inChat });
   }
   for (const p of input.presetPrompts) {
     if (p.absolute && !p.marker && p.content.trim()) {
@@ -385,11 +392,13 @@ export function attribute(input: AttributionInput): AttributionResult {
     if (id === 'jailbreak' && input.overridden.includes('jailbreak')) {
       return { kind: 'prompt', category: 'character', label: L('角色卡后历史指令（覆盖了预设）') };
     }
-    if (ID_INFO[id]) return { ...ID_INFO[id] };
+    if (ID_INFO[id]) return { ...ID_INFO[id], refKey: ID_INFO[id].category === 'extension' ? id : undefined };
     const p = presetById.get(id);
     if (p) return { kind: 'prompt', category: 'preset', label: p.name, refKey: p.identifier };
-    const ext = extensionPromptLabel(id);
-    return { kind: 'extension', category: ext.category, label: ext.label };
+    // 酒馆把名字里的符号都换成了 _：找回原来的名字
+    const key = input.extensionPrompts.find((e) => e.key.replace(/\W/g, '_') === id)?.key ?? id;
+    const ext = extensionPromptLabel(key);
+    return { kind: 'extension', category: ext.category, label: ext.label, refKey: ext.category === 'extension' ? key : undefined };
   });
 
   // Map chat-history slots onto real chat floors, walking backwards from the newest message.

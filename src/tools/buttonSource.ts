@@ -13,7 +13,7 @@ const MAX_FILES = 150;
 /** 一个文件这么久还没读完就先跳过，不让后面的都等着 */
 const FILE_MS = 15_000;
 
-const known = new Map<string, string>();
+const known = new Map<string, Owner>();
 
 /** 一个扩展的每个代码文件：从清单里的入口文件开始，顺着 import 往下读。返回有没有读全。读完就放手，不把代码留在内存里（手机上装几十个扩展时很占地方） */
 async function readFiles(id: string, cache: RequestCache, each: (text: string) => void): Promise<boolean> {
@@ -102,21 +102,27 @@ export const tokens = (el: Element) => [el.id, ...el.classList].filter((c) => c.
 /** 是哪个扩展或脚本加的；认不出返回 '' */
 export const buttonSource = (el: Element): Promise<string> => sourceOf(tokens(el));
 
-/** 代码里只有一家提到这些名字，就是它加的 */
-export async function sourceOf(names: string[]): Promise<string> {
+/** 哪一家：显示的名字；是扩展的话带文件夹名，酒馆助手脚本没有 */
+export interface Owner { name: string; ext?: string }
+
+export const sourceOf = async (names: string[]): Promise<string> => (await ownerOfNames(names))?.name ?? '';
+
+/** 代码里只有一家提到这些名字，就是它加的；认不出返回 null */
+export async function ownerOfNames(names: string[]): Promise<Owner | null> {
   const key = names.join(' ');
-  if (!key) return '';
+  if (!key) return null;
   const hit = known.get(key);
   if (hit !== undefined) return hit;
-  const ext = [...(await extensionsNaming(names))].map(([id, code]): [string, Set<string>] => [pluginName(`third-party/${id}`), code]);
+  const ext = [...(await extensionsNaming(names))].map(([id, code]): [string, Set<string>, string] => [pluginName(`third-party/${id}`), code, id]);
   const mine = scripts(names);
   for (const name of names) {
     const who = new Set([...ext, ...mine].filter(([, code]) => code.has(name)).map(([n]) => n));
     if (who.size !== 1) continue;
     const n = [...who][0];
+    const owner: Owner = { name: n, ext: ext.find(([x, code]) => x === n && code.has(name))?.[2] };
     // 脚本跟着角色卡和预设变，不记；有扩展没读全时，可能还有别家也提到，也不记
-    if (!missing && ext.some(([x]) => x === n)) known.set(key, n);
-    return n;
+    if (!missing && owner.ext) known.set(key, owner);
+    return owner;
   }
-  return '';
+  return null;
 }

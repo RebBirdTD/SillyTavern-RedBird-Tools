@@ -75,7 +75,6 @@
   "以下不会删除：{names}（{why}）。": "These will not be deleted: {names} ({why}).",
   "预设「{name}」没有导入。请再导入一次。": "Preset “{name}” wasn't imported. Import it again.",
   "{on} / {total} 条启用": "{on} / {total} entries on",
-  "{part} · {n} 段": "{part} · {n} {n|item|items}",
   "{part} · {n} 条": "{part} · {n} {n|entry|entries}",
   "{recommend}随时可以在「全局工具箱 › 美化」里换回来。": "{recommend} You can switch back anytime in “Global Toolbox › Themes”.",
   "{running} / {total} 个在运行": "{running} of {total} running",
@@ -552,8 +551,6 @@
   "聊天工具箱：角色档案、花费明细、变量": "Chat Toolbox: Character Profile, Costs, Variables",
   "聊天工具箱：角色档案里有 {n} 项需要注意": "Chat Toolbox: {n} {n|item needs|items need} attention in Character Profile",
   "聊天记录": "Chat messages",
-  "聊天记录 · {floors}": "Chat messages · {floors}",
-  "聊天记录 · {n} 条": "Chat messages · {n}",
   "聊天记录（{floors}）": "Chat messages ({floors})",
   "聊天记录超过上下文长度，最早的楼层不再发送，开头随之改变。": "The chat is longer than the context size. The oldest messages are no longer sent, so the start changed.",
   "聊天统计": "Chat stats",
@@ -2406,5 +2403,15 @@
   "添加字体": "Add font",
   "窗推开一条缝": "The window",
   "没能连上谷歌字体，暂时看不到它们的示例。": "Couldn't reach Google Fonts, so their samples can't be shown right now.",
-  "填谷歌字体的英文名字，或粘贴字体页的网址。用到的字才下载，下载过的会存在浏览器里。": "Enter a Google Fonts name, or paste the font page's link. Only the characters you need are downloaded, then kept in your browser."
+  "填谷歌字体的英文名字，或粘贴字体页的网址。用到的字才下载，下载过的会存在浏览器里。": "Enter a Google Fonts name, or paste the font page's link. Only the characters you need are downloaded, then kept in your browser.",
+  "总结@@酒馆自带": "Summary",
+  "向量存储": "Vector Storage",
+  "{n} 本 · {m} 条": "{n} {n|lorebook|lorebooks} · {m} {m|entry|entries}",
+  "{n} 段@@来源": "{n} {n|part|parts}",
+  "酒馆自带": "Built into SillyTavern",
+  "未识别来源": "Unknown source",
+  "查看扩展": "View extension",
+  "插在聊天记录之前": "Before the chat history",
+  "发送顺序": "Send order",
+  "排列方式": "Arrange by"
 }

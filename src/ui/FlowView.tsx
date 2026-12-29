@@ -8,7 +8,7 @@ import { isPhone } from './Menu';
 import { lookShown } from '../look/look';
 import { Banner, Big, WholeChatGroup, WholeChatPage, ContextSection, ContextZoom, OutputSection, RoundCostSection, TimeSection, UnitToggle, bannerFor, cacheBreak, previousCapture, roundTitle, showPct, vsLast } from './FlowRound';
 import { USAGE_COPY as U } from './copy';
-import { SentList, wiInfo } from './FlowSent';
+import { SentList, SentModeToggle, sentMode, wiInfo } from './FlowSent';
 import { useFloors } from './FlowChat';
 import { exportFlow, roundExportTitle, type FlowExport } from './flowExport';
 import { t } from '../i18n/i18n';
@@ -218,19 +218,18 @@ export function FlowView() {
             <Big value={cap.usage?.input ? sent.total.toLocaleString('en-US') : t('约 {m}', { m: sent.total.toLocaleString('en-US') })} unit="Token" />
             {sent.delta !== null && <span class="rbt-in-cmp">{vsLast(sent.delta, sent.deltaExact)}</span>}
           </div>
-          {/* 上下文长度条 → 放大「本轮输入」→ 按来源的组成条；下面是按发送顺序的每一条。
+          {/* 上下文长度条 → 放大「本轮输入」→ 按来源的组成条。
               括号：接口给了缓存就画实际缓存了多少；否则画和上一轮开头相同、可走缓存的那一段 */}
-          <ContextZoom cap={cap} used={sent.total} bracket={cap.usage?.cached != null ? { tokens: cap.usage.cached, label: t('已缓存 {n}', { n: cap.usage.cached.toLocaleString('en-US') }) }
+          <ContextZoom cap={cap} used={sent.total} items={sent.items} bracket={cap.usage?.cached != null ? { tokens: cap.usage.cached, label: t('已缓存 {n}', { n: cap.usage.cached.toLocaleString('en-US') }) }
             : prev ? { tokens: sent.same, label: t('可走缓存 约 {n}', { n: sent.same.toLocaleString('en-US') }) } : null} />
         </section>
-        {/* 每一条单独一张卡片：上面看总量，这里看具体是哪一条。标题下那句说明故意紧贴标题：ui-audit 不查这张卡片的间距 */}
-        <section class="rbt-sec" data-lint-spacing="ok">
+        {/* 每一条单独一张卡片：上面看总量，这里看具体是哪一条 */}
+        <section class="rbt-sec">
           <div class="rbt-sec-h">
             <b>{t('输入内容')}</b>
-            <UnitToggle />
+            <SentModeToggle />
           </div>
-          <p class="rbt-sec-note rbt-sent-order">{t('从上到下是实际发送顺序。')}</p>
-          <SentList v={sent} presetName={cap.presetName} pct={showPct.value} exactCache={cap.usage?.cached != null} />
+          <SentList v={sent} key={cap.id} cap={cap} pct={showPct.value} exactCache={cap.usage?.cached != null} />
         </section>
       </div>
     );
@@ -251,12 +250,12 @@ export function FlowView() {
       {cap.genType === 'preview' && (
         <div class="rbt-hint">{t('这是预览，没有发给 AI。预览时看不到具体触发了哪些世界书条目，发一条消息后就能看到。')}</div>
       )}
-      <Banner data={banner} onOpenSent={() => go('sent')} />
+      <Banner data={banner} onOpenSent={() => { sentMode.value = 'order'; go('sent'); }} />
       {globalWI > 0 && (
         <div class="rbt-warn">{globalNote}</div>
       )}
       <RoundCostSection cap={cap} />
-      {sent && <ContextSection cap={cap} v={sent} onOpenSent={() => go('sent')} />}
+      {sent && <ContextSection cap={cap} v={sent} onOpenSent={() => { sentMode.value = 'source'; go('sent'); }} />}
       <OutputSection cap={cap} />
       <TimeSection cap={cap} />
       </div>

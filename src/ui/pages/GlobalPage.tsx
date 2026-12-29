@@ -153,12 +153,17 @@ export function editRegex(scope: RxScope, id: string): void {
   openRegexManager();
 }
 
-/** 酒馆助手的面板（脚本库在里面）。 */
-export function openScriptManager(): void {
-  const el = document.querySelector<HTMLElement>('#tavern_helper');
+/** 打开某个扩展的设置，selector 是它在酒馆扩展面板里的那一块 */
+export function openExtensionBox(selector: string): void {
+  const el = document.querySelector<HTMLElement>(selector);
   const own = el && ownPanel() && extensionItems().find((x) => x.blocks.includes(el));
   if (own) showExtension(own.key);
-  else openExtensionSection('#tavern_helper');
+  else openExtensionSection(selector);
+}
+
+/** 酒馆助手的面板（脚本库在里面）。 */
+export function openScriptManager(): void {
+  openExtensionBox('#tavern_helper');
 }
 
 /** A small ✎ button for a row: opens the right editor. */

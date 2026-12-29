@@ -33,6 +33,8 @@ export interface SentItem {
   tokens: number;
   floor?: number;
   wi?: WIInfo;
+  /** 扩展插入的：插入时用的名字，靠它找是哪个扩展 */
+  src?: string;
   /** 这一条在发给接口的哪条消息里：角色（system / user / assistant；跨了不同角色的消息写成「system/user」）和第几条（从 1 数，[第一条, 最后一条]） */
   role: string;
   msg: [number, number];
@@ -120,7 +122,7 @@ function rawItems(messages: AttributedMessage[], wi: WIInfo[]): (Omit<SentItem, 
       // 世界书的段名是「书名 · 条目名」：书名在展开的全文上面写，这里只留条目名
       const name = labelText(s.label);
       const label = part === 'chat' && floor !== undefined ? t('第 {n} 楼', { n: floor }) : w && name.startsWith(`${w.book} · `) ? name.slice(w.book.length + 3) : name;
-      out.push({ key: n ? `${base}${SEQ}${n}` : base, part, label, text, raw: s.tokens, floor, tokens: 0, wi: w, role: m.role, msg: [mi + 1, mi + 1] });
+      out.push({ key: n ? `${base}${SEQ}${n}` : base, part, label, text, raw: s.tokens, floor, tokens: 0, wi: w, src: part === 'extension' ? s.refKey : undefined, role: m.role, msg: [mi + 1, mi + 1] });
     }
   });
   return out;
@@ -178,4 +180,30 @@ export function buildSent(cur: SentInput, prev: SentInput | null): SentView {
       - before.filter((r) => !curKeys.has(r.key)).reduce((n, r) => n + (prevTok.get(r.key) ?? 0), 0);
   }
   return { items, groups, cutGroup, same, total: cur.total, delta, deltaExact };
+}
+
+/** 按来源合起来：一本世界书、一个扩展各算一个，其他每类一个；占得多的在前。owner：扩展插入的名字 → 是谁插的（几个名字可能是同一家） */
+export function bySource(items: SentItem[], owner: (src: string) => string): (SentGroup & { id: string })[] {
+  const out = new Map<string, SentGroup & { id: string }>();
+  for (const it of items) {
+    const sub = it.part === 'wi' ? it.wi?.book ?? '' : it.part === 'extension' ? (it.src ? owner(it.src) : it.label) : it.part === 'other' ? it.label : '';
+    const id = `${it.part}:${sub}`;
+    const g = out.get(id);
+    if (g) { g.items.push(it); g.tokens += it.tokens; } else out.set(id, { id, part: it.part, items: [it], tokens: it.tokens });
+  }
+  return [...out.values()].sort((a, b) => b.tokens - a.tokens);
+}
+
+/** 插在聊天记录的哪里：某一楼前（那一楼的号）、最后，或者整段聊天记录前面 */
+export type ChatSpot = number | 'end' | 'before';
+export function chatSpots(items: SentItem[]): Map<string, ChatSpot> {
+  const out = new Map<string, ChatSpot>();
+  const first = items.findIndex((it) => it.part === 'chat');
+  let next: number | undefined;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.part === 'chat') next = it.floor ?? next;
+    else if (first >= 0) out.set(it.key, i < first ? 'before' : next ?? 'end');
+  }
+  return out;
 }

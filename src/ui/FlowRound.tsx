@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { Category } from '../core/attribute';
-import { cacheBreak, costRows, PART_COLOR, PART_OF, sentParts, type CacheBreak, type CostRow, type Part } from '../core/costSplit';
+import { cacheBreak, costRows, PART_COLOR, sentParts, type CacheBreak, type CostRow, type Part } from '../core/costSplit';
 import { floorsText, splitUnsent } from '../core/budget';
 import { fmtDuration, fmtMoney, readTiming, readUsage, sideCost, type ReplyUsage } from '../core/usage';
 import { genTypeLabel, type Capture } from '../tools/flow/capture';
@@ -49,8 +49,8 @@ export function UnitToggle() {
 }
 /** 占比：「<1%」「16%」 */
 export const pctText = (n: number, of: number): string => { const p = of > 0 ? (n / of) * 100 : 0; return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`; };
-/** Token 数值，后面一个小 t */
-const tok = (n: number) => <>{fmtInt(n)}<small>t</small></>;
+/** Token 数值，后面带单位 tk */
+export const tok = (n: number) => <>{fmtInt(n)}<small> tk</small></>;
 
 /** 紧跟在设置名后面的「修改 ↗」：打开酒馆的预设面板，滚到这一项 */
 function EditLink({ field }: { field: 'context' | 'reply' }) {
@@ -479,27 +479,20 @@ export function WholeChatPage() {
  * compose = false：只画上下文长度条（含最大回复长度）和它的图例（第一层「输入」卡片用）。
  * compose = true（第二层）：只讲本轮输入：上下文条只画本轮输入那一段，右上写「本轮输入 N%」，不写最大回复长度。
  */
-export function ContextZoom({ cap, used, bracket, compose = true }: { cap: Capture; used: number; bracket?: { tokens: number; label: string } | null; compose?: boolean }) {
+export function ContextZoom({ cap, used, items, bracket, compose = true }: { cap: Capture; used: number; /** 组成条画的每一条（compose 时要给） */ items?: SentView['items']; bracket?: { tokens: number; label: string } | null; compose?: boolean }) {
   const b = cap.budget;
   const limit = b?.context || 0;
   const reply = b?.reply || 0;
   const pct = showPct.value;
   const { sent, unsent } = floorsOf(cap);
   const sentFloors = [...new Set(sent)].sort((a, c) => a - c);
-  const pieces = useMemo(() => {
-    const out: { part: Part; tokens: number }[] = [];
-    const k = cap.result.totalTokens ? used / cap.result.totalTokens : 1;
-    for (const m of cap.result.messages) {
-      const segs = m.segments.filter((s) => s.tokens > 0);
-      for (const s of segs.length ? segs : [{ category: m.category, tokens: m.tokens }]) {
-        const part = PART_OF[s.category];
-        const last = out[out.length - 1];
-        if (last?.part === part) last.tokens += s.tokens * k;
-        else out.push({ part, tokens: s.tokens * k });
-      }
-    }
-    return out;
-  }, [cap, used]);
+  // 和下面「输入内容」用同一份数，两处才对得上
+  const pieces: { part: Part; tokens: number }[] = [];
+  for (const it of items ?? []) {
+    const last = pieces[pieces.length - 1];
+    if (last?.part === it.part) last.tokens += it.tokens;
+    else pieces.push({ part: it.part, tokens: it.tokens });
+  }
   const totals = new Map<Part, number>();
   for (const x of pieces) totals.set(x.part, (totals.get(x.part) ?? 0) + x.tokens);
   const legend = [...totals.keys()].sort((a, c) => (totals.get(c) ?? 0) - (totals.get(a) ?? 0));
@@ -541,7 +534,7 @@ export function ContextZoom({ cap, used, bracket, compose = true }: { cap: Captu
       )}
       {compose && <div class={`rbt-cbar ${br ? 'has-cache' : ''}`} role="img" aria-label={t('本轮输入约 {n} Token', { n: used })}>
         {pieces.map((x, i) => <i key={i} style={{ width: cpct(x.tokens), background: PART_COLOR[x.part] }} />)}
-        {br && <span class="rbt-bracket" style={{ width: cpct(Math.min(br.tokens, used)) }}><span>{br.label}<small>t</small></span></span>}
+        {br && <span class="rbt-bracket" style={{ width: cpct(Math.min(br.tokens, used)) }}><span>{br.label}<small> tk</small></span></span>}
       </div>}
       </div>
       {/* 图例放在一起：先上下文（Token），再本轮输入的组成（占比） */}
