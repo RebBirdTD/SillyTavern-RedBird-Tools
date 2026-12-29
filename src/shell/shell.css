@@ -45,6 +45,11 @@ body.rbt-wandMenu #extensionsMenu .extensionsMenuExtensionButton, body.rbt-chatM
 .rbt-we-bar { display: flex; justify-content: flex-end; gap: 8px; }
 .rbt-we .rbt-we-row { gap: 10px; min-height: 40px; padding-left: var(--rbt-ps-in, 0px); }
 .rbt-we .rbt-ps-inner { --rbt-ps-in: 28px; }
+.rbt-we :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-pick { position: relative; }
+.rbt-we :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-pick + .rbt-ps-pick::before { content: ''; position: absolute; top: 0; right: 0; left: calc(12px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
+.rbt-we .rbt-ps-pick:not(.group):hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
+.rbt-we :is(.rbt-ps-inner, .rbt-ps-ones) > :last-child { border-radius: 0 0 var(--rbd-r-m) var(--rbd-r-m); }
+.rbt-we .rbt-ps-ones > :first-child { border-top-left-radius: var(--rbd-r-m); border-top-right-radius: var(--rbd-r-m); }
 .rbt-we-n { margin-right: auto; align-self: flex-end; font-size: 12.5px; line-height: 18px; color: var(--t3); }
 .rbt-we-eye { all: unset; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--rbd-r-s); font-size: 14px; color: var(--t2); cursor: pointer; }
 .rbt-we-eye:hover { background: var(--rbd-fill); }

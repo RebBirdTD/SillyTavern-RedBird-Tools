@@ -50,9 +50,6 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty
 .rbt-ps-parts { display: flex; flex-direction: column; margin-top: 4px; }
 /* 没在用的预设：没有开关 */
 .rbt-ps-list.view .rbt-ps-row { grid-template-columns: minmax(0, 1fr) 14px; }
-.rbt-ps-viewitem { position: relative; }
-.rbt-ps-viewitem + .rbt-ps-viewitem::before { content: ''; position: absolute; top: 0; right: 0; left: calc(12px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
-.rbt-ps-inner .rbt-ps-viewitem > .rbt-ps-row { padding-left: calc(12px + var(--rbt-ps-in)); }
 
 /* 搜索那块和列表挨近一点：它们是一起的 */
 .rbt-ps > .rbt-lb { margin-bottom: -4px; }
@@ -75,7 +72,7 @@ img.rbt-ps-src { height: 20px; border-radius: 50%; object-fit: cover; }
 .rbt-ps-edit { display: flex; justify-content: flex-end; font-size: 12px; }
 .rbt-ps-edit i { margin-left: 4px; font-size: 10px; }
 
-/* 一块底板：一组（标题亮一档，条目往里缩），或者没分组的连着几条。条目之间只有细线，不再各套一张卡片 */
+/* 一组一块底板：标题亮一档，条目往里缩（菜单编辑窗口也用） */
 .rbt-ps-wrap, .rbt-ps-ones { border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-ps-wrap { scroll-margin-top: -42px; }
 .rbt-ps-group { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--rbd-r-m); background: var(--rbt-ps-bar-bg); }
@@ -89,18 +86,14 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-wrap > :is(.rbt-ps-group, .rbt-ps-pick):not(:last-child) { border-radius: var(--rbd-r-m) var(--rbd-r-m) 0 0; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }
 .rbt-ps-wrap > .rbt-ps-group:has([role="menu"]) { z-index: 4; }
-.rbt-ps-inner { --rbt-ps-in: 16px; }
-.rbt-ps-inner > .rbt-ps-row { padding-left: calc(12px + var(--rbt-ps-in)); }
-.rbt-ps-list.view .rbt-ps-inner .rbt-ps-cardbody { padding-left: calc(12px + var(--rbt-ps-in)); }
-:is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick) { position: relative; }
-:is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick) + :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick)::before { content: ''; position: absolute; top: 0; right: 0; left: calc(12px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
-.rbt-ps-row:hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
-:is(.rbt-ps-inner, .rbt-ps-ones) > :last-child { border-radius: 0 0 var(--rbd-r-m) var(--rbd-r-m); }
-/* 展开的一条自己是一块卡片：和上下的行分开，连着展开两条也各是一块。左右各让出 8px，里面的开关、箭头和收起的行对齐 */
-:is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card { margin: 8px 4px 8px calc(4px + var(--rbt-ps-in, 0px)); border-radius: var(--rbd-r-m); background: color-mix(in srgb, var(--t1) 6%, transparent); }
-:is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card > :is(.rbt-ps-cardhead, .rbt-ps-cardbody) { padding-inline: 8px; }
-:is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card::before, :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card + *::before { display: none !important; }
-.rbt-ps-ones > :first-child { border-top-left-radius: var(--rbd-r-m); border-top-right-radius: var(--rbd-r-m); }
+/* 每一条都是一块卡片，收起、展开、管理时都是，展开只是变高（和世界书编辑器一样）。分组里的比分组的底亮一档 */
+.rbt-ps .rbt-ps-list { --rbt-ps-item: var(--g2); --rbt-ps-item-h: var(--g2h); }
+.rbt-ps .rbt-ps-list > .rbt-ps-ones { display: flex; flex-direction: column; gap: 6px; border-radius: 0; background: none; }
+.rbt-ps .rbt-ps-list .rbt-ps-inner { display: flex; flex-direction: column; gap: 4px; padding: 4px 4px 4px 12px; --rbt-ps-item: color-mix(in srgb, var(--t1) 6%, transparent); --rbt-ps-item-h: color-mix(in srgb, var(--t1) 10%, transparent); }
+.rbt-ps .rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick, .rbt-ps-viewitem) { position: relative; border-radius: var(--rbd-r-m); background: var(--rbt-ps-item); }
+.rbt-ps .rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-pick):hover, .rbt-ps .rbt-ps-list .rbt-ps-viewitem:has(> .rbt-ps-row:hover) { background: var(--rbt-ps-item-h); }
+.rbt-ps .rbt-ps-list .rbt-ps-inner :is(.rbt-ps-row, .rbt-ps-cardhead, .rbt-ps-cardbody) { padding-inline: 8px; }
+.rbt-ps .rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-pick.picked { background: var(--accent-soft); }
 .rbt-ps-c { color: var(--t2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rbt-ps-n { color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .rbt-ps-sub { min-width: 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -120,12 +113,10 @@ pre.rbt-ps-sent { margin: 0; max-height: 320px; overflow: auto; padding: 10px 12
 .rbt-ps-card .rbt-wi-moretoggle { margin-top: 4px; }
 
 /* 管理 */
-.rbt-ps-pick { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 4px 0 calc(8px + var(--rbt-ps-in, 0px)); }
+.rbt-ps-pick { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 4px 0 8px; }
 .rbt-ps-pick.group { min-height: 44px; border-radius: var(--rbd-r-m); background: var(--rbt-ps-bar-bg); }
 .rbt-ps-pick.group .rbt-wi-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .rbt-ps-pick.group > .rbt-wi-chev { flex: none; width: 36px; margin: 0; }
-.rbt-ps-pick.picked { background: var(--accent-soft); }
-.rbt-ps-pick:not(.group, .picked):hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
 .rbt-ps-pick.dragging { opacity: 0.4; }
 button.rbt-ps-pickmain { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px; cursor: pointer; }
 button.rbt-ps-pickmain:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--rbd-r-m); }
