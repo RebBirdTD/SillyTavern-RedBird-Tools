@@ -212,7 +212,7 @@ function FindChat() {
 
   useEffect(() => {
     const { eventSource, eventTypes: T } = ctx();
-    const again = [T.MESSAGE_DELETED, T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_EDITED, T.MESSAGE_SWIPED].filter(Boolean);
+    const again = [T.MESSAGE_DELETED, T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_EDITED, T.MESSAGE_UPDATED, T.MESSAGE_SWIPED].filter(Boolean);
     const draw = () => { redraw((x) => x + 1); };
     // 楼层少了，记着的楼层号可能已经是别的楼：回到最新，找到的重新找
     const gone = () => { setInHit(false); setHits(null); goTo(null); };
@@ -280,7 +280,7 @@ function FindChat() {
   </>;
   return (
     <Sheet wide cls="rbt-fc" title={t('查找聊天记录')} sub={t('共 {n} 楼', { n: len })} onClose={close}
-      onBack={inHit ? () => { setInHit(false); setSel(null); } : undefined} foot={foot || undefined}>
+      onBack={inHit ? () => { job.current++; setLeft(null); setInHit(false); setSel(null); } : undefined} foot={foot || undefined}>
       <div class="rbt-fc-bar" ref={bar} onKeyDown={(e) => { if (e.key === 'Enter' && compact.value) (e.target as HTMLElement).blur(); }}>
         <SearchBox value={typed} onInput={setTyped} placeholder={t('楼层号或文字')} />
       </div>

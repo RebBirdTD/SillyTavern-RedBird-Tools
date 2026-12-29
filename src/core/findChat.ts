@@ -8,18 +8,19 @@ export function parseQuery(raw: string, len: number): Query {
   if (!q) return null;
   const n = /^#?(\d+)$/.exec(q)?.[1];
   if (n !== undefined && Number(n) < len) return { floor: Number(n) };
-  return { word: raw.replace(/[*`]/g, '').replace(/\s+/g, ' ').trim() || raw.trim() };
+  return { word: noMarks(raw) || raw.trim() };
 }
 
+/** 去掉 Markdown 记号和换行。下划线只有在词的外面才是记号：user_id 里的是字 */
+const noMarks = (s: string): string => s
+  .replace(/[*`]/g, '').replace(/(^|[^\p{L}\p{N}_])_+|_+(?=[^\p{L}\p{N}_]|$)/gu, '$1')
+  .replace(/\s+/g, ' ').trim();
 /** 夹在句子里的标签：去掉后前后的字连着 */
 const INLINE = /<\/?(?:a|b|i|u|s|q|em|strong|span|font|small|big|mark|del|ins|sub|sup|code)\b[^<>]*>/gi;
 /** 去掉标签、Markdown 记号和换行，留下看得到的字 */
-export const plain = (s: string): string => s
+export const plain = (s: string): string => noMarks(s
   .replace(/<(style|script)\b[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi, ' ')
-  .replace(INLINE, '').replace(/<\/?\p{L}[^<>]*>/gu, ' ')
-  // 下划线只有在词的外面才是记号：user_id 里的是字
-  .replace(/[*`]/g, '').replace(/(^|[^\p{L}\p{N}_])_+|_+(?=[^\p{L}\p{N}_]|$)/gu, '$1')
-  .replace(/\s+/g, ' ').trim();
+  .replace(INLINE, '').replace(/<\/?\p{L}[^<>]*>/gu, ' '));
 
 /** 变小写，长度不变：个别字母（İ）变小写后会多出一个字符，位置就对不上了 */
 export function fold(s: string): string {

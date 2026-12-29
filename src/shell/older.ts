@@ -256,6 +256,8 @@ export async function showFloor(id: number, going: () => boolean, step: (left: n
     busy = false;
     label();
   }
+  // 显示着的全删了再加载：酒馆不会给最后一楼加上这个标记，没有它就不能左右滑换回复
+  if (!chat.querySelector(':scope > .last_mes')) { [...chat.querySelectorAll(':scope > .mes')].at(-1)?.classList.add('last_mes'); st.refreshSwipeButtons?.(); }
   const mes = chat.querySelector(`:scope > .mes[mesid="${id}"]`);
   if (!mes) { keep?.watch(); return false; }
   scrollChat(chat.scrollTop + mes.getBoundingClientRect().top - chat.getBoundingClientRect().top);

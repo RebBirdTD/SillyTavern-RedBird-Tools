@@ -2201,7 +2201,8 @@ body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(10
 .rbt-fc-h > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--rbd-text1); font-weight: 600; }
 .rbt-fc-h > span { font-variant-numeric: tabular-nums; }
 .rbt-fc-h > small { margin-left: auto; color: var(--rbd-text3); font-size: 12px; opacity: 1; }
-.rbt-swp-text.rbt-fc-text { overflow: visible; padding: 6px 0 0 32px; line-height: 1.7; }
+/* 宽表格在这一楼里左右滚 */
+.rbt-swp-text.rbt-fc-text { overflow: auto hidden; padding: 6px 0 0 32px; line-height: 1.7; }
 .rbt-fc-text > :last-child { margin-bottom: 0; }
 /* 状态栏的代码在这里只当文字：太长的在框里滚 */
 .rbt-fc-text pre { max-height: 160px; overflow: auto; }

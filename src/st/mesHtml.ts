@@ -7,9 +7,11 @@ import { ctx, escHtml, type Any } from './st';
  */
 export function mesHtml(text: string, m: Any, id: number): string {
   if (text.replace(/\{\{(?:user|char)\}\}/gi, '').includes('{{')) return `<div class="rbt-swp-raw">${escHtml(text)}</div>`;
-  // 先换掉 {{user}} {{char}}：第 0 楼留着的话，酒馆会把换好的写回聊天记录
-  const s = text.includes('{{') ? String(ctx().substituteParams(text)) : text;
-  return String(ctx().messageFormatting(s, m.name, !!m.is_system, !!m.is_user, id) ?? '').replace(/<style\b[\s\S]*?<\/style\s*>/gi, '');
+  // 显示第 0 楼时，酒馆会把换好的 {{user}}、<USER> 写回聊天记录：放回原样
+  const was = m.mes;
+  const html = String(ctx().messageFormatting(text, m.name, !!m.is_system, !!m.is_user, id) ?? '');
+  if (m.mes !== was) m.mes = was;
+  return html.replace(/<style\b[\s\S]*?<\/style\s*>/gi, '');
 }
 
 /** 发送时间，今年的不写年份 */

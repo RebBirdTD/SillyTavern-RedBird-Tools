@@ -8,6 +8,8 @@ test('数字是楼层号，没有这一楼时当文字找', () => {
   expect(parseQuery('1999', 500)).toEqual({ word: '1999' });
   expect(parseQuery('100 米', 500)).toEqual({ word: '100 米' });
   expect(parseQuery('  ', 500)).toBeNull();
+  expect(parseQuery('__init__', 500)).toEqual({ word: 'init' });
+  expect(parseQuery('user_id', 500)).toEqual({ word: 'user_id' });
 });
 
 test('只找屏幕上看得到的字', () => {
