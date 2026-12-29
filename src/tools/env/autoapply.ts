@@ -231,11 +231,10 @@ const afterPaint = () => new Promise<void>((r) => { requestAnimationFrame(() => 
 type Target = { name: string; char?: Any; group?: string; chat?: string };
 const waitFor = (id: number, who: Target): Waiting => ({ id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false });
 
-/** 玩家回首页、点了已经开着的卡：还在排队的不开，「正在打开」也收掉 */
-export function cancelOpening(): void {
+/** 玩家回首页、点了已经开着的卡：还在排队的不开，「正在打开」也收掉。loading = 点的可能就是正在开的这张，还没读完时提示要留着 */
+export function cancelOpening(loading = false): void {
   cancelQueued();
-  // 点的就是正在开的这张：还没读完，提示要留着
-  if (waiting.value && !arrived(waiting.value)) waiting.value = null;
+  if (waiting.value && !(loading && arrived(waiting.value))) waiting.value = null;
 }
 
 /** 同一张卡里换存档很快，不显示「正在打开」。前面还有一个没开完时要等，就照常显示 */

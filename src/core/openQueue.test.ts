@@ -100,3 +100,32 @@ test('等的时间从前一个开始打开时算：早就卡住的，不用再�
   await vi.advanceTimersByTimeAsync(5);
   expect(ran).toBe(true);
 });
+
+test('排在后面的，时间从紧挨着的前一个开始做时算：删到一半不会开别的', async () => {
+  vi.useFakeTimers();
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS * 2);
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  void queueOpen(no, () => wait(OPEN_WAIT_MS - 200));
+  await vi.advanceTimersByTimeAsync(0);
+  let deleted = false;
+  void runAlone(async () => { await wait(5000); deleted = true; });
+  let seen: boolean | null = null;
+  void queueOpen(no, async () => { seen = deleted; });
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS + 1000);
+  expect(seen).toBe(null);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(seen).toBe(true);
+});
+
+test('前一个卡死，后面排着两个：放行时也一个一个来', async () => {
+  vi.useFakeTimers();
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS * 4);
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  void queueOpen(no, () => new Promise(() => {}));
+  await vi.advanceTimersByTimeAsync(0);
+  const log: string[] = [];
+  void runAlone(async () => { log.push('删 开始'); await wait(3000); log.push('删 结束'); });
+  void queueOpen(no, async () => { log.push('开'); });
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS + 5000);
+  expect(log).toEqual(['删 开始', '删 结束', '开']);
+});

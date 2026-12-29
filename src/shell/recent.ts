@@ -9,6 +9,7 @@ import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
 import { runAlone, type Turn } from '../core/openQueue';
+import { inTurn } from '../tools/env/setup';
 import { opening, openQuietly } from '../tools/env/autoapply';
 import { ensureFullCharacter } from '../tools/cards/cards';
 import { chatReads, chatSaves, type SavedChat, listReads, openReads } from '../st/chatGuard';
@@ -217,11 +218,12 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
   let reads = -1;
   void turn.ready.then(() => { reads = openReads.count; });
   // 酒馆 1.19 刷新角色列表时，会把存档名改回卡上原来记的那个，之后的消息就会存错文件。
-  // 列表正在刷新的话等它回来（1.19 会先把列表清空再填），名字被改了就改回屏幕上这个
-  const keepName = async () => {
+  // 列表正在刷新的话等它回来（1.19 会先把列表清空再填），名字变回原来那个（old）就改回屏幕上这个。
+  // 变成别的不动：那是玩家在改名
+  const keepName = async (old: string) => {
     const refreshing = () => listReads.now > 0 || performance.now() - listReads.last < 300 || !ctx().characters.length;
     for (let i = 0; i < 100 && refreshing(); i++) await new Promise((r) => setTimeout(r, 100));
-    if (!here() || open() === chatId || openReads.count !== reads) return;
+    if (old === chatId || !here() || open() !== old || openReads.count !== reads) return;
     currentCharacter()!.chat = chatId;
     // 酒馆存卡时用的是表单里这个名字
     window.jQuery?.('#selected_chat_pole').val(chatId);
@@ -233,7 +235,7 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
     // 读到一半列表刷新了：聊天是空的，或者存档名已经变回原来那个。再读一次。中间玩家自己换了别的就不动
     const lost = !ctx().chat?.length || open() === was;
     if (!turn.shown() && here() && lost && openReads.count <= before + 1 && canSwitchChat()) await ctx().openCharacterChat(chatId);
-    if (turn.shown()) await keepName();
+    if (turn.shown()) await keepName(was);
   };
   // 已经打开的卡交给酒馆换存档：直接改卡上记的存档名，屏幕上的内容不会换，下次保存会写进别的存档
   if (here()) {
@@ -261,8 +263,9 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
     if (!here() && ch.chat === chatId) ch.chat = last;
   }
   if (turn.shown()) {
-    if (last !== chatId) await saveLastChat(avatar, chatId);
-    await keepName();
+    // 排在换配套后面：那时可能正在给这张卡导入世界书，两边同时写卡，后写的会盖掉先写的
+    if (last !== chatId) await inTurn(() => saveLastChat(avatar, chatId));
+    await keepName(last);
     return;
   }
   // 没换过去时不能接着开这段聊天，不然会在原来那张卡下面新建一个同名的空存档
@@ -309,6 +312,8 @@ export async function deleteRecentChat(r: RecentChat): Promise<void> {
   const ok = await confirmText(t('删除「{name}」的存档「{save}」？', { name: r.name, save }), t('这个存档里的聊天记录会被删掉，不能恢复。'), t('删除'));
   if (!ok) return;
   const c = ctx();
+  // 先从列表里拿掉：删除途中再点它，会把删掉的存档当成新聊天又建出来
+  recentChats.value = recentChats.value.filter((x) => x.key !== r.key);
   try {
     // 从保存到重新载入算一件事，做完才能打开别的：中途换聊天，酒馆会把两个存档的名字和内容配错
     await runAlone(async () => {
@@ -328,10 +333,10 @@ export async function deleteRecentChat(r: RecentChat): Promise<void> {
       // 删的是正在聊的这个：载入酒馆换好的那个存档（不然屏幕上还是旧内容，下次自动保存会写进别的存档）
       if (wasCurrent) await ctx().reloadCurrentChat?.();
     });
-    recentChats.value = recentChats.value.filter((x) => x.key !== r.key);
     refreshRecentSoon(600);
     toast('success', t('已删除存档「{save}」。', { save }));
   } catch (e) {
+    refreshRecentSoon(0);
     toast('error', t('没能删除存档「{save}」。请刷新页面再试一次。（{err}）', { save, err: String((e as Error)?.message ?? e) }));
   }
 }
@@ -370,9 +375,12 @@ export async function renameRecentChat(r: RecentChat): Promise<void> {
   try {
     // 先把酒馆还没到点的自动保存做掉：改名后酒馆会重新载入开着的聊天，没存的会丢；
     // 改的正是开着的这个时，不存的话它还会按旧名字再写出一个文件
-    if (chatOpen) await c.saveChat?.();
-    const characterId = r.group ? undefined : (c.characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
-    await script.renameGroupOrCharacterChat({ characterId, groupId: r.group || undefined, oldFileName: r.chatId, newFileName: to, loader: true });
+    // 等正在开的聊天开完再改，改完才能打开别的
+    await runAlone(async () => {
+      if (chatOpen) await c.saveChat?.();
+      const characterId = r.group ? undefined : (ctx().characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
+      await script.renameGroupOrCharacterChat({ characterId, groupId: r.group || undefined, oldFileName: r.chatId, newFileName: to, loader: true });
+    });
   } finally {
     c.eventSource?.removeListener?.(c.eventTypes.CHAT_RENAMED, onRenamed);
   }

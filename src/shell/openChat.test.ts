@@ -5,6 +5,7 @@ import type { Turn } from '../core/openQueue';
 const h = vi.hoisted(() => ({ st: null as any, list: { now: 0, last: -Infinity }, opens: { count: 0 } }));
 vi.mock('../i18n/i18n', () => ({ t: (s: string) => s }));
 vi.mock('../tools/env/autoapply', () => ({ opening: () => {}, openQuietly: () => {} }));
+vi.mock('../tools/env/setup', () => ({ inTurn: (f: () => unknown) => f() }));
 vi.mock('../st/chatGuard', () => ({ chatReads: {}, chatSaves: {}, listReads: h.list, openReads: h.opens }));
 vi.mock('../tools/cards/cards', () => ({ ensureFullCharacter: async (a: string) => {
   const i = h.st.characters.findIndex((x: any) => x.avatar === a);
@@ -167,4 +168,10 @@ test('显示出来以后玩家自己换回了上次的存档：不动', async ()
   vi.stubGlobal('fetch', async () => { await h.st.openCharacterChat('b'); return { ok: true }; });
   await openCardChat('a.png', 'a', turn());
   expect([screen, h.st.getCurrentChatId()]).toEqual(['b', 'b']);
+});
+
+test('显示出来以后玩家改了存档名：不改回去', async () => {
+  vi.stubGlobal('fetch', async () => { h.st.characters[1].chat = '新名字'; return { ok: true }; });
+  await openCardChat('a.png', 'a', turn());
+  expect(h.st.getCurrentChatId()).toBe('新名字');
 });

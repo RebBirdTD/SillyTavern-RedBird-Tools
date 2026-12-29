@@ -27,9 +27,14 @@ let pending = 0;
 
 /** 等前一个做完，或等够时间（从它开始做的时候算） */
 async function myTurn(before: Promise<unknown>): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([before, new Promise((r) => { timer = setTimeout(r, since + OPEN_WAIT_MS - Date.now()); })]);
-  clearTimeout(timer);
+  let done = false;
+  const end = before.then(() => { done = true; });
+  // 等的时候前面可能换成了另一个，时间要跟着重新算
+  while (!done && since + OPEN_WAIT_MS > Date.now()) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([end, new Promise((r) => { timer = setTimeout(r, since + OPEN_WAIT_MS - Date.now()); })]);
+    clearTimeout(timer);
+  }
 }
 
 /** 排到队尾 */

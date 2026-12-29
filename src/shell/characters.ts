@@ -184,7 +184,7 @@ export function isCurrent(it: Pick<CharItem, 'kind' | 'ref'>): boolean {
 export async function openCharacter(it: Pick<CharItem, 'kind' | 'ref' | 'name'>): Promise<void> {
   const c = ctx();
   try {
-    if (isCurrent(it)) { cancelOpening(); return; }
+    if (isCurrent(it)) { cancelOpening(true); return; }
     if (it.kind === 'group') {
       await opening({ name: it.name, group: it.ref }, (turn) => openGroup(it.ref, undefined, turn.shown));
     } else if (canSwitchChat()) {
