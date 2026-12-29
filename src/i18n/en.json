@@ -65,6 +65,7 @@
   "{name}（@深度 {n}）": "{name} (@depth {n})",
   "{name}（扩展自带，可改）": "{name} (from the extension, editable)",
   "{name}（未启用）": "{name} (not enabled)",
+  "{n} 楼": "{n} {n|msg|msgs}",
   "{name}每 {n} 楼": "{name} per {n} messages",
   "{name}已启用": "On",
   "绑定到「{name}」": "Link to “{name}”",

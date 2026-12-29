@@ -280,7 +280,8 @@ function RecentRow({ r, current }: { r: RecentChat; current: boolean }) {
           <span class="rbt-recent-save">{shortSaveName(r.chatId, r.name)}</span>
           <span class="rbt-recent-time">{shortTime(r.time)}</span>
         </span>
-        <span class="rbt-recent-preview">{r.preview}</span>
+        {/* 楼层数在最前面：位置固定，几个存档上下好比 */}
+        <span class="rbt-recent-preview">{r.messages > 0 && t('{n} 楼', { n: r.messages })}{r.messages > 0 && r.preview && ' · '}{r.preview}</span>
       </span>
     </button>
     <button type="button" class="rbt-recent-more" title={t('置顶、重命名、所有存档、删除')} aria-label={t('更多')} aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); recentMenu(r, e.currentTarget as HTMLElement); }}>
