@@ -250,7 +250,8 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
   h2.rbt-wi-title-h { font-size: 20px; flex: 1 1 auto; margin-right: auto; -webkit-line-clamp: 3; }
   /* 手机：面板从底部弹出 */
   .rbt-sheet2-wrap { align-items: flex-end; }
-  .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90vh; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  /* 高度按外层（100dvh，看得见的那一块）的百分比算，不用 vh：iPhone 的 vh 把地址栏和工具栏也算进去，面板会比屏幕高，标题和 ✕ 被顶出去 */
+  .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90%; border-radius: 16px 16px 0 0; border-bottom: 0; }
   .rbt-sheet2-grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--rbd-text1) 25%, transparent); margin: 8px auto 0; }
   .rbt-sheet2-head { padding: 8px 12px 6px 16px; }
   .rbt-sheet2-body { padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
