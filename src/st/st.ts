@@ -10,7 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { t } from '../i18n/i18n';
-import { SIDE_EFFECT_MACRO } from '../core/macros';
+import { CARD_MACRO, SIDE_EFFECT_MACRO } from '../core/macros';
 import type { CardRecord, ModelChoice, RegexOwner, SourceRecord } from '../core/cards';
 import type { WandLayout } from '../core/wand';
 import { APP_NAME } from '../core/name';
@@ -208,7 +208,10 @@ export async function reloadChatSafe(): Promise<void> {
 export function substitute(text: string): string {
   if (SIDE_EFFECT_MACRO.test(text)) return text;
   try {
-    return ctx().substituteParams(text);
+    const c = ctx();
+    // 酒馆默认会先把整张角色卡和人设都算一遍，卡里有 {{incvar}} 就会多加一次。这段文字用不到卡的内容时，叫它别算。
+    // 名字要写上：新版酒馆看到第二个参数是文字，才按这种老写法来
+    return CARD_MACRO.test(text) ? c.substituteParams(text) : c.substituteParams(text, String(c.name1 ?? ''), undefined, undefined, undefined, false);
   } catch {
     return text;
   }

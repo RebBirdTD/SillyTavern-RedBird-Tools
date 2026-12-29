@@ -1,6 +1,7 @@
 /**
  * 信息流：capture every real chat-completion request and attribute its pieces to sources.
  */
+import { withFormat } from '../../core/macros';
 import { historySlot } from '../../core/budget';
 import { t } from '../../i18n/i18n';
 import { signal } from '@preact/signals';
@@ -340,6 +341,7 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
   const chat: Any[] = (c.chat ?? []).slice(0, type === 'swipe' ? chatLen - 1 : chatLen);
   const wi = collectWI(wiRaw, scopes, chat);
   const { prompts, overridden } = presetPrompts();
+  const oai: Any = c.chatCompletionSettings;
   const chatMessages: ChatMessageInfo[] = chat
     .map((m: Any, index: number) => ({ index, isUser: !!m.is_user, name: String(m.name ?? ''), text: String(m.mes ?? ''), narrator: m.extra?.type === 'narrator', sys: !!m.is_system }))
     .filter((m) => !m.sys)
@@ -356,7 +358,7 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
     extensionPrompts: extensionPrompts(),
     chatMessages,
     card: char ? { name: char.name, depthPrompt: substitute(char.data?.extensions?.depth_prompt?.prompt ?? ''),
-      fields: { charDescription: substitute(char.description ?? ''), charPersonality: substitute(char.personality ?? ''), scenario: substitute(c.chatMetadata?.scenario || char.scenario || '') } } : null,
+      fields: { charDescription: substitute(char.description ?? ''), charPersonality: substitute(withFormat(oai?.personality_format, 'personality', char.personality ?? '')), scenario: substitute(withFormat(oai?.scenario_format, 'scenario', c.chatMetadata?.scenario || char.scenario || '')) } } : null,
     persona: substitute(c.powerUserSettings?.persona_description ?? ''),
   });
 

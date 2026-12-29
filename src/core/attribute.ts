@@ -203,11 +203,10 @@ function anchorRange(content: string, t: string): [number, number] | null {
   return null;
 }
 
-/** 合成一条的消息里，一段整行的文字。anchor：带宏的文字对不上，只按第一行找 */
-function mergedRange(content: string, text: string, anchor: boolean, taken: (at: number) => boolean): [number, number] | null {
+/** 合成一条的消息里，一段整行的文字 */
+function mergedRange(content: string, text: string, taken: (at: number) => boolean): [number, number] | null {
   const t = text.trim();
   if (t.length < 2) return null;
-  if (anchor) return content.includes(t) ? null : anchorRange(content, t);
   for (let i = content.indexOf(t); i >= 0; i = content.indexOf(t, i + 1)) {
     if (!taken(i) && wholeLines(content, i, i + t.length)) return [i, i + t.length];
   }
@@ -225,9 +224,14 @@ function paint(content: string, knowns: Known[], merged: boolean, done: Set<numb
   const claim = (i: number, r: [number, number] | null): void => {
     if (r) for (let p = r[0]; p < r[1]; p++) if (owner[p] === -1) { owner[p] = i; done.add(i); }
   };
-  for (const { k, i } of order) claim(i, k.merged ? mergedRange(content, k.text, false, taken) : findRange(content, k.text, taken));
-  // 对得上的先认完，剩下的才按第一行找，不然会盖住后面的几段
-  for (const { k, i } of order) if (k.merged) claim(i, mergedRange(content, k.text, true, taken));
+  for (const { k, i } of order) claim(i, k.merged ? mergedRange(content, k.text, taken) : findRange(content, k.text, taken));
+  if (merged) {
+    // 对得上的先认完。剩下的带着宏，只按第一行找；宏替换后长短会变，到下一段开头为止
+    const rest = order.filter(({ k }) => k.merged && !content.includes(k.text.trim()))
+      .flatMap(({ k, i }) => { const r = anchorRange(content, k.text.trim()); return r && !taken(r[0]) && (r[0] === 0 || content[r[0] - 1] === '\n') ? [{ i, r }] : []; })
+      .sort((a, b) => a.r[0] - b.r[0]);
+    rest.forEach(({ i, r }, n) => claim(i, [r[0], Math.min(r[1], rest[n + 1]?.r[0] ?? r[1])]));
+  }
   return owner;
 }
 
@@ -402,7 +406,7 @@ export function attribute(input: AttributionInput): AttributionResult {
   const draft = input.chat.map((m, index) => {
     const content = contentToText(m.content);
     const identifier = input.identifiers?.[index];
-    const owner = paint(content, knowns, m.role === 'system' && !NOT_MERGED.has(identifier ?? ''), done);
+    const owner = paint(content, knowns, m.role === 'system' && !NOT_MERGED.has(identifier ?? '') && !identifier?.startsWith('dialogueExamples'), done);
     let injected = 0;
     for (let p = 0; p < content.length; p++) {
       const o = owner[p];

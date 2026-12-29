@@ -12,6 +12,7 @@ import { thumbnailUrl } from '../tools/cards/cards';
 import { LinkBtn } from '../ui/Btn';
 import { SentText } from '../ui/SentText';
 import { sentText } from './bridge';
+import { withFormat } from '../core/macros';
 import type { Prompt } from './model';
 
 const PART: Record<string, Part> = {
@@ -53,8 +54,8 @@ export function SourceIcon({ s }: { s: Source | null }) {
 /** 设成「聊天中」的，酒馆拼好后并进了聊天记录，单独取不到：用角色卡和人设里的原文。会改变量的宏不替换 */
 function inChatText(p: Prompt): string | undefined {
   if (Number(p.injection_position) !== 1) return undefined;
-  const c = ctx(), card = c.groupId ? null : currentCharacter();
-  const text = ({ charDescription: card?.description, charPersonality: card?.personality, scenario: c.chatMetadata?.scenario || card?.scenario, personaDescription: c.powerUserSettings?.persona_description } as Record<string, string | undefined>)[p.identifier];
+  const c = ctx(), oai = c.chatCompletionSettings, card = c.groupId ? null : currentCharacter();
+  const text = ({ charDescription: card?.description, charPersonality: withFormat(oai?.personality_format, 'personality', card?.personality ?? ''), scenario: withFormat(oai?.scenario_format, 'scenario', c.chatMetadata?.scenario || card?.scenario || ''), personaDescription: c.powerUserSettings?.persona_description } as Record<string, string | undefined>)[p.identifier];
   return text && substitute(text);
 }
 

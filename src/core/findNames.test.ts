@@ -23,6 +23,9 @@ describe('namesIn', () => {
     expect(find(['phone.sms', 'my:key', 'id=status'], "set('phone.sms'); set('my:key'); `/inject id=status`")).toEqual(['id=status', 'my:key', 'phone.sms']);
     expect(find(['phone.sms', 'id=status'], 'phoneXsms grid=status phone.smsx id=status.detail')).toEqual([]);
   });
+  it('a rejected id does not hide the longer name behind it', () => {
+    expect(find(['id=status', 'status.detail'], '/inject id=status.detail text')).toEqual(['status.detail']);
+  });
   it('ignores names too short or with other characters', () => {
     expect(find(['ball', 'a.b*c(d', ''], 'ball a.b*c(d')).toEqual([]);
   });

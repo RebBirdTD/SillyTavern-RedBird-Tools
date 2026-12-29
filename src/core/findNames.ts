@@ -10,15 +10,14 @@ export function namesIn(names: Iterable<string>): (text: string) => string[] {
   const list = [...new Set(names)].filter((n) => WORD.test(n)).sort((a, b) => b.length - a.length);
   if (!list.length) return () => [];
   // 前后是不是断开的自己看，不用 (?<!)：iOS 16.4 以前的系统不认
-  const re = new RegExp(list.map((n) => n.replaceAll('.', '\\.')).join('|'), 'gu');
+  // id=a 不能当成 id=a.b 的一部分（phone 后面跟着 .addEventListener 是正常的）
+  const re = new RegExp(list.map((n) => n.replaceAll('.', '\\.') + (n.includes('=') ? String.raw`(?![.:/][\p{L}\p{N}_-])` : '')).join('|'), 'gu');
   return (text) => {
     const hit = new Set<string>();
     for (const m of text.matchAll(re)) {
       const end = m.index + m[0].length;
       // 名字里外都是同一类字符，断开处只看相邻的一个
-      if ((m.index === 0 || !PART.test(at(text, m.index - 1))) && (end >= text.length || !PART.test(String.fromCodePoint(text.codePointAt(end)!)))
-        // id=a 不能当成 id=a.b 的一部分（phone 后面跟着 .addEventListener 是正常的）
-        && !(m[0].includes('=') && /^[.:/][\p{L}\p{N}_-]/u.test(text.slice(end, end + 3)))) hit.add(m[0]);
+      if ((m.index === 0 || !PART.test(at(text, m.index - 1))) && (end >= text.length || !PART.test(String.fromCodePoint(text.codePointAt(end)!)))) hit.add(m[0]);
     }
     return [...hit];
   };

@@ -206,6 +206,12 @@ describe('attribute: the same entry in two lorebooks', () => {
       presetPrompts: [p('main', 'You tell a Chat story.'), p('macro', macro), p('french', 'Only speak in French.'), p('word', 'Chat')] }));
     expect(r.messages[0].segments.filter((s) => s.tokens > 0).map((s) => s.refKey)).toEqual(['main', 'macro', 'french']);
     expect(r.messages[1].segments).toHaveLength(1);
+    const long = (n: string) => `${n} opens the scene with weather and light.\n{{setvar::${n}::${'a long hidden note '.repeat(6)}}}\nKeep it short.`;
+    const two = attribute(baseInput({ squashed: true, identifiers: ['main', 'dialogueExamples-0'],
+      chat: [{ role: 'system', content: 'Begin.\nFirst opens the scene with weather and light.\n\nKeep it short.\nSecond opens the scene with weather and light.\n\nKeep it short.' }, { role: 'system', content: 'Hello.\nBegin.' }],
+      presetPrompts: [p('main', 'Begin.'), p('a', long('First')), p('b', long('Second'))] }));
+    expect(two.messages[0].segments.filter((s) => s.tokens > 0).map((s) => s.refKey)).toEqual(['main', 'a', 'b']);
+    expect(two.messages[1].segments).toHaveLength(1);
   });
 
   it('names an extension insert by its original key', () => {
