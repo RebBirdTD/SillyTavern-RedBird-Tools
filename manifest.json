@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.28",
+  "version": "0.7.29",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "☰ 菜单新增「查找聊天记录」：填楼层号去任意一楼，或者找文字。不用先加载中间的楼层，几千楼的聊天也能马上到。",
-  "rbt_whats_new_en": "New in the ☰ menu: Find in chat. Go to any message by number, or search the text. It doesn't load the messages in between, so even chats with thousands of messages open right away."
+  "rbt_whats_new": "预设面板更好分辨：能改的框比周围深，只能看的内容放在浅底板上，并写明来源。改了还没保存时，底部写明有几处改动，改过的提示词名字后面有蓝点。点标题收起提示词，改名在「⋯ › 重命名」。",
+  "rbt_whats_new_en": "The preset panel is easier to read: boxes you can edit are darker than their surroundings, and read-only text sits on a lighter plate with its source. Unsaved changes are counted at the bottom, and changed prompts have a blue dot. Select a prompt's title to collapse it; to rename it, use ⋯ › Rename."
 }
