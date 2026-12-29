@@ -76,7 +76,8 @@ async function globalSaved(must: Any[]): Promise<void> {
 }
 
 /** 没存上要改回去时：现在的还是刚写进去的那份才改。等的时候玩家在酒馆原版界面里又改过的，不能抹掉 */
-const untouched = (o: Any, list: Any[]): boolean => JSON.stringify(o?.extensions?.regex_scripts) === JSON.stringify(list);
+// 要和写之前记下的文字比：酒馆是直接改这个数组的，拿数组自己比永远一样
+const untouched = (o: Any, wrote: string): boolean => JSON.stringify(o?.extensions?.regex_scripts) === wrote;
 
 /** 酒馆的 writeExtensionField 存失败时不报错，所以这里自己存，看服务器的回答 */
 async function writeCard(avatar: string, list: Any[], groups?: RxGroup[]): Promise<void> {
@@ -96,11 +97,12 @@ async function writeCard(avatar: string, list: Any[], groups?: RxGroup[]): Promi
   const ext = findCard(avatar)?.char.data?.extensions;
   const next: Kept = { regex_scripts: list, ...(groups && { [GROUPS]: groups }) };
   const was: Kept = { regex_scripts: ext?.regex_scripts, ...(groups && { [GROUPS]: ext?.[GROUPS] }) };
+  const wrote = JSON.stringify(list);
   show(next);
   try {
     const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { extensions: next } }), signal: AbortSignal.timeout?.(60000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  } catch (e) { if (untouched(findCard(avatar)?.char.data, list)) show(was); throw e; }
+  } catch (e) { if (untouched(findCard(avatar)?.char.data, wrote)) show(was); throw e; }
 }
 
 async function writePreset(api: string, name: string, list: Any[], groups?: RxGroup[]): Promise<void> {
@@ -110,15 +112,16 @@ async function writePreset(api: string, name: string, list: Any[], groups?: RxGr
   const both: Any[] = [storedPreset(api, name), pm.getSelectedPresetName?.() === name ? pm.getPresetList?.().settings : null].filter(Boolean);
   const was = both.map((o) => ({ regex_scripts: o.extensions?.regex_scripts ?? [], ...(groups && { [GROUPS]: o.extensions?.[GROUPS] ?? [] }) }));
   const put = (o: Any, value: Any): void => { o.extensions = { ...(o.extensions ?? {}), ...value }; };
+  const wrote = JSON.stringify(list);
   for (const o of both) put(o, { regex_scripts: list, ...(groups && { [GROUPS]: groups }) });
   written();
   // 分组已经放进去了：酒馆存的是整个预设，存一次就够
   try { await pm.writePresetExtensionField({ name, path: 'regex_scripts', value: list }); } catch (e) {
     // 等的时候换了预设，正在用的那份已经是别的预设的了，不能往里面放
     // 反过来，等的时候换到了这个预设，正在用的那份也是刚才的新内容，一起改回去
-    if (untouched(both[0], list)) put(both[0], was[0]);
+    if (untouched(both[0], wrote)) put(both[0], was[0]);
     const live = pm.getSelectedPresetName?.() === name ? pm.getPresetList().settings : null;
-    if (live && untouched(live, list)) put(live, was[1] ?? was[0]);
+    if (live && untouched(live, wrote)) put(live, was[1] ?? was[0]);
     written();
     saveSettings(); // 酒馆先存设置、再存预设文件：设置里可能已经是新的，也要改回去
     throw e;
