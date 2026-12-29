@@ -1975,6 +1975,8 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp-acts > :is(.main, .rbt-tag) { margin-left: auto; }
 .rbt-swp-full { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rbt-swp-text { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px; font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+/* 消息里自己定位的东西（悬浮的状态栏）只能待在这一块里，不会盖住窗口 */
+.rbt-swp-text { contain: layout paint; }
 .rbt-swp-text p { margin: 0 0 12px; }
 .rbt-swp-text q { color: var(--SmartThemeQuoteColor, inherit); }
 .rbt-swp-text q::before, .rbt-swp-text q::after { content: ''; }

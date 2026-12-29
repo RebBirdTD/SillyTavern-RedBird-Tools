@@ -25,6 +25,11 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
     const esc = (e: KeyboardEvent) => {
       // 上面又开了一块（比如在备注里放大编辑）：按键归最上面那块
       if ([...document.querySelectorAll('.rbt-sheet2')].at(-1) !== box.current) return;
+      // 焦点掉到了页面上（刚按的按钮不见了）：拿回来，这一下也不传给下面的酒馆，它的快捷键会换回复、发送
+      if (e.target === document.body && !document.querySelector('dialog[open], .rbt-menu-portal .rbt-menu, .rbt-asheet, .rbt-float-menu')) {
+        box.current?.focus({ preventScroll: true });
+        e.stopPropagation();
+      }
       if (e.key === 'Tab' && box.current) {
         // 手机上选择框盖在这一块上面：开着时 Tab 在选择框里转
         const root = document.querySelector<HTMLElement>('.rbt-menu-portal .rbt-menu, .rbt-asheet') ?? box.current;

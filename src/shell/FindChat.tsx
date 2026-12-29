@@ -4,13 +4,13 @@
  * 楼层号和酒馆的一样，从 #0 开始。
  */
 import { signal } from '@preact/signals';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Btn } from '../ui/Btn';
 import { Empty } from '../ui/common';
 import { SearchBox } from '../ui/Field';
 import { Sheet } from '../ui/Sheet';
 import { t } from '../i18n/i18n';
-import { firstRange, growDown, growUp, parseQuery, pieceOf, trim, type Piece } from '../core/findChat';
+import { firstRange, growDown, growUp, parseQuery, pieceOf, plain, spots, trim, type Piece } from '../core/findChat';
 import { copyText } from '../st/copy';
 import { mesHtml, mesTime } from '../st/mesHtml';
 import { currentPersona, personaThumb } from '../st/personas';
@@ -45,16 +45,29 @@ function Head({ m, id }: { m: Any; id: number }) {
   );
 }
 
+/** 每一楼只算一次，滚走再滚回来不重算：正则里带的宏（比如改变量的）每算一次就会执行一次。窗口关了就不留 */
+let htmls = new WeakMap<Any, { text: string; id: number; html: string }>();
+function htmlOf(m: Any, text: string, id: number): string {
+  let had = htmls.get(m);
+  if (had?.text !== text || had.id !== id) htmls.set(m, had = { text, id, html: mesHtml(text, m, id) });
+  return had.html;
+}
+
+/** 一楼里最多标几处：几万字里找一个常见的字，全标出来会卡住 */
+const MARKS = 100;
 /** 把这个词标出来 */
 function markWord(root: HTMLElement, word: string): void {
-  const w = word.toLowerCase();
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walk.nextNode()) nodes.push(walk.currentNode as Text);
-  for (let n of nodes) {
-    for (let i = n.data.toLowerCase().indexOf(w); i >= 0; i = n.data.toLowerCase().indexOf(w)) {
+  let left = MARKS;
+  for (const n of nodes) {
+    if (left <= 0) return;
+    const at = spots(n.data, word, left);
+    left -= at.length;
+    for (const i of at.reverse()) { // 从后往前拆，前面的位置不变
       const hit = n.splitText(i);
-      n = hit.splitText(w.length);
+      hit.splitText(word.length);
       const mark = document.createElement('mark');
       hit.replaceWith(mark);
       mark.append(hit);
@@ -65,7 +78,7 @@ function markWord(root: HTMLElement, word: string): void {
 function Floor({ id, on, word, onPick }: { id: number; on: boolean; word: string; onPick: (id: number) => void }) {
   const m = ctx().chat[id];
   const text = m ? textOf(m) : '';
-  const html = useMemo(() => (m ? mesHtml(text, m, id) : ''), [m, text, id]);
+  const html = m ? htmlOf(m, text, id) : '';
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!body.current) return;
@@ -130,11 +143,16 @@ function Reader({ at, sel, word, onPick }: { at: number | null; sel: number | nu
         const w = mark ? mark.getBoundingClientRect().top - top - e.clientHeight / 2 : 0;
         e.scrollTop += Math.max(y, w);
       }
-    } else if (keep.current?.el.isConnected) e.scrollTop += keep.current.el.getBoundingClientRect().top - keep.current.y;
+    } else if (keep.current?.el.isConnected) {
+      const d = keep.current.el.getBoundingClientRect().top - keep.current.y;
+      if (Math.abs(d) >= 1) e.scrollTop += d; // 没动就不写：iPhone 上写一次就会打断惯性滑动
+    }
     settle();
   }, [r]);
   const latest = useRef(settle);
   latest.current = settle;
+  // 看着的时候来了新的一楼
+  useEffect(() => latest.current(), [len]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const ids = [];
   for (let i = r.a; i <= Math.min(r.b, len - 1); i++) ids.push(i);
@@ -147,13 +165,17 @@ function Reader({ at, sel, word, onPick }: { at: number | null; sel: number | nu
 
 interface Hit { id: number; piece: Piece }
 /** 一楼楼找，每 10 毫秒歇一下：几千楼的聊天在手机上也不会卡住输入 */
-async function search(word: string, go: () => boolean): Promise<Hit[] | null> {
+async function search(word: string, texts: WeakMap<Any, { src: string; text: string }>, go: () => boolean): Promise<Hit[] | null> {
   const { chat } = ctx();
   const out: Hit[] = [];
   let since = performance.now();
   for (let id = 0; id < chat.length; id++) {
     const m = chat[id];
-    const piece = m && pieceOf(textOf(m), word);
+    if (!m) continue;
+    const src = textOf(m);
+    let had = texts.get(m);
+    if (had?.src !== src) texts.set(m, had = { src, text: plain(src) });
+    const piece = pieceOf(had.text, word);
     if (piece) out.push({ id, piece });
     if (performance.now() - since > 10) {
       await new Promise((r) => setTimeout(r));
@@ -166,7 +188,9 @@ async function search(word: string, go: () => boolean): Promise<Hit[] | null> {
 
 function FindChat() {
   const len = ctx().chat.length;
-  const [, redraw] = useState(0);
+  const [ver, redraw] = useState(0);
+  /** 去掉标签后的字，换个词再找时不用重算；窗口关了就不留 */
+  const texts = useRef(new WeakMap<Any, { src: string; text: string }>());
   const [typed, setTyped] = useState('');
   const [word, setWord] = useState('');
   const [hits, setHits] = useState<Hit[] | null>(null);
@@ -181,15 +205,17 @@ function FindChat() {
   const list = useRef<HTMLDivElement>(null);
   const hitTop = useRef(0);
   const alive = useRef(true);
+  /** 正在往聊天里加载的是第几次；窗口关了、又打了字就换掉，加载跟着停 */
+  const job = useRef(0);
   const close = () => { opened.value = false; };
   const goTo = (at: number | null) => { setJump((j) => ({ at, n: j.n + 1 })); setSel(at); };
 
   useEffect(() => {
     const { eventSource, eventTypes: T } = ctx();
-    const again = [T.MESSAGE_DELETED, T.MESSAGE_RECEIVED, T.MESSAGE_SENT].filter(Boolean);
-    // 楼层少了，记着的楼层号可能已经是别的楼：回到最新
+    const again = [T.MESSAGE_DELETED, T.MESSAGE_RECEIVED, T.MESSAGE_SENT, T.MESSAGE_EDITED, T.MESSAGE_SWIPED].filter(Boolean);
     const draw = () => { redraw((x) => x + 1); };
-    const gone = () => { setInHit(false); goTo(null); };
+    // 楼层少了，记着的楼层号可能已经是别的楼：回到最新，找到的重新找
+    const gone = () => { setInHit(false); setHits(null); goTo(null); };
     eventSource.on(T.CHAT_CHANGED, close);
     eventSource.on(T.MESSAGE_DELETED, gone);
     for (const n of again) eventSource.on(n, draw);
@@ -197,6 +223,7 @@ function FindChat() {
     if (!compact.value) setTimeout(() => bar.current?.querySelector('input')?.focus({ preventScroll: true }));
     return () => {
       alive.current = false;
+      htmls = new WeakMap();
       eventSource.removeListener(T.CHAT_CHANGED, close);
       eventSource.removeListener(T.MESSAGE_DELETED, gone);
       for (const n of again) eventSource.removeListener(n, draw);
@@ -207,24 +234,39 @@ function FindChat() {
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     let live = true;
+    job.current++;
+    setLeft(null);
     const timer = setTimeout(() => {
       const q = parseQuery(typed, ctx().chat.length);
       setInHit(false);
       if (!q || 'floor' in q) { setWord(''); setHits(null); goTo(q ? q.floor : null); return; }
-      void search(q.word, () => live).then((r) => { if (r) { setWord(q.word); setHits(r); setCount(PAGE); setSel(null); hitTop.current = 0; if (list.current) list.current.scrollTop = 0; } });
+      void search(q.word, texts.current, () => live).then((r) => { if (r) { setWord(q.word); setHits(r); setCount(PAGE); setSel(null); hitTop.current = 0; if (list.current) list.current.scrollTop = 0; } });
     }, QUIET_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [typed]);
+  // 列表开着时聊天变了（来了回复、删了或改了楼层）：重新找，停在原处
+  useEffect(() => {
+    if (!word || !ver) return;
+    let live = true;
+    void search(word, texts.current, () => live).then((r) => { if (r) setHits(r); });
+    return () => { live = false; };
+  }, [ver, word]);
+  // 刚点的那个按钮随着换页不见了：焦点回到窗口，不然按键会传给下面的聊天
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) bar.current?.closest<HTMLElement>('.rbt-sheet2')?.focus({ preventScroll: true });
+  }, [inHit, jump.n]);
 
   const listing = !!word && !inHit;
   useLayoutEffect(() => { if (listing && list.current) list.current.scrollTop = hitTop.current; }, [listing]);
 
-  const copy = async () => { if (sel === null) return; if (await copyText(String(ctx().chat[sel]?.mes ?? ''))) toast('success', t('已复制')); else toast('error', t('没能复制。请长按或选中文字再复制。')); };
+  const copy = async () => { if (sel === null) return; if (await copyText(textOf(ctx().chat[sel] ?? {}))) toast('success', t('已复制')); else toast('error', t('没能复制。请长按或选中文字再复制。')); };
   const open = async () => {
     if (sel === null || left !== null) return;
+    const mine = ++job.current;
+    const going = () => alive.current && job.current === mine;
     setLeft(floorsBefore(sel));
-    const ok = await showFloor(sel, (n) => { if (alive.current) setLeft(n); return alive.current; });
-    if (!alive.current) return;
+    const ok = await showFloor(sel, going, setLeft);
+    if (!going()) return;
     if (ok) { close(); return; }
     setLeft(null);
     toast('error', t('没能在聊天里打开第 {n} 楼，请再试一次。', { n: sel }));
@@ -256,7 +298,7 @@ function FindChat() {
                 <span class="rbt-fc-piece">{piece.before}<mark>{piece.hit}</mark>{piece.after}</span>
               </button>
             ))}
-          </> : <Empty>{t('没有找到「{q}」', { q: word })}{/^#?\d+$/.test(word) && <small>{t('这个聊天的楼层号是 #0 到 #{n}。', { n: len - 1 })}</small>}</Empty>}
+          </> : hits && <Empty>{t('没有找到「{q}」', { q: word })}{/^#?\d+$/.test(word) && <small>{t('这个聊天的楼层号是 #0 到 #{n}。', { n: len - 1 })}</small>}</Empty>}
         </div>
       ) : <Reader key={jump.n} at={jump.at} sel={sel} word={inHit ? word : ''} onPick={(id) => { if (left === null) setSel(id === sel ? null : id); }} />}
     </Sheet>

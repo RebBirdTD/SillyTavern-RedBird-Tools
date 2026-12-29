@@ -8,24 +8,38 @@ export function parseQuery(raw: string, len: number): Query {
   if (!q) return null;
   const n = /^#?(\d+)$/.exec(q)?.[1];
   if (n !== undefined && Number(n) < len) return { floor: Number(n) };
-  return { word: raw.trim() };
+  return { word: raw.replace(/[*`]/g, '').replace(/\s+/g, ' ').trim() || raw.trim() };
 }
 
+/** 夹在句子里的标签：去掉后前后的字连着 */
+const INLINE = /<\/?(?:a|b|i|u|s|q|em|strong|span|font|small|big|mark|del|ins|sub|sup|code)\b[^<>]*>/gi;
 /** 去掉标签、Markdown 记号和换行，留下看得到的字 */
 export const plain = (s: string): string => s
   .replace(/<(style|script)\b[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi, ' ')
-  .replace(/<\/?\p{L}[^<>]*>/gu, ' ')
-  .replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+  .replace(INLINE, '').replace(/<\/?\p{L}[^<>]*>/gu, ' ')
+  // 下划线只有在词的外面才是记号：user_id 里的是字
+  .replace(/[*`]/g, '').replace(/(^|[^\p{L}\p{N}_])_+|_+(?=[^\p{L}\p{N}_]|$)/gu, '$1')
+  .replace(/\s+/g, ' ').trim();
+
+/** 变小写，长度不变：个别字母（İ）变小写后会多出一个字符，位置就对不上了 */
+export function fold(s: string): string {
+  const low = s.toLowerCase();
+  return low.length === s.length ? low : [...s].map((c) => { const x = c.toLowerCase(); return x.length === c.length ? x : c; }).join('');
+}
+
+/** 这个词在哪几处，最多 max 处 */
+export function spots(text: string, word: string, max: number): number[] {
+  const s = fold(text), w = fold(word), out: number[] = [];
+  if (w) for (let i = s.indexOf(w); i >= 0 && out.length < max; i = s.indexOf(w, i + w.length)) out.push(i);
+  return out;
+}
 
 export interface Piece { before: string; hit: string; after: string }
 
-/** 这段字里有没有这个词；有就返回它前后的一段，列表里用 */
-export function pieceOf(text: string, word: string): Piece | null {
-  const w = word.toLowerCase();
-  // 先用原文筛一遍：几千楼里大多数没有，不用一楼楼去标签
-  if (!w || !text.toLowerCase().includes(w)) return null;
-  const s = plain(text), i = s.toLowerCase().indexOf(w);
-  if (i < 0) return null; // 只在标签里有，屏幕上看不到
+/** 这段字（plain 处理过的）里有没有这个词；有就返回它前后的一段，列表里用 */
+export function pieceOf(s: string, word: string): Piece | null {
+  const i = spots(s, word, 1)[0];
+  if (i === undefined) return null;
   const from = i > 20 ? i - 16 : 0, end = i + word.length;
   return { before: (from ? '…' : '') + s.slice(from, i), hit: s.slice(i, end), after: s.slice(end, end + 120) };
 }
