@@ -27,6 +27,9 @@ type Kind = 'chat' | 'card' | 'group';
 /** 正在读几个聊天 / 角色卡，上一次读完是什么时候（performance.now()）。「最近聊过」靠它避开读聊天的时候。 */
 export const chatReads = { now: 0, last: 0 };
 
+/** 开着的那个存档一共从磁盘读过几次。没有新的读取，屏幕上就还是上次读的那个存档，不管存档名变成了什么。 */
+export const openReads = { count: 0 };
+
 /** 酒馆正在刷新几次角色列表，上一次读完是什么时候。换存档靠它知道存档名会不会被刷新改回旧的。 */
 export const listReads = { now: 0, last: -Infinity };
 
@@ -90,6 +93,7 @@ async function watchRead(orig: typeof fetch, kind: Kind, input: RequestInfo | UR
     key = String((kind === 'chat' ? b.file_name : kind === 'card' ? b.avatar_url : b.id) ?? '');
   } catch { /* 读不到就不记 */ }
   const track = !!key && isCurrent(kind, key);
+  if (track && kind !== 'card') openReads.count++;
   const set = kind === 'chat' ? failedChats : kind === 'card' ? failedCards : failedGroups;
   // 记一笔到控制台：以后有人反馈被拦，能看出是哪一次读取、为什么算失败
   const fail = (why: string) => { set.add(key); console.warn(`[RedBird] 读取正在打开的${kind === 'card' ? '角色卡' : '聊天'}没成功（${why}），在重新读成功之前会核对这个存档的保存`, key); };

@@ -10,7 +10,7 @@
  * 插件（酒馆不能在运行中开关）提示一键启用并刷新。
  */
 import { t } from '../../i18n/i18n';
-import { cancelQueued, queueOpen, type Turn } from '../../core/openQueue';
+import { cancelQueued, opensBusy, queueOpen, type Turn } from '../../core/openQueue';
 import { signal } from '@preact/signals';
 import { presetScriptLine } from '../scripts/notice';
 import { canSwitchChat, ctx, currentCharacter, loaded, settings, toast, type Any } from '../../st/st';
@@ -232,11 +232,15 @@ type Target = { name: string; char?: Any; group?: string; chat?: string };
 const waitFor = (id: number, who: Target): Waiting => ({ id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false });
 
 /** 玩家回首页、点了已经开着的卡：还在排队的不开，「正在打开」也收掉 */
-export function cancelOpening(): void { cancelQueued(); waiting.value = null; }
+export function cancelOpening(): void {
+  cancelQueued();
+  // 点的就是正在开的这张：还没读完，提示要留着
+  if (waiting.value && !arrived(waiting.value)) waiting.value = null;
+}
 
 /** 同一张卡里换存档很快，不显示「正在打开」。前面还有一个没开完时要等，就照常显示 */
 export function openQuietly(who: Target, job: (turn: Turn) => Promise<unknown>): Promise<boolean> {
-  if (waiting.value) return opening(who, job);
+  if (opensBusy()) return opening(who, job);
   const w = waitFor(0, who);
   return queueOpen(() => arrived(w), job);
 }
@@ -269,7 +273,7 @@ export async function openCard(avatar: string, name?: string): Promise<boolean> 
     // 读到一半列表刷新、卡的位置变了：酒馆丢掉了读到的内容，聊天是空的。重新读一次
     const c = ctx();
     const here = currentCharacter();
-    if (turn.shown() || !turn.latest() || here?.avatar !== avatar || c.chat?.length) return;
+    if (turn.shown() || here?.avatar !== avatar || c.chat?.length) return;
     turn.hold();
     await c.openCharacterChat(String(here.chat));
   });

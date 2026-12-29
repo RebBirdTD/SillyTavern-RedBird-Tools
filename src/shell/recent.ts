@@ -8,10 +8,10 @@ import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
-import { blockOpens, type Turn } from '../core/openQueue';
+import { runAlone, type Turn } from '../core/openQueue';
 import { opening, openQuietly } from '../tools/env/autoapply';
 import { ensureFullCharacter } from '../tools/cards/cards';
-import { chatReads, chatSaves, type SavedChat, listReads } from '../st/chatGuard';
+import { chatReads, chatSaves, type SavedChat, listReads, openReads } from '../st/chatGuard';
 
 export interface RecentChat {
   key: string;
@@ -213,21 +213,29 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
   const on = () => `${ctx().groupId ?? ''} ${currentCharacter()?.avatar ?? ''}`;
   const here = () => currentCharacter()?.avatar === avatar;
   const open = () => String(ctx().getCurrentChatId?.() ?? '');
-  // 已经打开的卡交给酒馆换存档：直接改卡上记的存档名，屏幕上的内容不会换，下次保存会写进别的存档
-  // 酒馆 1.19 刷新角色列表时，会把存档名改回卡上原来记的那个（old），之后的消息就会存错文件。
-  // 列表正在刷新的话等它回来，名字被改回去了就再换一次
-  const checkName = async (old: string) => {
-    if (old === chatId) return;
-    for (let i = 0; i < 50 && turn.latest() && (listReads.now > 0 || performance.now() - listReads.last < 500); i++) await new Promise((r) => setTimeout(r, 100));
-    if (turn.latest() && here() && open() === old && canSwitchChat()) await ctx().openCharacterChat(chatId);
+  // 点的存档显示出来时，一共读过几次。之后次数没变，屏幕上就还是它；变了就是玩家自己换了别的
+  let reads = -1;
+  void turn.ready.then(() => { reads = openReads.count; });
+  // 酒馆 1.19 刷新角色列表时，会把存档名改回卡上原来记的那个，之后的消息就会存错文件。
+  // 列表正在刷新的话等它回来（1.19 会先把列表清空再填），名字被改了就改回屏幕上这个
+  const keepName = async () => {
+    const refreshing = () => listReads.now > 0 || performance.now() - listReads.last < 300 || !ctx().characters.length;
+    for (let i = 0; i < 100 && refreshing(); i++) await new Promise((r) => setTimeout(r, 100));
+    if (!here() || open() === chatId || openReads.count !== reads) return;
+    currentCharacter()!.chat = chatId;
+    // 酒馆存卡时用的是表单里这个名字
+    window.jQuery?.('#selected_chat_pole').val(chatId);
   };
   const switchSave = async () => {
     const was = open();
+    const before = openReads.count;
     await ctx().openCharacterChat(chatId);
-    // 读到一半列表刷新，读到的内容被酒馆丢掉了，聊天是空的：再读一次
-    if (!turn.shown() && turn.latest() && here() && open() === chatId && !ctx().chat?.length && canSwitchChat()) await ctx().openCharacterChat(chatId);
-    await checkName(was);
+    // 读到一半列表刷新了：聊天是空的，或者存档名已经变回原来那个。再读一次。中间玩家自己换了别的就不动
+    const lost = !ctx().chat?.length || open() === was;
+    if (!turn.shown() && here() && lost && openReads.count <= before + 1 && canSwitchChat()) await ctx().openCharacterChat(chatId);
+    if (turn.shown()) await keepName();
   };
+  // 已经打开的卡交给酒馆换存档：直接改卡上记的存档名，屏幕上的内容不会换，下次保存会写进别的存档
   if (here()) {
     if (open() !== chatId) await switchSave();
     return;
@@ -254,7 +262,7 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
   }
   if (turn.shown()) {
     if (last !== chatId) await saveLastChat(avatar, chatId);
-    await checkName(last);
+    await keepName();
     return;
   }
   // 没换过去时不能接着开这段聊天，不然会在原来那张卡下面新建一个同名的空存档
@@ -301,27 +309,25 @@ export async function deleteRecentChat(r: RecentChat): Promise<void> {
   const ok = await confirmText(t('删除「{name}」的存档「{save}」？', { name: r.name, save }), t('这个存档里的聊天记录会被删掉，不能恢复。'), t('删除'));
   if (!ok) return;
   const c = ctx();
-  const wasCurrent = isCurrentChat(r);
   try {
-    // 删正在聊的这个：先把酒馆还没到点的自动保存做掉（也就取消了它）。不然删除途中它到点了，
-    // 会把这个存档的内容写进酒馆刚换上的另一个存档，那个存档原来的内容就没了
-    if (wasCurrent) await c.saveChat?.();
-    if (r.group) {
-      const gc = await stModule('/scripts/group-chats.js');
-      const work = Promise.resolve(gc?.deleteGroupChatByName?.(r.group, r.chatId));
-      blockOpens(work);
-      await work;
-    } else {
-      const idx = (c.characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
-      const script = await stModule('/script.js');
-      if (idx < 0 || !script?.deleteCharacterChatByName) throw new Error(t('找不到这张卡'));
-      // 删的是这张卡上次的存档时，酒馆会给它换一个存档名。中途打开这张卡的别的存档，名字会被换掉，之后的消息存错文件
-      const work = Promise.resolve(script.deleteCharacterChatByName(idx, r.chatId));
-      blockOpens(work);
-      await work;
-    }
-    // 删的是正在聊的这个：载入酒馆换好的那个存档（不然屏幕上还是旧内容，下次自动保存会写进别的存档）
-    if (wasCurrent) await ctx().reloadCurrentChat?.();
+    // 从保存到重新载入算一件事，做完才能打开别的：中途换聊天，酒馆会把两个存档的名字和内容配错
+    await runAlone(async () => {
+      const wasCurrent = isCurrentChat(r);
+      // 删正在聊的这个：先把酒馆还没到点的自动保存做掉（也就取消了它）。不然删除途中它到点了，
+      // 会把这个存档的内容写进酒馆刚换上的另一个存档，那个存档原来的内容就没了
+      if (wasCurrent) await c.saveChat?.();
+      if (r.group) {
+        const gc = await stModule('/scripts/group-chats.js');
+        await gc?.deleteGroupChatByName?.(r.group, r.chatId);
+      } else {
+        const script = await stModule('/script.js');
+        const idx = (ctx().characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
+        if (idx < 0 || !script?.deleteCharacterChatByName) throw new Error(t('找不到这张卡'));
+        await script.deleteCharacterChatByName(idx, r.chatId);
+      }
+      // 删的是正在聊的这个：载入酒馆换好的那个存档（不然屏幕上还是旧内容，下次自动保存会写进别的存档）
+      if (wasCurrent) await ctx().reloadCurrentChat?.();
+    });
     recentChats.value = recentChats.value.filter((x) => x.key !== r.key);
     refreshRecentSoon(600);
     toast('success', t('已删除存档「{save}」。', { save }));

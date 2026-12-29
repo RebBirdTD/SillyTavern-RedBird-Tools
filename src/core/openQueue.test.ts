@@ -1,9 +1,22 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { blockOpens, cancelQueued, chatShown, OPEN_WAIT_MS, queueOpen } from './openQueue';
+import { cancelQueued, chatShown, OPEN_WAIT_MS, opensBusy, queueOpen, runAlone } from './openQueue';
 
 const tick = (ms = 2) => new Promise((r) => setTimeout(r, ms));
 const no = () => false;
 afterEach(() => { vi.useRealTimers(); });
+
+test('删存档等正在开的开完，删完才开下一个', async () => {
+  const log: string[] = [];
+  const job = (n: string) => async () => { log.push(`${n} 开始`); await tick(); log.push(`${n} 结束`); };
+  void queueOpen(no, job('甲'));
+  await tick(0);
+  const del = runAlone(job('删'));
+  expect(opensBusy()).toBe(true);
+  await Promise.all([del, queueOpen(no, job('乙'))]);
+  expect(log).toEqual(['甲 开始', '甲 结束', '删 开始', '删 结束', '乙 开始', '乙 结束']);
+  await tick();
+  expect(opensBusy()).toBe(false);
+});
 
 test('一次只开一个，中间点的不开，只开最后点的', async () => {
   const log: string[] = [];
@@ -73,15 +86,9 @@ test('说了要整个做完的：显示出来也不放行，做完才轮到下�
   expect(ran).toBe(true);
 });
 
-test('删存档时不开别的，删完再开', async () => {
-  let done = () => {};
-  blockOpens(new Promise<void>((r) => { done = r; }));
-  let ran = false;
-  const a = queueOpen(no, async () => { ran = true; });
-  await tick();
-  expect(ran).toBe(false);
-  done(); await a;
-  expect(ran).toBe(true);
+test('删除失败：错误交给点它的地方，后面照常', async () => {
+  await expect(runAlone(async () => { throw new Error('x'); })).rejects.toThrow('x');
+  expect(await queueOpen(no, async () => {})).toBe(true);
 });
 
 test('等的时间从前一个开始打开时算：早就卡住的，不用再等满一次', async () => {

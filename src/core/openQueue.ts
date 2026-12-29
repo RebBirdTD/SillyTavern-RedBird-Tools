@@ -23,6 +23,21 @@ let current: { there: () => boolean; show: () => void } | null = null;
 /** 断网时读聊天可能一直不结束，最多等这么久。手机网慢时读长存档要十几秒，不能太短 */
 export const OPEN_WAIT_MS = 60000;
 
+let pending = 0;
+
+/** 等前一个做完，或等够时间（从它开始做的时候算） */
+async function myTurn(before: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([before, new Promise((r) => { timer = setTimeout(r, since + OPEN_WAIT_MS - Date.now()); })]);
+  clearTimeout(timer);
+}
+
+/** 排到队尾 */
+function enter(work: Promise<unknown>): void {
+  pending++;
+  last = work.catch(() => {}).then(() => { pending--; });
+}
+
 /** there() = 酒馆现在开着的就是要开的那个。返回 false = 等的时候玩家又点了别的，没有开 */
 export function queueOpen(there: () => boolean, job: (turn: Turn) => Promise<unknown>): Promise<boolean> {
   const mine = ++seq;
@@ -35,16 +50,14 @@ export function queueOpen(there: () => boolean, job: (turn: Turn) => Promise<unk
   const ready = new Promise<void>((r) => { show = () => { shown = true; r(); if (!held) release(); }; });
   const released = new Promise<void>((r) => { release = r; });
   const run = (async () => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([before, new Promise((r) => { timer = setTimeout(r, since + OPEN_WAIT_MS - Date.now()); })]);
-    clearTimeout(timer);
+    await myTurn(before);
     if (!latest()) return false;
     since = Date.now();
     current = { there, show };
     await job({ latest, shown: () => shown, ready, hold: () => { held = true; } });
     return true;
   })();
-  last = Promise.race([run.catch(() => {}), released]);
+  enter(Promise.race([run, released]));
   return run;
 }
 
@@ -53,11 +66,15 @@ export function chatShown(): void {
   if (current?.there()) current.show();
 }
 
-/** 这件事（删存档）做完之前不打开别的聊天；已经在开的、排队的不受影响 */
-export function blockOpens(work: Promise<unknown>): void {
-  since = Date.now();
-  last = Promise.all([last, work.catch(() => {})]);
+/** 删存档这类事：等正在开的聊天开完再做，做完之前不打开别的 */
+export function runAlone<T>(work: () => Promise<T>): Promise<T> {
+  const mine = myTurn(last).then(() => { since = Date.now(); return work(); });
+  enter(mine);
+  return mine;
 }
+
+/** 有聊天正在打开或排队，再点要等 */
+export const opensBusy = (): boolean => pending > 0;
 
 /** 玩家做了别的（回首页等）：还在排队的不开了 */
 export function cancelQueued(): void { seq++; }
