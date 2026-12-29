@@ -46,7 +46,6 @@
   "{n} 条@@条目": "{n} {n|entry|entries}",
   "{n} 条@@正则": "{n} {n|script|scripts}",
   "{n} 条启用": "{n} enabled",
-  "{n} 条消息": "{n} {n|message|messages}",
   "{n} 条新增": "{n} new",
   "{n} 条修改": "{n} changed",
   "{n} 条正则": "{n} {n|regex|regexes}",
