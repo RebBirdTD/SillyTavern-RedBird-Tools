@@ -146,7 +146,7 @@ button.rbt-side-navbtn:focus-visible { outline: 2px solid var(--accent); }
 /* 正则 */
 .rbt-rx-code { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rbt-rx-code > span { flex: none; }
-.rbt-rx-code > code { min-width: 0; padding: 0; background: none; border: 0; color: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-rx-code.rbt-rx-code.rbt-rx-code > code { min-width: 0; padding: 0; background: none; border: 0; color: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-rx-code > i { flex: none; font-size: 9px; }
 .rbt-rx-f { margin: 0 0 20px; }
 .rbt-rx-f > span, .rbt-rx-f .rbt-long-label > span { font-size: 12.5px; color: var(--t2); }

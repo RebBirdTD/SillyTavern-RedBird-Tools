@@ -2442,5 +2442,15 @@
   "在页面上，但没有显示出来": "On the page, but not visible",
   "被移到了别处": "Moved somewhere else",
   "正常显示": "Visible",
-  "输入框没有显示，没有检查": "Not checked: the input box is not on screen"
+  "输入框没有显示，没有检查": "Not checked: the input box is not on screen",
+  "移出分组？": "Remove from group?",
+  "移到分组「{name}」？": "Move to “{name}”?",
+  "正则按列表从上到下运行。移动后，运行顺序会改变。": "Regexes run from top to bottom. Moving these changes the running order.",
+  "已新建分组「{name}」。勾选正则，再点「移到分组」放进去。": "Created group “{name}”. Select regexes, then use “Move to group”.",
+  "里面的正则都会留下，回到列表里。": "The regexes in it stay in the list.",
+  "启用或停用整组「{name}」": "Turn group “{name}” on or off",
+  "一次只能移动同一来源的正则。请只选全局、预设或角色卡中的一种。": "Move regexes from one source at a time. Select only global, preset, or character regexes.",
+  "新建全局分组": "New global group",
+  "新建预设分组": "New preset group",
+  "新建角色卡分组": "New character group"
 }

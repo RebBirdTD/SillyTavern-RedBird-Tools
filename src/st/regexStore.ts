@@ -6,11 +6,14 @@
  * 内存里一变就通知 onRegexWritten：酒馆自己的正则列表记着旧的内容和位置，不重画的话，在那里点一下会写回旧的。
  */
 import { ensureIds, insertUnique, type RegexLike } from '../core/regexList';
-import { ctx, currentCharacter, loaded, saveSettings, stModule, type Any } from './st';
+import { readRxGroups, type RxGroup } from '../core/regexGroups';
+import { ctx, currentCharacter, loaded, saveSettings, settings, stModule, type Any } from './st';
 
 export type RegexPlace = { kind: 'global' } | { kind: 'card'; key: string } | { kind: 'preset'; key: string; api: string };
 
 const GLOBAL = 0;
+/** 预设、角色卡的分组存在自己的 extensions 里，跟着文件一起导出 */
+const GROUPS = 'redbird_regex_groups';
 const engine = (): Any => loaded.regexEngine;
 export const newRegexId = (): string => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const tidy = (v: unknown): Any[] => (Array.isArray(v) ? ensureIds(v.filter((x) => x && typeof x === 'object') as RegexLike[], newRegexId) as Any[] : []);
@@ -47,6 +50,13 @@ export function readRegex(at: RegexPlace): Any[] | null {
   return storedPreset(at.api, at.key) ? tidy(manager(at.api).readPresetExtensionField({ name: at.key, path: 'regex_scripts' })) : null;
 }
 
+/** 这个地方的分组 */
+export function readGroups(at: RegexPlace): RxGroup[] {
+  if (at.kind === 'global') return readRxGroups(settings().regexGroups);
+  if (at.kind === 'card') return readRxGroups(findCard(at.key)?.char.data?.extensions?.[GROUPS]);
+  return storedPreset(at.api, at.key) ? readRxGroups(manager(at.api).readPresetExtensionField({ name: at.key, path: GROUPS })) : [];
+}
+
 /** 全局的改在内存里，酒馆过一会儿存。读和写在同一步里做完，不用排队。 */
 export function updateGlobalRegex(change: (list: Any[]) => Any[]): void {
   void engine().saveScriptsByType(change(readRegex({ kind: 'global' })!), GLOBAL);
@@ -64,43 +74,47 @@ async function globalSaved(must: Any[]): Promise<void> {
 }
 
 /** 酒馆的 writeExtensionField 存失败时不报错，所以这里自己存，看服务器的回答 */
-async function writeCard(avatar: string, list: Any[]): Promise<void> {
-  const put = (value: Any[] | undefined): void => {
+async function writeCard(avatar: string, list: Any[], groups?: RxGroup[]): Promise<void> {
+  type Kept = { regex_scripts?: Any[]; [GROUPS]?: unknown };
+  const put = (value: Kept): void => {
     const f = findCard(avatar);
     if (!f?.char.data) return;
-    (f.char.data.extensions ??= {}).regex_scripts = value;
+    Object.assign(f.char.data.extensions ??= {}, value);
     if (!f.char.json_data) return;
     const j = JSON.parse(f.char.json_data);
-    ((j.data ??= {}).extensions ??= {}).regex_scripts = value;
+    Object.assign((j.data ??= {}).extensions ??= {}, value);
     f.char.json_data = JSON.stringify(j);
     // 正在聊的卡：酒馆存卡时用的是这个隐藏输入框里的
     if (currentCharacter()?.avatar === avatar) { const el = document.querySelector<HTMLInputElement>('#character_json_data'); if (el) el.value = f.char.json_data; }
   };
-  const show = (value: Any[] | undefined): void => { put(value); written(); };
-  const was = findCard(avatar)?.char.data?.extensions?.regex_scripts;
-  show(list);
+  const show = (value: Kept): void => { put(value); written(); };
+  const ext = findCard(avatar)?.char.data?.extensions;
+  const next: Kept = { regex_scripts: list, ...(groups && { [GROUPS]: groups }) };
+  const was: Kept = { regex_scripts: ext?.regex_scripts, ...(groups && { [GROUPS]: ext?.[GROUPS] }) };
+  show(next);
   try {
-    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { extensions: { regex_scripts: list } } }), signal: AbortSignal.timeout?.(60000) });
+    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, data: { extensions: next } }), signal: AbortSignal.timeout?.(60000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   } catch (e) { show(was); throw e; }
 }
 
-async function writePreset(api: string, name: string, list: Any[]): Promise<void> {
+async function writePreset(api: string, name: string, list: Any[], groups?: RxGroup[]): Promise<void> {
   const pm = manager(api);
-  const was = pm.readPresetExtensionField({ name, path: 'regex_scripts' }) ?? [];
+  const was = { regex_scripts: pm.readPresetExtensionField({ name, path: 'regex_scripts' }) ?? [], ...(groups && { [GROUPS]: pm.readPresetExtensionField({ name, path: GROUPS }) ?? [] }) };
   // 存着的和正在用的一起改：酒馆要等存完才改存着的那份，这时重新选一次预设，会把旧的换回来
-  const put = (value: Any[]): void => {
+  const put = (value: Any): void => {
     const live = pm.getSelectedPresetName?.() === name ? pm.getPresetList?.().settings : null;
-    for (const o of [storedPreset(api, name), live]) if (o) o.extensions = { ...(o.extensions ?? {}), regex_scripts: value };
+    for (const o of [storedPreset(api, name), live]) if (o) o.extensions = { ...(o.extensions ?? {}), ...value };
     written();
   };
   if (!storedPreset(api, name)) throw new Error('preset');
-  put(list);
+  put({ regex_scripts: list, ...(groups && { [GROUPS]: groups }) });
+  // 分组已经放进去了：酒馆存的是整个预设，存一次就够
   try { await pm.writePresetExtensionField({ name, path: 'regex_scripts', value: list }); } catch (e) { put(was); throw e; }
 }
 
 /** 排队里用的读写：读之前先把没读完整的卡读全；写要等真的存上，没存上会报错。must：写全局时，要确认存上的那几条。 */
-export interface RegexIO { read: (at: RegexPlace) => Promise<Any[] | null>; write: (at: RegexPlace, list: Any[], must?: Any[]) => Promise<void> }
+export interface RegexIO { read: (at: RegexPlace) => Promise<Any[] | null>; write: (at: RegexPlace, list: Any[], must?: Any[], groups?: RxGroup[]) => Promise<void> }
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const io: RegexIO = {
   read: async (at) => {
@@ -109,9 +123,9 @@ const io: RegexIO = {
     if (at.kind === 'card') { const f = findCard(at.key); if (f?.char.shallow) await ctx().unshallowCharacter?.(f.chid); }
     return readRegex(at);
   },
-  write: async (at, list, must = list) => {
-    if (at.kind === 'card') await writeCard(at.key, list);
-    else if (at.kind === 'preset') await writePreset(at.api, at.key, list);
+  write: async (at, list, must = list, groups) => {
+    if (at.kind === 'card') await writeCard(at.key, list, groups);
+    else if (at.kind === 'preset') await writePreset(at.api, at.key, list, groups);
     else { updateGlobalRegex(() => list); await globalSaved(must); }
   },
 };
@@ -173,6 +187,21 @@ export async function updateRegex(at: RegexPlace, change: (list: Any[]) => Any[]
     const list = await read(at);
     if (!list) return false;
     await write(at, change(list));
+    return true;
+  });
+}
+
+/** 正则和分组一起改（排先后、整组开关）：一次存进去，不会只存上一半 */
+export async function updateGrouped(at: RegexPlace, change: (list: Any[], groups: RxGroup[]) => { list: Any[]; groups: RxGroup[] }): Promise<boolean> {
+  if (at.kind === 'global') {
+    updateGlobalRegex((list) => { const next = change(list, readGroups(at)); settings().regexGroups = next.groups; return next.list; });
+    return true;
+  }
+  return regexJob(async ({ read, write }) => {
+    const list = await read(at);
+    if (!list) return false;
+    const next = change(list, readGroups(at));
+    await write(at, next.list, undefined, next.groups);
     return true;
   });
 }

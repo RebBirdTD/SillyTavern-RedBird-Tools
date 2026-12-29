@@ -4,8 +4,9 @@
  */
 import { signal } from '@preact/signals';
 import { putBack } from '../core/regexList';
-import { shift } from '../core/regexText';
-import { allowPlace, currentApi, currentPreset, isPlaceAllowed, moveScripts, newRegexId as newId, readRegex, regexJob, storedPreset, updateRegex, type Moved, type RegexPlace } from '../st/regexStore';
+import { applyBlocks, groupOn, moveInto, rxBlocks, stepBlocks, type RxGroup } from '../core/regexGroups';
+import type { Block } from '../core/rows';
+import { allowPlace, currentApi, currentPreset, isPlaceAllowed, moveScripts, newRegexId as newId, readGroups, readRegex, regexJob, storedPreset, updateGrouped, updateRegex, type Moved, type RegexPlace } from '../st/regexStore';
 import { ctx, currentCharacter, reloadChatSafe, toast, type Any } from '../st/st';
 import { archiveVersion, leftText } from '../tools/cards/cards';
 import { refreshEnv } from '../tools/env/env';
@@ -125,15 +126,82 @@ export async function createScript(scope: RxScope): Promise<string> {
 export async function copyScript(scope: RxScope, id: string): Promise<string> {
   const nid = newId();
   let made = false;
-  const ok = await update(placeOf(scope), (list) => list.flatMap((s) => {
-    if (String(s.id) !== id) return [s];
-    made = true;
-    return [s, { ...structuredClone(s), id: nid, scriptName: t('{name} 副本', { name: s.scriptName }) }];
+  // 复制的放在原来那条后面，也在同一个组里
+  const ok = await grouped(placeOf(scope), (list, groups) => ({
+    list: list.flatMap((s) => {
+      if (String(s.id) !== id) return [s];
+      made = true;
+      return [s, { ...structuredClone(s), id: nid, scriptName: t('{name} 副本', { name: s.scriptName }) }];
+    }),
+    groups: groups.map((g) => (g.items.includes(id) ? { ...g, items: [...g.items, nid] } : g)),
   }));
   return ok && made ? nid : '';
 }
 
-export const reorder = (scope: RxScope, id: string, by: -1 | 1): Promise<boolean> => update(placeOf(scope), (list) => shift(list, id, by));
+// ------------------------------------------------------------- 分组 ---
+
+const grouped = (at: RegexPlace | null, change: (list: Any[], groups: RxGroup[]) => { list: Any[]; groups: RxGroup[] }): Promise<boolean> => (at ? save(updateGrouped(at, change)) : Promise.resolve(false));
+export const groupsOf = (at: RegexPlace | null): RxGroup[] => (at ? readGroups(at) : []);
+export const blocksOf = (at: RegexPlace | null): Block[] => (at ? rxBlocks((readRegex(at) ?? []).map((s) => String(s.id)), readGroups(at)) : []);
+const orderOf = (blocks: Block[]): string => blocks.flatMap((b) => b.ids).join('\n');
+
+/** 按拖好的样子存 */
+export const saveBlocks = (at: RegexPlace | null, blocks: Block[]): Promise<boolean> => grouped(at, (list, groups) => applyBlocks(list, groups, blocks));
+
+/** 放进一个组以后，运行的先后会不会变：组里的排在一起 */
+export function moveReorders(at: RegexPlace | null, ids: string[], to: string | null): boolean {
+  if (!at) return false;
+  // 新建的组（还没有编号）和空组一样算
+  const groups = to === '' ? [...readGroups(at), { id: '', name: '', items: [] }] : readGroups(at);
+  const order = (readRegex(at) ?? []).map((s) => String(s.id));
+  return orderOf(moveInto(rxBlocks(order, groups), ids, to)) !== order.join('\n');
+}
+export const moveToGroup = (at: RegexPlace | null, ids: string[], to: string | null): Promise<boolean> => grouped(at, (list, groups) => applyBlocks(list, groups, moveInto(rxBlocks(list.map((s) => String(s.id)), groups), ids, to)));
+
+/** 新建一个组，顺便把选中的放进去。返回它的编号，没建成是空的 */
+export async function createGroup(at: RegexPlace | null, name: string, ids: string[] = []): Promise<string> {
+  const id = newId();
+  const ok = await grouped(at, (list, was) => {
+    const groups = [...was, { id, name, items: [] }];
+    return ids.length ? applyBlocks(list, groups, moveInto(rxBlocks(list.map((s) => String(s.id)), groups), ids, id)) : { list, groups };
+  });
+  return ok ? id : '';
+}
+export const renameGroup = (at: RegexPlace | null, id: string, name: string): Promise<boolean> => grouped(at, (list, groups) => ({ list, groups: groups.map((g) => (g.id === id ? { ...g, name } : g)) }));
+export const dissolveGroup = (at: RegexPlace | null, id: string): Promise<boolean> => grouped(at, (list, groups) => ({ list, groups: groups.filter((g) => g.id !== id) }));
+
+/**
+ * 整组开关。酒馆只认每条正则自己的开关，所以停用就是把里面开着的都停用，另外记住是哪几条，启用时只开它们。
+ * 组是开是关不另外记，看里面有没有开着的：在酒馆原版界面里改了，这里也对得上。
+ */
+export async function setGroupOn(scope: RxScope, id: string, on: boolean, at = placeOf(scope)): Promise<void> {
+  const apply = (g: RxGroup, live: string[], isLive: (id: string) => boolean) => {
+    const mine = live.filter((x) => g.items.includes(x));
+    return on ? { ids: groupOn(g, mine), was: undefined } : { ids: mine.filter(isLive), was: mine.filter(isLive) };
+  };
+  const mark = (groups: RxGroup[], was?: string[]) => groups.map((g) => { if (g.id !== id) return g; const { was: _, ...rest } = g; return was ? { ...rest, was } : rest; });
+  if (scope === 'global') {
+    // 全局的开关要过 setGlobalMany（正在聊的卡可能单独设了这一条）
+    const g = groupsOf(at).find((x) => x.id === id);
+    if (!g) return;
+    const r = apply(g, scriptsOf(scope).map((s) => String(s.id)), (x) => !!globalValue(`r:${x}`));
+    if (await grouped(at, (list, groups) => ({ list, groups: mark(groups, r.was) }))) await setOn(scope, r.ids, on, at);
+    return;
+  }
+  await grouped(at, (list, groups) => {
+    const g = groups.find((x) => x.id === id);
+    if (!g) return { list, groups };
+    const r = apply(g, list.map((s) => String(s.id)), (x) => !list.find((s) => String(s.id) === x)?.disabled);
+    return { list: list.map((s) => (r.ids.includes(String(s.id)) ? { ...s, disabled: !on } : s)), groups: mark(groups, r.was) };
+  });
+}
+
+/** 往前、往后一位能不能挪：组里的只在组里挪 */
+export const canStep = (scope: RxScope, id: string, by: -1 | 1): boolean => !!stepBlocks(blocksOf(placeOf(scope)), id, by);
+export const reorder = (scope: RxScope, id: string, by: -1 | 1): Promise<boolean> => grouped(placeOf(scope), (list, groups) => {
+  const next = stepBlocks(rxBlocks(list.map((s) => String(s.id)), groups), id, by);
+  return next ? applyBlocks(list, groups, next) : { list, groups };
+});
 
 /** 删掉预设 / 角色卡里的（全局的走 trash：有备份）。弹一条通知，点一下放回去；放回原来那张卡、那个预设，不管现在在哪。 */
 export async function removeScripts(at: RegexPlace | null, ids: string[]): Promise<void> {

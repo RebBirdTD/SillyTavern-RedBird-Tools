@@ -228,7 +228,7 @@ function AddGlobalWorld({ empty }: { empty: boolean }) {
   };
   const options: Opt[] = open ? names.map((w) => ({ key: w, title: w, selected: global.has(w), sub: scopes.character.has(w) ? t('已绑定当前角色卡') : undefined, onPick: () => { void flip(w); } })) : [];
   return (
-    <Popup title={t('全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} cls={`rbt-gadd${empty ? ' empty' : ''}`}>
+    <Popup title={t('全局世界书')} placeholder={t('搜世界书')} open={open} onClose={() => setOpen(false)} options={options} folders="world" cls={`rbt-gadd${empty ? ' empty' : ''}`}>
       {empty
         ? <Btn aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</Btn>
         : <button type="button" class="rbt-gadd-row" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('添加全局世界书')}</button>}
@@ -246,7 +246,7 @@ export function PresetPicker({ button }: { button?: boolean } = {}) {
   const held = heldByCard('preset');
   const [busy, setBusy] = useState(false);
   const pick = (
-      <Select title={t('全局预设')} value={global} disabled={busy} button={button ? t('切换') : undefined} end={button}
+      <Select folders="preset" title={t('全局预设')} value={global} disabled={busy} button={button ? t('切换') : undefined} end={button}
         options={[...(names.includes(global) ? [] : [global]), ...names].map((n) => ({ value: n, label: n }))}
         onChange={async (name) => {
           if (!name) return;

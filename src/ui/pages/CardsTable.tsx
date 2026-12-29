@@ -183,7 +183,7 @@ function AddPick({ r, k }: { r: Row; k: PickKey }) {
   const pick = (value: string | ModelChoice, label: string) => { close(); void bindItem(r, k, value, label); };
   const source = currentModel()?.source ?? String(ctx().chatCompletionSettings?.chat_completion_source ?? '');
   return (
-    <Popup title={PICK_TITLE[k]({ name: r.name })} open={open} onClose={close} options={open ? pickOptions(k, source, pick) : []} fixed cls="rbt-ct-addpick"
+    <Popup title={PICK_TITLE[k]({ name: r.name })} open={open} onClose={close} options={open ? pickOptions(k, source, pick) : []} folders={k === 'preset' || k === 'persona' ? k : undefined} fixed cls="rbt-ct-addpick"
       bottom={k === 'model' ? <><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={{ source, model: '' }} onUse={(m) => pick(m, m.model)} /></> : undefined}>
       <button type="button" class="rbt-ct-add" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(!open)}>
         <i class="fa-solid fa-plus" aria-hidden="true" /> {PICK_LABEL[k]}

@@ -58,6 +58,7 @@ import { filesOf, THUMB_W } from '../../core/lookThumb';
 import { shrinkImage } from '../shrinkImage';
 import { LongField } from '../LongField';
 import { foldIcon } from '../Fold';
+import { readCollapsed, setCollapsed as saveCollapsed } from '../folderState';
 import { Btn, btnClass } from '../Btn';
 import { TextInput } from '../Field';
 
@@ -156,21 +157,11 @@ function SeriesSuggestions({ kind, names }: { kind: SourceKind; names: string[] 
   );
 }
 
-/** 哪些文件夹收起来了：按种类记在浏览器里（只是看的方式，不用同步）。 */
-const COLLAPSE_KEY = 'rbt-series-collapsed';
-export function readCollapsed(): Record<string, string[]> {
-  try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? '{}'); } catch { return {}; }
-}
-
 /** 一个文件夹：标题行点一下收起 / 展开，右边 ⋯ 里重命名、删除文件夹（里面的东西留着）。 */
 export function Folder({ kind, label, name, count, total, mark, managing, onToggle, children }: { /** 筛选前一共几个：删文件夹时全都会移出来（点了才数） */ total: () => number; /** 收起时写在名字后面（里面有当前人设） */ mark?: ComponentChildren; kind: SourceKind; /** 里面是什么（「预设」），删文件夹时要说 */ label: string; name: string; count: number; managing: boolean; onToggle?: () => void; children: preact.ComponentChildren }) {
   const [collapsed, setCollapsed] = useState(() => (readCollapsed()[kind] ?? []).includes(name));
   const toggle = () => {
-    const all = readCollapsed();
-    const set = new Set(all[kind] ?? []);
-    if (collapsed) set.delete(name); else set.add(name);
-    all[kind] = [...set];
-    try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+    saveCollapsed(kind, name, !collapsed);
     setCollapsed(!collapsed);
     onToggle?.();
   };

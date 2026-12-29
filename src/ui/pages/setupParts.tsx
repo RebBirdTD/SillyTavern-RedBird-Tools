@@ -25,7 +25,10 @@ import { GlobalTag, Toggle, useBatch } from '../common';
 import { ListRow, OwnerIcon } from '../ListRow';
 import { t } from '../../i18n/i18n';
 import { Btn, IconBtn } from '../Btn';
-import { FoldHead } from '../Fold';
+import { FoldHead, foldIcon } from '../Fold';
+import { readCollapsed, setCollapsed } from '../folderState';
+import { inFolders } from '../../core/folders';
+import { sourceFor, type SourceKind } from '../../tools/sources';
 import { SearchBox, TextInput } from '../Field';
 
 // --------------------------------------------------------------- bits ---
@@ -43,14 +46,15 @@ export function Pill({ kind, img }: { kind: PillKind; img?: string }) {
 }
 
 
-export interface Opt { key: string; title: string; sub?: string; /** 选项右边另一个按钮（比如人设的「编辑」）：和选项并排，不在选项按钮里面 */ side?: ComponentChildren; /** 选项左边的缩略图（美化）：有它时，选中的勾在右边 */ art?: ComponentChildren; /** 选项右边的小东西 */ trail?: ComponentChildren; /** 分组：和上一个不同时，前面加一个小标题 */ group?: string; lead?: string; /** 小字行前面的小头像（比如世界书属于哪张卡）：名字是主角，头像放在小字里 */ subLead?: string; subLeads?: string[]; /** lead 是横图（背景）：长方形，不是圆头像 */ wideLead?: boolean; selected?: boolean; disabled?: boolean; onPick: () => void }
+export interface Opt { key: string; title: string; sub?: string; /** 选项右边另一个按钮（比如人设的「编辑」）：和选项并排，不在选项按钮里面 */ side?: ComponentChildren; /** 选项左边的缩略图（美化）：有它时，选中的勾在右边 */ art?: ComponentChildren; /** 选项右边的小东西 */ trail?: ComponentChildren; /** 分组：和上一个不同时，前面加一个小标题 */ group?: string; lead?: string; /** 小字行前面的小头像（比如世界书属于哪张卡）：名字是主角，头像放在小字里 */ subLead?: string; subLeads?: string[]; /** lead 是横图（背景）：长方形，不是圆头像 */ wideLead?: boolean; selected?: boolean; disabled?: boolean; /** 这个聊天用到的：按文件夹排时，它和它的文件夹在最前面 */ first?: boolean; onPick: () => void }
 
 /**
  * 一行：左边小字名字，右边整行是框（全名换行、标签在右、箭头图标）。点框弹出选择框：
  * 电脑上盖在下面的内容上；手机上从底部弹出（点外面关掉）。选项多（超过 8 个）时上面有搜索框。
  * 选择框里：top（「全局」和「让所有卡都用」，都是关于全局的，放最上面不用往下翻）→ head（「卡名专用」小标题）+ options → bottom（去面板的按钮）。
  */
-export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, disabled, busy, open, onToggle, onClose, top, head, options, bottom, cls }: {
+export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, disabled, busy, open, onToggle, onClose, top, head, options, bottom, folders, cls }: {
+  /** 见 Popup */ folders?: SourceKind;
   k: string; title?: string; placeholder?: string; value: ComponentChildren; sub?: string; lead?: string; pill?: ComponentChildren; thumb?: string; disabled?: boolean;
   /** 正在换：箭头换成转圈，框不变淡（变淡 + 还是旧的值，看着像卡住了） */
   busy?: boolean;
@@ -59,7 +63,7 @@ export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, 
   cls?: string;
 }) {
   return (
-    <Popup title={title ?? k} placeholder={placeholder} open={open} onClose={onClose} top={top} head={head} options={options} bottom={bottom} cls={cls}>
+    <Popup title={title ?? k} placeholder={placeholder} open={open} onClose={onClose} top={top} head={head} options={options} bottom={bottom} folders={folders} cls={cls}>
       <div class="rbt-pick-row">
         <span class="rbt-pick-k">{k}</span>
         <button type="button" class={`rbt-pick-box ${open ? 'open' : ''}`} disabled={disabled || busy} aria-busy={busy || undefined} aria-expanded={open} aria-haspopup="listbox" onClick={onToggle}>
@@ -75,18 +79,41 @@ export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, 
   );
 }
 
+/** 按文件夹分开列（选项的 key 是名字）：和库里用的是同一批文件夹，收起、展开也一起记着。选中的那个在的文件夹总是开着 */
+function FolderOpts({ kind, list, scroller }: { kind: SourceKind; list: Opt[]; scroller: RefObject<HTMLElement> }) {
+  const [shut, setShut] = useState(() => {
+    const cur = new Set(list.filter((o) => o.selected).map((o) => sourceFor(kind, o.key).series));
+    return new Set((readCollapsed()[kind] ?? []).filter((f) => !cur.has(f)));
+  });
+  const flip = (f: string) => { const on = !shut.has(f); const x = new Set(shut); if (on) x.add(f); else x.delete(f); setShut(x); setCollapsed(kind, f, on); };
+  const lines = inFolders(list, (o) => sourceFor(kind, o.key).series, (o) => !!o.first).flatMap((b): { f?: string; n?: number; o?: Opt }[] => (b.folder === undefined ? b.items.map((o) => ({ o }))
+    : [{ f: b.folder, n: b.items.length }, ...(shut.has(b.folder) ? [] : b.items.map((o) => ({ f: b.folder, o })))]));
+  const sel = lines.findIndex((x) => x.o?.selected);
+  const [n, , end] = useBatch(scroller, lines.length, 60);
+  return <>
+    {lines.slice(0, Math.max(n, sel + 1)).map(({ f, n: count, o }) => (o ? <OptRow key={`o:${o.key}`} o={o} inner={f !== undefined} />
+      : <button key={`f:${f}`} type="button" class="rbt-menu-opt rbt-menu-folder" aria-expanded={!shut.has(f!)} onClick={() => flip(f!)}>
+        <i class={`fa-solid ${shut.has(f!) ? 'fa-folder' : 'fa-folder-open'} rbt-folder-icon`} aria-hidden="true" />
+        <span class="rbt-folder-name">{f}</span><span class="rbt-folder-count">{count}</span>
+        <i class={`fa-solid ${foldIcon(!shut.has(f!))} rbt-menu-foldar`} aria-hidden="true" />
+      </button>))}
+    {end}
+  </>;
+}
+const OptRow = ({ o, inner }: { o: Opt; inner?: boolean }) => <MenuOpt title={o.title} sub={o.sub} subLeads={o.subLeads ?? (o.subLead ? [o.subLead] : undefined)} lead={o.lead} wideLead={o.wideLead} art={o.art} trail={o.trail} side={o.side} selected={o.selected} disabled={o.disabled} inner={inner} onPick={o.onPick} />;
+
 /** 选择框里的选项。很多时（几百上千张卡、几百本世界书）先画 60 个，往下滚再接着加：一次全画，手机上要等好几秒。 */
 function MenuOpts({ list, scroller, lineFirst, groupLines }: { list: Opt[]; scroller: RefObject<HTMLElement>; lineFirst: boolean; groupLines?: boolean }) {
   const [n, , end] = useBatch(scroller, list.length, 60);
   const sel = list.findIndex((o) => o.selected);
   return <>
-    {list.slice(0, Math.max(n, sel + 1)).map((o, i) => [o.group && o.group !== list[i - 1]?.group && groupLines && (i > 0 || lineFirst) && <MenuLine key={`l:${o.group}`} />, o.group && o.group !== list[i - 1]?.group && <MenuHead key={`g:${o.group}`}>{o.group}</MenuHead>, <MenuOpt key={o.key} title={o.title} sub={o.sub} subLeads={o.subLeads ?? (o.subLead ? [o.subLead] : undefined)} lead={o.lead} wideLead={o.wideLead} art={o.art} trail={o.trail} side={o.side} selected={o.selected} disabled={o.disabled} onPick={o.onPick} />])}
+    {list.slice(0, Math.max(n, sel + 1)).map((o, i) => [o.group && o.group !== list[i - 1]?.group && groupLines && (i > 0 || lineFirst) && <MenuLine key={`l:${o.group}`} />, o.group && o.group !== list[i - 1]?.group && <MenuHead key={`g:${o.group}`}>{o.group}</MenuHead>, <OptRow key={o.key} o={o} />])}
     {end}
   </>;
 }
 
 /** 点一个按钮（children）弹出的选择框，PickRow、「＋ 附加世界书」、首页的排序和筛选共用。 */
-export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, children }: {
+export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, folders, children }: {
   title: string; placeholder?: string; open: boolean; onClose: () => void;
   top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren;
   /** 一直显示搜索框（选项被外面筛过、可能很少时用） */
@@ -101,6 +128,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
   fixed?: boolean;
   /** 选项是固定的几个（比如插入位置），不用搜索框 */
   noSearch?: boolean;
+  /** 选项是预设、世界书、人设（key 是名字）：按库里的文件夹分开列 */
+  folders?: SourceKind;
   /** 分组之间加一条分隔线（和上面的 top 也隔开） */
   groupLines?: boolean;
   children: ComponentChildren;
@@ -175,7 +204,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
           <div class="rbt-menu-scroll" ref={scrollRef}>
             {!q.trim() && top}
             {head && <>{!q.trim() && top && <MenuLine />}<MenuHead>{head}</MenuHead></>}
-            <MenuOpts key={q} list={list} scroller={scrollRef} lineFirst={!q.trim() && !!top} groupLines={groupLines} />
+            {folders && !q.trim() ? <FolderOpts kind={folders} list={list} scroller={scrollRef} />
+              : <MenuOpts key={q} list={list} scroller={scrollRef} lineFirst={!q.trim() && !!top} groupLines={groupLines} />}
             {q.trim() && !list.length && <div class="rbt-menu-empty">{t('没有找到「{q}」', { q: q.trim() })}</div>}
             {!q.trim() && bottom}
           </div>
@@ -189,7 +219,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
  * 代替酒馆原生的下拉框：框的样子和 PickRow 一样（右边有箭头），点开是同一种选择框（手机上从底部弹出）。
  * 用法和 <select> 一样：当前值、选项、选了以后回调。`end`：框靠右放时，选择框也靠右对齐。
  */
-export function Select<T extends string | number>({ title, value, options, onChange, disabled, placeholder, end, cls, button }: {
+export function Select<T extends string | number>({ title, value, options, onChange, disabled, placeholder, end, cls, button, folders }: {
+  /** 见 Popup */ folders?: SourceKind;
   title: string; value: T; options: { value: T; label: string; sub?: string; /** 名字前面的小头像（人设、角色卡） */ lead?: string }[]; onChange: (v: T) => void;
   disabled?: boolean; /** 还没选的时候框里写的字 */ placeholder?: string; end?: boolean; cls?: string;
   /** 给了就不显示选中的那一项，只是一个写着这几个字的小按钮（选中的那项已经写在别处时用，比如「切换」） */
@@ -198,7 +229,7 @@ export function Select<T extends string | number>({ title, value, options, onCha
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o.value === value);
   return (
-    <Popup title={title} open={open} onClose={() => setOpen(false)} cls={`rbt-select ${end ? 'end' : ''} ${cls ?? ''}`} noSearch={options.length <= 12}
+    <Popup title={title} open={open} onClose={() => setOpen(false)} cls={`rbt-select ${end ? 'end' : ''} ${cls ?? ''}`} folders={folders} noSearch={options.length <= 12}
       options={options.map((o) => ({ key: String(o.value), title: o.label, sub: o.sub, lead: o.lead, selected: o.value === value, onPick: () => { setOpen(false); if (o.value !== value) onChange(o.value); } }))}>
       {button ? (
         <Btn small class="rbt-pick-btn" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={title} onClick={() => setOpen(!open)}>
@@ -215,10 +246,10 @@ export function Select<T extends string | number>({ title, value, options, onCha
   );
 }
 
-export function MenuOpt({ title, sub, subLeads, lead, wideLead, art, trail, side, selected, disabled, onPick }: { title: ComponentChildren; art?: ComponentChildren; sub?: string; subLeads?: string[]; lead?: string; wideLead?: boolean; trail?: ComponentChildren; side?: ComponentChildren; selected?: boolean; disabled?: boolean; onPick: () => void }) {
+export function MenuOpt({ title, sub, subLeads, lead, wideLead, art, trail, side, selected, disabled, inner, onPick }: { /** 在文件夹里：往里缩 */ inner?: boolean; title: ComponentChildren; art?: ComponentChildren; sub?: string; subLeads?: string[]; lead?: string; wideLead?: boolean; trail?: ComponentChildren; side?: ComponentChildren; selected?: boolean; disabled?: boolean; onPick: () => void }) {
   const tick = <span class="rbt-menu-tick">{selected && <i class="fa-solid fa-check" aria-hidden="true" />}</span>;
   const opt = (
-    <button type="button" role="option" aria-selected={!!selected} aria-disabled={disabled || undefined} disabled={disabled} class={`rbt-menu-opt ${selected ? 'cur' : ''}`} onClick={onPick}>
+    <button type="button" role="option" aria-selected={!!selected} aria-disabled={disabled || undefined} disabled={disabled} class={`rbt-menu-opt ${selected ? 'cur' : ''} ${inner ? 'inner' : ''}`} onClick={onPick}>
       {art ?? tick}
       {lead && <img class={`rbt-pick-lead ${wideLead ? 'wide' : ''}`} src={lead} alt="" />}
       <span class="rbt-menu-t">{title}{sub && <small class={subLeads?.length ? 'rbt-menu-subav' : undefined}>{subLeads?.length ? <span class="rbt-menu-avs" aria-hidden="true">{subLeads.slice(0, 3).map((u) => <img key={u} src={u} alt="" loading="lazy" />)}</span> : null}{sub}</small>}</span>
@@ -358,6 +389,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
           {live && own && own === currentPresetName() && <MenuAll name={own} onPick={() => { close(); allCards(info, 'preset', own); }} />}
         </>}
         head={t('绑定到「{name}」', { name: info.name })}
+        folders="preset"
         options={names.map((n) => ({ key: n, title: n, selected: own === n, onPick: () => run({ k: 'preset', value: n }, () => setPreset(n)) }))}
         bottom={<>
           {preset && names.includes(preset) && <MenuFoot inside label={t('「{name}」的详情', { name: preset })} onClick={() => { close(); openGlobal('presets'); openDetail({ kind: 'preset', name: preset }, GLOBAL_TAB_LABELS.presets); }} />}
@@ -587,7 +619,7 @@ export function WorldSetupSection({ info, openWorld, cardBook }: { info: CardInf
       {chat.length > 0 && <div class="rbt-use-group"><GroupHead title={t('这个存档的')} />{chat.map((w) => <UseRow key={`c${w}`} name={w} on sub={entriesText(w)} onEdit={() => openWorld(w)} />)}</div>}
       {persona.length > 0 && <div class="rbt-use-group"><GroupHead title={t('人设「{name}」的', { name: personaName(String(loaded.personas?.user_avatar ?? '')) })} />{persona.map((w) => <UseRow key={`p${w}`} name={w} on sub={entriesText(w)} onEdit={() => openWorld(w)} />)}</div>}
       <Popup title={t('绑定世界书')} open={open} onClose={() => setOpen(false)} wide
-        options={addOpts}
+        options={addOpts} folders="world"
         bottom={<>
           {addOpts.length ? <MenuLine /> : <div class="rbt-menu-empty">{t('暂无世界书。')}</div>}
           <MenuAct icon="fa-plus" title={t('从文件导入并绑定')} onPick={() => { setOpen(false); fileRef.current?.click(); }} />

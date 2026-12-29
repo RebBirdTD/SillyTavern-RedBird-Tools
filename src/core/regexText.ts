@@ -17,13 +17,3 @@ export function checkRegex(source: string): RegexCheck {
   if (!source) return { error: '', global: true };
   try { return { error: '', global: build(source).global }; } catch (e) { return { error: (e as Error).message, global: false }; }
 }
-
-/** 把一条往前或往后挪一位；到头了就原样返回。 */
-export function shift<T extends { id: string }>(list: T[], id: string, by: -1 | 1): T[] {
-  const i = list.findIndex((x) => x.id === id);
-  const j = i + by;
-  if (i < 0 || j < 0 || j >= list.length) return list;
-  const next = [...list];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
-}

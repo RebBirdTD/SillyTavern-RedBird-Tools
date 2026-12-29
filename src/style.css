@@ -1586,6 +1586,10 @@ html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: nor
 .rbt-menu-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .rbt-menu-t small { display: block; font-size: 12px; color: var(--t3); }
 .rbt-menu-head { padding: 6px 12px 2px 32px; font-size: 12px; color: var(--t3); }
+.rbt-menu-opt.inner { padding-left: 24px; }
+.rbt-menu-folder { padding: 6px 12px; }
+.rbt-menu-folder > .rbt-folder-name { flex: 0 1 auto; }
+.rbt-menu-folder > .rbt-menu-foldar { margin-left: auto; font-size: 11px; color: var(--t3); }
 .rbt-menu-line { height: 1px; margin: 4px 0; background: var(--hair); }
 /* 选项右边另一个按钮（人设的「编辑」）：和选项并排，不放在选项按钮里面 */
 .rbt-menu-row { display: flex; align-items: center; }

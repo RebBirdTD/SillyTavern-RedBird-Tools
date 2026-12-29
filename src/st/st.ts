@@ -9,6 +9,7 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import type { RxGroup } from '../core/regexGroups';
 import { t } from '../i18n/i18n';
 import { CARD_MACRO, SIDE_EFFECT_MACRO } from '../core/macros';
 import type { CardRecord, ModelChoice, RegexOwner, SourceRecord } from '../core/cards';
@@ -311,6 +312,8 @@ export interface RbtSettings {
   cards: Record<string, CardRecord>;
   /** 角色档案: which extension / card / preset a global regex script belongs to, by script id. */
   regexOwners: Record<string, RegexOwner>;
+  /** 全局正则的分组。预设和角色卡的存在它们自己的文件里（st/regexStore.ts） */
+  regexGroups?: RxGroup[];
   /** Import a card's embedded lorebook automatically when its bound world file is missing. */
   autoImportWorld: boolean;
   /** Author + links per preset name. */

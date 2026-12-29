@@ -36,7 +36,7 @@ export function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: 
   };
   const tick = () => {
     const b = scroller.getBoundingClientRect();
-    const top = box.parentElement?.querySelector('.rbt-ps-tools')?.getBoundingClientRect().bottom ?? b.top; // 搜索和筛选停在上面，盖住的地方不算
+    const top = box.parentElement?.querySelector('.rbt-ps-tools, .rbt-lb')?.getBoundingClientRect().bottom ?? b.top; // 搜索和筛选停在上面，盖住的地方不算
     const d = y < top + 50 ? -10 : y > b.bottom - 110 ? 10 : 0;
     if (d) { scroller.scrollTop += d; place(); }
     raf = requestAnimationFrame(tick);

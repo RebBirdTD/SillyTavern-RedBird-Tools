@@ -15,9 +15,8 @@ import { askText, confirmText, ctx, toast } from '../st/st';
 import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount } from '../ui/common';
 import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { nudgeRow } from '../core/rows';
-import { dragRow } from '../ui/dragRow';
 import { countAll, ListBar, scrollBox, SideBar, SideFilter } from '../ui/SidePanel';
-import { MenuAct, MenuLine, Popup, Select, type Opt } from '../ui/pages/setupParts';
+import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { NotesBio, NotesSection } from '../ui/pages/parts';
 import { PresetSettings, presetCards } from '../ui/pages/GlobalToolbox';
 import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage';
@@ -43,6 +42,7 @@ import { savedUnits, ViewPrompts } from './View';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
 import { CardTitle, ChangedDot, renaming } from '../ui/CardTitle';
+import { GroupHead, GroupMenu as Menu, GroupPicker, GroupPop, PickLine } from '../ui/GroupRows';
 
 const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
@@ -460,7 +460,7 @@ function Switcher({ name, dirty, onMoved }: { name: string; dirty: boolean; onMo
     return [{ key: x, title: x, sub: sub || t('没有绑定角色卡'), subLeads: cards.map((c) => thumbnailUrl(c.avatar)), selected: x === name, onPick: () => { void go(x); } }];
   });
   return (
-    <Popup title={t('切换预设')} placeholder={t('搜索预设')} open={open} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search options={open ? options() : []}
+    <Popup folders="preset" title={t('切换预设')} placeholder={t('搜索预设')} open={open} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search options={open ? options() : []}
       tools={(n) => (
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
@@ -492,24 +492,15 @@ function Squeeze() {
 
 /** 分组的 ⋯：改名、解散。只在「管理」里 */
 function GroupMenu({ g }: { g: Group }) {
-  const own = canEditGroups();
-  const items: MoreItem[] = [
-    { icon: 'fa-pen', text: t('重命名'), next: true, onClick: () => {
-      if (!own) { toolkitGroupAct(g, 'rename'); return; }
-      void askText(t('重命名分组'), g.name, t('确定')).then((v) => { if (v) { writeGroups((x) => { const it = x.groups.find((y) => y.id === g.id); if (it) it.name = v; }); changed(); } });
-    } },
-    { icon: 'fa-object-ungroup', text: t('解散分组'), next: true, onClick: () => {
-      if (!own) { toolkitGroupAct(g, 'dissolve'); return; }
-      void confirmText(t('解散分组「{name}」？', { name: g.name }), t('里面的提示词都会留下，回到列表里。'), t('解散')).then((ok) => {
-        if (ok) { writeGroups((x) => { x.groups = x.groups.filter((y) => y.id !== g.id); for (const [k, m] of Object.entries(x.prompts)) if (m.groupId === g.id) delete x.prompts[k]; }); changed(); }
-      });
-    } },
-  ];
-  return <MoreMenu title={g.name} items={items} />;
+  // 装了柏宝箱：分组归它管，由它来问
+  if (!canEditGroups()) return <MoreMenu title={g.name} items={[
+    { icon: 'fa-pen', text: t('重命名'), next: true, onClick: () => toolkitGroupAct(g, 'rename') },
+    { icon: 'fa-object-ungroup', text: t('解散分组'), next: true, onClick: () => toolkitGroupAct(g, 'dissolve') },
+  ]} />;
+  return <Menu name={g.name} note={t('里面的提示词都会留下，回到列表里。')}
+    onRename={(v) => { writeGroups((x) => { const it = x.groups.find((y) => y.id === g.id); if (it) it.name = v; }); changed(); }}
+    onDissolve={() => { writeGroups((x) => { x.groups = x.groups.filter((y) => y.id !== g.id); for (const [k, m] of Object.entries(x.prompts)) if (m.groupId === g.id) delete x.prompts[k]; }); changed(); }} />;
 }
-
-/** 分组名前面的文件夹：一眼和单条提示词分开 */
-const GroupIcon = ({ open }: { open: boolean }) => <i class={`fa-solid ${open ? 'fa-folder-open' : 'fa-folder'} rbt-ps-gicon`} aria-hidden="true" />;
 
 /** u：筛选后的；full：整组。开着几条、共几条按整组算 */
 function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; open: boolean; onFold?: () => void }) {
@@ -518,26 +509,9 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
   const off = g.enabled === false;
   const diff = useContext(Diff);
   const names = on.slice(0, 3).map((i) => nameOf(i.p)).join(t('、'));
-  const head = useRef<HTMLDivElement>(null);
-  const fold = () => {
-    // 标题停在上面时收起：先滚回这一组的开头，不然收起后它在屏幕外面
-    const wrap = head.current?.closest('.rbt-ps-wrap');
-    if (open && wrap && wrap.getBoundingClientRect().top < head.current!.getBoundingClientRect().top - 1) wrap.scrollIntoView({ block: 'start' });
-    onFold?.();
-  };
-  return (
-    <div ref={head} class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
-      {groupsLive() && <Toggle checked={!off} title={`${g.name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={(v) => toggleGroup(g, v)} />}
-      <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} onClick={fold}>
-        <GroupIcon open={open} />
-        <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
-        <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
-        <ChangedDot show={diff.groups.has(g.id) || (!open && full.items.some((i) => diff.ids.has(i.p.identifier)))} />
-        {!open && !off && on.length > 0 && <span class="rbt-ps-sub">{on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names })}</span>}
-      </button>
-      <Chev open={open} disabled={!onFold} onClick={fold} />
-    </div>
-  );
+  return <GroupHead name={g.name} on={on.length} total={full.items.length} off={off} open={open} onFold={onFold} onToggle={groupsLive() ? (v) => toggleGroup(g, v) : undefined}
+    changed={diff.groups.has(g.id) || (!open && full.items.some((i) => diff.ids.has(i.p.identifier)))}
+    sub={!open && !off && on.length > 0 && (on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names }))} />;
 }
 
 /** 和预设文件比，改了哪些：改过的条目、分组名字后面有个蓝点 */
@@ -557,22 +531,6 @@ function ItemMenu({ it, g, acts, foot }: { it: Item; g?: Group; acts: ItemActs; 
   if (!items.length) return null;
   const move = (button: ComponentChildren) => <GroupPop groupsList={acts.groupsList} cur={g?.id} open={moving} onClose={() => setMoving(false)} onPick={(to) => acts.moveTo([p.identifier], to)} onNew={() => { void acts.toNewGroup([p.identifier]); }}>{button}</GroupPop>;
   return foot ? <ActionRow items={items} wrapNext={move} nextOpen={moving} /> : move(<MoreMenu title={nameOf(p)} items={items} onOpen={() => setMoving(false)} />);
-}
-
-function GroupPop({ groupsList, cur, open, onClose, onPick, onNew, children }: { groupsList: Group[]; cur?: string; open: boolean; onClose: () => void; onPick: (to: string | null) => void; onNew: () => void; children: ComponentChildren }) {
-  return (
-    <Popup title={t('移到分组')} open={open} onClose={onClose} cls="rbt-move rbt-ps-movepop"
-      options={open ? groupsList.map((x) => ({ key: x.id, title: x.name, selected: x.id === cur, onPick: () => { onClose(); if (x.id !== cur) onPick(x.id); } })) : []}
-      bottom={<>{groupsList.length > 0 && <MenuLine />}
-        <MenuAct icon="fa-folder-minus" title={t('不放进分组')} onPick={() => { onClose(); onPick(null); }} />
-        <MenuAct icon="fa-folder-plus" title={t('新建分组')} next onPick={() => { onClose(); onNew(); }} /></>}>
-      {children}
-    </Popup>
-  );
-}
-function GroupPicker({ groupsList, disabled, onPick, onNew }: { groupsList: Group[]; disabled: boolean; onPick: (to: string | null) => void; onNew: () => void }) {
-  const [open, setOpen] = useState(false);
-  return <GroupPop groupsList={groupsList} open={open && !disabled} onClose={() => setOpen(false)} onPick={onPick} onNew={onNew}><ManageBtn icon="fa-folder-open" chevron disabled={disabled} pressed={open} onClick={() => setOpen(!open)}>{t('移到分组')}</ManageBtn></GroupPop>;
 }
 
 function ItemToggle({ it }: { it: Item }) {
@@ -655,25 +613,3 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   );
 }
 
-// —— 管理：选中、拖动排序 ——
-
-function PickLine({ i, id, name, icon, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list, menu, changed }: {
-  i: number; id: string; name: string; icon?: ComponentChildren; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
-  onDrop?: (from: number, at: number, out?: boolean) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null }; menu?: ComponentChildren; changed: boolean;
-}) {
-  const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
-  return (
-    <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i} data-key={id}>
-      <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
-        <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
-        <span class="rbt-wi-main"><span class="rbt-wi-title">{group && <GroupIcon open={!!open} />}{icon}<span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}<ChangedDot show={changed} /></span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
-      </button>
-      {/* 开关换成了勾选框：开着还是关着写在右边 */}
-      {(!group || off) && <span class="rbt-side-st">{off ? t('已关闭') : t('已开启')}</span>}
-      {menu}
-      {group && <Chev open={!!open} disabled={!onFold} onClick={onFold} />}
-      {onDrop && <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={start}
-        onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); onNudge(i, e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>}
-    </div>
-  );
-}

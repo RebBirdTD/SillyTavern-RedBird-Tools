@@ -8,19 +8,20 @@ import { checkRegex } from '../core/regexText';
 import type { RegexOwner } from '../core/cards';
 import { quoteNames, t } from '../i18n/i18n';
 import { saveFiles } from '../st/saveFile';
-import { confirmText, ctx, type Any } from '../st/st';
-import { currentApi, readRegex } from '../st/regexStore';
+import { confirmText, ctx, toast, type Any } from '../st/st';
+import { currentApi, readRegex, type RegexPlace } from '../st/regexStore';
 import { allCharacters, archiveVersion, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { heldByCard } from '../tools/env/setup';
 import { trash } from '../tools/trash';
 import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle } from '../ui/common';
 import { openImport } from '../ui/ImportDialog';
 import { MoreMenu, type MoreItem } from '../ui/Menu';
-import { matchText } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
-import { countAll, ListBar, SideHead, SidePanel, SideRow, SideRows } from '../ui/SidePanel';
-import { copyScript, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
+import { countAll, ListBar, SideHead, SidePanel, SideRow } from '../ui/SidePanel';
+import { GroupPicker, GroupPop } from '../ui/GroupRows';
+import { addGroup, GroupedRegex, moveTo, searchRx, toNewGroup } from './RegexGroups';
+import { canStep, copyScript, groupsOf, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { rxDetail, rxSel, rxSheet } from './state';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
@@ -92,11 +93,10 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   // 复制出来的卡，正则编号都一样：换了卡、换了预设，原来选的不能算到新的上
   const owners = ownerOf('preset') + ownerOf('card');
   useLayoutEffect(() => { setPicked([]); }, [on, owners]);
-  const all = RX_SCOPES.flatMap((scope) => scriptsOf(scope).map((s) => ({ scope, s, k: keyOf(scope, String(s.id)) })));
-  const total = all.length;
+  const total = RX_SCOPES.reduce((n, x) => n + scriptsOf(x).length, 0);
   const f = filter.value;
   // 顺序就是运行的先后，停用的留在原位，不挪到最后
-  const hits = all.filter(({ s }) => matchText(q.value, nameOf(s)));
+  const hits = RX_SCOPES.flatMap((scope) => searchRx(placeOf(scope), scriptsOf(scope), q.value, nameOf).map((s) => ({ scope, s, k: keyOf(scope, String(s.id)) })));
   const shown = hits.filter(({ scope, s }) => f === 'all' || (f === 'off' ? !(isAllowed(scope) && isOn(scope, s)) : f === scope));
   const seen = shown.map((x) => x.k);
   /** 有正则、还没允许运行的预设或角色卡：提醒一次；单看这一组时换成一个总开关，允许过的也能关 */
@@ -116,6 +116,14 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       setPicked([]);
     });
   };
+  const [moving, setMoving] = useState(false);
+  // 每个来源各分各的组：选的都是同一个来源才能一起移
+  const from = RX_SCOPES.filter((s) => byScope(s).length);
+  const askMove = () => { if (from.length === 1) setMoving(true); else toast('info', t('一次只能移动同一来源的正则。请只选全局、预设或角色卡中的一种。')); };
+  const move = (job: (at: RegexPlace | null, ids: string[]) => Promise<boolean>) => { const s = from[0]; void run(async () => { if (await job(places[s], byScope(s))) setPicked([]); }); };
+  /** 新建分组放在哪：正在看的那个来源，看全部时是全局 */
+  const groupIn: RxScope = f === 'preset' || f === 'card' ? f : 'global';
+  const newGroup = () => { void addGroup(places[groupIn]).then((ok) => { if (ok) { q.value = ''; if (f === 'off') filter.value = 'all'; managing.value = true; } }); };
   const add = async (scope: RxScope) => {
     q.value = ''; filter.value = 'all';
     const id = await createScript(scope);
@@ -127,6 +135,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
     { icon: 'fa-globe', text: t('新建全局正则'), onClick: () => { void add('global'); } },
     ...(hasOwner('preset') ? [{ icon: 'fa-sliders', text: t('新建到当前预设'), onClick: () => { void add('preset'); } }] : []),
     ...(hasOwner('card') ? [{ icon: 'fa-address-card', text: t('新建到当前角色卡'), onClick: () => { void add('card'); } }] : []),
+    ...(hasOwner(groupIn) ? [{ icon: 'fa-folder-plus', text: groupIn === 'global' ? t('新建全局分组') : groupIn === 'preset' ? t('新建预设分组') : t('新建角色卡分组'), next: true, onClick: newGroup }] : []),
     { icon: 'fa-file-import', text: t('导入文件'), next: true, onClick: () => { void openImport(); } },
   ];
   return (
@@ -142,15 +151,23 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
           <Toggle checked={isAllowed(x)} onChange={(v) => setAllowed(x, v)} title={x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')} />
         </div>
       ))}
-      <SideRows list={shown} render={({ scope, s, k }) => {
-        const id = String(s.id); const ok = isAllowed(scope); const live = ok && isOn(scope, s);
+      {RX_SCOPES.filter((x) => f === 'all' || f === 'off' || f === x).map((scope) => {
+        const ok = isAllowed(scope);
+        const lead = f === scope ? undefined : SCOPE_NAME[scope];
         return (
-          <SideRow key={k} id={k} name={nameOf(s)} sub={<RxCode s={s} lead={f === scope ? undefined : SCOPE_NAME[scope]} />} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
-            lead={<Toggle checked={live} disabled={!ok} onChange={(v) => { void setOn(scope, [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} />}
-            pick={on ? { on: picked.includes(k), toggle: () => setPicked((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) } : undefined}
-            onClick={() => onPick(scope, id)} />
+          <GroupedRegex key={scope + ownerOf(scope)} side scope={scope} at={places[scope]} shown={shown.filter((x) => x.scope === scope).map((x) => x.s)} narrow={!!q.value.trim() || f === 'off'} managing={on}
+            live={(s) => isOn(scope, s)} allowed={ok} words={[t('已启用'), t('已停用')]} lead={lead} nameOf={nameOf} code={(s) => <RxCode s={s} lead={lead} />}
+            picked={byScope(scope)} onPick={(ids) => { const ks = ids.map((x) => keyOf(scope, x)); setPicked((c) => (ks.every((k) => c.includes(k)) ? c.filter((k) => !ks.includes(k)) : [...new Set([...c, ...ks])])); }}
+            row={(s) => {
+              const id = String(s.id); const live = ok && isOn(scope, s);
+              return (
+                <SideRow key={id} id={keyOf(scope, id)} name={nameOf(s)} sub={<RxCode s={s} lead={lead} />} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
+                  lead={<Toggle checked={live} disabled={!ok} onChange={(v) => { void setOn(scope, [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} />}
+                  onClick={() => onPick(scope, id)} />
+              );
+            }} />
         );
-      }} />
+      })}
       {total > 0 && !shown.length && <Empty>{q.value ? t('没有符合的正则') : f === 'preset' ? t('当前预设没有带正则') : f === 'card' ? t('正在聊的卡没有带正则') : f === 'off' ? t('没有停用的正则') : t('暂无全局正则')}</Empty>}
       {!on && !q.value && (f === 'preset' || f === 'card') && extra?.(f)}
       {!total && phone && <Empty>{t('暂无正则。点「新建」添加，或导入正则文件。')}</Empty>}
@@ -159,10 +176,13 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
           all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
           <ManageBtn disabled={!chosen.length || busy} onClick={() => { void flip(true); }}>{t('启用')}</ManageBtn>
           <ManageBtn disabled={!chosen.length || busy} onClick={() => { void flip(false); }}>{t('停用')}</ManageBtn>
-          <MoreMenu disabled={!chosen.length || busy} title={t('选中的 {n} 条正则', { n: chosen.length })} items={[
+          <GroupPop groupsList={from.length ? groupsOf(places[from[0]]) : []} open={moving && from.length === 1} onClose={() => setMoving(false)} onPick={(to) => move((at, ids) => moveTo(at, ids, to))} onNew={() => move(toNewGroup)}>
+          <MoreMenu onOpen={() => setMoving(false)} disabled={!chosen.length || busy} title={t('选中的 {n} 条正则', { n: chosen.length })} items={[
+            { icon: 'fa-folder-open', text: t('移到分组'), next: true, onClick: askMove },
             { icon: 'fa-file-export', text: t('导出'), onClick: () => { void exportScripts(RX_SCOPES.flatMap((s) => byScope(s).map((id) => findScript(s, id)))); } },
             ...(byScope('preset').length + byScope('card').length ? [{ icon: 'fa-globe', text: t('移到全局'), onClick: () => { void run(async () => { if (byScope('preset').length) await moveToGlobal(places.preset, byScope('preset')); if (byScope('card').length) await moveToGlobal(places.card, byScope('card')); setPicked([]); }); } }] : []),
           ]}><span class="rbt-side-bulk">{t('更多')} <i class="fa-solid fa-chevron-up" aria-hidden="true" /></span></MoreMenu>
+          </GroupPop>
           <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
         </ManageBar>
       )}
@@ -189,7 +209,8 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
   const [view, setView] = useState<Any>(null);
   useEffect(() => { setPicked([]); }, [on]);
   const all = presetRegexList(name);
-  const hits = all.filter((s) => matchText(q, nameOf(s)));
+  const where: RegexPlace = { kind: 'preset', key: name, api: currentApi() };
+  const hits = searchRx(where, all, q, nameOf);
   const nOn = hits.filter((s) => !s.disabled).length;
   const shown = hits.filter((s) => f === 'all' || (f === 'on') === !s.disabled);
   const seen = shown.map((s) => String(s.id));
@@ -223,24 +244,27 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
         </div>
       )}
       <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
-        add={using && <Btn title={t('新建正则')} onClick={() => { void add(); }}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</Btn>}
+        add={using && <MoreMenu title={t('新建')} items={[
+          { icon: 'fa-file-lines', text: t('新建正则'), onClick: () => { void add(); } },
+          { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(at).then((ok) => { if (ok) { setQ(''); setF('all'); setManaging(true); } }); } },
+        ]}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
         filter={f} onFilter={setF} filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'on', label: t('已开启 {n}', { n: nOn }) }, { value: 'off', label: t('已关闭 {n}', { n: hits.length - nOn }) }]} />
-      <div class="rbt-ps-rx">
-        <SideRows list={shown} render={(s) => {
+      <GroupedRegex scope="preset" at={where} shown={shown} narrow={!!q.trim() || f !== 'all'} managing={on} live={(s) => !s.disabled} allowed={!using || ok} view={!using} nameOf={nameOf} code={(s) => <RxCode s={s} />}
+        picked={picked} onPick={(ids) => setPicked((c) => (ids.every((k) => c.includes(k)) ? c.filter((k) => !ids.includes(k)) : [...new Set([...c, ...ids])]))}
+        row={(s) => {
           const id = String(s.id);
-          return <SideRow key={id} id={id} name={nameOf(s)} sub={<RxCode s={s} lead={!using && !on && s.disabled ? t('已关闭') : undefined} />} off={!!s.disabled || (using && !ok)} nav
+          return <SideRow key={id} id={id} name={nameOf(s)} sub={<RxCode s={s} lead={!using && s.disabled ? t('已关闭') : undefined} />} off={!!s.disabled || (using && !ok)} nav
             lead={using ? <Toggle checked={ok && !s.disabled} disabled={!ok} onChange={(v) => { void setOn('preset', [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} /> : undefined}
-            pick={on ? { on: picked.includes(id), toggle: () => setPicked((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])) } : undefined}
             onClick={() => (using ? open(id) : setView(s))} />;
         }} />
-        {!shown.length && <Empty>{all.length ? t('没有符合的正则') : t('这个预设没有自带正则')}</Empty>}
-      </div>
+      {!shown.length && <Empty>{all.length ? t('没有符合的正则') : t('这个预设没有自带正则')}</Empty>}
       {on && (
         <ManageBar label={t('对选中的正则')} count={chosen.length ? t('已选 {n} 条', { n: chosen.length }) : undefined} onExit={() => setManaging(false)}
           all={{ state: pickState(chosen.length, seen.length), disabled: !seen.length, onClick: () => setPicked(chosen.length === seen.length ? [] : seen) }}>
           <ManageSeg label={t('开启或关闭')} disabled={!chosen.length || busy} options={[
             { key: 'on', text: t('开启'), on: chosenOn(true), onClick: () => { void run(() => setOn('preset', chosen, true, at)); } },
             { key: 'off', text: t('关闭@@开关'), on: chosenOn(false), onClick: () => { void run(() => setOn('preset', chosen, false, at)); } }]} />
+          <GroupPicker groupsList={groupsOf(at)} disabled={!chosen.length || busy} onPick={(to) => { void run(async () => { if (await moveTo(at, chosen, to)) setPicked([]); }); }} onNew={() => { void run(async () => { if (await toNewGroup(at, chosen)) setPicked([]); }); }} />
           <ManageBtn icon="fa-globe" disabled={!chosen.length || busy} onClick={() => { void run(async () => { await moveToGlobal(at, chosen); setPicked([]); }); }}>{t('移到全局')}</ManageBtn>
           <ManageBtn icon="fa-file-export" disabled={!chosen.length || busy} onClick={() => { void exportScripts(all.filter((s) => chosen.includes(String(s.id)))); }}>{t('导出')}</ManageBtn>
           <ManageBtn icon="fa-trash-can" danger disabled={!chosen.length || busy} onClick={() => { void del(); }}>{t('删除')}</ManageBtn>
@@ -323,9 +347,9 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (fresh.value === id) { fresh.value = ''; nameRef.current?.focus(); nameRef.current?.select(); } }, []);
   const [moving, setMoving] = useState(false);
+  const [grouping, setGrouping] = useState(false);
   if (!s) return null;
-  const list = scriptsOf(scope);
-  const at = list.findIndex((x) => String(x.id) === id);
+  const groups = groupsOf(at0);
   const check = checkRegex(find.value);
   const place: number[] = s.placement ?? [];
   const held = scope === 'global' ? heldByCard(`r:${id}`) : null;
@@ -342,8 +366,9 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
   ] : [];
   const items: MoreItem[] = [
     { icon: 'fa-copy', text: t('复制一份'), onClick: () => { void copyScript(scope, id).then((n) => { if (n) onOpen(n); }); } },
-    ...(at > 0 ? [{ icon: 'fa-arrow-up', text: t('往前一位，先运行'), onClick: () => { void reorder(scope, id, -1); } }] : []),
-    ...(at < list.length - 1 ? [{ icon: 'fa-arrow-down', text: t('往后一位，后运行'), onClick: () => { void reorder(scope, id, 1); } }] : []),
+    ...(canStep(scope, id, -1) ? [{ icon: 'fa-arrow-up', text: t('往前一位，先运行'), onClick: () => { void reorder(scope, id, -1); } }] : []),
+    ...(canStep(scope, id, 1) ? [{ icon: 'fa-arrow-down', text: t('往后一位，后运行'), onClick: () => { void reorder(scope, id, 1); } }] : []),
+    { icon: 'fa-folder-open', text: t('移到分组'), next: true, onClick: () => setGrouping(true) },
     scope === 'global'
       ? { icon: 'fa-arrow-right-to-bracket', text: t('移到角色卡或预设'), next: true, onClick: () => setMoving(true) }
       : { icon: 'fa-globe', text: t('移到全局'), onClick: () => { void moveToGlobal(at0, [id]).then((ok) => { if (ok) onGone(); }); } },
@@ -355,7 +380,9 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
       <SideHead title={nameOf(s)} sub={scopeLine(scope)}>
         <Toggle checked={isOn(scope, s)} onChange={(v) => { void setOn(scope, [id], v); }} title={t('启用或停用「{name}」', { name: nameOf(s) })} />
         <Popup title={t('把「{name}」移到', { name: nameOf(s) })} placeholder={t('搜角色卡或预设')} open={moving} onClose={() => setMoving(false)} options={targets} cls="rbt-move">
-          <MoreMenu fill title={nameOf(s)} items={items} />
+          <GroupPop groupsList={groups} cur={groups.find((g) => g.items.includes(id))?.id} open={grouping} onClose={() => setGrouping(false)} onPick={(to) => { void moveTo(at0, [id], to); }} onNew={() => { void toNewGroup(at0, [id]); }}>
+            <MoreMenu fill title={nameOf(s)} items={items} onOpen={() => setGrouping(false)} />
+          </GroupPop>
         </Popup>
       </SideHead>
       {held && <div class="rbt-side-note">{t('「{name}」单独设了要不要用这一条，这里的开关改的是其他聊天。', { name: held })}</div>}

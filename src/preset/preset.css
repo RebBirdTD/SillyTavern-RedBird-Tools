@@ -43,8 +43,6 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty
 .rbt-ps > .rbt-card-section { margin: 0; }
 :is(.rbt-scope, .rbt-panel) .rbt-ps h3.rbt-card-section-title { margin: 0; }
 .rbt-ps-gate { margin: 0; background: var(--g2); }
-.rbt-ps-rx { display: flex; flex-direction: column; gap: 6px; }
-.rbt-ps-rx > .rbt-side-row:not(.on) { background: var(--g2); }
 .rbt-ps.embedded .rbt-ps-wrap > .rbt-ps-group.open { top: 0; }
 .rbt-ps.embedded .rbt-ps-wrap { scroll-margin-top: 0; }
 .rbt-ps-parts { display: flex; flex-direction: column; margin-top: 4px; }
@@ -98,15 +96,15 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }
 .rbt-ps-wrap > .rbt-ps-group:has([role="menu"]) { z-index: 4; }
 /* 每一条都是一块卡片，收起、展开、管理时都是，展开只是变高（和世界书编辑器一样）。分组里外的条目同一种底色 */
-.rbt-ps .rbt-ps-list { --rbt-ps-item: var(--g2); --rbt-ps-item-h: var(--g2h); }
-.rbt-ps .rbt-ps-list > .rbt-ps-ones { display: flex; flex-direction: column; gap: 6px; border-radius: 0; background: none; }
-.rbt-ps .rbt-ps-list .rbt-ps-inner { display: flex; flex-direction: column; gap: 4px; padding: 4px 4px 4px 12px; }
-.rbt-ps .rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick, .rbt-ps-viewitem) { position: relative; border-radius: var(--rbd-r-m); background: var(--rbt-ps-item); }
-.rbt-ps .rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-pick):hover, .rbt-ps .rbt-ps-list .rbt-ps-viewitem:has(> .rbt-ps-row:hover) { background: var(--rbt-ps-item-h); }
-.rbt-ps .rbt-ps-list .rbt-ps-inner :is(.rbt-ps-row, .rbt-ps-cardhead, .rbt-ps-cardbody) { padding-inline: 8px; }
-.rbt-ps .rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-pick.picked { background: var(--accent-soft); }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) { --rbt-ps-item: var(--g2); --rbt-ps-item-h: var(--g2h); }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) > .rbt-ps-ones { display: flex; flex-direction: column; gap: 6px; border-radius: 0; background: none; }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-inner { display: flex; flex-direction: column; gap: 4px; padding: 4px 4px 4px 12px; }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick, .rbt-ps-viewitem, .rbt-side-row:not(.on)) { position: relative; border-radius: var(--rbd-r-m); background: var(--rbt-ps-item); }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-pick, .rbt-side-row:not(.on)):hover, :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-viewitem:has(> .rbt-ps-row:hover) { background: var(--rbt-ps-item-h); }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-inner :is(.rbt-ps-row, .rbt-ps-cardhead, .rbt-ps-cardbody) { padding-inline: 8px; }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-pick.picked { background: var(--accent-soft); }
 .rbt-ps-c { color: var(--t2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rbt-ps-n { color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rbt-ps-n { flex: none; white-space: nowrap; color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .rbt-ps-sub { min-width: 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-ps-row.off :is(.rbt-ps-main, .rbt-ps-c), .rbt-ps-group.off :is(.rbt-ps-gname, .rbt-ps-n), .rbt-ps-pick.off .rbt-wi-main { opacity: 0.5; }
 .rbt-ps-card .rbt-ps-cardhead > .rbt-pick { width: auto; min-width: 0; }
@@ -120,6 +118,19 @@ pre.rbt-ps-sent { margin: 0; max-height: 320px; overflow: auto; padding: 10px 12
 .rbt-ps-fields { display: flex; flex-wrap: wrap; gap: 20px 16px; margin-top: 4px; }
 .rbt-ps-more { display: flex; flex-direction: column; gap: 8px; }
 .rbt-ps-card .rbt-wi-moretoggle { margin-top: 4px; }
+
+/* 正则：行是左边栏那种（ui/side.css），底板和提示词一样 */
+.rbt-rg[hidden] { display: none; }
+/* 手机上列表直接放在页面底色上，停在上面的工具栏也用这个底色 */
+@media (max-width: 1000px) { .rbt-lb.side.managing:has(~ .rbt-rg) { background: var(--rbd-bg1); } }
+.rbt-rg.side + .rbt-rg.side { margin-top: 6px; }
+/* 电脑上左边栏的底色和条目底板一样：没分组的条目换一种看得见的底板 */
+@media (min-width: 1001px) { .rbt-rg.side > .rbt-ps-ones { --rbt-ps-item: color-mix(in srgb, var(--t1) 5%, transparent); --rbt-ps-item-h: color-mix(in srgb, var(--t1) 9%, transparent); } }
+.rbt-rg.rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-side-row { margin: 0; padding: 0 12px; border-radius: var(--rbd-r-m); }
+.rbt-rg.rbt-ps-list.rbt-rg .rbt-ps-inner > .rbt-side-row { padding-inline: 8px; }
+.rbt-rg .rbt-ps-inner > .rbt-ps-pick { padding-left: 4px; }
+/* 左边栏里没有停在上面的标签行：组标题跟着列表滚 */
+.rbt-rg.side .rbt-ps-wrap > .rbt-ps-group.open { position: static; }
 
 /* 管理 */
 .rbt-ps-pick { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 4px 0 8px; }

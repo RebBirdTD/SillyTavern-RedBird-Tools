@@ -476,7 +476,7 @@ function bookOptions(book: string, filter: BookFilter, pick: (name: string) => v
   return [...names.filter((n) => used.has(n)), ...names.filter((n) => !used.has(n))].flatMap((name) => {
     const o = bookOwner(name, s, globals);
     const ok = filter === 'all' || (filter === 'chat' ? used.has(name) : filter === 'global' ? globals.includes(name) : (filter === 'linked') === !!o.cards.length);
-    return ok ? [{ key: name, title: name, sub: o.text, subLeads: o.cards.map((c) => thumbnailUrl(c.avatar)), selected: name === book, onPick: () => pick(name) }] : [];
+    return ok ? [{ key: name, title: name, sub: o.text, subLeads: o.cards.map((c) => thumbnailUrl(c.avatar)), selected: name === book, first: used.has(name), onPick: () => pick(name) }] : [];
   });
 }
 
@@ -544,7 +544,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
   const close = () => { setOpen(false); setFilter('all'); };
   const act = (f: () => void) => () => { close(); f(); };
   return (
-    <Popup title={t('切换世界书')} placeholder={t('搜索世界书')} open={show} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search
+    <Popup folders="world" title={t('切换世界书')} placeholder={t('搜索世界书')} open={show} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search
       tools={(n) => (
         <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[
@@ -671,7 +671,7 @@ function EnabledBooks({ on }: { on: string[] }) {
           <button type="button" aria-label={t('不再启用「{name}」', { name })} title={t('不再启用')} onClick={() => { void toggleGlobal(name, false); }}><i class="fa-solid fa-xmark" /></button>
         </span>
       ))}
-      <Popup title={t('启用世界书')} placeholder={t('搜世界书名字')} open={open} onClose={() => setOpen(false)} cls="rbt-wi-bookpop"
+      <Popup folders="world" title={t('启用世界书')} placeholder={t('搜世界书名字')} open={open} onClose={() => setOpen(false)} cls="rbt-wi-bookpop"
         options={rest.map((name) => ({ key: name, title: name, onPick: () => { setOpen(false); void toggleGlobal(name, true); } }))}>
         <button type="button" class="rbt-wi-chip add" disabled={!rest.length} onClick={() => setOpen(!open)}><i class="fa-solid fa-plus" /> {t('添加')}</button>
       </Popup>
@@ -796,7 +796,7 @@ function MoveTo({ book, open, onClose, onPick, children }: { book: string; open:
   // 每个收起的条目都有一个：没打开时不列书
   const names = open ? bookNames().filter((n) => n !== book) : [];
   return (
-    <Popup title={keep ? t('复制到世界书') : t('移动到世界书')} placeholder={t('搜世界书名字')} open={open} onClose={onClose} cls="rbt-wi-bookpop rbt-wi-movepop"
+    <Popup folders="world" title={keep ? t('复制到世界书') : t('移动到世界书')} placeholder={t('搜世界书名字')} open={open} onClose={onClose} cls="rbt-wi-bookpop rbt-wi-movepop"
       top={<div class="rbt-vseg rbt-wi-seg sm" role="group">
         <button type="button" class={!keep ? 'on' : ''} aria-pressed={!keep} onClick={() => setKeep(false)}>{t('移动')}</button>
         <button type="button" class={keep ? 'on' : ''} aria-pressed={keep} onClick={() => setKeep(true)}>{t('复制@@拷贝')}</button>
