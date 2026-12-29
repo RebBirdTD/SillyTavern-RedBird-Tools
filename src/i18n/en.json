@@ -2418,5 +2418,14 @@
   "没能复制。请长按或选中文字再复制。": "Couldn't copy. Long-press or select the text, then copy it.",
   "编辑提示词": "Edit prompt",
   "暂无发送内容": "No content to send",
-  "上一个操作还没完成，请稍后再试。": "The last action hasn't finished yet. Try again in a moment."
+  "上一个操作还没完成，请稍后再试。": "The last action hasn't finished yet. Try again in a moment.",
+  "查找聊天记录": "Find in chat",
+  "共 {n} 楼": "{n} {n|message|messages}",
+  "楼层号或文字": "Message number or text",
+  "{n} 楼里有「{word}」": "“{word}” in {n} {n|message|messages}",
+  "这个聊天的楼层号是 #0 到 #{n}。": "Messages in this chat are numbered #0 to #{n}.",
+  "要先加载 {n} 楼": "Loads {n} {n|message|messages} first",
+  "正在加载，还有 {n} 楼": "Loading, {n} left",
+  "在聊天里打开 #{n}": "Open #{n} in chat",
+  "没能在聊天里打开第 {n} 楼，请再试一次。": "Couldn't open message #{n} in the chat. Try again."
 }

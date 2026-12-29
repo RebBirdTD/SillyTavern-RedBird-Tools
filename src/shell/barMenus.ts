@@ -26,8 +26,8 @@ interface BarMenu extends EditableMenu {
 const WAND_NATIVE = new Set(['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'token_counter', 'translate'].map((x) => `${x}_wand_container`));
 /** 酒馆自带里常用的：默认留在外面 */
 const WAND_COMMON = new Set(['attachFile', 'sd_gen']);
-/** ☰ 里酒馆自带的，按默认的顺序；后一半默认在「更多」 */
-const CHAT_COMMON = ['regenerate', 'continue', 'impersonate', 'toggle_AN', 'start_new_chat', 'select_chat', 'back_to_main', 'close_chat'].map((x) => `option_${x}`);
+/** ☰ 里酒馆自带的（和我们的「查找聊天记录」），按默认的顺序；后一半默认在「更多」 */
+const CHAT_COMMON = ['regenerate', 'continue', 'impersonate', 'toggle_AN', 'find', 'start_new_chat', 'select_chat', 'back_to_main', 'close_chat'].map((x) => (x === 'find' ? 'rbt_find_chat' : `option_${x}`));
 const CHAT_RARE = ['new_bookmark', 'delete_mes', 'convert_to_group', 'toggle_CFG', 'toggle_logprobs'].map((x) => `option_${x}`);
 
 /** 条目的字。菜单收着时也要读得到，所以不用 innerText；条目里自己藏起来的那几个字不算 */

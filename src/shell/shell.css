@@ -2184,3 +2184,34 @@ body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(10
   .rbt-asheet-items .rbt-tag-new:has(+ .rbt-hf-note) { border-bottom: 0; padding-bottom: var(--rbd-s-2); }
   .rbt-asheet .rbt-tag-group { padding: var(--rbd-s-3) var(--rbd-s-4) 4px; }
 }
+
+/* ── 查找聊天记录 ── */
+.rbt-sheet2.rbt-fc { height: min(720px, 88vh); }
+.rbt-fc .rbt-sheet2-t { flex-direction: row; align-items: baseline; gap: 8px; }
+.rbt-fc > .rbt-sheet2-body { flex: 1; min-height: 0; padding: 0; gap: 0; overflow: hidden; }
+.rbt-fc-bar { flex: none; padding: 2px 16px 12px; border-bottom: 1px solid var(--rbd-hairline); }
+.rbt-fc-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 16px 16px; }
+.rbt-fc-f { padding: 12px; margin: 0 -12px; border-radius: var(--rbd-r-m); }
+.rbt-fc-f.on { background: color-mix(in srgb, var(--rbd-text1) 8%, transparent); }
+.rbt-fc-hb { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.rbt-fc-h { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--rbd-text2); font-size: 13px; white-space: nowrap; }
+.rbt-fc-h > img { flex: none; width: 24px; height: 24px; border-radius: 999px; object-fit: cover; }
+.rbt-fc-h > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--rbd-text1); font-weight: 600; }
+.rbt-fc-h > span { font-variant-numeric: tabular-nums; }
+.rbt-fc-h > small { margin-left: auto; color: var(--rbd-text3); font-size: 12px; opacity: 1; }
+.rbt-swp-text.rbt-fc-text { overflow: visible; padding: 6px 0 0 32px; line-height: 1.7; }
+.rbt-fc-text > :last-child { margin-bottom: 0; }
+/* 状态栏的代码在这里只当文字：太长的在框里滚 */
+.rbt-fc-text pre { max-height: 160px; overflow: auto; }
+.rbt-fc-text img { max-height: 240px; }
+.rbt-fc mark { border-radius: var(--rbd-r-xs); background: color-mix(in srgb, var(--rbd-accent) 30%, transparent); color: inherit; }
+.rbt-fc .rbt-empty > small { display: block; margin-top: 4px; font-size: 12px; opacity: 1; }
+.rbt-fc-n { display: block; padding-top: 8px; color: var(--rbd-text2); font-size: 12px; opacity: 1; }
+.rbt-fc-hit { display: block; box-sizing: border-box; width: 100%; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: var(--rbd-r-s); background: color-mix(in srgb, var(--rbd-text1) 5%, transparent); color: var(--rbd-text1); font: inherit; text-align: start; cursor: pointer; }
+.rbt-fc-hit:hover { background: color-mix(in srgb, var(--rbd-text1) 9%, transparent); }
+.rbt-fc-piece { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rbt-fc > .rbt-sheet2-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--rbd-hairline); }
+.rbt-fc > .rbt-sheet2-foot > small { flex: 1; min-width: 0; color: var(--rbd-text2); font-size: 12px; opacity: 1; }
+@media (max-width: 1000px) {
+  .rbt-fc > .rbt-sheet2-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}

@@ -65,6 +65,7 @@ import { installBarMenus } from './shell/barMenus';
 import { installMesMenu } from './shell/mesMenu';
 import { installMenuSwitches, menuPicked, setMenuPicked } from './shell/menuLayout';
 import { SwipesHost } from './shell/Swipes';
+import { FindChatHost, installFindChat } from './shell/FindChat';
 import { MenuEditorHost } from './shell/MenuEditor';
 import { installToLatest } from './shell/toLatest';
 import { installOlder } from './shell/older';
@@ -527,10 +528,11 @@ async function init(): Promise<void> {
   const shellRoot = document.createElement('div');
   shellRoot.id = 'rbt-shell-root';
   document.body.appendChild(shellRoot);
-  render(<><Shell /><SheetHost /><ImportDialog /><MenuEditorHost /><SwipesHost /></>, shellRoot);
+  render(<><Shell /><SheetHost /><ImportDialog /><MenuEditorHost /><SwipesHost /><FindChatHost /></>, shellRoot);
 
   addMenuButton();
   installOrbs();
+  installFindChat();
   installBarMenus();
   addSettingsDrawer();
   addSlashCommand();

@@ -203,6 +203,55 @@ export async function loadOlder(n: number, auto = false): Promise<void> {
   }
 }
 
+/** 要显示这一楼，得先加载多少楼。0 = 已经在聊天里 */
+export const floorsBefore = (id: number): number => { const from = chat && idOf(firstMes(chat)); return from > id ? from - id : 0; };
+
+/** 去很早的一楼时每批加载多少。每批都要把整个聊天重新排版，批次分得太小反而更慢（360 楼：每批 20 楼要 16 秒，一次加载完要 5 秒） */
+const BATCH = 100;
+
+/**
+ * 把聊天滚到某一楼，没加载的先加载。分批加载，每批之间能看到还差多少，也能停：一次加载几千楼，页面会很久没反应。
+ * step 每批以后告诉外面还差几楼，返回 false 就停。
+ */
+export async function showFloor(id: number, step: (left: number) => boolean): Promise<boolean> {
+  if (hostManagesChat()) {
+    // 滚到哪由 TT 管：用酒馆自己的跳楼命令
+    await ctx().executeSlashCommandsWithOptions?.(`/chat-jump ${id}`);
+    return true;
+  }
+  const st = await stModule('/script.js');
+  for (let i = 0; busy && i < 50; i++) await new Promise((r) => setTimeout(r, 100)); // 正好在自动加载：等它做完
+  if (busy || typeof st?.showMoreMessages !== 'function') return false;
+  const at = chatId();
+  busy = true;
+  // 中途停下时，回到原来正在看的地方。中间几批不对位置：每对一次都要重新排版，会慢一倍
+  const keep = hold();
+  /** 让页面画一下：先看到「正在加载」和还差多少 */
+  const paint = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r)));
+  try {
+    for (let left = floorsBefore(id); left > 0;) {
+      await paint();
+      placeButton();
+      await st.showMoreMessages(Math.min(left, BATCH));
+      const now = floorsBefore(id);
+      if (chatId() !== at || now >= left || !step(now)) { keep.watch(); return false; }
+      left = now;
+    }
+  } catch (e) {
+    release?.();
+    console.warn('[RedBird] 加载更早的消息失败', e);
+    return false;
+  } finally {
+    busy = false;
+    label();
+  }
+  const mes = chat.querySelector(`:scope > .mes[mesid="${id}"]`);
+  if (!mes) return false;
+  scrollChat(chat.scrollTop + mes.getBoundingClientRect().top - chat.getBoundingClientRect().top);
+  hold().watch(); // 上面的图片和前端界面还会撑开，停在这一楼
+  return true;
+}
+
 const atBottom = () => chat.scrollHeight - chat.scrollTop - chat.clientHeight < 48;
 
 /**

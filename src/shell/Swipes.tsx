@@ -7,7 +7,8 @@ import { NowTag } from '../ui/common';
 import { Btn, IconBtn } from '../ui/Btn';
 import { ModeBtn } from '../ui/TitleBtn';
 import { t } from '../i18n/i18n';
-import { chatBusy, chatId, confirmText, ctx, escHtml, toast } from '../st/st';
+import { chatBusy, chatId, confirmText, ctx, toast } from '../st/st';
+import { mesHtml, mesTime } from '../st/mesHtml';
 import { copyText } from '../st/copy';
 import { Sheet } from '../ui/Sheet';
 import { compact } from './Shell';
@@ -38,8 +39,7 @@ function Swipes({ id }: { id: number }) {
   /** 手机上列表平时不标「正在看」的那条；用数字跳过去以后标出来 */
   const jumped = useRef(false);
   const can = canUseSwipe(id);
-  // 开场白里的宏（比如改变量的）酒馆显示时就会执行。这里只是看看：除了 {{user}} {{char}}，带宏的照原文显示
-  const html = useMemo(() => (list[i].replace(/\{\{(?:user|char)\}\}/gi, '').includes('{{') ? `<div class="rbt-swp-raw">${escHtml(list[i])}</div>` : String(ctx().messageFormatting(list[i], m.name, !!m.is_system, false, id) ?? '')), [i, list[i]]);
+  const html = useMemo(() => mesHtml(list[i], m, id), [i, list[i]]);
 
   const close = () => { swipesOf.value = null; };
   const go = (d: number) => setAt((x) => Math.min(Math.max(Math.min(x, list.length - 1) + d, 0), list.length - 1));
@@ -129,9 +129,7 @@ function Swipes({ id }: { id: number }) {
     return () => { stop = true; };
   }, [list.length]);
   const facts = (k: number): string => {
-    const when = m.swipe_info?.[k]?.send_date;
-    const d = when ? ctx().timestampToMoment?.(when) : null;
-    return [d?.isValid?.() ? d.format(d.year() === new Date().getFullYear() ? 'M/D HH:mm' : 'YYYY/M/D HH:mm') : '', t('{n} 字', { n: list[k].length }), tokens[list[k]] === undefined ? '' : `${tokens[list[k]]} tk`].filter(Boolean).join(' · ');
+    return [mesTime(m.swipe_info?.[k]?.send_date), t('{n} 字', { n: list[k].length }), tokens[list[k]] === undefined ? '' : `${tokens[list[k]]} tk`].filter(Boolean).join(' · ');
   };
   const jump = (v: string) => { const n = Number.parseInt(v, 10); if (n >= 1 && n <= list.length) { jumped.current = true; setAt(n - 1); } };
 
