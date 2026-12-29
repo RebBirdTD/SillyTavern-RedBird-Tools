@@ -270,7 +270,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
   const theme = look ? look.id : currentStTheme();
   return (
     <Section title={t('全局美化')} hint={t('默认应用于所有角色卡，单独绑定的美化优先。')}>
-      <div class="rbt-look-set">
+      <div class={`rbt-look-set ${compact.value && open ? 'pin' : ''}`}>
         <LookPicker list={list} />
         {look && <Preview look={look} avatar={avatar} />}
         <FoldHead class="rbt-look-fold" title={t('自定义')} value={open ? undefined : look ? t('颜色、背景图、字体、头像') : t('字号、头像')} tone="dim" open={open} onToggle={() => { customOpen.value = !open; }} />
