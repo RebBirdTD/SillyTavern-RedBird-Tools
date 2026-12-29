@@ -20,6 +20,7 @@ import { openDrawer } from '../shell/drawers';
 import { openWorldInST } from './pages/parts';
 import { t } from '../i18n/i18n';
 import { LinkBtn } from './Btn';
+import { SentText } from './SentText';
 import { personaName, personaThumb } from '../st/personas';
 import { ownPanel, showExtension } from '../ext/state';
 import { openExtensionBox, openScriptManager } from './pages/GlobalPage';
@@ -141,7 +142,7 @@ function ItemText({ it, r, link }: { it: SentItem; r: Round; link: boolean }) {
   const to = link ? linkOf(it, r) : null;
   return (
     <div class="rbt-sent-text">
-      <pre class="rbt-content">{it.text.trim()}</pre>
+      <SentText text={it.text.trim()} />
       {(facts || to) && <div class="rbt-sent-foot"><span>{facts}</span>{to && <Link link={to} />}</div>}
     </div>
   );

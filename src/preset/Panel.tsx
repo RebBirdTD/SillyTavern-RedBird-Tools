@@ -22,6 +22,7 @@ import { NotesBio, NotesSection } from '../ui/pages/parts';
 import { PresetSettings, presetCards } from '../ui/pages/GlobalToolbox';
 import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage';
 import { Sheet } from '../ui/Sheet';
+import { SentText } from '../ui/SentText';
 import { focusSection, openDetail, openGlobal } from '../ui/views';
 import { PresetRegex, presetRegexList } from '../ext/RegexPanel';
 import { BookFaces, Chev, NumBox } from '../wi/Editor';
@@ -604,7 +605,7 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
           {sent && <Btn small aria-expanded={showSent} onClick={() => setShowSent(!showSent)}>{showSent ? t('收起发送内容预览') : t('预览发送内容')} <i class={`fa-solid ${showSent ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" /></Btn>}
           {def !== undefined && def !== p.content && <Btn small onClick={() => { const was = p.content; const at = currentPresetName(); edit({ content: def }); toast('success', t('已恢复默认内容。点这里撤销。'), t('预设'), { timeOut: 10000, onclick: () => { if (currentPresetName() === at && promptOf(p.identifier)?.content === def) edit({ content: was }); } }); }}><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true" /> {t('恢复默认内容')}</Btn>}
         </div>
-        {showSent && sent && <pre class="rbt-ps-sent">{sent}</pre>}
+        {showSent && sent && <SentText text={sent} />}
         {canPlace(p) && <div class="rbt-ps-fields">
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('以谁的身份发送')}</span><Select title={t('以谁的身份发送')} value={p.role || 'system'} options={ROLES} onChange={(role) => edit({ role })} /></div>
           <div class="rbt-wi-f"><span class="rbt-wi-label">{t('插入位置')}</span><Select title={t('插入位置')} value={inChat(p) ? 1 : 0} options={[{ value: 0, label: t('按顺序'), sub: t('排在列表里的位置') }, { value: 1, label: t('聊天记录里'), sub: t('插在倒数第几条消息前') }]}
