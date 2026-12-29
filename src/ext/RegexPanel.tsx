@@ -123,7 +123,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const move = (job: (at: RegexPlace | null, ids: string[]) => Promise<boolean>) => { const s = from[0]; void run(async () => { if (await job(places[s], byScope(s))) setPicked([]); }); };
   /** 新建分组放在哪：正在看的那个来源，看全部时是全局 */
   const groupIn: RxScope = f === 'preset' || f === 'card' ? f : 'global';
-  const newGroup = () => { void addGroup(places[groupIn]).then((ok) => { if (ok) { q.value = ''; if (f === 'off') filter.value = 'all'; managing.value = true; } }); };
+  const newGroup = () => { void addGroup(places[groupIn], t('更多 › 移到分组')).then((ok) => { if (ok) { q.value = ''; if (f === 'off') filter.value = 'all'; managing.value = true; } }); };
   const add = async (scope: RxScope) => {
     q.value = ''; filter.value = 'all';
     const id = await createScript(scope);
@@ -243,7 +243,7 @@ export function PresetRegex({ name, phone, using, managing: on, setManaging }: {
           <Toggle checked={ok} onChange={(v) => setAllowed('preset', v)} title={t('允许这个预设的正则运行')} />
         </div>
       )}
-      <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length} onManage={using ? () => setManaging(!on) : undefined}
+      <ListBar cls="rbt-ps-tools" line phone={phone} q={q} setQ={setQ} placeholder={t('搜索正则')} managing={on} noManage={!all.length && !groupsOf(at).length} onManage={using ? () => setManaging(!on) : undefined}
         add={using && <MoreMenu title={t('新建')} items={[
           { icon: 'fa-file-lines', text: t('新建正则'), onClick: () => { void add(); } },
           { icon: 'fa-folder-plus', text: t('新建分组'), next: true, onClick: () => { void addGroup(at).then((ok) => { if (ok) { setQ(''); setF('all'); setManaging(true); } }); } },
@@ -381,7 +381,7 @@ export function RegexDetail({ scope, id, onOpen, onGone, inSheet }: { scope: RxS
         <Toggle checked={isOn(scope, s)} onChange={(v) => { void setOn(scope, [id], v); }} title={t('启用或停用「{name}」', { name: nameOf(s) })} />
         <Popup title={t('把「{name}」移到', { name: nameOf(s) })} placeholder={t('搜角色卡或预设')} open={moving} onClose={() => setMoving(false)} options={targets} cls="rbt-move">
           <GroupPop groupsList={groups} cur={groups.find((g) => g.items.includes(id))?.id} open={grouping} onClose={() => setGrouping(false)} onPick={(to) => { void moveTo(at0, [id], to); }} onNew={() => { void toNewGroup(at0, [id]); }}>
-            <MoreMenu fill title={nameOf(s)} items={items} onOpen={() => setGrouping(false)} />
+            <MoreMenu fill title={nameOf(s)} items={items} onOpen={() => { setGrouping(false); setMoving(false); }} />
           </GroupPop>
         </Popup>
       </SideHead>

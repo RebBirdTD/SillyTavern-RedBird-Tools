@@ -44,6 +44,7 @@ import { effect } from '@preact/signals';
 import { watchStatusBar } from './look/statusBar';
 import { watchBackground } from './look/bgShade';
 import { installCardLook } from './look/cardLook';
+import { watchPresetSwitch } from './st/regexStore';
 import { APP_NAME, ctx, preloadModules, reloadChatSafe, saveSettings, settings, toast } from './st/st';
 import { DEFAULT_THINK_TAGS, parseThinkTags, prefixTag } from './core/think';
 import { installThinkFold, refreshThinkFold, thinkFoldSupported, thinkTags } from './tools/thinkFold';
@@ -324,6 +325,7 @@ async function init(): Promise<void> {
   await withTimeout(installStore(), 5000, false, '读取工具箱存档');
   mark('工具箱存档读完');
   installModelGuard();
+  watchPresetSwitch();
   // 旧版「记住的配套」转成本卡专用（store 合并回来的旧格式，读的时候也会再转）
   migrateAll();
   // 世界书的迁移要知道哪本书是哪张卡的：角色列表读完（酒馆准备好）再转一遍。已经准备好时酒馆会马上调用

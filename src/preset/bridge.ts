@@ -336,11 +336,17 @@ async function saveNow(): Promise<void> {
   const body = structuredClone(o.getChatCompletionPreset());
   // 和改专用模型、预设正则、预设脚本排一条队：它们也是存整份预设，同时存会互相盖掉。
   // 排队时它们写进文件的那几项（这里点保存的时候还没有），以文件里的为准
-  const was = texts(savedPreset(name));
+  // extensions 里一项一项比：正则、提示词分组都在里面，整个换掉会丢了没保存的分组改动
+  const parts = (o: Any): Any[] => { const { extensions, ...rest } = o ?? {}; return [rest, extensions ?? {}]; };
+  const was = parts(savedPreset(name)).map(texts);
   const done = await regexJob(async () => {
     const file = savedPreset(name);
-    const now = texts(file);
-    for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[key] !== now[key]) { if (key in now) body[key] = structuredClone(file[key]); else delete body[key]; }
+    parts(file).forEach((from, i) => {
+      const now = texts(from), old = was[i];
+      const changed = [...new Set([...Object.keys(old), ...Object.keys(now)])].filter((key) => old[key] !== now[key]);
+      const to = i && changed.length ? (body.extensions ??= {}) : body;
+      for (const key of changed) { if (key in now) to[key] = structuredClone(from[key]); else delete to[key]; }
+    });
     // 没存上时酒馆会弹通知
     try { await manager.savePreset(name, body, { skipUpdate: true }); } catch (e) { console.error('[RedBird] could not save the preset', e); return false; }
     const saved = savedPreset(name);

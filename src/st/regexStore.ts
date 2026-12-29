@@ -6,7 +6,7 @@
  * 内存里一变就通知 onRegexWritten：酒馆自己的正则列表记着旧的内容和位置，不重画的话，在那里点一下会写回旧的。
  */
 import { ensureIds, insertUnique, type RegexLike } from '../core/regexList';
-import { readRxGroups, type RxGroup } from '../core/regexGroups';
+import { readRxGroups, settleGroups, type RxGroup } from '../core/regexGroups';
 import { ctx, currentCharacter, loaded, saveSettings, settings, stModule, type Any } from './st';
 
 export type RegexPlace = { kind: 'global' } | { kind: 'card'; key: string } | { kind: 'preset'; key: string; api: string };
@@ -52,9 +52,11 @@ export function readRegex(at: RegexPlace): Any[] | null {
 
 /** 这个地方的分组 */
 export function readGroups(at: RegexPlace): RxGroup[] {
-  if (at.kind === 'global') return readRxGroups(settings().regexGroups);
-  if (at.kind === 'card') return readRxGroups(findCard(at.key)?.char.data?.extensions?.[GROUPS]);
-  return storedPreset(at.api, at.key) ? readRxGroups(manager(at.api).readPresetExtensionField({ name: at.key, path: GROUPS })) : [];
+  const raw = at.kind === 'global' ? settings().regexGroups
+    : at.kind === 'card' ? findCard(at.key)?.char.data?.extensions?.[GROUPS]
+    : storedPreset(at.api, at.key) && manager(at.api).readPresetExtensionField({ name: at.key, path: GROUPS });
+  const groups = readRxGroups(raw);
+  return groups.length ? settleGroups((readRegex(at) ?? []).map((s) => String(s.id)), groups) : groups;
 }
 
 /** 全局的改在内存里，酒馆过一会儿存。读和写在同一步里做完，不用排队。 */
@@ -100,17 +102,42 @@ async function writeCard(avatar: string, list: Any[], groups?: RxGroup[]): Promi
 
 async function writePreset(api: string, name: string, list: Any[], groups?: RxGroup[]): Promise<void> {
   const pm = manager(api);
-  const was = { regex_scripts: pm.readPresetExtensionField({ name, path: 'regex_scripts' }) ?? [], ...(groups && { [GROUPS]: pm.readPresetExtensionField({ name, path: GROUPS }) ?? [] }) };
   // 存着的和正在用的一起改：酒馆要等存完才改存着的那份，这时重新选一次预设，会把旧的换回来
-  const put = (value: Any): void => {
-    const live = pm.getSelectedPresetName?.() === name ? pm.getPresetList?.().settings : null;
-    for (const o of [storedPreset(api, name), live]) if (o) o.extensions = { ...(o.extensions ?? {}), ...value };
-    written();
-  };
   if (!storedPreset(api, name)) throw new Error('preset');
-  put({ regex_scripts: list, ...(groups && { [GROUPS]: groups }) });
+  const both: Any[] = [storedPreset(api, name), pm.getSelectedPresetName?.() === name ? pm.getPresetList?.().settings : null].filter(Boolean);
+  const was = both.map((o) => ({ regex_scripts: o.extensions?.regex_scripts ?? [], ...(groups && { [GROUPS]: o.extensions?.[GROUPS] ?? [] }) }));
+  const put = (o: Any, value: Any): void => { o.extensions = { ...(o.extensions ?? {}), ...value }; };
+  for (const o of both) put(o, { regex_scripts: list, ...(groups && { [GROUPS]: groups }) });
+  written();
   // 分组已经放进去了：酒馆存的是整个预设，存一次就够
-  try { await pm.writePresetExtensionField({ name, path: 'regex_scripts', value: list }); } catch (e) { put(was); throw e; }
+  try { await pm.writePresetExtensionField({ name, path: 'regex_scripts', value: list }); } catch (e) {
+    // 等的时候换了预设，正在用的那份已经是别的预设的了，不能往里面放
+    both.forEach((o, i) => { if (i === 0 || pm.getSelectedPresetName?.() === name) put(o, was[i]); });
+    written();
+    saveSettings(); // 酒馆先存设置、再存预设文件：设置里可能已经是新的，也要改回去
+    throw e;
+  }
+}
+
+// 正在换预设时，名字已经是新的，内容还是旧预设的：等内容换好再读，不然会把旧预设的正则写进新预设。
+// 听「换之前」「换之后」两个事件：酒馆自己的那个 Promise 还要等玩家回答「要不要启用预设里的正则」，太晚了
+let switching = 0;
+let applied: Promise<void> = Promise.resolve();
+let done: () => void = () => {};
+export function watchPresetSwitch(): void {
+  const c = ctx(), es = c.eventSource, et = c.eventTypes;
+  if (!et?.OAI_PRESET_CHANGED_BEFORE || !et?.OAI_PRESET_CHANGED_AFTER || typeof es?.makeFirst !== 'function') return;
+  es.makeFirst(et.OAI_PRESET_CHANGED_BEFORE, () => { if (!switching++) applied = new Promise((r) => { done = r; }); });
+  es.makeFirst(et.OAI_PRESET_CHANGED_AFTER, () => { if (switching && !--switching) done(); });
+}
+async function presetSettled(): Promise<void> {
+  if (!switching) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('preset')), 10000); });
+  // 换到一半出错的，不会有「换之后」：看酒馆的 Promise
+  const now = (): unknown => loaded.openai?.getPresetApplicationPromise?.() ?? applied, mine = now();
+  const over = Promise.resolve(mine).catch(() => {}).then(() => { if (now() === mine) { switching = 0; done(); } });
+  try { await Promise.race([applied, over, late]); } finally { clearTimeout(timer); }
 }
 
 /** 排队里用的读写：读之前先把没读完整的卡读全；写要等真的存上，没存上会报错。must：写全局时，要确认存上的那几条。 */
@@ -121,6 +148,7 @@ const io: RegexIO = {
     // 酒馆刷新角色列表时，会先把列表清空：等它回来，不能当成卡不在了
     for (let i = 0; at.kind === 'card' && i < 100 && !ctx().characters?.length; i++) await sleep(100);
     if (at.kind === 'card') { const f = findCard(at.key); if (f?.char.shallow) await ctx().unshallowCharacter?.(f.chid); }
+    if (at.kind === 'preset' && at.api === 'openai') await presetSettled();
     return readRegex(at);
   },
   write: async (at, list, must = list, groups) => {

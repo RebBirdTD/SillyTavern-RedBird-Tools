@@ -64,7 +64,8 @@ export function qrState(): 'off' | 'noInput' | 'gone' | 'hidden' | 'moved' | 'sh
   if (!button) return 'off';
   if (!document.getElementById('send_form')?.getClientRects().length) return 'noInput'; // 在首页：整个输入栏都没显示，看不出来
   if (!button.isConnected) return 'gone';
-  const b = button.querySelector('.qr--button')!;
+  const b = button.querySelector('.qr--button');
+  if (!b) return 'moved';
   const r = b.getBoundingClientRect(), c = getComputedStyle(b);
   if (!r.width || !r.height || c.visibility === 'hidden' || Number(c.opacity) < 0.05) return 'hidden';
   return button.closest('#send_form, #qr--popout') ? 'shown' : 'moved';

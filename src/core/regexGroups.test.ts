@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBlocks, groupOn, moveInto, readRxGroups, rxBlocks, stepBlocks, type RxGroup } from './regexGroups';
+import { applyBlocks, groupOn, moveInto, readRxGroups, rxBlocks, settleGroups, stepBlocks, type RxGroup } from './regexGroups';
 import { moveRow, nudgeRow, type Row } from './rows';
 
 const G = (id: string, ...items: string[]): RxGroup => ({ id, name: id.toUpperCase(), items });
@@ -52,5 +52,23 @@ describe('regex groups', () => {
     expect(moveRow(b, rows, 0, 3, () => true)).toEqual([{ g: 'g', ids: ['b', 'a', 'c'] }, { ids: ['d'] }]);
     expect(moveRow(b, rows, 3, 4, () => true, true)).toEqual([{ ids: ['a'] }, { g: 'g', ids: ['b'] }, { ids: ['c'] }, { ids: ['d'] }]);
     expect(nudgeRow(rows, 1, 1)).toBe(5);
+  });
+  it('keeps only regexes that run next to each other in a group', () => {
+    const items = (order: string, ...g: RxGroup[]) => settleGroups([...order], g).map((x) => x.items.join(''));
+    expect(items('abcd', G('g', 'b', 'c'))).toEqual(['bc']);
+    // 移走又移回来的排在最后；在酒馆里拖开的
+    expect(items('acdb', G('g', 'a', 'b'))).toEqual(['a']);
+    expect(items('axbc', G('g', 'a', 'b', 'c'))).toEqual(['bc']);
+    // 已经删掉的先留着
+    expect(items('ac', G('g', 'a', 'gone'), G('e'))).toEqual(['agone', '']);
+  });
+  it('replays a drag on a list that changed meanwhile', () => {
+    const drawn: Row[] = [...'abcd'].map((id) => ({ kind: 'item', id }));
+    const first = moveRow(rxBlocks([...'abcd'], []), drawn, 0, 2, () => true)!;
+    expect(moveRow(first, drawn, 3, 2, () => true)!.flatMap((b) => b.ids).join('')).toBe('badc');
+    const rows: Row[] = [{ kind: 'group', id: 'g' }, { kind: 'item', id: 'a', group: 'g' }, { kind: 'item', id: 'b' }];
+    expect(moveRow([{ ids: ['a'] }, { ids: ['b'] }], rows, 2, 1, () => true)).toBeNull();
+    expect(moveRow([{ ids: ['a'] }], rows, 0, 3, () => true)).toBeNull();
+    expect(moveRow([{ g: 'g', ids: ['a'] }], rows, 2, 1, () => true)).toBeNull();
   });
 });

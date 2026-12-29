@@ -145,8 +145,11 @@ export const groupsOf = (at: RegexPlace | null): RxGroup[] => (at ? readGroups(a
 export const blocksOf = (at: RegexPlace | null): Block[] => (at ? rxBlocks((readRegex(at) ?? []).map((s) => String(s.id)), readGroups(at)) : []);
 const orderOf = (blocks: Block[]): string => blocks.flatMap((b) => b.ids).join('\n');
 
-/** 按拖好的样子存 */
-export const saveBlocks = (at: RegexPlace | null, blocks: Block[]): Promise<boolean> => grouped(at, (list, groups) => applyBlocks(list, groups, blocks));
+/** 拖动、上下方向键。move 轮到写的时候才按那时的列表算：存得慢时接着拖，前一次的不会被盖掉 */
+export const saveBlocks = (at: RegexPlace | null, move: (blocks: Block[]) => Block[] | null): Promise<boolean> => grouped(at, (list, groups) => {
+  const next = move(rxBlocks(list.map((s) => String(s.id)), groups));
+  return next ? applyBlocks(list, groups, next) : { list, groups };
+});
 
 /** 放进一个组以后，运行的先后会不会变：组里的排在一起 */
 export function moveReorders(at: RegexPlace | null, ids: string[], to: string | null): boolean {

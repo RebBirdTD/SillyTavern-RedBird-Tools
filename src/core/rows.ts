@@ -20,6 +20,8 @@ export function moveRow(from0: Block[], rows: Row[], from: number, at: number, o
   const list = from0.map((u) => ({ ...u, ids: [...u.ids] }));
   const unitOf = (r: Row) => list.findIndex((u) => (r.kind === 'group' ? u.g === r.id : u.ids.includes(r.id)));
   const target = rows[at];
+  // 列表可能比画出来的新（前一次拖动刚存好）：要挪的、要放进去的已经不在了，就不动
+  if (unitOf(row) < 0 || (into && !list.some((u) => u.g === into))) return null;
   if (row.kind === 'group') {
     // 组只能放在组和组、组和单条之间：落在一个组里面时放到那个组后面
     const i = unitOf(row);

@@ -27,7 +27,7 @@ export function GroupHead({ name, on, total, off, open, sub, changed, onToggle, 
   };
   return (
     <div ref={head} class={`rbt-ps-group ${open ? 'open' : ''} ${off ? 'off' : ''}`} role="listitem">
-      {onToggle && <Toggle checked={!off} disabled={disabled} title={title ?? `${name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={onToggle} />}
+      {onToggle && <Toggle checked={!off} disabled={disabled} label={name || t('（没有名字）')} title={title ?? `${name} · ${off ? t('整组已关闭') : t('整组已开启')}`} onChange={onToggle} />}
       <button type="button" class="rbt-ps-fold" disabled={!onFold} aria-expanded={open} onClick={fold}>
         <GroupIcon open={open} />
         <span class="rbt-ps-gname">{name || t('（没有名字）')}</span>

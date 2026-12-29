@@ -188,6 +188,10 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
     }
     if (r.left < left) Object.assign(m.style, { left: '0', right: 'auto', width: `${r.width}px` });
     else if (r.right > right) Object.assign(m.style, { left: 'auto', right: '0', width: `${r.width}px` });
+    else return;
+    // 按钮在中间、面板很窄时，换一边还是放不下：挪到刚好放得下的地方
+    const now = m.getBoundingClientRect(), dx = Math.max(left + 8 - now.left, Math.min(0, right - 8 - now.right));
+    if (now.left < left || now.right > right) Object.assign(m.style, { left: `${m.offsetLeft + dx}px`, right: 'auto' });
   }, [open]);
   // 手机上从底部弹出：放到页面最外层（工具箱面板里的 fixed 会被面板裁掉）
   const sheet = (node: ComponentChildren) => (isPhone() ? createPortal(<div class="rbt-scope rbt-menu-portal">{node}</div>, document.body) : node);

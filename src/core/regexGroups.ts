@@ -21,6 +21,22 @@ export function readRxGroups(raw: unknown): RxGroup[] {
   });
 }
 
+/**
+ * 正则按列表的先后运行，所以组里的在列表里要挨着才算一组。中间隔了别的（在酒馆原版界面里拖开了、移走又移回来排到了最后），
+ * 留最长的一段，隔开的不算在组里：界面排的先后和实际运行的才一样。
+ */
+export function settleGroups(order: string[], groups: RxGroup[]): RxGroup[] {
+  const of = new Map(groups.flatMap((g) => g.items.map((x) => [x, g.id] as const)));
+  const best = new Map<string, string[]>();
+  for (let i = 0; i < order.length;) {
+    const g = of.get(order[i]), run = [order[i++]];
+    while (g && i < order.length && of.get(order[i]) === g) run.push(order[i++]);
+    if (g && run.length > (best.get(g)?.length ?? 0)) best.set(g, run);
+  }
+  const here = new Set(order);
+  return groups.map((g) => ({ ...g, items: g.items.filter((x) => !here.has(x) || best.get(g.id)!.includes(x)) }));
+}
+
 /** 列表排成一块块：组在它第一条的位置；空组排在最上面，刚建好就看得到 */
 export function rxBlocks(order: string[], groups: RxGroup[]): Block[] {
   const of = new Map(groups.flatMap((g) => g.items.map((x) => [x, g.id] as const)));

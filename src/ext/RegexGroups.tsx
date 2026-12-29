@@ -43,10 +43,10 @@ export async function toNewGroup(at: RegexPlace | null, ids: string[]): Promise<
   return !!id;
 }
 /** 「新建 › 分组」：先建一个空的，排在最上面。返回建好没有 */
-export async function addGroup(at: RegexPlace | null): Promise<boolean> {
+export async function addGroup(at: RegexPlace | null, go = t('移到分组')): Promise<boolean> {
   const name = at && await newName();
   if (!name || !(await createGroup(at, name))) return false;
-  toast('info', t('已新建分组「{name}」。勾选正则，再点「移到分组」放进去。', { name }));
+  toast('info', t('已新建分组「{name}」。勾选正则，再点「{go}」放进去。', { name, go }));
   return true;
 }
 
@@ -71,9 +71,13 @@ export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed
     : [{ row: { kind: 'group', id: b.g }, b }, ...(isOpen(b.g) ? b.ids.map((id) => ({ row: { kind: 'item', id, group: b.g } as Row, b })) : [])]));
   const [n, setN, end] = useBatch(scroller, rows.length, STEP);
 
+  const mover = (from: number, to: number, out = false) => {
+    const drawn = rows.map((x) => x.row), open = new Set(blocks.flatMap((b) => (b.g !== undefined && isOpen(b.g) ? [b.g] : [])));
+    return (now: Block[]) => moveRow(now, drawn, from, to, (g) => open.has(g), out);
+  };
   const drop = (from: number, to: number, out = false) => {
-    const next = moveRow(full, rows.map((x) => x.row), from, to, isOpen, out);
-    if (next) void saveBlocks(at, next);
+    const move = mover(from, to, out);
+    if (move(full)) void saveBlocks(at, move);
   };
   /** 用上下方向键挪：移进、移出组时那一行会重建，把焦点还给它 */
   const nudge = (i: number, dir: 1 | -1) => {
@@ -81,8 +85,8 @@ export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed
     const to = nudgeRow(rows.map((x) => x.row), i, dir);
     if (to === null) return;
     if (to >= n) setN(to + STEP);
-    const next = moveRow(full, rows.map((x) => x.row), i, to, isOpen);
-    if (next) void saveBlocks(at, next).then(() => requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(`${kind}:${id}`)}"] .rbt-ps-grip`)?.focus()));
+    const move = mover(i, to);
+    if (move(full)) void saveBlocks(at, move).then(() => requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(`${kind}:${id}`)}"] .rbt-ps-grip`)?.focus()));
   };
   const can = !narrow && !view;
 
@@ -95,7 +99,7 @@ export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed
       const fold = narrow ? undefined : () => setOpen(g.id, !isOpen(g.id));
       return managing
         ? <PickLine key={`g:${g.id}`} i={i} id={`group:${g.id}`} name={g.name} sub={t('{n} 条', { n: whole.length })} off={off && whole.length > 0} words={words} group open={isOpen(g.id)}
-          state={pickState(b.ids.filter((x) => picked.includes(x)).length, b.ids.length)} onPick={() => onPick(b.ids)} onFold={fold} onDrop={can ? drop : undefined} onNudge={nudge} total={rows.length} list={box}
+          state={pickState(b.ids.filter((x) => picked.includes(x)).length, b.ids.length)} onPick={() => onPick(b.ids)} onFold={fold} onDrop={can && whole.length ? drop : undefined} onNudge={nudge} total={rows.length} list={box}
           menu={<GroupMenu name={g.name} note={t('里面的正则都会留下，回到列表里。')} onRename={(v) => { void renameGroup(at, g.id, v); }} onDissolve={() => { void dissolveGroup(at, g.id); }} />} />
         : <GroupHead key={`g:${g.id}`} name={g.name} on={allowed ? on : 0} total={whole.length} off={off || !allowed} open={isOpen(g.id)} onFold={fold} sub={lead}
           onToggle={view ? undefined : (v) => { void setGroupOn(scope, g.id, v, at); }} disabled={!allowed || !whole.length} title={allowed ? t('启用或停用整组「{name}」', { name: g.name }) : t('先允许运行')} />;
