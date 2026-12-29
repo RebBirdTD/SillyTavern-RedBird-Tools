@@ -2,7 +2,6 @@
  * 三栏外壳：左栏「角色」列表的数据。全部读写酒馆自己的角色数据（置顶 = 酒馆的收藏，和标签一样与原版互通）。
  * 浏览/切换角色是"导航"，放在左栏；编辑角色是专注任务，用 overlay 打开酒馆原来的编辑页。
  */
-import { cancelQueued } from '../core/openQueue';
 import { matchSearch } from '../core/text';
 import { addedTime } from '../core/time';
 import { saveFiles } from '../st/saveFile';
@@ -11,7 +10,7 @@ import { signal } from '@preact/signals';
 import { cleanPreview } from './recent';
 import { canSwitchChat, charaFileName, ctx, escHtml, listThumb, loaded, openGroup, stModule, toast, type Any } from '../st/st';
 import { openDrawer } from './drawers';
-import { openCard, opening } from '../tools/env/autoapply';
+import { cancelOpening, openCard, opening } from '../tools/env/autoapply';
 import { cardFacts, cardInfo, extStatus, installedExtensions, requiredExtensions, worldNames } from '../tools/cards/cards';
 import { trash } from '../tools/trash';
 import { isFolderTag, type FolderType, type RawTag } from '../core/tagFolders';
@@ -185,7 +184,7 @@ export function isCurrent(it: Pick<CharItem, 'kind' | 'ref'>): boolean {
 export async function openCharacter(it: Pick<CharItem, 'kind' | 'ref' | 'name'>): Promise<void> {
   const c = ctx();
   try {
-    if (isCurrent(it)) { cancelQueued(); return; }
+    if (isCurrent(it)) { cancelOpening(); return; }
     if (it.kind === 'group') {
       await opening({ name: it.name, group: it.ref }, (turn) => openGroup(it.ref, undefined, turn.shown));
     } else if (canSwitchChat()) {

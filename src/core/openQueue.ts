@@ -10,10 +10,14 @@ export interface Turn {
   shown: () => boolean;
   /** 显示出来时完成 */
   ready: Promise<void>;
+  /** 这次要整个做完才轮到下一个（显示出来以后还要写卡，写到一半换卡会写错地方） */
+  hold: () => void;
 }
 
 let seq = 0;
 let last: Promise<unknown> = Promise.resolve();
+/** 现在这个是什么时候开始的 */
+let since = 0;
 let current: { there: () => boolean; show: () => void } | null = null;
 
 /** 断网时读聊天可能一直不结束，最多等这么久。手机网慢时读长存档要十几秒，不能太短 */
@@ -25,24 +29,34 @@ export function queueOpen(there: () => boolean, job: (turn: Turn) => Promise<unk
   const latest = () => mine === seq;
   const before = last;
   let shown = false;
+  let held = false;
   let show = () => {};
-  const ready = new Promise<void>((r) => { show = () => { shown = true; r(); }; });
+  let release = () => {};
+  const ready = new Promise<void>((r) => { show = () => { shown = true; r(); if (!held) release(); }; });
+  const released = new Promise<void>((r) => { release = r; });
   const run = (async () => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([before, new Promise((r) => { timer = setTimeout(r, OPEN_WAIT_MS); })]);
+    await Promise.race([before, new Promise((r) => { timer = setTimeout(r, since + OPEN_WAIT_MS - Date.now()); })]);
     clearTimeout(timer);
     if (!latest()) return false;
+    since = Date.now();
     current = { there, show };
-    await job({ latest, shown: () => shown, ready });
+    await job({ latest, shown: () => shown, ready, hold: () => { held = true; } });
     return true;
   })();
-  last = Promise.race([run.catch(() => {}), ready]);
+  last = Promise.race([run.catch(() => {}), released]);
   return run;
 }
 
 /** 酒馆画好了一段聊天（换聊天的事件里最先调用） */
 export function chatShown(): void {
   if (current?.there()) current.show();
+}
+
+/** 这件事（删存档）做完之前不打开别的聊天；已经在开的、排队的不受影响 */
+export function blockOpens(work: Promise<unknown>): void {
+  since = Date.now();
+  last = Promise.all([last, work.catch(() => {})]);
 }
 
 /** 玩家做了别的（回首页等）：还在排队的不开了 */

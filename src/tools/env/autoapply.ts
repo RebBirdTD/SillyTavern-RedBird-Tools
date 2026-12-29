@@ -10,10 +10,10 @@
  * 插件（酒馆不能在运行中开关）提示一键启用并刷新。
  */
 import { t } from '../../i18n/i18n';
-import { queueOpen, type Turn } from '../../core/openQueue';
+import { cancelQueued, queueOpen, type Turn } from '../../core/openQueue';
 import { signal } from '@preact/signals';
 import { presetScriptLine } from '../scripts/notice';
-import { ctx, currentCharacter, loaded, settings, toast, type Any } from '../../st/st';
+import { canSwitchChat, ctx, currentCharacter, loaded, settings, toast, type Any } from '../../st/st';
 import { cardInfo, currentPresetName, findChar, extStatus, importCardWorld, installedExtensions, presetApi, presetNames, requiredExtensions } from '../cards/cards';
 import { refreshEnv } from './env';
 import { activeConnection, apiConnected, currentModel, modelLabel, modelsApply, sameModel, type ModelChoice } from '../model';
@@ -231,9 +231,12 @@ const afterPaint = () => new Promise<void>((r) => { requestAnimationFrame(() => 
 type Target = { name: string; char?: Any; group?: string; chat?: string };
 const waitFor = (id: number, who: Target): Waiting => ({ id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false });
 
-/** 同一张卡里换存档很快，不显示「正在打开」；上一个还没开完的提示也收掉，不然会一直写着上一个的名字 */
+/** 玩家回首页、点了已经开着的卡：还在排队的不开，「正在打开」也收掉 */
+export function cancelOpening(): void { cancelQueued(); waiting.value = null; }
+
+/** 同一张卡里换存档很快，不显示「正在打开」。前面还有一个没开完时要等，就照常显示 */
 export function openQuietly(who: Target, job: (turn: Turn) => Promise<unknown>): Promise<boolean> {
-  waiting.value = null;
+  if (waiting.value) return opening(who, job);
   const w = waitFor(0, who);
   return queueOpen(() => arrived(w), job);
 }
@@ -258,9 +261,17 @@ export async function opening(who: Target, job: (turn: Turn) => Promise<unknown>
 export async function openCard(avatar: string, name?: string): Promise<boolean> {
   const char = findChar(avatar)?.char;
   if (!char) return false;
-  await opening({ name: name ?? String(char.name), char }, async () => {
+  await opening({ name: name ?? String(char.name), char }, async (turn) => {
     const at = findChar(avatar);
-    if (at) await ctx().selectCharacterById(at.chid);
+    // 排队的时候可能开始生成了：再问一次，不然酒馆什么也不做，玩家不知道为什么
+    if (!at || !canSwitchChat()) return;
+    await ctx().selectCharacterById(at.chid);
+    // 读到一半列表刷新、卡的位置变了：酒馆丢掉了读到的内容，聊天是空的。重新读一次
+    const c = ctx();
+    const here = currentCharacter();
+    if (turn.shown() || !turn.latest() || here?.avatar !== avatar || c.chat?.length) return;
+    turn.hold();
+    await c.openCharacterChat(String(here.chat));
   });
   return !!findChar(avatar);
 }

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { cancelQueued, chatShown, OPEN_WAIT_MS, queueOpen } from './openQueue';
+import { blockOpens, cancelQueued, chatShown, OPEN_WAIT_MS, queueOpen } from './openQueue';
 
 const tick = (ms = 2) => new Promise((r) => setTimeout(r, ms));
 const no = () => false;
@@ -57,5 +57,39 @@ test('一直读不完：等够时间就开下一个', async () => {
   await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS - 10);
   expect(ran).toBe(false);
   await vi.advanceTimersByTimeAsync(20);
+  expect(ran).toBe(true);
+});
+
+test('说了要整个做完的：显示出来也不放行，做完才轮到下一个', async () => {
+  let there = false;
+  let finish = () => {};
+  void queueOpen(() => there, async (t) => { t.hold(); await new Promise<void>((r) => { finish = r; }); });
+  await tick(0);
+  let ran = false;
+  const b = queueOpen(no, async () => { ran = true; });
+  there = true; chatShown(); await tick();
+  expect(ran).toBe(false);
+  finish(); await b;
+  expect(ran).toBe(true);
+});
+
+test('删存档时不开别的，删完再开', async () => {
+  let done = () => {};
+  blockOpens(new Promise<void>((r) => { done = r; }));
+  let ran = false;
+  const a = queueOpen(no, async () => { ran = true; });
+  await tick();
+  expect(ran).toBe(false);
+  done(); await a;
+  expect(ran).toBe(true);
+});
+
+test('等的时间从前一个开始打开时算：早就卡住的，不用再等满一次', async () => {
+  vi.useFakeTimers();
+  void queueOpen(no, () => new Promise(() => {}));
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS + 1000);
+  let ran = false;
+  void queueOpen(no, async () => { ran = true; });
+  await vi.advanceTimersByTimeAsync(5);
   expect(ran).toBe(true);
 });

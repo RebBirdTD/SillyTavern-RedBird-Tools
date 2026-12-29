@@ -4,7 +4,6 @@
  * 导航条只留 ☰、角色名（点了切换存档）、存档、人设头像（点了打开人设面板）和聊天工具箱；状态栏不显示。
  * 新聊天在存档列表和输入框左边的 ☰ 菜单里。
  */
-import { cancelQueued } from '../core/openQueue';
 import { loadStVersion, stVersion } from '../st/stVersion';
 import { effect, signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
@@ -18,7 +17,7 @@ import { panelOpen } from '../ui/Panel';
 import { openGlobal, sheetOpen, shellActive } from '../ui/views';
 import { DRAWERS, drawerButtonHandlers, extButtonHandlers, extDrawers, openDrawers, openExt, type DrawerKey, type ExtDrawer } from './drawers';
 import { ToolboxButton } from './EnvStatus';
-import { applyingCard, applyingPreset, arrived, waiting, type Waiting } from '../tools/env/autoapply';
+import { cancelOpening, applyingCard, applyingPreset, arrived, waiting, type Waiting } from '../tools/env/autoapply';
 import { lookApplying } from '../look/cardLook';
 import { openPersonaPicker, personaStatus, StatusBar, worldStatus } from './StatusBar';
 import { personaThumb } from '../st/personas';
@@ -158,7 +157,7 @@ function inChat(): boolean {
 }
 
 function goHome(): void {
-  cancelQueued();
+  cancelOpening();
   if (inChat()) trigger('#option_close_chat');
 }
 

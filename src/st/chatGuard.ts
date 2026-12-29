@@ -16,6 +16,7 @@ const failedGroups = new Set<string>();
 const lastWarned = new Map<string, number>();
 
 const CHAT_GET = /\/api\/chats\/get(?:[?#]|$)/;
+const CHAR_ALL = /\/api\/characters\/all(?:[?#]|$)/;
 const CHAR_GET = /\/api\/characters\/get(?:[?#]|$)/;
 const GROUP_GET = /\/api\/chats\/group\/get(?:[?#]|$)/;
 const CHAT_SAVE = /\/api\/chats\/save(?:[?#]|$)/;
@@ -25,6 +26,9 @@ type Kind = 'chat' | 'card' | 'group';
 
 /** 正在读几个聊天 / 角色卡，上一次读完是什么时候（performance.now()）。「最近聊过」靠它避开读聊天的时候。 */
 export const chatReads = { now: 0, last: 0 };
+
+/** 酒馆正在刷新几次角色列表，上一次读完是什么时候。换存档靠它知道存档名会不会被刷新改回旧的。 */
+export const listReads = { now: 0, last: -Infinity };
 
 /** 酒馆刚存好的一个存档：avatar 是角色卡（群聊是空的），chatId 是存档名，messages 是存进去几条消息 */
 export interface SavedChat { avatar: string; chatId: string; messages: number }
@@ -56,6 +60,11 @@ export function installChatGuard(): void {
       chatReads.now++;
       try { return await watchRead(orig, kind, input, init); }
       finally { chatReads.now--; chatReads.last = performance.now(); }
+    }
+    if (CHAR_ALL.test(url)) {
+      listReads.now++;
+      try { return await orig(input, init); }
+      finally { listReads.now--; listReads.last = performance.now(); }
     }
     let saving: SavedChat | null = null;
     const note = (s: SavedChat) => { saving = s; };

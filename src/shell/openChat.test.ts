@@ -2,10 +2,10 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { Turn } from '../core/openQueue';
 
 /** 照酒馆换卡、换存档的顺序写的替身：读哪个存档只看卡上记的那个；换聊天的事件要等插件都做完 */
-const h = vi.hoisted(() => ({ st: null as any }));
+const h = vi.hoisted(() => ({ st: null as any, list: { now: 0, last: -Infinity } }));
 vi.mock('../i18n/i18n', () => ({ t: (s: string) => s }));
 vi.mock('../tools/env/autoapply', () => ({ opening: () => {}, openQuietly: () => {} }));
-vi.mock('../st/chatGuard', () => ({ chatReads: {}, chatSaves: {} }));
+vi.mock('../st/chatGuard', () => ({ chatReads: {}, chatSaves: {}, listReads: h.list }));
 vi.mock('../tools/cards/cards', () => ({ ensureFullCharacter: async (a: string) => {
   const i = h.st.characters.findIndex((x: any) => x.avatar === a);
   if (h.st.characters[i]?.shallow) await h.st.unshallowCharacter(i);
@@ -18,21 +18,23 @@ let reads: string[];
 let saved: any[];
 let screen: string;
 let show: () => void;
+let held = false;
 function turn(latest = () => true): Turn {
   let on = false;
   let done = () => {};
   const ready = new Promise<void>((r) => { done = r; });
   show = () => { if (h.st.getCurrentChatId() === 'a' && h.st.characters[h.st.characterId].avatar === 'a.png') { on = true; done(); } };
-  return { latest, ready, shown: () => on };
+  return { latest, ready, shown: () => on, hold: () => { held = true; } };
 }
 /** 酒馆读完并画好一个存档 */
-const load = (name: string) => { reads.push(name); screen = name; show(); };
+const load = (name: string) => { reads.push(name); screen = name; h.st.chat = [{}]; show(); };
 
 beforeEach(() => {
-  reads = []; saved = []; screen = 'x1';
+  held = false; reads = []; saved = []; screen = 'x1';
   h.st = {
     characters: [{ avatar: 'x.png', chat: 'x1' }, { avatar: 'a.png', chat: 'b', shallow: true }],
     characterId: 0,
+    chat: [{}],
     getRequestHeaders: () => ({}),
     getCurrentChatId: () => h.st.characters[h.st.characterId]?.chat,
     unshallowCharacter: async (i: number) => { h.st.characters[i] = { avatar: h.st.characters[i].avatar, chat: 'b' }; },
@@ -126,4 +128,27 @@ test('已经开始生成：什么都不换', async () => {
 test('打开的是别的存档（文件已经删了）：报错，让玩家知道', async () => {
   h.st.selectCharacterById = async (i: number) => { h.st.characterId = i; h.st.characters[i].chat = '最近的一个'; };
   await expect(openCardChat('a.png', 'a', turn())).rejects.toThrow();
+});
+
+test('写卡之前发出的列表刷新晚到，把存档名读回旧的：改正过来', async () => {
+  vi.stubGlobal('fetch', async () => { h.st.characters[1].chat = 'b'; return { ok: true }; });
+  await openCardChat('a.png', 'a', turn());
+  expect([screen, h.st.getCurrentChatId()]).toEqual(['a', 'a']);
+});
+
+test('同一张卡里换存档，读到一半列表刷新、聊天空了：再读一次；整个做完才放行下一个', async () => {
+  h.st.characterId = 1;
+  const go = h.st.openCharacterChat;
+  let first = true;
+  h.st.openCharacterChat = async (f: string) => { if (first) { first = false; h.st.chat = []; h.st.characters[1].chat = f; return; } await go(f); };
+  await openCardChat('a.png', 'a', turn());
+  expect(screen).toBe('a');
+  expect(held).toBe(true);
+});
+
+test('列表还在刷新：等它回来再核对存档名', async () => {
+  h.list.now = 1;
+  setTimeout(() => { h.st.characters[1].chat = 'b'; h.list.now = 0; }, 150);
+  await openCardChat('a.png', 'a', turn());
+  expect([screen, h.st.getCurrentChatId()]).toEqual(['a', 'a']);
 });

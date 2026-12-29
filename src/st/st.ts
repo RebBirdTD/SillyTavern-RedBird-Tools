@@ -75,7 +75,8 @@ export async function openGroup(groupId: string, chatId?: string, shown: () => b
   // 酒馆没换过去（正在存档等）：不能接着换聊天，不然会把这个群的聊天开到别处
   if (String(ctx().groupId ?? '') !== groupId) return;
   const g = ctx().groups?.find((x: Any) => String(x.id) === groupId);
-  if (chatId && g && g.chat_id !== chatId) await ctx().openGroupChat(groupId, chatId);
+  // 选中群时会先显示它上次的聊天，玩家可能已经在那里发了消息：生成时不能换，不然回复会存进别的聊天
+  if (chatId && g && g.chat_id !== chatId && canSwitchChat()) await ctx().openGroupChat(groupId, chatId);
 }
 
 export const ST_MODULES = {
