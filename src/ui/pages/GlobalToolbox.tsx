@@ -52,6 +52,7 @@ import { isPhone, type MoreItem as MenuItem, MoreMenu } from '../Menu';
 import { quoteNames, t } from '../../i18n/i18n';
 import { currentStTheme, lookOn, stThemes, type StTheme, themeHasCss, themesLoading, useStTheme } from '../../look/look';
 import { ThemeCover } from '../ThemeCover';
+import { FontPage } from './FontPage';
 import { GlobalLook, RedbirdLooks, ThemeArt, useThemes } from './Looks';
 import { filesOf, THUMB_W } from '../../core/lookThumb';
 import { shrinkImage } from '../shrinkImage';
@@ -1092,6 +1093,7 @@ function DetailBody() {
       {e.d.kind === 'preset' && <PresetDetail name={e.d.name} />}
       {e.d.kind === 'world' && <WorldDetail name={e.d.name} />}
       {e.d.kind === 'theme' && <ThemeDetail name={e.d.name} />}
+      {e.d.kind === 'fonts' && <FontPage />}
       {e.d.kind === 'persona' && <PersonaDetail key={e.d.id} id={e.d.id} />}
       {e.d.kind === 'persona-new' && <PersonaNew forCard={e.d.forCard} forChat={e.d.forChat} chatKey={e.d.chatKey} />}
     </div>

@@ -1,0 +1,13 @@
+/* 聊天字体那一页（pages/FontPage.tsx） */
+.rbt-font-row { display: flex; align-items: center; gap: var(--rbd-s-2); }
+.rbt-font-row + .rbt-font-row, .rbt-font-add + .rbt-font-row { border-top: 1px solid var(--hair); }
+button.rbt-font-pick { all: unset; box-sizing: border-box; flex: 1; min-width: 0; padding: 12px 0; cursor: pointer; }
+button.rbt-font-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--rbd-r-xs); }
+button.rbt-font-pick:disabled { opacity: 0.55; cursor: default; }
+.rbt-font-pick > .n { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--t1); }
+.rbt-font-pick > .n > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rbt-font-pick > small { display: block; margin-top: 2px; font-size: 12px; color: var(--t3); opacity: 1; }
+.rbt-font-pick > .s { display: block; margin-top: 4px; font-size: 17px; line-height: 1.6; color: var(--t2); }
+.rbt-font-add { display: flex; gap: 8px; margin: 0 0 4px; }
+.rbt-font-add > .rbt-in { flex: 1; min-width: 0; --rbt-in-h: var(--rbt-in-h-btn); }
+.rbt-look-bg > .im.aa { font-size: 20px; color: var(--t1); }

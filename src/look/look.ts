@@ -10,6 +10,7 @@ import { LOOK_COPY, LOOK_NAME } from '../ui/copy';
 import { contrast as wcag, isCustomColor, quoteChoice, quoteColor, QUOTE_NONE, readableOn, type LookKind } from '../core/quote';
 import type { BgMask } from '../core/bgMask';
 import { maskPreview, refreshShade } from './bgShade';
+import { applyFont } from './fonts';
 
 export const ACCENTS: { id: string; label: string; color: string }[] = [
   { id: 'blue', label: t('蓝'), color: '#0a84ff' },
@@ -44,6 +45,9 @@ export const themeTick = signal(0);
 export const accentId = signal('blue');
 /** 对白颜色（core/quote.ts 的 id），null = 不上色。 */
 export const quoteId = signal<string | null>(null);
+/** 对白发光：只在深色的聊天底上显示（look.css「对白发光」），浅色底上发光像字糊了 */
+export type Glow = 'off' | 'soft' | 'strong';
+export const quoteGlow = signal<Glow>('off');
 
 /** look：自选的颜色在这套美化的面板上至少 3:1（按钮、链接看得见）；预设的六种不用调。
  *  null = 现在是别的美化，不知道面板多深：深浅面板上都要看得见 */
@@ -79,6 +83,10 @@ export function applyLook(): void {
   // 遮罩盖完是浅的：用浅色那套的值
   const ql = quoteColor(quoteId.value, 'light', true);
   if (ql) root.style.setProperty('--rbd-quote-onlight', ql); else root.style.removeProperty('--rbd-quote-onlight');
+  quoteGlow.value = s.quoteGlow ?? 'off';
+  root.classList.toggle('rbt-glow-soft', shown && quoteGlow.value === 'soft');
+  root.classList.toggle('rbt-glow-strong', shown && quoteGlow.value === 'strong');
+  applyFont(shown);
   bgMask.value = s.bgMask;
   refreshShade();
   readWidth.value = s.readWidth ?? 'normal';
@@ -327,6 +335,12 @@ export function setLook(on: boolean): void {
 
 export function setQuoteColor(id: string | null): void {
   settings().quoteColor = id ?? QUOTE_NONE;
+  saveSettings();
+  applyLook();
+}
+
+export function setQuoteGlow(v: Glow): void {
+  if (v === 'off') delete settings().quoteGlow; else settings().quoteGlow = v;
   saveSettings();
   applyLook();
 }

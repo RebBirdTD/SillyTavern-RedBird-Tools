@@ -115,7 +115,7 @@ export function setGlobalTab(tab: GlobalTab): void {
 
 // ------------------------------------------------------------ detail ---
 
-export type Detail = { kind: 'card'; avatar: string } | { kind: 'preset'; name: string } | { kind: 'world'; name: string } | { kind: 'theme'; name: string }
+export type Detail = { kind: 'card'; avatar: string } | { kind: 'preset'; name: string } | { kind: 'world'; name: string } | { kind: 'theme'; name: string } | { kind: 'fonts' }
   | { kind: 'persona'; id: string } | { kind: 'persona-new'; forCard?: string; forChat?: string; chatKey?: string };
 interface DetailEntry { d: Detail; back: string; /** 从哪张列表点进来的：列表当时的位置，返回时交还给它 */ list?: unknown; /** 点进来之前滚到哪，返回时回到那里 */ top: number }
 

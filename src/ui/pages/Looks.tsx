@@ -8,8 +8,9 @@ import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { isCustomColor, ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
+import { chatFont, fontCss } from '../../look/fonts';
 import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
-import { accentColor, ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
+import { accentColor, ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteGlow, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteGlow, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
 import { mesLayoutOn, setMesLayout } from '../../shell/mesActions';
 import { compact, shellOn } from '../../shell/Shell';
@@ -24,7 +25,7 @@ import { filesOf } from '../../core/lookThumb';
 import { sourceFor } from '../../tools/sources';
 import { Section } from './parts';
 import { Popup, type Opt } from './setupParts';
-import { openGlobal } from '../views';
+import { GLOBAL_TAB_LABELS, openDetail, openGlobal } from '../views';
 import { openChatBg } from './CardPage';
 
 /**
@@ -150,7 +151,7 @@ function Preview({ look, avatar }: { look: Look; avatar: string }) {
       <img src={who ? thumbnailUrl(who.avatar) : '/img/ai4.png'} alt="" />
       <div>
         <b>{who?.name ?? t('角色')}</b>
-        <span>{t('窗推开一条缝，风里有桂花的味道。')}<span style={{ color: quoteColor(quoteId.value, kind, !!m) ?? 'inherit' }}>{t('“那就等雨停了再走。”')}</span></span>
+        <span>{t('窗推开一条缝，风里有桂花的味道。')}<span class={kind === 'dark' ? 'rbt-glow' : ''} style={{ color: quoteColor(quoteId.value, kind, !!m) ?? 'inherit' }}>{t('“那就等雨停了再走。”')}</span></span>
       </div>
     </div>
   );
@@ -209,6 +210,22 @@ function MaskRow() {
   );
 }
 
+const GLOWS = [{ id: 'off', label: t('关闭@@发光') }, { id: 'soft', label: t('柔和') }, { id: 'strong', label: t('明显') }] as const;
+
+/** 聊天字体：点开字体那一页 */
+function FontFaceRow() {
+  const f = chatFont.value;
+  return (
+    <LookRow k={t('聊天字体')}>
+      <button type="button" class="rbt-look-bg" onClick={() => openDetail({ kind: 'fonts' }, GLOBAL_TAB_LABELS.looks)}>
+        <span class="im aa" style={f ? { fontFamily: `${fontCss(f)}, var(--rbd-font)` } : undefined} aria-hidden="true">{t('文@@字体')}</span>
+        <span class="tx"><span>{f?.name ?? t('系统默认')}</span><small>{!f ? t('可以上传字体，或用谷歌字体') : f.kind === 'file' ? t('上传的文件') : t('谷歌字体')}</small></span>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+      </button>
+    </LookRow>
+  );
+}
+
 /** 其他美化的阅读宽度：就是酒馆「用户设置 › 聊天宽度」，两边改哪个都一样。 */
 function ChatWidthRow() {
   const [v, setV] = useState(stChatWidth());
@@ -256,7 +273,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
       <div class="rbt-look-set">
         <LookPicker list={list} />
         {look && <Preview look={look} avatar={avatar} />}
-        <FoldHead class="rbt-look-fold" title={t('自定义')} value={open ? undefined : look ? t('颜色、背景图、字号、头像') : t('字号、头像')} tone="dim" open={open} onToggle={() => { customOpen.value = !open; }} />
+        <FoldHead class="rbt-look-fold" title={t('自定义')} value={open ? undefined : look ? t('颜色、背景图、字体、头像') : t('字号、头像')} tone="dim" open={open} onToggle={() => { customOpen.value = !open; }} />
         {open && <>
           {look ? <>
             <LookRow k={t('强调色')}>
@@ -270,6 +287,10 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
                 <AnyDot value={isCustomColor(quoteId.value) ? quoteId.value! : quoteColor(quoteId.value, kind) ?? look.preview.text} shown={quoteColor(quoteId.value, kind) ?? undefined} on={isCustomColor(quoteId.value)} onPick={setQuoteColor} />
               </div>
             </LookRow>
+            {/* 浅色底上发光像字糊了，不提供；背景图遮好以后是深的就有 */}
+            {(bgMaskNow.value ? bgMaskNow.value.light : kind === 'dark') && <LookRow k={t('对白发光')}>
+              <Seg label={t('对白发光')} value={quoteGlow.value} options={[...GLOWS]} onChange={setQuoteGlow} />
+            </LookRow>}
             <BackgroundRow />
             <MaskRow />
             {/* 手机屏幕本来就窄，正文总是铺满，这一项只在电脑上有用 */}
@@ -284,6 +305,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
             {lookShown() && <MaskRow />}
             {shellOn.value && !compact.value && <ChatWidthRow />}
           </>}
+          {look && <FontFaceRow />}
           <FontScaleRow key={`f:${theme}`} />
           <AvatarRow value={avatar} onChange={() => redraw((n) => n + 1)} />
           {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}

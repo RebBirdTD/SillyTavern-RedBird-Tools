@@ -327,6 +327,11 @@ export interface RbtSettings {
   cssPaused?: boolean;
   /** 红鸟自带美化里对白（引号里的话）的颜色 id（core/quote.ts）。没有 = 默认的柔橙，none = 不上色。 */
   quoteColor?: string;
+  /** 对白发光（红鸟适配美化，深色时才有）。没有 = 关闭 */
+  quoteGlow?: 'soft' | 'strong';
+  /** 玩家加的聊天字体，和现在用的那款的 id。没有 = 系统默认 */
+  fonts?: import('../core/fonts').ChatFont[];
+  chatFont?: string;
   /** 电脑上正文多宽（红鸟适配美化）：适中（默认，一行约 44 字）/ 宽（约 60 字）/ 铺满 */
   readWidth?: 'normal' | 'wide' | 'full' | 'custom';
   /** 「自己调」时一行约多少字 */

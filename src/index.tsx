@@ -26,6 +26,7 @@ import './style.css';
 import './ui/listRow.css';
 import './ui/fold.css';
 import './ui/cover.css';
+import './ui/font.css';
 import './shell/shell.css';
 import './look/look.css';
 import { installErrorLog } from './st/errorLog';
