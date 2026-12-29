@@ -227,15 +227,23 @@ let waitSeq = 0;
 /** 等浏览器把刚改的界面画出来（页面在后台时不出帧，最多等 150 毫秒）。 */
 const afterPaint = () => new Promise<void>((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 150); });
 
+let openSeq = 0;
+/** 玩家又点开了一个：返回的函数告诉你，后来有没有再点别的 */
+export function startOpen(): () => boolean {
+  const mine = ++openSeq;
+  return () => mine === openSeq;
+}
+
 /**
  * 打开一张卡或一个群聊（job）。点了以后酒馆要忙几秒、页面不动，所以先把「正在打开谁」画出来，再让酒馆开始。
- * 画在哪见 Shell.tsx 的 OpeningWho。
+ * 画在哪见 Shell.tsx 的 OpeningWho。job 收到的 latest() 是 false 时，玩家已经又点了别的，该停下。
  */
-export async function opening<T>(who: { name: string; char?: Any; group?: string; chat?: string }, job: () => Promise<T>): Promise<T> {
+export async function opening<T>(who: { name: string; char?: Any; group?: string; chat?: string }, job: (latest: () => boolean) => Promise<T>): Promise<T> {
+  const latest = startOpen();
   const id = ++waitSeq;
   waiting.value = { id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false };
   await afterPaint();
-  try { return await job(); } finally { if (waiting.value?.id === id) waiting.value = null; }
+  try { return await job(latest); } finally { if (waiting.value?.id === id) waiting.value = null; }
 }
 
 /**

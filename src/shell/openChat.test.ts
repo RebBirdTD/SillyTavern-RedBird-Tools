@@ -3,13 +3,13 @@ import { beforeEach, expect, test, vi } from 'vitest';
 /** 照酒馆换卡、换存档的顺序写的替身：读哪个存档只看卡上记的那个 */
 const h = vi.hoisted(() => ({ st: null as any }));
 vi.mock('../i18n/i18n', () => ({ t: (s: string) => s }));
-vi.mock('../tools/env/autoapply', () => ({ opening: (_: unknown, f: () => unknown) => f() }));
+vi.mock('../tools/env/autoapply', () => ({ opening: () => {}, startOpen: () => {} }));
 vi.mock('../st/chatGuard', () => ({ chatReads: {}, chatSaves: {} }));
 vi.mock('../tools/cards/cards', () => ({ ensureFullCharacter: async (a: string) => {
   const i = h.st.characters.findIndex((x: any) => x.avatar === a);
   if (h.st.characters[i]?.shallow) await h.st.unshallowCharacter(i);
 } }));
-vi.mock('../st/st', () => ({ ctx: () => h.st, currentCharacter: () => h.st.characters[h.st.characterId] ?? null }));
+vi.mock('../st/st', () => ({ chatBusy: () => h.st.busy, ctx: () => h.st, currentCharacter: () => h.st.characters[h.st.characterId] ?? null }));
 
 import { openCardChat } from './recent';
 
@@ -23,34 +23,36 @@ beforeEach(() => {
     getRequestHeaders: () => ({}),
     getCurrentChatId: () => h.st.characters[h.st.characterId]?.chat,
     unshallowCharacter: async (i: number) => { h.st.characters[i] = { avatar: h.st.characters[i].avatar, chat: 'b' }; },
-    selectCharacterById: async (i: number) => { h.st.characterId = i; await h.st.unshallow?.(i); reads.push(h.st.characters[i].chat); },
+    busy: false,
+    // 已经在这张卡上时，酒馆不重新读聊天
+    selectCharacterById: async (i: number) => { if (h.st.characterId === i) return; h.st.characterId = i; await h.st.unshallow?.(i); reads.push(h.st.characters[i].chat); },
     openCharacterChat: async (f: string) => { h.st.characters[h.st.characterId].chat = f; reads.push(f); },
   };
   vi.stubGlobal('fetch', async (_: string, o: any) => { saved.push(JSON.parse(o.body)); return { ok: true }; });
 });
 
 test('只读点的那个存档，并记到卡上', async () => {
-  await openCardChat('a.png', 'a');
+  await openCardChat('a.png', 'a', () => true);
   expect(reads).toEqual(['a']);
   expect(saved).toEqual([{ avatar: 'a.png', chat: 'a' }]);
 });
 
 test('点的就是上次那个：不用再写卡', async () => {
-  await openCardChat('a.png', 'b');
+  await openCardChat('a.png', 'b', () => true);
   expect(reads).toEqual(['b']);
   expect(saved).toEqual([]);
 });
 
 test('同一张卡里换存档照旧交给酒馆', async () => {
   h.st.characterId = 1;
-  await openCardChat('a.png', 'a');
+  await openCardChat('a.png', 'a', () => true);
   expect(reads).toEqual(['a']);
   expect(saved).toEqual([]);
 });
 
 test('酒馆没换过去：存档名改回来，不开这段聊天', async () => {
   h.st.selectCharacterById = async () => {};
-  await openCardChat('a.png', 'a');
+  await openCardChat('a.png', 'a', () => true);
   expect(h.st.characters[1].chat).toBe('b');
   expect(reads).toEqual([]);
   expect(saved).toEqual([]);
@@ -58,15 +60,44 @@ test('酒馆没换过去：存档名改回来，不开这段聊天', async () =>
 
 test('酒馆换卡时又把存档名读回旧的：接着换到点的那个', async () => {
   h.st.unshallow = (i: number) => h.st.unshallowCharacter(i);
-  await openCardChat('a.png', 'a');
+  await openCardChat('a.png', 'a', () => true);
   expect(reads).toEqual(['b', 'a']);
 });
 
-test('开到一半又点了另一个存档：听后点的', async () => {
+test('补读卡片时玩家又点了别的：先点的停下，什么都不改', async () => {
+  await openCardChat('a.png', 'a', () => false);
+  expect(reads).toEqual([]);
+  expect(h.st.characterId).toBe(0);
+  expect(h.st.characters[1].chat).toBe('b');
+});
+
+test('开到一半又点了同一张卡的另一个存档：听后点的，哪怕它就是上次那个', async () => {
   const pick = h.st.selectCharacterById;
-  h.st.selectCharacterById = async (i: number) => { await pick(i); await openCardChat('a.png', 'c'); };
-  await openCardChat('a.png', 'a');
-  expect(reads).toEqual(['a', 'c']);
-  expect(h.st.characters[1].chat).toBe('c');
+  let latest = true;
+  h.st.selectCharacterById = async (i: number) => { await pick(i); latest = false; await openCardChat('a.png', 'b', () => true); };
+  await openCardChat('a.png', 'a', () => latest);
+  expect(reads).toEqual(['a', 'b']);
+  expect(h.st.characters[1].chat).toBe('b');
   expect(saved).toEqual([]);
+});
+
+test('补读时从别处打开了同一张卡：交给酒馆换存档，不能只改名字', async () => {
+  const full = h.st.unshallowCharacter;
+  h.st.unshallowCharacter = async (i: number) => { await full(i); await h.st.selectCharacterById(i); };
+  await openCardChat('a.png', 'a', () => true);
+  expect(reads).toEqual(['b', 'a']);
+});
+
+test('读到一半列表刷新、卡的位置变了：重新读一次', async () => {
+  const pick = h.st.selectCharacterById;
+  h.st.selectCharacterById = async (i: number) => { await pick(i); h.st.characters.unshift({ avatar: 'new.png' }); h.st.characterId = i + 1; };
+  await openCardChat('a.png', 'a', () => true);
+  expect(reads).toEqual(['a', 'a']);
+});
+
+test('已经开始生成：不再换存档', async () => {
+  h.st.unshallow = (i: number) => h.st.unshallowCharacter(i);
+  h.st.busy = true;
+  await openCardChat('a.png', 'a', () => true);
+  expect(reads).toEqual(['b']);
 });

@@ -6,9 +6,9 @@
 import { parseTime } from '../core/time';
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
-import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
+import { askText, canSwitchChat, chatBusy, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
-import { opening } from '../tools/env/autoapply';
+import { opening, startOpen } from '../tools/env/autoapply';
 import { ensureFullCharacter } from '../tools/cards/cards';
 import { chatReads, chatSaves, type SavedChat } from '../st/chatGuard';
 
@@ -204,17 +204,22 @@ function patchCurrentRow(was: string): void {
  * 打开一张卡的指定存档。酒馆换卡时会读卡上记的存档（上次开的那个），所以换之前先改成要开的这个，只读一次；
  * 先换卡再换存档的话，上次那个会先整个读出来、画出来，长存档要白等几秒。
  */
-export async function openCardChat(avatar: string, chatId: string): Promise<void> {
+export async function openCardChat(avatar: string, chatId: string, latest: () => boolean): Promise<void> {
   const find = () => ctx().characters.findIndex((x: Any) => x.avatar === avatar);
   const here = () => currentCharacter()?.avatar === avatar;
+  const open = () => String(ctx().getCurrentChatId?.() ?? '');
+  // 列表里的卡可能不完整，酒馆换卡时会补读，连同记的存档一起换掉，所以先补好
+  if (!here()) await ensureFullCharacter(avatar);
+  // 补读的时候玩家又点了别的：听后点的
+  if (!latest()) return;
+  // 要重新看一次在不在这张卡：补读时可能已经从别处打开了它。已经打开的卡只能交给酒馆换存档，
+  // 直接改卡上记的存档名，屏幕上的内容不会换，下次保存会写进别的存档
   if (!here()) {
-    // 列表里的卡可能不完整，酒馆换卡时会补读，连同记的存档一起换掉，所以先补好
-    await ensureFullCharacter(avatar);
     // 补读时列表可能刷新，位置会变，现在才找
     const at = find();
     if (at < 0) return;
     const ch = ctx().characters[at];
-    const last = ch.chat;
+    const last = String(ch.chat ?? '');
     ch.chat = chatId;
     try {
       await ctx().selectCharacterById(at);
@@ -222,17 +227,20 @@ export async function openCardChat(avatar: string, chatId: string): Promise<void
       // 没换过去（正在存档等）：改回来，不然下次点这张卡打开的存档和卡上记的不一样
       if (!here() && ch.chat === chatId) ch.chat = last;
     }
-    // 不能接着开这段聊天，不然会在原来那张卡下面新建一个同名的空存档
-    if (!here()) return;
-    const now = String(ctx().getCurrentChatId?.() ?? '');
-    if (now === chatId) {
+    // 没换过去时不能接着开这段聊天，不然会在原来那张卡下面新建一个同名的空存档；已经开始生成就不能再换
+    if (!here() || !latest() || chatBusy()) return;
+    // 读到一半列表刷新、卡的位置变了：酒馆会丢掉读到的内容，聊天是空的，要重新读
+    const moved = find() !== at;
+    if (!moved && open() === chatId) {
       if (last !== chatId) await saveLastChat(avatar, chatId);
       return;
     }
-    // 开到一半玩家又点了这张卡的另一个存档：听后点的
-    if (now !== String(last ?? '')) return;
+    // 是上次那个：酒馆换卡时又把存档名读回去了，下面再换。别的：别处换了这张卡的存档，不抢回来
+    if (!moved && open() !== last) return;
+    await ctx().openCharacterChat(chatId);
+    return;
   }
-  if (String(ctx().getCurrentChatId?.() ?? '') !== chatId) await ctx().openCharacterChat(chatId);
+  if (open() !== chatId) await ctx().openCharacterChat(chatId);
 }
 
 /** 把「上次打开的存档」写到卡上，下次点这张卡就开它。没写成只影响下次打开哪个，不用提示 */
@@ -245,17 +253,17 @@ export async function openRecentChat(r: RecentChat): Promise<void> {
   const c = ctx();
   try {
     if (r.group) {
-      if (c.groupId === r.group) await openGroup(r.group, r.chatId);
+      if (c.groupId === r.group) { startOpen(); await openGroup(r.group, r.chatId); }
       else await opening({ name: r.name, group: r.group, chat: r.chatId }, () => openGroup(r.group, r.chatId));
       return;
     }
     const idx = c.characters.findIndex((x: Any) => x.avatar === r.avatar);
     if (idx < 0) throw new Error('角色不存在');
     if (!canSwitchChat()) return;
-    const openChat = () => openCardChat(r.avatar, r.chatId);
+    const openChat = (latest: () => boolean) => openCardChat(r.avatar, r.chatId, latest);
     // 换卡才显示「正在打开」；同一张卡里换存档很快，不用
     if (String(c.characterId) !== String(idx) || c.groupId) await opening({ name: r.name, char: c.characters[idx], chat: r.chatId }, openChat);
-    else await openChat();
+    else await openChat(startOpen());
   } catch (e) {
     console.error('[RedBird] open chat failed', e);
     toast('error', t('没能打开「{name}」的这段聊天。请刷新页面再试一次。', { name: r.name }));

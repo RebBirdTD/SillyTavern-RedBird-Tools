@@ -10,6 +10,6 @@
   "version": "0.7.27",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "从左栏点另一张卡的存档，现在直接打开点的那个，不再先加载上次的存档，存档越长快得越多。",
-  "rbt_whats_new_en": "Picking another character's chat in the left column now opens it straight away, without loading that character's last chat first. The longer the chats, the more time you save."
+  "rbt_whats_new": "从左栏点另一张卡的存档，现在直接打开点的那个，不再先加载这张卡上次的存档。上次的存档越长，省的时间越多。",
+  "rbt_whats_new_en": "Opening another character's chat from the left column now goes straight to the chat you picked, without loading that character's last chat first. The longer that last chat, the more time you save."
 }
