@@ -3,6 +3,11 @@
    一行字时高 36px = 8 + 20 + 8。 */
 .rbt-lrow { display: flex; align-items: flex-start; gap: var(--rbd-s-2); padding: var(--rbd-s-2) 0; font-size: 14px; line-height: 20px; color: var(--t1); }
 .rbt-lrow.nested { padding-left: calc(18px + var(--rbd-s-2)); }
+/* 层级线，和代码编辑器、文件列表一样：从文件夹图标中间往下，到每一条往右拐，最后一条到此为止 */
+.rbt-lrow:is(.nested, :has(+ .rbt-lrow.nested)) { --line: 1px solid color-mix(in srgb, var(--t1) 22%, transparent); position: relative; }
+.rbt-lrow.nested::before { content: ''; position: absolute; left: 9px; top: 0; width: 12px; height: 18px; border-left: var(--line); border-bottom: var(--line); border-bottom-left-radius: var(--rbd-r-xs); pointer-events: none; }
+.rbt-lrow:has(+ .rbt-lrow.nested)::after { content: ''; position: absolute; left: 9px; top: calc(18px - var(--rbd-r-xs)); /* 上面那段拐弯的线已经画了，叠着会变深 */ bottom: 0; border-left: var(--line); pointer-events: none; }
+.rbt-lrow:not(.nested):has(+ .rbt-lrow.nested)::after { top: 30px; } /* 文件夹图标下面开始 */
 button.rbt-lrow { all: unset; box-sizing: border-box; display: flex; gap: var(--rbd-s-2); width: 100%; padding: var(--rbd-s-2) 0; font-size: 14px; line-height: 20px; color: var(--t1); cursor: pointer; }
 button.rbt-lrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--rbd-r-xs); }
 

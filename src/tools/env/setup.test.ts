@@ -14,6 +14,7 @@ const h = vi.hoisted(() => {
     slow: 0,
     worlds: [] as string[],
     books: ['W', 'X'],
+    regex: [] as { id: string; disabled: boolean }[],
   };
   const store: { profiles: Record<string, unknown>; baseline?: { avatar: string; items: Record<string, { before: unknown; after: unknown }> } } = { profiles: {} };
   const toasts: string[] = [];
@@ -26,7 +27,7 @@ vi.mock('../../st/st', () => ({
   charaFileName: (a: string) => a.replace(/\.png$/, ''),
   ctx: () => ({ getCurrentChatId: () => 'chat', characters: [{ avatar: 'a.png', name: 'A卡' }, { avatar: 'b.png', name: 'B卡' }, { avatar: 'c.png', name: 'C卡', data: { extensions: { world: 'W' } } }] }),
   currentCharacter: () => (h.live.char ? { avatar: h.live.char, name: h.live.char } : undefined),
-  loaded: { worldInfo: { get selected_world_info() { return h.live.worlds; }, get world_names() { return h.live.books; } }, regexEngine: { getScriptsByType: () => [], saveScriptsByType: async () => {} } },
+  loaded: { worldInfo: { get selected_world_info() { return h.live.worlds; }, get world_names() { return h.live.books; } }, regexEngine: { getScriptsByType: () => h.live.regex, saveScriptsByType: async (l: { id: string; disabled: boolean }[]) => { h.live.regex = l; } } },
   reloadChatSafe: async () => {},
   setWorldOn: async (n: string, on: boolean) => { h.live.worlds = h.live.worlds.filter((x) => x !== n); if (on) h.live.worlds.push(n); },
   runSlash: async () => {},
@@ -62,7 +63,7 @@ vi.mock('../model', () => {
   };
 });
 
-import { globalValue, inTurn, keepForOwner, keepPreset, moveTo, renameHeldWorld, revertCard, setCardItem, setCardUse, trueGlobalWorlds } from './setup';
+import { globalValue, inTurn, keepForOwner, keepPreset, moveTo, renameHeldWorld, revertCard, setCardItem, setCardRegex, setCardUse, setGlobalMany, trueGlobalWorlds } from './setup';
 
 const G = { source: 'custom', model: 'g' };
 const A1 = { source: 'custom', model: 'a1' };
@@ -180,6 +181,60 @@ describe('在角色档案里改回全局', () => {
     await Promise.all([first, revert, sw]);
     expect(h.live.preset).toBe('B');
     expect(h.store.baseline).toEqual({ avatar: 'b.png', items: { preset: { before: 'G', after: 'B' } } });
+  });
+});
+
+describe('这张卡一次开关几条全局正则', () => {
+  const on = () => h.live.regex.filter((r) => !r.disabled).map((r) => r.id).join('');
+  beforeEach(() => { h.live.char = 'a.png'; h.store.profiles = {}; delete h.store.baseline; h.live.regex = ['1', '2', '3'].map((id) => ({ id, disabled: id === '3' })); });
+
+  it('停用再启用：离开后全局的不变', async () => {
+    await setCardRegex('a.png', 'A卡', ['1', '2'], false);
+    expect(on()).toBe('');
+    expect((h.store.profiles['a.png'] as { regex: unknown }).regex).toEqual({ 1: false, 2: false });
+    h.live.char = null;
+    await moveTo(null);
+    expect(on()).toBe('12');
+    h.live.char = 'a.png';
+    await moveTo('a.png', { 'r:1': false, 'r:2': false }, ['r:1', 'r:2']);
+    await setCardRegex('a.png', 'A卡', ['1', '2'], true);
+    expect(on()).toBe('12');
+    expect(h.store.profiles['a.png']).toBeUndefined();
+    expect(h.store.baseline).toBeUndefined();
+  });
+
+  it('排队时全局停用了：这张卡照样启用，离开后还是停用', async () => {
+    await setCardRegex('a.png', 'A卡', ['1'], false);
+    const busy = inTurn(() => h.wait(20));
+    const g = setGlobalMany(['r:1'], false);
+    const c = setCardRegex('a.png', 'A卡', ['1'], true);
+    await Promise.all([busy, g, c]);
+    expect(on()).toBe('12');
+    expect((h.store.profiles['a.png'] as { regex: unknown }).regex).toEqual({ 1: true });
+    h.live.char = null;
+    await moveTo(null);
+    expect(on()).toBe('2');
+  });
+
+  it('连着点停用、启用：按最后一次', async () => {
+    const busy = inTurn(() => h.wait(20));
+    await Promise.all([busy, setCardRegex('a.png', 'A卡', ['1', '2'], false), setCardRegex('a.png', 'A卡', ['1', '2'], true)]);
+    expect(on()).toBe('12');
+    expect(h.store.profiles['a.png']).toBeUndefined();
+    h.live.char = null;
+    await moveTo(null);
+    expect(on()).toBe('12');
+  });
+
+  it('刷新后停在首页，改回和全局一样：马上换回，再进这张卡是对的', async () => {
+    for (const again of [() => setCardRegex('a.png', 'A卡', ['1', '2'], true), async () => { await setCardUse('a.png', 'A卡', 'r:1', true); await setCardUse('a.png', 'A卡', 'r:2', true); }]) {
+      h.live.char = 'a.png';
+      await setCardRegex('a.png', 'A卡', ['1', '2'], false);
+      h.live.char = null;
+      await again();
+      expect(on()).toBe('12');
+      expect(h.store.baseline).toBeUndefined();
+    }
   });
 });
 

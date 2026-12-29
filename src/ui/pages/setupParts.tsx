@@ -25,7 +25,7 @@ import { GlobalTag, Toggle, useBatch } from '../common';
 import { ListRow, OwnerIcon, RowIcon, RowMore } from '../ListRow';
 import { blocksOf, groupsOf, placeOf, setGroupOn } from '../../ext/regex';
 import { groupOn, type RxGroup } from '../../core/regexGroups';
-import type { RegexPlace } from '../../st/regexStore';
+import { readRegex, type RegexPlace } from '../../st/regexStore';
 import { t } from '../../i18n/i18n';
 import { Btn, IconBtn } from '../Btn';
 import { FoldHead, foldIcon } from '../Fold';
@@ -660,7 +660,10 @@ function RxRows<R extends RxRow>({ at, rows, q, onGroup, row }: {
 }) {
   const by = new Map(rows.map((r) => [r.key, r]));
   const groups = new Map(groupsOf(at).map((g) => [g.id, g]));
-  return <>{blocksOf(at).map((b) => {
+  const blocks = blocksOf(at);
+  const placed = new Set(blocks.flatMap((b) => b.ids));
+  // 不在存着的列表里的（比如 KoboldAI 的 GUI 预设，没有文件）照样列出来
+  return <>{[...blocks, ...rows.filter((r) => !placed.has(r.key)).map((r): (typeof blocks)[number] => ({ ids: [r.key] }))].map((b) => {
     const all = b.ids.flatMap((id) => by.get(id) ?? []);
     const g = b.g === undefined ? undefined : groups.get(b.g);
     // 搜到的是组名：组里的都显示
@@ -689,6 +692,7 @@ function setCardGroup(avatar: string, cardName: string, g: RxGroup, ids: string[
   if (!on) { cardWas.set(k, live); void setCardRegex(avatar, cardName, live, false); return; }
   // 没记着的：全局开着哪几条就开哪几条；全局也都停用的，按整组启用的规则
   const pick = [ids.filter((id) => cardWas.get(k)?.includes(id)), ids.filter((id) => globalValue(`r:${id}`))].find((x) => x.length);
+  cardWas.delete(k);
   void setCardRegex(avatar, cardName, pick ?? groupOn(g, ids), true);
 }
 
@@ -698,10 +702,13 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
   const avatar = info.avatar;
   const p = profileOf(avatar);
   const live = info.isCurrent;
+  const cardAt: RegexPlace = { kind: 'card', key: avatar }, presetAt = placeOf('preset');
+  // 先读一遍：没有编号、编号重复的正则在这里补上，下面几处用的编号才一样
+  const card: Any[] = readRegex(cardAt) ?? [];
+  if (presetAt) readRegex(presetAt);
   const report = live ? buildEnvReport() : null;
   const cardItem = report?.items.find((i) => i.id === 'rx:c');
   const presetItem = report?.items.find((i) => i.id === 'rx:p');
-  const card: Any[] = (live ? [] : (ctx().characters ?? []).find((c: Any) => c.avatar === avatar)?.data?.extensions?.regex_scripts) ?? [];
   const preset = currentPresetName();
   const allowed = live ? !!cardItem?.enabled : info.regex.allowed;
   const presetAllowed = !!presetItem?.enabled;
@@ -717,7 +724,6 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
   });
   const total = cardRows.filter((r) => r.on && allowed).length + globRows.filter((r) => r.on).length + presetRows.filter((r) => r.on && presetAllowed).length;
   const count = cardRows.length + globRows.length + presetRows.length;
-  const cardAt: RegexPlace = { kind: 'card', key: avatar }, presetAt = placeOf('preset');
   // 卡和预设里的正则：开关改在卡 / 预设里（和酒馆一样）；没允许运行时不能开关
   const flip = (r: { toggle?: (v: boolean) => unknown }, ok: boolean) => (r.toggle && ok ? (v: boolean) => { void r.toggle!(v); } : undefined);
   return (

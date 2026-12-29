@@ -333,6 +333,8 @@ export function wear(avatar: string, changes: Record<string, unknown>, opts: { q
 // ------------------------------------------------- 角色档案里改的 ---
 
 const isCurrent = (avatar: string) => String(currentCharacter()?.avatar ?? '') === avatar;
+/** 刷新后停在首页，这张卡换上的项还留着：这时把一项改回全局要马上换，不然再进这张卡时，记录没了、酒馆里还是旧的 */
+const isKept = (avatar: string) => !currentCharacter() && baseline()?.avatar === avatar;
 
 /**
  * 在角色档案里改一项：value 是要用的值 → 存成本卡专用；null → 回到全局。
@@ -346,7 +348,7 @@ export function setCardItem(avatar: string, cardName: string, key: string, value
 }
 
 async function applyCardItem(avatar: string, key: string, value: unknown): Promise<void> {
-  if (!isCurrent(avatar)) return;
+  if (!isCurrent(avatar) && !(value === null && isKept(avatar))) return;
   if (value === null) {
     const b = baseline();
     const it = b?.avatar === avatar ? heldItem(key) : undefined;
@@ -704,12 +706,21 @@ export async function setCardUse(avatar: string, cardName: string, key: string, 
 /** 一次开关几条全局正则，只对这张卡：聊天最多重画一次。和 setCardUse 一样，和全局相同的不记 */
 export function setCardRegex(avatar: string, cardName: string, ids: string[], on: boolean): Promise<void> {
   const keys = ids.map((id) => `r:${id}`);
-  const own = keys.filter((k) => cardDefault(avatar, k) !== on);
-  writeProfile(avatar, cardName, (p) => { for (const k of keys) setProfileKey(p, k, own.includes(k) ? on : undefined); });
+  const wanted = (k: string) => (cardDefault(avatar, k) === on ? undefined : on);
+  const put = (values: Map<string, boolean | undefined>) => writeProfile(avatar, cardName, (p) => { for (const [k, v] of values) setProfileKey(p, k, v); });
+  const wrote = new Map(keys.map((k) => [k, wanted(k)] as const));
+  put(wrote);
   return inTurn(async () => {
-    if (!isCurrent(avatar)) return;
-    await moveTo(avatar, Object.fromEntries(keys.map((k) => [k, on])), own, { quiet: true });
-    dropPaid(keys.filter((k) => !own.includes(k)));
+    // 排队时全局的可能改了：和全局一不一样按现在的重新算。这之后又点过的那几条不动，由后面那次管
+    const p = profileOf(avatar);
+    const mine = keys.filter((k) => (p ? profileValue(p, k) : undefined) === wrote.get(k));
+    const late = new Map(mine.filter((k) => wanted(k) !== wrote.get(k)).map((k) => [k, wanted(k)] as const));
+    if (late.size) put(late);
+    const own = mine.filter((k) => wanted(k) !== undefined), same = mine.filter((k) => wanted(k) === undefined);
+    if (!isCurrent(avatar) && !isKept(avatar)) return;
+    const now = isCurrent(avatar) ? mine : same;
+    await moveTo(avatar, Object.fromEntries(now.map((k) => [k, on])), isCurrent(avatar) ? own : [], { quiet: true });
+    dropPaid(same);
   });
 }
 
