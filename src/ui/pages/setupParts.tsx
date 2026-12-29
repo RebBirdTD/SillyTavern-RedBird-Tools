@@ -2,7 +2,7 @@
  * 角色档案：每一项写现在用的是什么、谁在用（全局 / 本卡专用 / …），点框在原地改。
  * 规则见 dev/角色档案重做-spec.md；读写本卡专用走 tools/env/setup.ts。
  */
-import type { ComponentChildren, RefObject } from 'preact';
+import { Fragment, type ComponentChildren, type RefObject } from 'preact';
 import { signal } from '@preact/signals';
 import { matchSearch } from '../../core/text';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -12,7 +12,7 @@ import { APP_NAME, chatId, ctx, loaded, settings, toast, type Any } from '../../
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { currentModel, modelLabel, modelsApply, pickedModel, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
 import { setCardPreset } from '../../preset/leave';
-import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardUse, worldFacts } from '../../tools/env/setup';
+import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardRegex, setCardUse, worldFacts } from '../../tools/env/setup';
 import { buildEnvReport } from '../../tools/env/env';
 import { entriesText, rereadEntries } from '../../tools/worldCounts';
 import { openDrawer } from '../../shell/drawers';
@@ -22,7 +22,10 @@ import { lockChatPersona, personaIds, personaLabel, personaName, personaThumb, p
 import { editRegex } from './GlobalPage';
 import { GLOBAL_TAB_LABELS, openDetail, openGlobal, useFocusSection, type Detail } from '../views';
 import { GlobalTag, Toggle, useBatch } from '../common';
-import { ListRow, OwnerIcon } from '../ListRow';
+import { ListRow, OwnerIcon, RowIcon, RowMore } from '../ListRow';
+import { blocksOf, groupsOf, placeOf, setGroupOn } from '../../ext/regex';
+import { groupOn, type RxGroup } from '../../core/regexGroups';
+import type { RegexPlace } from '../../st/regexStore';
 import { t } from '../../i18n/i18n';
 import { Btn, IconBtn } from '../Btn';
 import { FoldHead, foldIcon } from '../Fold';
@@ -314,17 +317,19 @@ export function FoldSection({ title, summary, tone, action, defaultOpen = false,
  * 能开关的用开关表示状态，和全局工具箱的列表一样。以前用「停用 / 启用」按钮，按钮上写的是点了会怎样，
  * 玩家会把它当成现在的状态看反。不能开关的（不在这里管的）停用时名字是灰的。
  */
-export function UseRow({ name, on, sub, lead, action, onToggle, onEdit }: {
+export function UseRow({ name, on, sub, lead, nested, action, onToggle, onEdit }: {
   name: string; on: boolean; sub?: string;
   /** 名字左边的来源图标 */
   lead?: ComponentChildren;
+  /** 在分组里 */
+  nested?: boolean;
   /** 普通按钮，比如「移除」 */
   action?: { label: string; onClick: () => void };
   onToggle?: (on: boolean) => void;
   onEdit?: () => void;
 }) {
   return (
-    <ListRow lead={lead} name={name} sub={sub} off={!on}>
+    <ListRow lead={lead} name={name} sub={sub} nested={nested} off={!on}>
       {action && <Btn small onClick={action.onClick}>{action.label}</Btn>}
       {onToggle && <Toggle checked={on} onChange={onToggle} label={name} title={on ? t('停用「{name}」', { name }) : t('启用「{name}」', { name })} />}
       {onEdit && <IconBtn fill small icon="fa-pen" label={t('编辑「{name}」', { name })} onClick={onEdit} />}
@@ -642,6 +647,51 @@ export function WorldSetupSection({ info, openWorld, cardBook }: { info: CardInf
 
 // ----------------------------------------------------------- 正则 ---
 
+/** 分组展开 / 收起。没点过的：里面超过 5 条就先收起来，和脚本的文件夹一样 */
+const rxOpen = signal<Record<string, boolean>>({});
+const RX_FOLD_OVER = 5;
+interface RxRow { key: string; name: string; on: boolean }
+
+/** 一个来源的正则，按运行的先后排，分了组的收在组里。空组不显示：这里只管开关，不管整理 */
+function RxRows<R extends RxRow>({ at, rows, q, onGroup, row }: {
+  at: RegexPlace | null; rows: R[]; q: string;
+  /** 整组开关；不能开关时不给 */ onGroup?: (g: RxGroup, on: boolean) => void;
+  row: (r: R, nested: boolean) => ComponentChildren;
+}) {
+  const by = new Map(rows.map((r) => [r.key, r]));
+  const groups = new Map(groupsOf(at).map((g) => [g.id, g]));
+  return <>{blocksOf(at).map((b) => {
+    const all = b.ids.flatMap((id) => by.get(id) ?? []);
+    const g = b.g === undefined ? undefined : groups.get(b.g);
+    // 搜到的是组名：组里的都显示
+    const shown = g && matchSearch(q, g.name) ? all : all.filter((r) => matchSearch(q, r.name));
+    if (!shown.length) return null;
+    if (!g) return row(shown[0], false);
+    const k = `${JSON.stringify(at)}:${g.id}`;
+    const searching = !!q.trim();
+    const open = searching || (rxOpen.value[k] ?? all.length <= RX_FOLD_OVER);
+    const on = all.filter((r) => r.on).length;
+    return <Fragment key={`g:${g.id}`}>
+      <ListRow lead={<RowIcon icon={open ? 'fa-folder-open' : 'fa-folder'} />} name={g.name} sub={t('分组 · {on}/{n} 条启用', { on, n: all.length })} off={!on}>
+        {onGroup && <Toggle checked={on > 0} onChange={(v) => onGroup(g, v)} label={g.name} title={t('启用或停用整组「{name}」', { name: g.name })} />}
+        {!searching && <RowMore open={open} label={open ? t('收起「{name}」', { name: g.name }) : t('展开「{name}」', { name: g.name })} onClick={() => { rxOpen.value = { ...rxOpen.value, [k]: !open }; }} />}
+      </ListRow>
+      {open && shown.map((r) => row(r, true))}
+    </Fragment>;
+  })}</>;
+}
+
+/** 在这张卡停用整组全局正则前开着哪几条：点错了再启用，还是那几条 */
+const cardWas = new Map<string, string[]>();
+function setCardGroup(avatar: string, cardName: string, g: RxGroup, ids: string[], on: boolean): void {
+  const k = `${avatar}:${g.id}`;
+  const live = ids.filter((id) => cardUses(avatar, `r:${id}`));
+  if (!on) { cardWas.set(k, live); void setCardRegex(avatar, cardName, live, false); return; }
+  // 没记着的：全局开着哪几条就开哪几条；全局也都停用的，按整组启用的规则
+  const pick = [ids.filter((id) => cardWas.get(k)?.includes(id)), ids.filter((id) => globalValue(`r:${id}`))].find((x) => x.length);
+  void setCardRegex(avatar, cardName, pick ?? groupOn(g, ids), true);
+}
+
 export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openScoped: () => void }) {
   void archiveVersion.value;
   const [q, setQ] = useState('');
@@ -653,7 +703,6 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
   const presetItem = report?.items.find((i) => i.id === 'rx:p');
   const card: Any[] = (live ? [] : (ctx().characters ?? []).find((c: Any) => c.avatar === avatar)?.data?.extensions?.regex_scripts) ?? [];
   const preset = currentPresetName();
-  const match = (n: string) => matchSearch(q, n);
   const allowed = live ? !!cardItem?.enabled : info.regex.allowed;
   const presetAllowed = !!presetItem?.enabled;
   const cardRows = live ? (cardItem?.subItems ?? []).map((s) => ({ key: s.id, name: s.name, on: s.enabled, toggle: s.toggle }))
@@ -664,10 +713,11 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
     const key = `r:${id}`;
     const on = !!cardUses(avatar, key);
     const sub = p?.regex && id in p.regex ? (on ? t('只在这张卡启用') : t('只在这张卡停用')) : !on ? t('所有卡都停用') : undefined;
-    return { id, key, name: r.scriptName || t('(未命名正则)'), on, sub };
+    return { key: id, name: r.scriptName || t('(未命名正则)'), on, sub };
   });
   const total = cardRows.filter((r) => r.on && allowed).length + globRows.filter((r) => r.on).length + presetRows.filter((r) => r.on && presetAllowed).length;
   const count = cardRows.length + globRows.length + presetRows.length;
+  const cardAt: RegexPlace = { kind: 'card', key: avatar }, presetAt = placeOf('preset');
   // 卡和预设里的正则：开关改在卡 / 预设里（和酒馆一样）；没允许运行时不能开关
   const flip = (r: { toggle?: (v: boolean) => unknown }, ok: boolean) => (r.toggle && ok ? (v: boolean) => { void r.toggle!(v); } : undefined);
   return (
@@ -677,23 +727,23 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
         {cardRows.length > 0 && <div class="rbt-use-group">
           <GroupHead title={t('角色卡里的')} count={t('{n} 条@@正则', { n: cardRows.length })} />
           {!allowed && <GroupIssue text={t('酒馆还没允许这张卡的正则运行')} button={live ? t('允许运行') : undefined} onClick={() => { void cardItem?.toggle?.(true); }} />}
-          {cardRows.filter((r) => match(r.name)).map((r) => (
-            <UseRow key={`c${r.key}`} lead={<OwnerIcon kind="card" avatar={avatar} />} name={r.name} on={r.on && allowed} onToggle={flip(r, allowed)} onEdit={live ? () => editRegex('card', r.key) : undefined} />
-          ))}
+          <RxRows at={cardAt} rows={cardRows.map((r) => ({ ...r, on: r.on && allowed }))} q={q} onGroup={live && allowed ? (g, v) => { void setGroupOn('card', g.id, v, cardAt); } : undefined} row={(r, nested) => (
+            <UseRow key={`c${r.key}`} nested={nested} lead={<OwnerIcon kind="card" avatar={avatar} />} name={r.name} on={r.on} onToggle={flip(r, allowed)} onEdit={live ? () => editRegex('card', r.key) : undefined} />
+          )} />
         </div>}
         {globRows.length > 0 && <div class="rbt-use-group">
           <GroupHead title={t('全局')} count={t('{n} 条@@正则', { n: globRows.length })} note={t('所有卡共用')} />
-          {globRows.filter((r) => match(r.name)).map((r) => (
-            <UseRow key={`g${r.id}`} lead={<OwnerIcon kind="global" />} name={r.name} on={r.on} sub={r.sub} onEdit={() => editRegex('global', r.id)}
-              onToggle={(v) => { void setCardUse(avatar, info.name, r.key, v); }} />
-          ))}
+          <RxRows at={{ kind: 'global' }} rows={globRows} q={q} onGroup={(g, v) => setCardGroup(avatar, info.name, g, globRows.filter((r) => g.items.includes(r.key)).map((r) => r.key), v)} row={(r, nested) => (
+            <UseRow key={`g${r.key}`} nested={nested} lead={<OwnerIcon kind="global" />} name={r.name} on={r.on} sub={r.sub} onEdit={() => editRegex('global', r.key)}
+              onToggle={(v) => { void setCardUse(avatar, info.name, `r:${r.key}`, v); }} />
+          )} />
         </div>}
         {presetRows.length > 0 && <div class="rbt-use-group">
           <GroupHead title={t('预设「{name}」里的', { name: preset })} count={t('{n} 条@@正则', { n: presetRows.length })} note={t('改了会存进预设')} />
           {!presetAllowed && <GroupIssue text={t('酒馆还没允许预设「{name}」的正则运行', { name: preset })} button={t('允许运行')} onClick={() => { void presetItem?.toggle?.(true); }} />}
-          {presetRows.filter((r) => match(r.name)).map((r) => (
-            <UseRow key={`p${r.key}`} lead={<OwnerIcon kind="preset" />} name={r.name} on={r.on && presetAllowed} onToggle={flip(r, presetAllowed)} onEdit={() => editRegex('preset', r.key)} />
-          ))}
+          <RxRows at={presetAt} rows={presetRows.map((r) => ({ ...r, on: r.on && presetAllowed }))} q={q} onGroup={presetAllowed ? (g, v) => { void setGroupOn('preset', g.id, v, presetAt); } : undefined} row={(r, nested) => (
+            <UseRow key={`p${r.key}`} nested={nested} lead={<OwnerIcon kind="preset" />} name={r.name} on={r.on} onToggle={flip(r, presetAllowed)} onEdit={() => editRegex('preset', r.key)} />
+          )} />
         </div>}
       </>}
     </FoldSection>

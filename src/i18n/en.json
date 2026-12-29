@@ -2453,5 +2453,6 @@
   "一次只能移动同一来源的正则。请只选全局、预设或角色卡中的一种。": "Move regexes from one source at a time. Select only global, preset, or character regexes.",
   "新建全局分组": "New global group",
   "新建预设分组": "New preset group",
-  "新建角色卡分组": "New character group"
+  "新建角色卡分组": "New character group",
+  "分组 · {on}/{n} 条启用": "Group · {on}/{n} on"
 }

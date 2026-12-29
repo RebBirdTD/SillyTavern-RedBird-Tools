@@ -701,6 +701,18 @@ export async function setCardUse(avatar: string, cardName: string, key: string, 
   await setCardItem(avatar, cardName, key, cardDefault(avatar, key) === on ? null : on);
 }
 
+/** 一次开关几条全局正则，只对这张卡：聊天最多重画一次。和 setCardUse 一样，和全局相同的不记 */
+export function setCardRegex(avatar: string, cardName: string, ids: string[], on: boolean): Promise<void> {
+  const keys = ids.map((id) => `r:${id}`);
+  const own = keys.filter((k) => cardDefault(avatar, k) !== on);
+  writeProfile(avatar, cardName, (p) => { for (const k of keys) setProfileKey(p, k, own.includes(k) ? on : undefined); });
+  return inTurn(async () => {
+    if (!isCurrent(avatar)) return;
+    await moveTo(avatar, Object.fromEntries(keys.map((k) => [k, on])), own, { quiet: true });
+    dropPaid(keys.filter((k) => !own.includes(k)));
+  });
+}
+
 /**
  * 「只给「X」用」：这本书从全局拿掉（它本来就绑在那张卡上），各卡关于这本书的记录一起删。返回撤销。
  */
