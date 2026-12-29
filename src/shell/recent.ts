@@ -9,6 +9,7 @@ import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
 import { opening } from '../tools/env/autoapply';
+import { ensureFullCharacter } from '../tools/cards/cards';
 import { chatReads, chatSaves, type SavedChat } from '../st/chatGuard';
 
 export interface RecentChat {
@@ -199,6 +200,47 @@ function patchCurrentRow(was: string): void {
   recentChats.value = out;
 }
 
+/**
+ * 打开一张卡的指定存档。酒馆换卡时会读卡上记的存档（上次开的那个），所以换之前先改成要开的这个，只读一次；
+ * 先换卡再换存档的话，上次那个会先整个读出来、画出来，长存档要白等几秒。
+ */
+export async function openCardChat(avatar: string, chatId: string): Promise<void> {
+  const find = () => ctx().characters.findIndex((x: Any) => x.avatar === avatar);
+  const here = () => currentCharacter()?.avatar === avatar;
+  if (!here()) {
+    // 列表里的卡可能不完整，酒馆换卡时会补读，连同记的存档一起换掉，所以先补好
+    await ensureFullCharacter(avatar);
+    // 补读时列表可能刷新，位置会变，现在才找
+    const at = find();
+    if (at < 0) return;
+    const ch = ctx().characters[at];
+    const last = ch.chat;
+    ch.chat = chatId;
+    try {
+      await ctx().selectCharacterById(at);
+    } finally {
+      // 没换过去（正在存档等）：改回来，不然下次点这张卡打开的存档和卡上记的不一样
+      if (!here() && ch.chat === chatId) ch.chat = last;
+    }
+    // 不能接着开这段聊天，不然会在原来那张卡下面新建一个同名的空存档
+    if (!here()) return;
+    const now = String(ctx().getCurrentChatId?.() ?? '');
+    if (now === chatId) {
+      if (last !== chatId) await saveLastChat(avatar, chatId);
+      return;
+    }
+    // 开到一半玩家又点了这张卡的另一个存档：听后点的
+    if (now !== String(last ?? '')) return;
+  }
+  if (String(ctx().getCurrentChatId?.() ?? '') !== chatId) await ctx().openCharacterChat(chatId);
+}
+
+/** 把「上次打开的存档」写到卡上，下次点这张卡就开它。没写成只影响下次打开哪个，不用提示 */
+async function saveLastChat(avatar: string, chat: string): Promise<void> {
+  const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, chat }) }).catch(() => null);
+  if (!res?.ok) console.warn('[RedBird] could not save the last chat on the card', avatar, res?.status);
+}
+
 export async function openRecentChat(r: RecentChat): Promise<void> {
   const c = ctx();
   try {
@@ -210,15 +252,7 @@ export async function openRecentChat(r: RecentChat): Promise<void> {
     const idx = c.characters.findIndex((x: Any) => x.avatar === r.avatar);
     if (idx < 0) throw new Error('角色不存在');
     if (!canSwitchChat()) return;
-    const openChat = async () => {
-      // 卡的位置现在才找：先画「正在打开」的那一下列表可能刷新，位置会变
-      const at = ctx().characters.findIndex((x: Any) => x.avatar === r.avatar);
-      if (at < 0) return;
-      if (String(ctx().characterId) !== String(at)) await ctx().selectCharacterById(at);
-      // 酒馆没换到这张卡（正在存档等）：不能接着开这段聊天，不然会在原来那张卡下面新建一个同名的空存档
-      if (currentCharacter()?.avatar !== r.avatar) return;
-      if (String(ctx().getCurrentChatId?.() ?? '') !== r.chatId) await ctx().openCharacterChat(r.chatId);
-    };
+    const openChat = () => openCardChat(r.avatar, r.chatId);
     // 换卡才显示「正在打开」；同一张卡里换存档很快，不用
     if (String(c.characterId) !== String(idx) || c.groupId) await opening({ name: r.name, char: c.characters[idx], chat: r.chatId }, openChat);
     else await openChat();
@@ -305,8 +339,7 @@ export async function renameRecentChat(r: RecentChat): Promise<void> {
   const char = r.group ? null : (ctx().characters ?? []).find((x: Any) => x.avatar === r.avatar);
   if (char && char.chat === r.chatId) {
     char.chat = to;
-    const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar: r.avatar, chat: to }) }).catch(() => null);
-    if (!res?.ok) console.warn('[RedBird] could not save the renamed last chat on the card', r.avatar, res?.status);
+    await saveLastChat(r.avatar, to);
   }
   const oldPin = { group: r.group || undefined, avatar: r.avatar || undefined, file_name: r.fileName };
   if (pinKey(oldPin) in pinsBefore) {
