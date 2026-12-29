@@ -26,6 +26,11 @@ type Kind = 'chat' | 'card' | 'group';
 /** 正在读几个聊天 / 角色卡，上一次读完是什么时候（performance.now()）。「最近聊过」靠它避开读聊天的时候。 */
 export const chatReads = { now: 0, last: 0 };
 
+/** 酒馆刚存好的一个存档：avatar 是角色卡（群聊是空的），chatId 是存档名，messages 是存进去几条消息 */
+export interface SavedChat { avatar: string; chatId: string; messages: number }
+/** 每次存好都告诉它。「最近聊过」靠它知道楼层数：酒馆复制、批量删消息时不发事件，但一定会存。 */
+export const chatSaves: { onSaved: ((s: SavedChat) => void) | null } = { onSaved: null };
+
 /** 这个请求读的是不是正在打开的那个存档 / 那张卡 / 那个群聊（读别的存档的请求，比如存档搜索，不算）。 */
 function isCurrent(kind: Kind, key: string): boolean {
   const c = ctx();
@@ -52,13 +57,19 @@ export function installChatGuard(): void {
       try { return await watchRead(orig, kind, input, init); }
       finally { chatReads.now--; chatReads.last = performance.now(); }
     }
+    let saving: SavedChat | null = null;
+    const note = (s: SavedChat) => { saving = s; };
     try {
-      if (CHAT_SAVE.test(url)) { const r = await checkChatSave(orig, init); if (r) return r; }
-      else if (GROUP_SAVE.test(url)) { const r = await checkGroupSave(orig, init); if (r) return r; }
+      if (CHAT_SAVE.test(url)) { const r = await checkChatSave(orig, note, init); if (r) return r; }
+      else if (GROUP_SAVE.test(url)) { const r = await checkGroupSave(orig, note, init); if (r) return r; }
     } catch (e) {
       console.warn('[RedBird] 检查保存请求时出错，照常保存', e);
     }
-    return orig(input, init);
+    const res = await orig(input, init);
+    if (saving && res.ok) {
+      try { chatSaves.onSaved?.(saving); } catch (e) { console.warn('[RedBird] updating the recent chat list failed', e); }
+    }
+    return res;
   };
 }
 
@@ -95,12 +106,13 @@ async function watchRead(orig: typeof fetch, kind: Kind, input: RequestInfo | UR
   return res;
 }
 
-async function checkChatSave(orig: typeof fetch, init?: RequestInit): Promise<Response | null> {
+async function checkChatSave(orig: typeof fetch, note: (s: SavedChat) => void, init?: RequestInit): Promise<Response | null> {
   const text = await bodyText(init);
   if (!text) return null;
   const body = JSON.parse(text);
   const name = String(body?.file_name ?? '');
   const avatar = String(body?.avatar_url ?? '');
+  note({ avatar, chatId: name.replace(/\.jsonl$/, ''), messages: messagesIn(body?.chat) ?? 0 });
   const check = { chat: body?.chat, loadFailed: failedChats.has(name) || failedCards.has(avatar) };
   if (!worthChecking(check)) return null;
   const disk = await readDisk(orig, '/api/chats/get', { ch_name: body.ch_name, file_name: body.file_name, avatar_url: body.avatar_url });
@@ -110,11 +122,12 @@ async function checkChatSave(orig: typeof fetch, init?: RequestInit): Promise<Re
   return blocked(name, String(body?.ch_name ?? ''), messagesIn(disk), describeSave(body.chat).messages);
 }
 
-async function checkGroupSave(orig: typeof fetch, init?: RequestInit): Promise<Response | null> {
+async function checkGroupSave(orig: typeof fetch, note: (s: SavedChat) => void, init?: RequestInit): Promise<Response | null> {
   const text = await bodyText(init);
   if (!text) return null;
   const body = JSON.parse(text);
   const id = String(body?.id ?? '');
+  note({ avatar: '', chatId: id, messages: messagesIn(body?.chat) ?? 0 });
   if (!failedGroups.has(id)) return null;
   const disk = await readDisk(orig, '/api/chats/group/get', { id });
   if (sameChat(body.chat, disk)) failedGroups.delete(id);

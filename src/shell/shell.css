@@ -1375,7 +1375,7 @@ body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"]::after {
 }
 body.rbt-shell #select_chat_search {
   flex: 1 1 100% !important; order: 9; box-sizing: border-box; height: var(--rbt-in-h); min-height: 0 !important; margin: 0 !important; padding: 0 10px 0 32px !important;
-  border: 0 !important; border-radius: var(--rbd-r-s) !important; background: var(--rbd-well) !important; box-shadow: none !important; outline: 0 !important; color: var(--rbd-text1) !important; font-size: 13px !important;
+  border: 0 !important; border-radius: var(--rbd-r-s) !important; background: var(--rbd-well) !important; box-shadow: none !important; outline: 1px solid transparent !important; /* 系统高对比度下没有阴影，靠它显示边 */ color: var(--rbd-text1) !important; font-size: 13px !important;
 }
 body.rbt-shell #select_chat_search:focus { box-shadow: 0 0 0 1px var(--rbd-accent) !important; }
 body.rbt-shell #select_chat_search::placeholder { color: var(--rbd-text2); opacity: 1; }

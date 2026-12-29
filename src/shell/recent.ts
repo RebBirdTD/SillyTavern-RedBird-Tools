@@ -9,7 +9,7 @@ import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
 import { opening } from '../tools/env/autoapply';
-import { chatReads } from '../st/chatGuard';
+import { chatReads, chatSaves, type SavedChat } from '../st/chatGuard';
 
 export interface RecentChat {
   key: string;
@@ -93,7 +93,19 @@ async function loadRecentChats(): Promise<void> {
   if (again) { again = false; recheck = false; refreshRecentSoon(0); } else if (recheck) { recheck = false; loadIfStale(); }
 }
 
+/** 哪些存档什么时候存过、存了几条：读列表要好几秒，读的时候又存过的，用这里的数 */
+const savedAt = new Map<string, { at: number; messages: number }>();
+const saveKey = (avatar: string, chatId: string): string => `${avatar}/${chatId}`;
+
+function onSaved(s: SavedChat): void {
+  savedAt.set(saveKey(s.avatar, s.chatId), { at: performance.now(), messages: s.messages });
+  const list = recentChats.value;
+  const i = list.findIndex((r) => r.avatar === s.avatar && r.chatId === s.chatId);
+  if (i >= 0 && list[i].messages !== s.messages) recentChats.value = list.map((r, j) => (j === i ? { ...r, messages: s.messages } : r));
+}
+
 async function fetchRecentChats(): Promise<void> {
+  const began = performance.now();
   recentLoading.value = true;
   loadedFor = roster();
   // 手机换网络时请求可能永远没有回音：不能让它挡住以后的刷新
@@ -134,6 +146,14 @@ async function fetchRecentChats(): Promise<void> {
         messages: Number(r.chat_items ?? 0),
       });
     }
+    const shown = new Map(recentChats.value.map((r) => [r.key, r]));
+    for (const r of out) {
+      const s = savedAt.get(saveKey(r.avatar, r.chatId));
+      if (!s || s.at < began) continue;
+      r.messages = s.messages;
+      const old = shown.get(r.key);
+      if (old && old.time > r.time) { r.time = old.time; r.preview = old.preview; }
+    }
     out.sort(byPinThenTime);
     recentChats.value = out;
     recentFailed.value = false;
@@ -163,8 +183,10 @@ export function isCurrentChat(r: RecentChat, cur = currentChatKey()): boolean {
  * 发消息 / 收到回复 / 删消息后，只改当前聊天这一行（预览、时间、条数），挪到最上面；
  * 不再每条消息都把整个列表从服务器拉一遍。列表里没有这个聊天（刚建的）才重新拉。
  */
-function patchCurrentRow(): void {
+function patchCurrentRow(was: string): void {
   const cur = currentChatKey();
+  // 等的这一小会儿换了聊天，或者酒馆正在重新载入（聊天是空的）：不改，免得写到别的存档上、写成 0 楼
+  if (JSON.stringify(cur) !== was || !ctx().chat?.length) return;
   const list = recentChats.value;
   const i = list.findIndex((r) => isCurrentChat(r, cur));
   if (i < 0) { refreshRecentSoon(1500); return; }
@@ -387,6 +409,7 @@ function loadIfStale(): void {
 export const firstRecentLoad = (): void => loadIfStale();
 
 export function installRecentWatch(): void {
+  chatSaves.onSaved = onSaved;
   const c = ctx();
   const es = c.eventSource;
   const et = c.eventTypes;
@@ -404,6 +427,6 @@ export function installRecentWatch(): void {
   }
   let patchTimer: ReturnType<typeof setTimeout> | undefined;
   for (const ev of [et.MESSAGE_RECEIVED, et.MESSAGE_SENT, et.MESSAGE_DELETED, et.MESSAGE_SWIPED, et.MESSAGE_EDITED]) {
-    if (ev) es.on(ev, () => { clearTimeout(patchTimer); patchTimer = setTimeout(patchCurrentRow, 300); });
+    if (ev) es.on(ev, () => { clearTimeout(patchTimer); const was = JSON.stringify(currentChatKey()); patchTimer = setTimeout(() => patchCurrentRow(was), 300); });
   }
 }

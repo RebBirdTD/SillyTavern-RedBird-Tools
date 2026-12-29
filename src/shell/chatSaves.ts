@@ -68,6 +68,8 @@ function enhance(block: Element): void {
   more.innerHTML = '<i class="fa-solid fa-ellipsis"></i>';
   // 点「⋯」不要顺带打开这个存档（整条点一下是打开）
   more.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); openMenu(block, more); });
+  // 酒馆的键盘操作会把回车当成点外面那一整条：在「⋯」上按回车只开菜单
+  more.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.stopPropagation(); });
   const meta = document.createElement('div');
   meta.className = 'rbt-chat-meta';
   meta.textContent = metaText(block);
