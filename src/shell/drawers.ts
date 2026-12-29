@@ -489,6 +489,8 @@ function syncChatsHead(): void {
   const text = chatsTitle();
   const span = head.querySelector<HTMLElement>('.rbt-titlebar-text')!;
   if (span.textContent !== text) span.textContent = text;
+  const find = pop.querySelector<HTMLInputElement>('#select_chat_search');
+  if (find && document.body.classList.contains('rbt-shell')) find.placeholder = t('搜索存档');
 }
 
 let installed = false;

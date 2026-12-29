@@ -32,7 +32,7 @@ input.text_pole.rbt-in.rbt-in { box-sizing: border-box; height: var(--rbt-in-h);
 /* 手机：16px，不然 iPhone 点进去会放大页面 */
 @media (max-width: 1000px) {
   body { --rbt-in-h: 40px; --rbt-in-h-btn: 34px; }
-  input.text_pole.rbt-in.rbt-in, .rbt-search.rbt-search > input { font-size: 16px !important; }
+  input.text_pole.rbt-in.rbt-in, .rbt-search.rbt-search > input, html body.rbt-shell #select_chat_search { font-size: 16px !important; }
   .rbt-search::after { content: ''; position: absolute; inset: -3px 0; } /* 能点的范围至少 40px */
   .rbt-search > input { position: relative; z-index: 1; }
 }

@@ -1365,7 +1365,20 @@ body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"] .menu_button 
 body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"] .menu_button:hover { background: var(--rbd-fill-hover) !important; }
 body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"] .menu_button i { font-size: 12px; opacity: 0.85; }
 body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"] > *:has(.menu_button) { display: flex; gap: 8px; margin: 0 !important; }
-body.rbt-shell #select_chat_search { flex: 1 1 100% !important; order: 9; height: 36px; margin: 0 !important; }
+/* 酒馆放导入表单的空格子：不占位置，不然第一个按钮会往右缩 8px */
+body.rbt-shell #select_chat_import { display: none; }
+/* 搜索框：和工具箱的搜索框（ui/field.css）一个样子；放大镜画在外面这一格上，输入框里放不了 */
+body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"] { position: relative; }
+body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"]::after {
+  content: '\f002'; position: absolute; left: 10px; bottom: 0; height: var(--rbt-in-h); line-height: var(--rbt-in-h);
+  font: var(--fa-font-solid); font-size: 12px; line-height: var(--rbt-in-h); color: var(--rbd-text3); pointer-events: none;
+}
+body.rbt-shell #select_chat_search {
+  flex: 1 1 100% !important; order: 9; box-sizing: border-box; height: var(--rbt-in-h); min-height: 0 !important; margin: 0 !important; padding: 0 10px 0 32px !important;
+  border: 0 !important; border-radius: var(--rbd-r-s) !important; background: var(--rbd-well) !important; box-shadow: none !important; outline: 0 !important; color: var(--rbd-text1) !important; font-size: 13px !important;
+}
+body.rbt-shell #select_chat_search:focus { box-shadow: 0 0 0 1px var(--rbd-accent) !important; }
+body.rbt-shell #select_chat_search::placeholder { color: var(--rbd-text2); opacity: 1; }
 /* 「新聊天」的图标和顶栏一致：方框加笔 */
 body.rbt-shell #newChatFromManageScreenButton i.fa-plus::before { content: "\f044"; }
 
@@ -1853,12 +1866,15 @@ body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .ch_name .name_text { line-
 /* ============================================================ 存档页：每一条 ===
    存档名 ………… ⋯
    最后一条消息（两行）
-   11/7 15:37 · 3.6 KB · 7 条消息
+   7 楼 · 11/7 15:37 · 3.6 KB
    chatSaves.ts 给每条加了「⋯」和最后一行；酒馆原来的小图标和那行英文日期藏起来。 */
 body.rbt-shell #select_chat_div .select_chat_block {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name more" "mes mes" "meta meta";
+  display: grid; grid-template-columns: fit-content(calc(100% - 110px)) 1fr auto; grid-template-areas: "name now more" "mes mes mes" "meta meta meta";
   align-items: center; column-gap: var(--rbd-s-2); row-gap: 4px; padding: 12px 8px 12px 16px; margin: 0;
+  border: 0; border-radius: var(--rbd-r-m); background: var(--rbd-bg2); /* 酒馆给当前存档写死了紫色底，给每条加了描边；这里和工具箱的卡片一样 */
 }
+body.rbt-shell #select_chat_div .select_chat_block:hover { background: var(--rbd-bg2-hover); }
+body.rbt-shell #select_chat_div .select_chat_block > .rbt-tag { grid-area: now; justify-self: start; }
 body.rbt-shell #select_chat_div .select_chat_block > .flex-container,
 body.rbt-shell #select_chat_div .select_chat_block > .flex-container > .flex-container { display: contents; }
 /* 酒馆给存档名写了 width: fit-content：名字长了会撑出这一格，盖住「⋯」。宽度跟着格子走，放不下就显示省略号 */
@@ -1867,8 +1883,9 @@ body.rbt-shell #select_chat_div .select_chat_block .select_chat_block_filename {
   font-size: 15px; font-weight: 600; color: var(--rbd-text1); opacity: 1;
 }
 body.rbt-shell #select_chat_div .select_chat_block :is(.renameChatButton, .select_chat_info, .select_chat_actions) { display: none; }
+body.rbt-shell #select_chat_div { display: flex; flex-direction: column; gap: var(--rbd-s-2); }
 body.rbt-shell #select_chat_div .select_chat_block .select_chat_block_mes {
-  grid-area: mes; margin: 0; padding: 0; font-size: 13.5px; line-height: 1.5; color: var(--rbd-text2);
+  grid-area: mes; margin: 0 8px 0 0; padding: 0; font-size: 13.5px; line-height: 1.5; color: var(--rbd-text2);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; word-break: break-word;
 }
 body.rbt-shell #select_chat_div .rbt-chat-meta { grid-area: meta; font-size: 12px; color: var(--rbd-text3); }
@@ -1976,7 +1993,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
   body.rbt-shell #select_chat_div .select_chat_block { padding: 14px 8px 14px 16px; }
   body.rbt-shell #select_chat_div .rbt-chat-more { width: 40px; height: 36px; }
 }
-body:not(.rbt-shell) :is(.rbt-chat-more, .rbt-chat-meta) { display: none; }
+body:not(.rbt-shell) :is(.rbt-chat-more, .rbt-chat-meta, .select_chat_block > .rbt-tag) { display: none; }
 
 /* 左栏「最近聊过」每行右下角的「⋯」（所有存档、删除）。一直显示，手机上也点得到 */
 .rbt-recent-item { position: relative; }

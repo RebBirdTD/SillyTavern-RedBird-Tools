@@ -72,6 +72,13 @@ function enhance(block: Element): void {
   meta.className = 'rbt-chat-meta';
   meta.textContent = metaText(block);
   block.append(more, meta);
+  // 酒馆在正在聊的这个存档上写 highlight
+  if (block.hasAttribute('highlight')) {
+    const now = document.createElement('span');
+    now.className = 'rbt-tag tone-now';
+    now.textContent = t('当前');
+    block.append(now);
+  }
 }
 
 let installed = false;
