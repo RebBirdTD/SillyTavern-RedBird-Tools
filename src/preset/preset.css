@@ -81,12 +81,16 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }
 .rbt-ps-wrap > .rbt-ps-group:has([role="menu"]) { z-index: 4; }
 .rbt-ps-inner { --rbt-ps-in: 16px; }
-.rbt-ps-inner > .rbt-ps-row, .rbt-ps-inner .rbt-ps-cardhead { padding-left: calc(12px + var(--rbt-ps-in)); }
-.rbt-ps-inner .rbt-ps-cardbody { padding-left: calc(12px + var(--rbt-ps-in)); }
+.rbt-ps-inner > .rbt-ps-row { padding-left: calc(12px + var(--rbt-ps-in)); }
+.rbt-ps-list.view .rbt-ps-inner .rbt-ps-cardbody { padding-left: calc(12px + var(--rbt-ps-in)); }
 :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick) { position: relative; }
 :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick) + :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick)::before { content: ''; position: absolute; top: 0; right: 0; left: calc(12px + var(--rbt-ps-in, 0px)); height: 1px; background: var(--hair); }
 .rbt-ps-row:hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
 :is(.rbt-ps-inner, .rbt-ps-ones) > :last-child { border-radius: 0 0 var(--rbd-r-m) var(--rbd-r-m); }
+/* 展开的一条自己是一块卡片：和上下的行分开，连着展开两条也各是一块。左右各让出 8px，里面的开关、箭头和收起的行对齐 */
+:is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card { margin: 8px 4px 8px calc(4px + var(--rbt-ps-in, 0px)); border-radius: var(--rbd-r-m); background: color-mix(in srgb, var(--t1) 6%, transparent); }
+:is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card > :is(.rbt-ps-cardhead, .rbt-ps-cardbody) { padding-inline: 8px; }
+:is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card::before, :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-card + *::before { display: none !important; }
 .rbt-ps-ones > :first-child { border-top-left-radius: var(--rbd-r-m); border-top-right-radius: var(--rbd-r-m); }
 .rbt-ps-c { color: var(--t2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rbt-ps-n { color: var(--t3); font-size: 12px; font-variant-numeric: tabular-nums; }

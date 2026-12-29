@@ -6,7 +6,8 @@ import { countAll, ListBar } from '../ui/SidePanel';
 import { Chev } from '../wi/Editor';
 import { pm, rawGroups, savedPreset } from './bridge';
 import { buildUnits, filterUnits, flatten, readGroups, sends, type Filter, type Group, type Item, type OneUnit, type Unit } from './model';
-import { nameOf, SOURCE, special } from './Panel';
+import { SOURCE, special } from './Panel';
+import { nameOf } from './names';
 
 /** 预设文件里的提示词，排成列表。文件里没有提示词是 null */
 export function savedUnits(name: string): Unit[] | null {

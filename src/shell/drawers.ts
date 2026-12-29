@@ -71,6 +71,14 @@ export function openDrawer(key: DrawerKey): void {
 let presetFieldOpener: (field: 'context' | 'reply') => boolean = () => false;
 export function setPresetFieldOpener(fn: typeof presetFieldOpener): void { presetFieldOpener = fn; }
 
+/** 红鸟版预设面板用：直接展开某一条提示词。原版界面没有这个，只打开面板 */
+let presetPromptOpener: (id: string) => void = () => {};
+export function setPresetPromptOpener(fn: typeof presetPromptOpener): void { presetPromptOpener = fn; }
+export function openPresetPrompt(id: string): void {
+  openDrawer('preset');
+  presetPromptOpener(id);
+}
+
 /**
  * 打开「预设」面板，并滚到某一栏让它亮一下（上下文长度 / 最大回复长度）。这两栏在面板中间，
  * 只打开面板的话，手机上要往下翻好一段才找得到。Chat Completion 和 Text Completion 用的是不同的两组输入框。

@@ -8,7 +8,7 @@ import { Fragment, h, render } from 'preact';
 import { createPortal } from 'preact/compat';
 import { t } from '../i18n/i18n';
 import { saveSettings, settings } from '../st/st';
-import { openDrawers, setPresetFieldOpener } from '../shell/drawers';
+import { openDrawers, setPresetFieldOpener, setPresetPromptOpener } from '../shell/drawers';
 import { compact, shellOn } from '../shell/Shell';
 import { bump, gate, installPresetBridge, isChatApi, pm, psTick, ready, setGate, tokens } from './bridge';
 import { psMode } from './mode';
@@ -16,6 +16,7 @@ import { PresetPage } from './Panel';
 import { ModeBtn } from '../ui/TitleBtn';
 import { currentPresetName } from '../tools/cards/cards';
 import { paramsOpen } from './Params';
+import { promptOpen } from './Panel';
 
 const panel = () => document.getElementById('left-nav-panel');
 /** 真的显示红鸟版：选了红鸟版、三栏界面开着、是 Chat Completion */
@@ -79,8 +80,9 @@ export function installPresetPanel(): void {
     // 打开时还没有 Token 数（刚进酒馆）：让酒馆算一次
     if (on && !open && redNow() && ready() && !tokens('main') && !tokens('chatHistory')) pm()?.render?.();
     if (on && !open) bump();
-    if (!on && open) paramsOpen.value = '';
+    if (!on && open) { paramsOpen.value = ''; promptOpen.value = ''; }
     open = on;
   });
   setPresetFieldOpener((f) => { if (!(redNow() && ready())) return false; paramsOpen.value = f; return true; });
+  setPresetPromptOpener((id) => { if (redNow() && ready()) promptOpen.value = id; });
 }

@@ -23,6 +23,7 @@ import { PresetSettings, presetCards } from '../ui/pages/GlobalToolbox';
 import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage';
 import { Sheet } from '../ui/Sheet';
 import { SentText } from '../ui/SentText';
+import { BUILTIN, nameOf } from './names';
 import { focusSection, openDetail, openGlobal } from '../ui/views';
 import { PresetRegex, presetRegexList } from '../ext/RegexPanel';
 import { BookFaces, Chev, NumBox } from '../wi/Editor';
@@ -46,18 +47,13 @@ const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
 const openGroups = signal<ReadonlySet<string>>(new Set());
 const openItems = signal<ReadonlySet<string>>(new Set());
+/** 从花费明细点进来：要展开哪一条提示词。展开后清空 */
+export const promptOpen = signal('');
 let openFor = '';
 const flip = (s: typeof openGroups, id: string) => { const x = new Set(s.value); if (!x.delete(id)) x.add(id); s.value = x; };
 
 const ROLES = [{ value: 'system', label: t('系统') }, { value: 'user', label: t('用户') }, { value: 'assistant', label: t('AI 助手') }];
 export const roleName = (r?: string) => ROLES.find((x) => x.value === (r || 'system'))?.label ?? String(r);
-/** 酒馆自带的几条，酒馆里显示的是英文名：没改过名字的写中文 */
-const BUILTIN: Record<string, [string, string]> = {
-  main: ['Main Prompt', t('主提示词')], nsfw: ['Auxiliary Prompt', t('辅助提示词')], jailbreak: ['Post-History Instructions', t('历史后指令')], enhanceDefinitions: ['Enhance Definitions', t('增强定义')],
-  worldInfoBefore: ['World Info (before)', t('世界书（角色之前）')], worldInfoAfter: ['World Info (after)', t('世界书（角色之后）')], personaDescription: ['Persona Description', t('用户人设')],
-  charDescription: ['Char Description', t('角色描述')], charPersonality: ['Char Personality', t('角色性格')], scenario: ['Scenario', t('场景')], dialogueExamples: ['Chat Examples', t('对话示例')], chatHistory: ['Chat History', t('聊天记录')],
-};
-export const nameOf = (p: Prompt): string => { const b = BUILTIN[p.identifier]; return b && (!p.name || p.name === b[0]) ? b[1] : p.name?.trim() || t('（没有名字）'); };
 /** 自动填内容的条目，内容从哪来 */
 export const SOURCE: Record<string, string> = {
   charDescription: t('内容来自角色卡，要改请到角色卡里改。'), charPersonality: t('内容来自角色卡，要改请到角色卡里改。'), scenario: t('内容来自角色卡，要改请到角色卡里改。'), dialogueExamples: t('内容来自角色卡，要改请到角色卡里改。'),
@@ -97,6 +93,7 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
   const live = using && ready();
   // 花费明细里点「修改」：打开「参数」标签，滚到那一项（见 Params）
   useEffect(() => { if (paramsOpen.value && live && tab !== 'params') setTab('params'); }, [paramsOpen.value]);
+  useEffect(() => { if (promptOpen.value && live && tab !== 'prompts') setTab('prompts'); }, [promptOpen.value]);
   // 在这里改了名：跟到新名字
   useEffect(() => {
     if (!onMoved) return;
@@ -170,6 +167,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
   const scroller = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => { scroller.current = scrollBox(list.current); }, []);
   if (openFor !== name) { openFor = name; openGroups.value = new Set(); openItems.value = new Set(); }
+  const jumped = useRef(''); // 是跳过来的，不是新建的：不选中名字
   const adding = useRef(''); // 刚新建、还没滚到的那一条。新建时会清掉搜索和筛选，这时不能退回第一批，不然它画不出来
   useEffect(() => { setQ(''); setFilter('all'); setPicked(new Set()); adding.current = ''; }, [name]);
 
@@ -191,12 +189,27 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     : [{ row: { kind: 'group', id: u.g.id } as Row, u }, ...(isOpen(u.g.id) ? u.items.map((item) => ({ row: { kind: 'item', id: item.p.identifier, group: u.g.id } as Row, u, item })) : [])]));
   const [n, setN, end] = useBatch(scroller, rows.length, STEP);
   useEffect(() => { if (!adding.current) setN(STEP); }, [q, filter, name]);
+  // 点进来要看的那一条：和新建一样，清掉搜索和筛选，连同所在的分组一起展开，再滚过去
+  useEffect(() => {
+    const id = promptOpen.value;
+    if (!id || !ready()) return;
+    promptOpen.value = '';
+    const g = groupOf.get(id);
+    if (!all.some((i) => i.p.identifier === id)) return;
+    jumped.current = adding.current = id;
+    setQ(''); setFilter('all'); setManaging(false);
+    if (g) openGroups.value = new Set([...openGroups.value, g.id]);
+    openItems.value = new Set([...openItems.value, id]);
+    setN(9999);
+  }, [promptOpen.value]);
   useEffect(() => {
     const el = adding.current && list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(adding.current)}"]`);
     if (!el) return;
     adding.current = '';
-    el.scrollIntoView({ block: 'center' });
-    el.querySelector<HTMLInputElement>('.rbt-wi-titlein')?.select();
+    const jump = jumped.current === el.dataset.id;
+    jumped.current = '';
+    el.scrollIntoView({ block: jump ? 'start' : 'center' });
+    if (!jump) el.querySelector<HTMLInputElement>('.rbt-wi-titlein')?.select();
   });
   if (!ready()) return null;
 

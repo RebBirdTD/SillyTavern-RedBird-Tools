@@ -2415,5 +2415,6 @@
   "发送顺序": "Send order",
   "排列方式": "Arrange by",
   "点一下复制": "Click to copy",
-  "没能复制。请长按或选中文字再复制。": "Couldn't copy. Long-press or select the text, then copy it."
+  "没能复制。请长按或选中文字再复制。": "Couldn't copy. Long-press or select the text, then copy it.",
+  "编辑提示词": "Edit prompt"
 }

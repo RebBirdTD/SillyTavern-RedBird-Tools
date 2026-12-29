@@ -35,6 +35,8 @@ export interface SentItem {
   wi?: WIInfo;
   /** 扩展插入的：插入时用的名字，靠它找是哪个扩展 */
   src?: string;
+  /** 预设里的一条提示词：它的编号，点「编辑提示词」时直接打开它 */
+  prompt?: string;
   /** 这一条在发给接口的哪条消息里：角色（system / user / assistant；跨了不同角色的消息写成「system/user」）和第几条（从 1 数，[第一条, 最后一条]） */
   role: string;
   msg: [number, number];
@@ -122,7 +124,7 @@ function rawItems(messages: AttributedMessage[], wi: WIInfo[]): (Omit<SentItem, 
       // 世界书的段名是「书名 · 条目名」：书名在展开的全文上面写，这里只留条目名
       const name = labelText(s.label);
       const label = part === 'chat' && floor !== undefined ? t('第 {n} 楼', { n: floor }) : w && name.startsWith(`${w.book} · `) ? name.slice(w.book.length + 3) : name;
-      out.push({ key: n ? `${base}${SEQ}${n}` : base, part, label, text, raw: s.tokens, floor, tokens: 0, wi: w, src: part === 'extension' ? s.refKey : undefined, role: m.role, msg: [mi + 1, mi + 1] });
+      out.push({ key: n ? `${base}${SEQ}${n}` : base, part, label, text, raw: s.tokens, floor, tokens: 0, wi: w, src: part === 'extension' ? s.refKey : undefined, prompt: part === 'preset' ? s.refKey : undefined, role: m.role, msg: [mi + 1, mi + 1] });
     }
   });
   return out;

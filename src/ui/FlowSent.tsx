@@ -16,11 +16,12 @@ import type { ActivatedWI, Capture } from '../tools/flow/capture';
 import { promptSource, sourceId, type PromptSource } from '../tools/flow/promptSource';
 import type { WIInfo } from '../core/sentItems';
 import { currentPresetName, thumbnailUrl } from '../tools/cards/cards';
-import { openDrawer } from '../shell/drawers';
+import { openDrawer, openPresetPrompt } from '../shell/drawers';
 import { openWorldInST } from './pages/parts';
 import { t } from '../i18n/i18n';
 import { LinkBtn } from './Btn';
 import { SentText } from './SentText';
+import { nameOf } from '../preset/names';
 import { personaName, personaThumb } from '../st/personas';
 import { ownPanel, showExtension } from '../ext/state';
 import { openExtensionBox, openScriptManager } from './pages/GlobalPage';
@@ -68,8 +69,10 @@ export function tagsOf(items: SentItem[]): string[] {
   return tags;
 }
 
+/** 酒馆自带的提示词写中文名，和预设面板里一样 */
+const labelOf = (it: SentItem) => (it.prompt ? nameOf({ identifier: it.prompt, name: it.label }) : it.label);
 /** 「预设 · 文风」；名字就是来源名时（用户人设）不重复写 */
-export const fullName = (it: SentItem) => (it.label === PART_NAME[it.part] ? it.label : `${PART_NAME[it.part]} · ${it.label}`);
+export const fullName = (it: SentItem) => (it.label === PART_NAME[it.part] ? it.label : `${PART_NAME[it.part]} · ${labelOf(it)}`);
 
 /** 每一行右边的数：Token 或占本轮输入的百分比，跟着上面那张卡片的切换 */
 type Val = (tokens: number) => preact.ComponentChildren;
@@ -83,7 +86,8 @@ const GO = <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" 
 
 /** 名字、是什么、图标或头像。items：这一行里的几条，都是同一类 */
 function face(items: SentItem[], { cap, who }: Round): { name: string; kind: string; icon: string; img?: string } {
-  const { part, src, label } = items[0];
+  const { part, src } = items[0];
+  const label = labelOf(items[0]);
   const icon = ICON[part];
   const one = items.length === 1;
   switch (part) {
@@ -112,10 +116,13 @@ function face(items: SentItem[], { cap, who }: Round): { name: string; kind: str
   }
 }
 
-/** 去改它的链接；没有地方可去就没有 */
-function linkOf(it: SentItem, { cap, who }: Round): { text: string; go: () => void } | null {
+/** 去改它的链接；没有地方可去就没有。whole：整个来源的，不指到某一条 */
+function linkOf(it: SentItem, { cap, who }: Round, whole = false): { text: string; go: () => void } | null {
   if (it.wi) { const { book } = it.wi; return { text: t('编辑世界书'), go: () => openWorldInST(book) }; }
-  if (it.part === 'preset' && cap.presetName && cap.presetName === currentPresetName()) return { text: t('编辑预设'), go: () => openDrawer('preset') };
+  if (it.part === 'preset' && cap.presetName && cap.presetName === currentPresetName()) {
+    const id = whole ? undefined : it.prompt;
+    return id ? { text: t('编辑提示词'), go: () => openPresetPrompt(id) } : { text: t('编辑预设'), go: () => openDrawer('preset') };
+  }
   const s = it.src ? who.get(it.src) : undefined;
   if (s?.kind === 'st') return { text: t('设置'), go: () => (s.box === '#option_toggle_AN' ? document.querySelector<HTMLElement>(s.box)?.click() : openExtensionBox(s.box)) };
   if (s?.kind === 'ext') return { text: t('查看扩展'), go: () => (ownPanel() ? showExtension(`third-party/${s.ext}`) : openDrawer('extensions')) };
@@ -183,8 +190,8 @@ function Row({ g, r, whole }: { g: SentGroup; r: Round; /** 按来源：这一�
   // 整个来源名字已经在外面，单独一条也列出来，才知道是哪一条
   const direct = one && !(whole && (part === 'wi' && !!items[0].wi || part === 'preset'));
   const books = new Set(items.map((it) => it.wi?.book)).size;
-  const link = !direct && books === 1 ? linkOf(items[0], r) : null;
-  const subName = (it: SentItem) => (books > 1 && it.wi ? `${it.wi.book} · ${it.label}` : it.src && r.who.has(it.src) ? it.src : it.label);
+  const link = !direct && books === 1 ? linkOf(items[0], r, true) : null;
+  const subName = (it: SentItem) => (books > 1 && it.wi ? `${it.wi.book} · ${it.label}` : it.src && r.who.has(it.src) ? it.src : labelOf(it));
   // 整个来源里都是常驻时不写在外面，展开后每条自己写
   const tags = direct ? tagsOf(items) : tagsOf(items).filter((x) => !(Object.values(WI_TAG) as string[]).includes(x));
   return (
@@ -193,8 +200,8 @@ function Row({ g, r, whole }: { g: SentGroup; r: Round; /** 按来源：这一�
         lead={<><span class="rbt-swatch" style={{ background: PART_COLOR[part] }} />{f.img ? <img class="rbt-sent-av" src={f.img} alt="" loading="lazy" /> : <i class={`rbt-sent-ic fa-solid ${f.icon}`} aria-hidden="true" />}</>} />
       {open && (direct ? <ItemText it={items[0]} r={r} link /> : (
         <div class="rbt-sent-items">
-          {items.map((it) => <SubRow key={it.key} it={it} r={r} name={subName(it)} link={!link} />)}
-          {link && <div class="rbt-sent-foot"><span /><Link link={link} /></div>}
+          {link && <div class="rbt-sent-foot top"><Link link={link} /></div>}
+          {items.map((it) => <SubRow key={it.key} it={it} r={r} name={subName(it)} link={!link || !!it.prompt} />)}
         </div>
       ))}
     </div>
