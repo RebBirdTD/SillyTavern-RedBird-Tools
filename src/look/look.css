@@ -412,6 +412,14 @@ html.rbt-look .menu_button:not(.disabled):not([disabled]).active {
 html.rbt-look .menu_button.redWarningBG,
 html.rbt-look .menu_button.caution { background-color: color-mix(in srgb, var(--rbd-bad) 70%, var(--rbd-bg2)); }
 
+/* 「设置」里的几块卡片：和其他面板的条目同一种底色，里面的输入框才显得出来；卡片上的按钮用灰底 */
+html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block :is(#UI-Theme-Block, [name="CharacterHandlingToggles"], [name="MiscellaneousToggles"], #power-user-option-checkboxes > *) { background: var(--rbd-bg2) !important; }
+html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block-content .menu_button:not(.redWarningBG, .caution) { background-color: var(--rbd-raise); }
+html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block-content .menu_button:not(.redWarningBG, .caution):hover { background-color: var(--rbd-raise-hover); }
+html.rbt-look #user-settings-block #settingsSearch { background-color: var(--rbd-well); }
+/* 面板说明里的代码：酒馆写死深底，浅色外观里看不清 */
+html.rbt-look .drawer-content code { background-color: var(--rbd-fill); color: var(--rbd-text1); }
+
 /* 勾选框：没勾是浅填充，勾上是强调色 + 白勾 */
 html.rbt-look input[type='checkbox'] {
   background-color: var(--rbd-bg3);
@@ -713,6 +721,7 @@ html.rbt-look .drawer-content .checkbox_label + .toggle-description,
 html.rbt-look .drawer-content .checkbox_label + small { margin-top: 2px; }
 
 /* 滑块右边的数字框 */
+html.rbt-look input.neo-range-input,
 html.rbt-look .range-block-counter input {
   background-color: var(--rbd-field);
   border-color: transparent;
