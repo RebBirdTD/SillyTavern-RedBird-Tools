@@ -32,7 +32,7 @@ function metaText(block: Element): string {
   const date = block.querySelector('.chat_messages_date')?.textContent?.trim() ?? '';
   const size = (block.querySelector('.chat_file_size')?.textContent ?? '').replace(/[(),\s]/g, '').replace(/([\d.]+)\s*([KMG]?B)/i, '$1 $2');
   const num = (block.querySelector('.chat_messages_num')?.textContent ?? '').replace(/[^\d]/g, '');
-  return [num && t('{n} 楼', { n: num }), date && shortDate(date), size].filter(Boolean).join(' · ');
+  return [Number(num) > 0 && t('{n} 楼', { n: num }), date && shortDate(date), size].filter(Boolean).join(' · ');
 }
 
 function press(el: Element | null): void {
