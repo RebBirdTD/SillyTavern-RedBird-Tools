@@ -1955,7 +1955,8 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-fh.row.rbt-sent-row:is(.rbt-sent-sub > *) { font-size: 13px; }
 .rbt-sent-text { padding: 0 0 var(--rbd-s-2); }
 .rbt-sent-g > .rbt-sent-text { padding: 0 20px 0 var(--in); }
-.rbt-sent-text > .rbt-content { max-height: 60vh; margin: 0; padding: 0; overflow: auto; background: none; font-family: inherit; font-size: 13px; }
+/* 真正发给 AI 的文字放在凹下去的框里，和界面自己的字（名字、插在哪、链接）分开 */
+.rbt-sent-text > .rbt-content { max-height: 60vh; margin: 0; padding: 12px; overflow: auto; background: var(--rbd-well); font-family: inherit; font-size: 13px; }
 .rbt-sent-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: var(--rbd-s-2); font-size: 12px; color: var(--t3); }
 .rbt-sent-foot > span { min-width: 0; overflow-wrap: anywhere; }
 .rbt-sent-foot > button { flex: none; }
