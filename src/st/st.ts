@@ -263,8 +263,8 @@ export function escHtml(v: unknown): string {
 
 /** ST's confirm popup with plain-text title and body (escaped). Resolves to whether the user confirmed. */
 /** 确认框：标题、一句说明、一行灰色小字；按钮是酒馆自己的「取消」（跟着酒馆的语言）和 ok（比如「确认更新」），确认在右边。 */
-export async function confirmBox(title: string, text: string, note: string, ok: string): Promise<boolean> {
-  const html = `<div class="rbt-confirm"><p>${escHtml(text)}</p><small>${escHtml(note)}</small></div>`;
+export async function confirmBox(title: string, text: string, note: string | null, ok: string): Promise<boolean> {
+  const html = `<div class="rbt-confirm"><p>${escHtml(text)}</p>${note ? `<small>${escHtml(note)}</small>` : ''}</div>`;
   return !!(await ctx().Popup?.show?.confirm?.(escHtml(title), html, { okButton: ok, cancelButton: true, leftAlign: true }));
 }
 

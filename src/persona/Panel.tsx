@@ -622,11 +622,11 @@ function PersonaSettings() {
           label={t('手动换人设时，顺便锁定在这个存档')} detail={t('以后打开这个存档，都用你换上的人设')} /></div>
       </div>
       <h4>{t('备份')}</h4>
+      <p class="rbt-card-section-hint">{t('包含所有人设的名字、描述和设置，不含头像。')}</p>
       <div class="rbt-pe-gsbtns">
         <Btn onClick={() => document.getElementById('personas_backup')?.click()}><i class="fa-solid fa-file-export" aria-hidden="true" /> {t('备份所有人设')}</Btn>
         <Btn onClick={() => document.getElementById('personas_restore')?.click()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('从备份恢复')}</Btn>
       </div>
-      <small class="rbt-muted">{t('备份是一个文件，里面有所有人设的名字、描述和设置，不含头像图片。')}</small>
     </div>
   );
 }

@@ -105,3 +105,17 @@ describe('样式文件', () => {
     expect(depth).toBe(0);
   });
 });
+
+describe('说明文字', () => {
+  // 一张卡片最多一句说明，放在标题下（hint）。要提醒的情况换掉 hint 那一句，不在下面再加一行
+  it('有 hint 的卡片里没有第二句固定的说明', () => {
+    const code = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });
+    const bad: string[] = [];
+    for (const [file, text] of Object.entries(code)) {
+      for (const [, body] of text.matchAll(/<Section\b[^\n]*\bhint=([\s\S]*?)<\/Section>/g)) {
+        for (const line of body.split('\n')) if (/^\s*<(small|p|div) class="(rbt-muted|rbt-hint)[^"]*">\{t\(/.test(line)) bad.push(`${file}: ${line.trim()}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});

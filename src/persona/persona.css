@@ -92,6 +92,7 @@ button.rbt-pe-chip-t:hover > span { text-decoration: underline; text-underline-o
 /* 人设通用设置 */
 .rbt-pe-gs { display: flex; flex-direction: column; gap: 10px; }
 .rbt-scope .rbt-pe-gs > h4, .rbt-pe-gs > h4 { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--t2); }
+.rbt-pe-gs h4 + .rbt-card-section-hint { margin: -8px 4px 0; }
 .rbt-pe-gsbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 手机：先列表，点进去是详情 */

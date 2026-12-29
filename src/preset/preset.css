@@ -69,8 +69,15 @@ button.rbt-wi-main.rbt-ps-main { flex-direction: row; align-items: center; gap: 
 .rbt-ps-src { flex: none; width: 20px; color: var(--t2); font-size: 13px; text-align: center; }
 img.rbt-ps-src { height: 20px; border-radius: 50%; object-fit: cover; }
 .rbt-wi-cardname > .rbt-ps-src { margin-right: 8px; }
-.rbt-ps-edit { display: flex; justify-content: flex-end; font-size: 12px; }
-.rbt-ps-edit i { margin-left: 4px; font-size: 10px; }
+/* 引用卡片：来自别处、在这里只能看的内容。细边加标题栏，没有底色，不像输入框 */
+.rbt-quote { overflow: hidden; border: 1px solid var(--rbd-line); border-radius: var(--rbd-r-m); }
+.rbt-quote-head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-bottom: 1px solid var(--rbd-hairline); background: var(--rbd-bg3); font-size: 12px; }
+.rbt-quote-head > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--t1); }
+.rbt-quote-head > small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--t3); }
+.rbt-quote-text { max-height: 60vh; padding: 10px 12px 12px; overflow: auto; font-size: 13px; line-height: 1.55; color: var(--t2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rbt-quote-text.link { cursor: pointer; }
+.rbt-quote > .rbt-empty > small { display: block; font-size: 12px; opacity: 1; }
+.rbt-quote > .rbt-empty > .rbt-bird-box > .rbt-empty-bird { width: 40px; margin-bottom: 4px; }
 
 /* 一组一块底板：标题亮一档，条目往里缩（菜单编辑窗口也用） */
 .rbt-ps-wrap, .rbt-ps-ones { border-radius: var(--rbd-r-m); background: var(--g2); }

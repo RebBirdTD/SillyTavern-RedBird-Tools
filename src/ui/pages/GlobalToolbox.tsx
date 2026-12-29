@@ -535,7 +535,7 @@ function ModelsPage() {
       <div class="rbt-page-cols">
         <div class="rbt-page-group"><GlobalModelSection /></div>
         <div class="rbt-page-group">
-          <Section title={t('绑定的模型')} hint={t('换到下面的预设、进下面的角色卡时，换成它绑定的模型')}>
+          <Section title={t('绑定的模型')} hint={f !== 'cards' && !presetBindsConnection() ? t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型。') : t('换到下面的预设、进下面的角色卡时，换成它绑定的模型')}>
             <div class="rbt-vseg rbt-list-filter" role="tablist">
               {filters.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={f === id} class={f === id ? 'active' : ''} onClick={() => { modelFilter.value = id; }}>{label} {n}</button>)}
             </div>
@@ -543,7 +543,6 @@ function ModelsPage() {
             {!rows.length && f === 'all' && <Empty>{t('暂无绑定的模型。可在预设详情、角色档案或「角色」标签中设置。')}</Empty>}
             {!rows.length && f === 'cards' && <Empty>{t('暂无绑定模型的角色卡。可在角色档案或「角色」标签中设置。')}</Empty>}
             {!rows.length && f === 'presets' && presetBindsConnection() && <Empty>{t('暂无绑定模型的预设。可在预设详情中设置。')}</Empty>}
-            {f !== 'cards' && !presetBindsConnection() && <small class="rbt-muted">{t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型。')}</small>}
           </Section>
         </div>
       </div>
@@ -656,8 +655,7 @@ function PersonaNew({ forCard, forChat, chatKey }: { forCard?: string; forChat?:
               <TextInput  disabled={busy} placeholder={t('比如：旅人')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
             </label>
             <div class="rbt-field">
-              <LongField title={t('描述')} head={<span class="rbt-field-label">{t('描述')}</span>} rows={6} disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={setDesc} />
-              <small class="rbt-muted">{t('这段会发给 AI。可以先空着，以后再写。')}</small>
+              <LongField title={t('描述')} head={<span class="rbt-field-head"><span class="rbt-field-label">{t('描述')}</span><small class="rbt-field-hint">{t('发给 AI')}</small></span>} rows={6} disabled={busy} placeholder={t('简述人设的身份或背景。')} value={desc} onInput={setDesc} />
             </div>
             <div class="rbt-form-row">
               <Btn kind="primary" disabled={busy || !name.trim()} onClick={() => void create()}>{t('创建')}</Btn>
@@ -1312,15 +1310,13 @@ function PresetModelSection({ name }: { name: string }) {
   const cur = currentModel();
   const set = async (m: ModelChoice | null) => { setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
   return (
-    <Section title={t('预设绑定的模型')} hint={t('换到这个预设时换成这个模型。没有绑定模型的角色卡也用它')}>
+    <Section title={t('预设绑定的模型')} hint={presetBindsConnection() ? t('换到此预设时，自动切换至此模型。') : t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型，这里的模型不生效。')}>
       <PickRow k={t('模型')} value={value ? value.model : t('不指定')} sub={value ? SOURCE_LABEL[value.source] ?? value.source : undefined}
         disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('不指定')} sub={t('换到这个预设时不换模型')} selected={!value} onPick={() => { void set(null); }} />}
         head={cur ? t('{api} 的模型', { api: SOURCE_LABEL[cur.source] ?? cur.source }) : undefined}
         options={cur ? stModelList(cur.source).map((o) => ({ key: o.id, title: o.label, selected: !!value && value.source === cur.source && value.model === o.id, onPick: () => { void set(pickedModel(cur.source, o.id)); } })) : []}
         bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? cur ?? undefined} onUse={(m) => { void set(m); }} /></>} />
-      {!presetBindsConnection() && <small class="rbt-muted">{t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型，这里的模型不生效。')}</small>}
-      <small class="rbt-muted">{t('在酒馆里保存这个预设时，会换成当时用的模型。')}</small>
     </Section>
   );
 }
