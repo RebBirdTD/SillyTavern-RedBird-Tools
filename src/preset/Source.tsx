@@ -50,9 +50,16 @@ export function SourceIcon({ s }: { s: Source | null }) {
   return s.img ? <img class="rbt-ps-src" src={s.img} alt="" loading="lazy" /> : <i class={`rbt-ps-src fa-solid ${s.icon}`} aria-hidden="true" />;
 }
 
+/** 设成「聊天中」的，酒馆拼好后并进了聊天记录，单独取不到：用角色卡和人设里的原文 */
+function inChatText(p: Prompt): string | undefined {
+  if (Number(p.injection_position) !== 1) return undefined;
+  const f = ctx().getCharacterCardFields?.() ?? {};
+  return ({ charDescription: f.description, charPersonality: f.personality, scenario: f.scenario, personaDescription: f.persona } as Record<string, string | undefined>)[p.identifier];
+}
+
 /** 展开后：酒馆最近一次拼好的原文，下面是去改它的链接 */
 export function SourceBody({ p, s }: { p: Prompt; s: Source }): ComponentChildren {
-  const sent = sentText(p.identifier)?.trim();
+  const sent = (sentText(p.identifier) ?? inChatText(p))?.trim();
   return <>
     {sent ? <SentText text={sent} /> : <small class="rbt-muted">{t('暂无发送内容')}</small>}
     {s.edit && <div class="rbt-ps-edit"><LinkBtn onClick={s.edit.go}>{s.edit.text} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /></LinkBtn></div>}

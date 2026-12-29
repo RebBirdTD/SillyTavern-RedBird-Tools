@@ -182,6 +182,22 @@ describe('attribute: the same entry in two lorebooks', () => {
     expect(r.messages[0].segments.filter((s) => s.refKey).map((s) => s.refKey)).toEqual(['甲', '乙']);
   });
 
+  it('also when the copies are in two messages', () => {
+    const text = '石桥从这头到那头共铺了十二块青石板。';
+    const entry = (book: string) => ({ key: book, book, title: '石桥', content: text, category: 'wi_global' as const });
+    const r = attribute(baseInput({ chat: [{ role: 'system', content: text }, { role: 'system', content: text }], identifiers: ['worldInfoBefore', 'worldInfoAfter'], wiEntries: [entry('甲'), entry('乙')] as AttributionInput['wiEntries'] }));
+    expect(r.messages.map((m) => m.segments[0].refKey)).toEqual(['甲', '乙']);
+  });
+
+  it('splits system prompts SillyTavern merged into one message', () => {
+    const p = (identifier: string, content: string) => ({ identifier, name: identifier, content, marker: false, absolute: false, depth: 4 });
+    const chat = [{ role: 'system', content: '你是说书人。\n艾琳是守塔人。\n每次写三段。' }, { role: 'user', content: '每次写三段。' }];
+    const r = attribute(baseInput({ squashed: true, chat, identifiers: ['main', 'chatHistory-1'], presetPrompts: [p('main', '你是说书人。'), p('style', '每次写三段。')],
+      card: { name: '艾琳', fields: { charDescription: '艾琳是守塔人。' } }, chatMessages: [{ index: 0, isUser: true, name: 'x', text: '每次写三段。' }] }));
+    expect(r.messages[0].segments.filter((s) => s.tokens > 0).map((s) => s.refKey ?? s.category)).toEqual(['main', 'character', 'style']);
+    expect(r.messages[1].category).toBe('chat_user');
+  });
+
   it('names an extension insert by its original key', () => {
     const r = attribute(baseInput({ chat: [{ role: 'system', content: '电量 62%' }], identifiers: ['phone_sms'], extensionPrompts: [{ key: 'phone-sms', value: '电量 62%', inChat: false, depth: 0 }] }));
     expect(r.messages[0].segments[0].refKey).toBe('phone-sms');

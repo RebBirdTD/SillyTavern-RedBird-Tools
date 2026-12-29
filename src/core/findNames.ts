@@ -1,8 +1,8 @@
 /**
- * 一段代码里提到了哪些名字（要整个对上，"abc" 不算 "abc-def"）。
+ * 一段代码里提到了哪些名字（中间可以有 . : / =；要整个对上，"abc" 不算 "abc-def"）。
  * 扩展的代码动辄几 MB：拆成词再查，手机上要卡好几秒；直接找这几个名字快十几倍。
  */
-const WORD = /^[\p{L}\p{N}_-]{5,}$/u;
+const WORD = /^(?=.{5})[\p{L}\p{N}_-]+(?:[.:/=]+[\p{L}\p{N}_-]+)*$/u;
 const PART = /[\p{L}\p{N}_-]/u;
 
 export function namesIn(names: Iterable<string>): (text: string) => string[] {
@@ -10,7 +10,7 @@ export function namesIn(names: Iterable<string>): (text: string) => string[] {
   const list = [...new Set(names)].filter((n) => WORD.test(n)).sort((a, b) => b.length - a.length);
   if (!list.length) return () => [];
   // 前后是不是断开的自己看，不用 (?<!)：iOS 16.4 以前的系统不认
-  const re = new RegExp(list.join('|'), 'gu');
+  const re = new RegExp(list.map((n) => n.replaceAll('.', '\\.')).join('|'), 'gu');
   return (text) => {
     const hit = new Set<string>();
     for (const m of text.matchAll(re)) {

@@ -24,7 +24,9 @@ const INJECT = 'script_inject_';
 export async function promptSource(key: string): Promise<PromptSource> {
   if (Object.hasOwn(ST, key)) return ST[key];
   const name = key.startsWith(INJECT) ? key.slice(INJECT.length) : key;
-  const who = await ownerOfNames([name]).catch(() => null);
+  // 「status」这种普通的词谁的代码里都可能有，要写着「id=status」才算
+  const look = name !== key && /^[a-z]+$/i.test(name) ? `id=${name}` : name;
+  const who = await ownerOfNames([look]).catch(() => null);
   if (!who) return { kind: 'none', name };
   return who.ext ? { kind: 'ext', name: who.name, ext: who.ext } : { kind: 'script', name: who.name };
 }

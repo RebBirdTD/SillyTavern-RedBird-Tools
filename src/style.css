@@ -129,23 +129,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-warn, .rbt-hint { margin-top: 8px; font-size: 12px; }
 
 
-/* ---- prompt stack ---- */
-.rbt-stack { display: flex; flex-direction: column; gap: 4px; }
-
-.rbt-content-wrap { padding: 0 8px 8px; }
-.rbt-content {
-  margin: 0;
-  padding: 8px;
-  max-height: 420px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: var(--rbd-mono);
-  font-size: 12px;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: var(--rbd-r-s);
-}
-
 /* ---- lorebook list ---- */
 
 
@@ -412,7 +395,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-card-section, .rbt-sec, .rbt-side-card { border: 0; border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-card-section, .rbt-sec { display: flex; flex-direction: column; gap: var(--rbd-s-3); padding: var(--rbd-card); }
 .rbt-card-section { margin-bottom: var(--rbd-s-4); }
-.rbt-summary, .rbt-section, .rbt-profile, .rbt-card-head, .rbt-stack, .rbt-var-changes {
+.rbt-summary, .rbt-section, .rbt-profile, .rbt-card-head, .rbt-var-changes {
   border: 0;
   border-radius: var(--rbd-r-m);
   background: var(--g2);
@@ -479,8 +462,6 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-var-changes .rbt-empty { padding: 4px 0; text-align: left; }
 
 /* ---- 信息流：来源用小色点，不用左侧色条 ---- */
-.rbt-stack { padding: var(--rbd-s-1) var(--rbd-card); gap: 0; }
-.rbt-content { border-radius: var(--rbd-r-s); background: var(--g3); }
 .rbt-vartree-row { padding: var(--rbd-s-1) 0; }
 .rbt-vartree-row.changed { background: var(--rbd-warn-soft); }
 

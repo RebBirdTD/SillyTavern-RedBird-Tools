@@ -98,7 +98,7 @@ function ShowInChat() {
       <div class="rbt-show-list">
         <ShowRow label={U.showFloor} sample="#23" checked={floor} onChange={setFloorOn} />
         <ShowRow label={U.showTimer} sample={!ours ? '54.2s' : phone ? t('54 秒') : t('54秒')} checked={timer} onChange={setTimerOn} />
-        <ShowRow label={U.showTokens} sample={phone && ours ? '949 tokens' : '949t'} checked={tokens} onChange={setTokensOn} />
+        <ShowRow label={U.showTokens} sample={phone && ours ? '949 tokens' : '949tk'} checked={tokens} onChange={setTokensOn} />
         <ShowRow label={U.showCost} sample="$0.21" checked={cost} onChange={setCostOn} />
       </div>
       {!ours && <p class="rbt-show-note">{U.showOthersLook}</p>}

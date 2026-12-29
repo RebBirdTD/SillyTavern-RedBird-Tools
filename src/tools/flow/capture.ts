@@ -347,6 +347,7 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
 
   const result = attribute({
     custom,
+    squashed: !!c.chatCompletionSettings?.squash_system_messages,
     chat: chatOut,
     identifiers: structured.length ? alignIdentifiers(chatOut, structured) : null,
     presetPrompts: prompts,
@@ -354,7 +355,8 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
     wiEntries: wi,
     extensionPrompts: extensionPrompts(),
     chatMessages,
-    card: char ? { name: char.name, depthPrompt: substitute(char.data?.extensions?.depth_prompt?.prompt ?? '') } : null,
+    card: char ? { name: char.name, depthPrompt: substitute(char.data?.extensions?.depth_prompt?.prompt ?? ''),
+      fields: { charDescription: substitute(char.description ?? ''), charPersonality: substitute(char.personality ?? ''), scenario: substitute(char.scenario ?? '') } } : null,
     persona: substitute(c.powerUserSettings?.persona_description ?? ''),
   });
 

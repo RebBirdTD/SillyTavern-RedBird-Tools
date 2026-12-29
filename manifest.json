@@ -10,6 +10,6 @@
   "version": "0.7.26",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "花费明细的「输入内容」按来源排：每本世界书、每个扩展各占一行，占得最多的在最上面，点一下原文就能复制。预设里来自角色卡、人设、世界书的条目有了图标或头像，展开就能看到发给 AI 的原文。",
-  "rbt_whats_new_en": "Costs › Input details now groups what was sent by source: each lorebook and extension gets its own row, largest first. Click the text to copy it. In presets, items filled from your character, persona or lorebooks have an icon or avatar, and open to show the text sent to the AI."
+  "rbt_whats_new": "花费明细的「输入内容」按来源排：每本世界书、每个扩展各占一行，占得最多的在最上面，点一下原文就能复制。预设里来自角色卡、人设、世界书的条目有了图标或头像，展开就能看到会发给 AI 的内容。",
+  "rbt_whats_new_en": "Costs › Input details now groups what was sent by source: each lorebook and extension gets its own row, largest first. Click the text to copy it. In presets, items filled from your character, persona or lorebooks have an icon or avatar, and open to show the text that goes to the AI."
 }

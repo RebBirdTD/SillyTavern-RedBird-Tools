@@ -16,7 +16,7 @@ import type { ActivatedWI, Capture } from '../tools/flow/capture';
 import { promptSource, sourceId, type PromptSource } from '../tools/flow/promptSource';
 import type { WIInfo } from '../core/sentItems';
 import { currentPresetName, thumbnailUrl } from '../tools/cards/cards';
-import { openDrawer, openPresetPrompt } from '../shell/drawers';
+import { openDrawer, openDrawers, openPresetPrompt } from '../shell/drawers';
 import { openWorldInST } from './pages/parts';
 import { t } from '../i18n/i18n';
 import { LinkBtn } from './Btn';
@@ -99,7 +99,7 @@ function face(items: SentItem[], { cap, who }: Round): { name: string; kind: str
       if (!books[0]) return { name: one ? label : PART_NAME.wi, kind: one ? '' : t('{n} 段@@来源', { n: items.length }), icon };
       return one ? { name: label, kind: `${PART_NAME.wi} · ${books[0]}`, icon } : { name: books[0], kind: t('{part} · {n} 条', { part: PART_NAME.wi, n: items.length }), icon };
     }
-    case 'character': return { name: cap.cardName || PART_NAME.character, kind: PART_NAME.character, icon, img: cap.cardAvatar && thumbnailUrl(cap.cardAvatar) };
+    case 'character': return { name: cap.cardName || PART_NAME.character, kind: PART_NAME.character, icon, img: cap.cardAvatar && cap.cardAvatar !== 'none' ? thumbnailUrl(cap.cardAvatar) : undefined };
     case 'persona': return { name: cap.personaId ? personaName(cap.personaId) : PART_NAME.persona, kind: PART_NAME.persona, icon, img: cap.personaId && personaThumb(cap.personaId) };
     case 'extension': {
       const s = src ? who.get(src) : undefined;
@@ -118,7 +118,7 @@ function linkOf(it: SentItem, { cap, who }: Round, whole = false): { text: strin
   if (it.wi) { const { book } = it.wi; return { text: t('编辑世界书'), go: () => openWorldInST(book) }; }
   if (it.part === 'preset' && cap.presetName && cap.presetName === currentPresetName()) {
     const id = whole ? undefined : it.prompt;
-    return id ? { text: t('编辑提示词'), go: () => openPresetPrompt(id) } : { text: t('编辑预设'), go: () => openDrawer('preset') };
+    return id ? { text: t('编辑提示词'), go: () => (cap.presetName === currentPresetName() ? openPresetPrompt(id) : openDrawer('preset')) } : { text: t('编辑预设'), go: () => openDrawer('preset') };
   }
   const s = it.src ? who.get(it.src) : undefined;
   if (s?.kind === 'st') return { text: t('设置'), go: () => (s.box === '#option_toggle_AN' ? document.querySelector<HTMLElement>(s.box)?.click() : openExtensionBox(s.box)) };
@@ -244,10 +244,11 @@ export function SentList({ v, cap, pct, exactCache }: { v: SentView; cap: Captur
     return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`;
   };
   const who = useSources(v.items);
+  openDrawers.value; // 在面板里换了预设：关掉后链接要跟着变
   const r: Round = { cap, who, val, spots: useMemo(() => chatSpots(v.items), [v]) };
   if (sentMode.value === 'source') {
     const list = bySource(v.items, (src) => { const s = who.get(src); return s ? sourceId(s) : src; });
-    return <div class="rbt-sent-list">{list.map((g) => <Row key={g.id} g={g} r={r} whole />)}</div>;
+    return <div class="rbt-sent-list">{list.map((g) => <Row key={g.items[0].key} g={g} r={r} whole />)}</div>;
   }
   return (
     <div class="rbt-sent-list">

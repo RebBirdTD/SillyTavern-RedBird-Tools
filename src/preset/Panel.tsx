@@ -204,6 +204,8 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     setN(9999);
   }, [promptOpen.value]);
   useEffect(() => {
+    // 搜索和筛选还没清完：这时的位置不对，等下一次画完再滚
+    if (q || filter !== 'all') return;
     const el = adding.current && list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(adding.current)}"]`);
     if (!el) return;
     adding.current = '';
