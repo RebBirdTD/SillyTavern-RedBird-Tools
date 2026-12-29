@@ -37,8 +37,14 @@ function uploadWithProgress(url: string, init: RequestInit & { body: FormData },
     xhr.upload.onprogress = (e) => note.show(e.loaded, e.lengthComputable ? e.total : 0);
     xhr.upload.onload = () => note.uploaded();
     xhr.onload = () => {
+      // 再发一次要多久不知道，提示先留着，写「正在上传…」
+      if (xhr.status === 403) {
+        note.show(0, 0);
+        // 第二次成功了，也记下第一次被拒绝：排查信息里看得到有别的扩展在改这个请求。两次都被拒绝时，那边会自己记
+        again().finally(note.close).then((res) => { if (res.ok) addFailed(url, 403); resolve(res); }, reject);
+        return;
+      }
       note.close();
-      if (xhr.status === 403) { again().then(resolve, reject); return; }
       if (xhr.status >= 400) addFailed(url, xhr.status);
       const headers = new Headers();
       for (const line of xhr.getAllResponseHeaders().trim().split(/\r?\n/)) {

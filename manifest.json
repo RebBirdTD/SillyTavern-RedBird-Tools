@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.24",
+  "version": "0.7.25",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "聊天可以换字体了：上传自己的字体文件，或者用谷歌字体。深色的聊天里，对白还可以发光。都在「全局工具箱 › 美化 › 自定义」里，用红鸟适配美化时可以调。",
-  "rbt_whats_new_en": "You can now change the chat font: upload your own font file or use Google Fonts. On dark chats, dialogue can also glow. Both are in Global Toolbox › Themes › Customize when you use the RedBird theme."
+  "rbt_whats_new": "修复：和某些扩展或脚本一起用时，导入角色卡会失败，提示「文件可能无效或已损坏」。现在能正常导入，之前没导进去的卡可以再试一次。",
+  "rbt_whats_new_en": "Fixed: with some other extensions or scripts, importing a character card failed and said the file might be invalid or corrupted. Importing now works, so you can try those cards again."
 }
