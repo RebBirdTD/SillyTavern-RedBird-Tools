@@ -280,13 +280,13 @@ html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
 }
 html.rbt-look.rbt-has-bg :is(#chat .mes :is(.mes_text, .TH-streaming, .name_text, .mes_reasoning), #sheld > .rbt-gen) { text-shadow: 0 0 2px rgba(0, 0, 0, 0.8), 0 0 8px rgba(0, 0, 0, 0.5); }
 /* 对白发光：光的颜色就是对白的颜色。只在深色的聊天底上有：深色外观，或者遮好以后是深的背景图。工具箱里的预览也用它（.rbt-glow） */
-html.rbt-glow-soft { --rbd-glow: 0 0 8px color-mix(in srgb, currentColor 55%, transparent); }
-html.rbt-glow-strong { --rbd-glow: 0 0 5px color-mix(in srgb, currentColor 80%, transparent), 0 0 16px color-mix(in srgb, currentColor 65%, transparent); }
-html:is(.rbt-glow-soft, .rbt-glow-strong):is(.rbt-has-bg, :not(.rbt-look-light, .rbt-look-warm)):not(.rbt-bg-light) #chat .mes :is(.mes_text, .TH-streaming) q { text-shadow: var(--rbd-glow-edge, 0 0 transparent), var(--rbd-glow) !important; } /* 酒馆的「无文字阴影」带 !important；玩家单独开了发光，照样显示 */
-html:is(.rbt-glow-soft, .rbt-glow-strong) .rbt-look-pv .rbt-glow { text-shadow: var(--rbd-glow-edge, 0 0 transparent), var(--rbd-glow) !important; }
+html.rbt-glow-soft, .rbt-look-pv.glow-soft { --rbd-glow: 0 0 8px color-mix(in srgb, currentColor 55%, transparent); }
+html.rbt-glow-strong, .rbt-look-pv.glow-strong { --rbd-glow: 0 0 5px color-mix(in srgb, currentColor 80%, transparent), 0 0 16px color-mix(in srgb, currentColor 65%, transparent); }
+html:is(.rbt-glow-soft, .rbt-glow-strong):is(.rbt-has-bg, :not(.rbt-look-light, .rbt-look-warm)):not(.rbt-bg-light) #chat .mes :is(.mes_text, .TH-streaming) :is(q, q *) { text-shadow: var(--rbd-glow-edge, 0 0 transparent), var(--rbd-glow) !important; } /* 酒馆的「无文字阴影」带 !important；玩家单独开了发光，照样显示 */
+.rbt-look-pv:is(.glow-soft, .glow-strong) .rbt-glow { text-shadow: var(--rbd-glow-edge, 0 0 transparent), var(--rbd-glow) !important; }
 html.rbt-has-bg { --rbd-glow-edge: 0 0 2px rgba(0, 0, 0, 0.8); } /* 压在图上：先描一圈暗边，字才清楚 */
 /* 聊天字体（fonts.ts）。代码和图标有自己的字体，不受影响 */
-html.rbt-chat-font #chat .mes :is(.mes_text, .TH-streaming, .mes_reasoning, .name_text), html.rbt-chat-font .rbt-look-pv { font-family: var(--rbd-chat-font), var(--rbd-font); }
+html.rbt-chat-font #chat .mes :is(.mes_text, .TH-streaming, .mes_reasoning, .name_text) { font-family: var(--rbd-chat-font), var(--rbd-font); }
 html.rbt-look ::selection { background-color: color-mix(in srgb, var(--rbd-accent) 40%, transparent); }
 
 /* ---------- 3. 顶栏和面板 ---------- */

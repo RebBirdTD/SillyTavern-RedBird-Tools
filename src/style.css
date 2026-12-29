@@ -941,6 +941,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 /* 手机上展开「自定义」时，预览停在最上面，边调边看；滑过这一组（到美化库）就跟着走。外圈用卡片的底色，盖住从后面滑过的内容；滚动区上面有 --rbd-s-3 的内边距，要扣掉。横着拿的手机太矮，不停 */
 @media (min-height: 500px) { .rbt-look-set.pin > .rbt-look-pv { position: sticky; top: calc(8px - var(--rbd-s-3)); z-index: 4; background-color: var(--g2); box-shadow: 0 0 0 8px var(--g2); }
   .rbt-look-set.pin > .rbt-look-pv::before { content: ''; position: absolute; inset: -8px -8px auto; height: 8px; background-color: var(--g2); } /* 外圈的角是圆的，上沿补方 */ }
+.rbt-look-set.pin :is(button, input) { scroll-margin-top: 160px; } /* 键盘移到的那一行，不被停住的预览盖住 */
 .rbt-look-pv > img { flex: none; width: 50px; height: 50px; margin: 0; border-radius: 50%; object-fit: cover; }
 .rbt-look-pv.av1 > img { width: 60px; height: 90px; border-radius: 10px; }
 .rbt-look-pv.av2 > img { border-radius: 2px; }

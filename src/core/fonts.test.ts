@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fontExt, googleCss, googleFamily } from './fonts';
+import { fontExt, googleCss, googleFamily, validFonts } from './fonts';
 
 describe('聊天字体', () => {
   it('认得名字、字体页网址和网页代码', () => {
@@ -15,6 +15,13 @@ describe('聊天字体', () => {
   it('样式地址', () => {
     expect(googleCss('Noto Serif SC', { bold: true })).toBe('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap');
     expect(googleCss('Lora', { text: '窗 a' })).toContain('family=Lora&text=%E7%AA%97%20a');
+  });
+  it('设置里存的字体：样子不对的不认', () => {
+    const file = { id: 'a1', name: '手写', kind: 'file', path: '/user/files/rbt-font-a1.ttf', size: 1 };
+    const google = { id: 'b2', name: 'Lora', kind: 'google', family: 'Lora' };
+    expect(validFonts([file, google])).toEqual([file, google]);
+    expect(validFonts([{ ...file, id: 'a"; } body {' }, { ...file, path: '/user/files/other.txt' }, { ...file, path: 'https://example.com/a.ttf' }, { ...file, path: '/user/files/rbt-font-../x.ttf' }, { ...google, family: 'x"' }, { ...google, family: undefined }, null, 'x'])).toEqual([]);
+    expect(validFonts(undefined)).toEqual([]);
   });
   it('只收浏览器能用的字体文件', () => {
     expect([fontExt('a.TTF'), fontExt('b.woff2'), fontExt('c.ttc'), fontExt('d')]).toEqual(['ttf', 'woff2', null, null]);

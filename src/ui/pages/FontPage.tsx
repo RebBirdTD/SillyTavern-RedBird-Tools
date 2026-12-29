@@ -91,7 +91,7 @@ export function FontPage() {
     { label: t('重命名'), icon: 'fa-pen', run: async () => { const n = await askText(t('重命名字体'), f.name, t('保存')); if (n) renameFont(f.id, n); } },
     { label: t('删除'), icon: 'fa-trash-can', danger: true, run: async () => {
       const ok = await confirmText(t('删除字体「{name}」？', { name: f.name }), f.kind === 'file' ? t('上传的字体文件会一起删除，不能恢复。') : t('以后可以重新添加。'), t('删除'));
-      if (ok) removeFont(f);
+      if (ok) await removeFont(f).catch((e: Error) => toast('error', e.message));
     } },
   ]);
   return (

@@ -35,6 +35,13 @@ export function googleCss(family: string, { bold, text }: { bold?: boolean; text
   return `https://fonts.googleapis.com/css2?family=${f}${bold ? ':wght@400;700' : ''}${text ? `&text=${encodeURIComponent(text)}` : ''}&display=swap`;
 }
 
+/** 设置里存的字体要写进 CSS、还会拿去删文件：不是自己存的样子就不认（设置可能从别处导入，或者被改过） */
+export function validFonts(raw: unknown): ChatFont[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((f): f is ChatFont => !!f && typeof f.name === 'string' && /^[a-z0-9]+$/.test(f.id) && (
+    f.kind === 'google' ? typeof f.family === 'string' && FAMILY.test(f.family) : f.kind === 'file' && /^\/user\/files\/rbt-font-[a-z0-9]+\.(ttf|otf|woff2?)$/.test(f.path)));
+}
+
 export const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
 export const fontExt = (file: string): string | null => {
   const e = file.split('.').pop()?.toLowerCase() ?? '';

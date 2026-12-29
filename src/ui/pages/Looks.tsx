@@ -8,7 +8,7 @@ import { cssMask, MASK_COLORS, type MaskMode } from '../../core/bgMask';
 import { isCustomColor, ON_IMAGE_TEXT, QUOTE_COLORS, quoteColor, type LookKind } from '../../core/quote';
 import { t } from '../../i18n/i18n';
 import { bgImage, bgMaskNow, cssImage } from '../../look/bgShade';
-import { chatFont, fontCss } from '../../look/fonts';
+import { chatFont, fontCss, previewFont } from '../../look/fonts';
 import { currentChatBg, globalBg, loadGlobalBg } from '../../look/chatBg';
 import { accentColor, ACCENTS, accentId, currentMask, currentStTheme, loadThemes, LOOKS, lookId, lookOn, lookShown, quoteGlow, quoteId, READ_CHARS, READ_WIDTHS, readChars, readWidth, setAccent, setBgMask, setQuoteGlow, setQuoteColor, setReadChars, setReadWidth, setStAvatarStyle, setStChatWidth, setStFontScale, stAvatarStyle, stChatWidth, stFontScale, stThemes, themesLoading, useBuiltInLook, useStTheme, type StTheme } from '../../look/look';
 import { openDrawer, openDrawerAt } from '../../shell/drawers';
@@ -140,14 +140,18 @@ const immersive = () => compact.value && shellOn.value && mesLayoutOn.value;
 /** 预览：现在的底色或背景图加遮罩，一条带头像的角色消息，排法和聊天里一样 */
 export function Preview({ look, avatar }: { look: Look; avatar: string }) {
   const who = currentCharacter() ?? allCharacters()[0];
+  // 聊天单独用着别的美化时，预览也要跟着这里的设置变：发光和字体写在预览自己身上，不看聊天现在的样子
+  useEffect(previewFont, []);
+  const font = chatFont.value;
   const m = bgMaskNow.value;
   const kind: LookKind = m ? (m.light ? 'dark' : 'light') : (look.id as LookKind);
   const text = m ? (m.light ? ON_IMAGE_TEXT : '#1d1d1f') : look.preview.text;
+  const fontFamily = font ? `${fontCss(font)}, var(--rbd-font)` : undefined;
   const style = m
-    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${cssUrl(bgImage.value)}`, color: text }
-    : { backgroundColor: look.preview.canvas, color: text };
+    ? { backgroundImage: `linear-gradient(${cssMask(m)}, ${cssMask(m)}), ${cssUrl(bgImage.value)}`, color: text, fontFamily }
+    : { backgroundColor: look.preview.canvas, color: text, fontFamily };
   return (
-    <div class={`rbt-look-pv av${avatar} ${immersive() ? 'flow' : ''}`} style={style} aria-hidden="true">
+    <div class={`rbt-look-pv av${avatar} ${immersive() ? 'flow' : ''} glow-${quoteGlow.value}`} style={style} aria-hidden="true">
       <img src={who ? thumbnailUrl(who.avatar) : '/img/ai4.png'} alt="" />
       <div>
         <b>{who?.name ?? t('角色')}</b>
