@@ -279,11 +279,17 @@ export async function openCard(avatar: string, name?: string): Promise<boolean> 
   return !!findChar(avatar);
 }
 
+/** 换到这张卡时会自动导入它自带的世界书（要写卡） */
+export function willImportBook(char: Any): boolean {
+  const w = cardInfo(char).world;
+  return !!settings().autoImportWorld && !!w.embedded && (w.state === 'missing' || w.state === 'unbound');
+}
+
 async function applyForCard(char: Any, openStatus: () => void): Promise<void> {
   // The card's own lorebook first (same rule as 角色档案: only creates, never overwrites).
   const imported: string[] = [];
   const w = cardInfo(char).world;
-  if (settings().autoImportWorld && w.embedded && (w.state === 'missing' || w.state === 'unbound')) {
+  if (willImportBook(char)) {
     chatLoaded();
     mark('换配套：导入卡里的世界书');
     if ((await importCardWorld(char.avatar, { quiet: true })) === 'imported') imported.push(t('从卡里导入并绑定了世界书「{name}」', { name: w.importName }));

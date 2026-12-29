@@ -10,7 +10,7 @@ import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, 
 import { cleanChatName } from '../core/chatName';
 import { runAlone, type Turn } from '../core/openQueue';
 import { inTurn } from '../tools/env/setup';
-import { opening, openQuietly } from '../tools/env/autoapply';
+import { opening, openQuietly, willImportBook } from '../tools/env/autoapply';
 import { ensureFullCharacter } from '../tools/cards/cards';
 import { chatReads, chatSaves, type SavedChat, listReads, openReads } from '../st/chatGuard';
 
@@ -263,8 +263,16 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
     if (!here() && ch.chat === chatId) ch.chat = last;
   }
   if (turn.shown()) {
-    // 排在换配套后面：那时可能正在给这张卡导入世界书，两边同时写卡，后写的会盖掉先写的
-    if (last !== chatId) await inTurn(() => saveLastChat(avatar, chatId));
+    if (last !== chatId) {
+      const save = () => saveLastChat(avatar, chatId);
+      // 等的时候玩家可能改了存档名、换了别的：那就不写，不然卡上会记回一个已经没有的存档
+      const same = () => here() && openReads.count === reads && (open() === chatId || open() === last);
+      // 正要给这张卡导入世界书的话排在后面：两边同时写卡，后写的会盖掉先写的。平时不排，换预设要好几秒，会挡住下一个
+      if (willImportBook(currentCharacter())) {
+        await keepName(last);
+        await inTurn(async () => { if (same()) await save(); });
+      } else await save();
+    }
     await keepName(last);
     return;
   }
@@ -278,7 +286,7 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
 
 /** 把「上次打开的存档」写到卡上，下次点这张卡就开它。没写成只影响下次打开哪个，不用提示 */
 async function saveLastChat(avatar: string, chat: string): Promise<void> {
-  const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, chat }) }).catch(() => null);
+  const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, chat }), signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (!res?.ok) console.warn('[RedBird] could not save the last chat on the card', avatar, res?.status);
 }
 
@@ -333,6 +341,8 @@ export async function deleteRecentChat(r: RecentChat): Promise<void> {
       // 删的是正在聊的这个：载入酒馆换好的那个存档（不然屏幕上还是旧内容，下次自动保存会写进别的存档）
       if (wasCurrent) await ctx().reloadCurrentChat?.();
     });
+    // 删除途中列表可能刷新过，又把它带回来了
+    recentChats.value = recentChats.value.filter((x) => x.key !== r.key);
     refreshRecentSoon(600);
     toast('success', t('已删除存档「{save}」。', { save }));
   } catch (e) {
@@ -364,7 +374,6 @@ export async function renameRecentChat(r: RecentChat): Promise<void> {
   if (to === r.chatId) return;
   // 填名字的时候可能开始生成或打开了编辑：再查一次
   if (busy()) return;
-  const chatOpen = !!c.getCurrentChatId?.();
   const pinsBefore = pinnedState();
   const script = await stModule('/script.js');
   if (!script?.renameGroupOrCharacterChat) { toast('error', t('没能重命名存档「{save}」。请刷新页面再试一次。', { save: prettyChatName(r.chatId, r.name) })); return; }
@@ -373,11 +382,13 @@ export async function renameRecentChat(r: RecentChat): Promise<void> {
   const onRenamed = () => { renamed = true; };
   c.eventSource?.on?.(c.eventTypes.CHAT_RENAMED, onRenamed);
   try {
+    // 等正在开的聊天开完再改，改完才能打开别的。
     // 先把酒馆还没到点的自动保存做掉：改名后酒馆会重新载入开着的聊天，没存的会丢；
     // 改的正是开着的这个时，不存的话它还会按旧名字再写出一个文件
-    // 等正在开的聊天开完再改，改完才能打开别的
     await runAlone(async () => {
-      if (chatOpen) await c.saveChat?.();
+      // 等的时候可能开始生成、打开了编辑或换了聊天：轮到了再查一次
+      if (busy()) return;
+      if (c.getCurrentChatId?.()) await c.saveChat?.();
       const characterId = r.group ? undefined : (ctx().characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
       await script.renameGroupOrCharacterChat({ characterId, groupId: r.group || undefined, oldFileName: r.chatId, newFileName: to, loader: true });
     });

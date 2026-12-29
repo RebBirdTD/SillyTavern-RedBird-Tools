@@ -2,10 +2,10 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { Turn } from '../core/openQueue';
 
 /** 照酒馆换卡、换存档的顺序写的替身：读哪个存档只看卡上记的那个；换聊天的事件要等插件都做完 */
-const h = vi.hoisted(() => ({ st: null as any, list: { now: 0, last: -Infinity }, opens: { count: 0 } }));
+const h = vi.hoisted(() => ({ st: null as any, list: { now: 0, last: -Infinity }, opens: { count: 0 }, importing: false, before: () => {} }));
 vi.mock('../i18n/i18n', () => ({ t: (s: string) => s }));
-vi.mock('../tools/env/autoapply', () => ({ opening: () => {}, openQuietly: () => {} }));
-vi.mock('../tools/env/setup', () => ({ inTurn: (f: () => unknown) => f() }));
+vi.mock('../tools/env/autoapply', () => ({ opening: () => {}, openQuietly: () => {}, willImportBook: () => h.importing }));
+vi.mock('../tools/env/setup', () => ({ inTurn: async (f: () => unknown) => { h.before(); return f(); } }));
 vi.mock('../st/chatGuard', () => ({ chatReads: {}, chatSaves: {}, listReads: h.list, openReads: h.opens }));
 vi.mock('../tools/cards/cards', () => ({ ensureFullCharacter: async (a: string) => {
   const i = h.st.characters.findIndex((x: any) => x.avatar === a);
@@ -31,7 +31,7 @@ function turn(latest = () => true): Turn {
 const load = (name: string) => { h.opens.count++; reads.push(name); screen = name; h.st.chat = [{}]; show(); };
 
 beforeEach(() => {
-  held = false; reads = []; saved = []; screen = 'x1';
+  h.importing = false; h.before = () => {}; held = false; reads = []; saved = []; screen = 'x1';
   h.st = {
     characters: [{ avatar: 'x.png', chat: 'x1' }, { avatar: 'a.png', chat: 'b', shallow: true }],
     characterId: 0,
@@ -173,5 +173,16 @@ test('显示出来以后玩家自己换回了上次的存档：不动', async ()
 test('显示出来以后玩家改了存档名：不改回去', async () => {
   vi.stubGlobal('fetch', async () => { h.st.characters[1].chat = '新名字'; return { ok: true }; });
   await openCardChat('a.png', 'a', turn());
+  expect(h.st.getCurrentChatId()).toBe('新名字');
+});
+
+test('要给这张卡导入世界书：排在后面写；等的时候改了名就不写', async () => {
+  h.importing = true;
+  await openCardChat('a.png', 'a', turn());
+  expect(saved).toEqual([{ avatar: 'a.png', chat: 'a' }]);
+  saved = []; h.st.characterId = 0; h.st.characters[1].chat = 'b';
+  h.before = () => { h.st.characters[1].chat = '新名字'; };
+  await openCardChat('a.png', 'a', turn());
+  expect(saved).toEqual([]);
   expect(h.st.getCurrentChatId()).toBe('新名字');
 });
