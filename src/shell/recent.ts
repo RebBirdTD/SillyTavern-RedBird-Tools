@@ -8,7 +8,7 @@ import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, canSwitchChat, confirmText, ctx, currentCharacter, openGroup, stModule, toast, type Any } from '../st/st';
 import { cleanChatName } from '../core/chatName';
-import { runAlone, type Turn } from '../core/openQueue';
+import { opensBusy, runAlone, type Turn } from '../core/openQueue';
 import { inTurn } from '../tools/env/setup';
 import { opening, openQuietly, willImportBook } from '../tools/env/autoapply';
 import { ensureFullCharacter } from '../tools/cards/cards';
@@ -286,7 +286,7 @@ export async function openCardChat(avatar: string, chatId: string, turn: Turn): 
 
 /** 把「上次打开的存档」写到卡上，下次点这张卡就开它。没写成只影响下次打开哪个，不用提示 */
 async function saveLastChat(avatar: string, chat: string): Promise<void> {
-  const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, chat }), signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  const res = await fetch('/api/characters/merge-attributes', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ avatar, chat }), signal: AbortSignal.timeout?.(15_000) }).catch(() => null);
   if (!res?.ok) console.warn('[RedBird] could not save the last chat on the card', avatar, res?.status);
 }
 
@@ -311,6 +311,13 @@ export async function openRecentChat(r: RecentChat): Promise<void> {
   }
 }
 
+/** 有聊天正在打开时不改名、不删除，告诉玩家等一下 */
+function stillOpening(): boolean {
+  if (!opensBusy()) return false;
+  toast('info', t('前一个聊天还在打开。等它打开后再试。'));
+  return true;
+}
+
 /**
  * 从「最近聊过」里删掉一个存档（聊天记录文件）。用酒馆自己的删除方法；删的是正在聊的这个时，
  * 酒馆会换到这张卡最近的另一个存档。先确认，删了不能恢复（和酒馆存档页里删除一样）。
@@ -318,7 +325,9 @@ export async function openRecentChat(r: RecentChat): Promise<void> {
 export async function deleteRecentChat(r: RecentChat): Promise<void> {
   const save = prettyChatName(r.chatId, r.name);
   const ok = await confirmText(t('删除「{name}」的存档「{save}」？', { name: r.name, save }), t('这个存档里的聊天记录会被删掉，不能恢复。'), t('删除'));
-  if (!ok) return;
+  if (!ok || stillOpening()) return;
+  // 删正在聊的这个会换到另一个存档：回复还在生成时不能换，不然回复会存进那个存档
+  if (isCurrentChat(r) && !canSwitchChat()) return;
   const c = ctx();
   // 先从列表里拿掉：删除途中再点它，会把删掉的存档当成新聊天又建出来
   recentChats.value = recentChats.value.filter((x) => x.key !== r.key);
@@ -372,24 +381,22 @@ export async function renameRecentChat(r: RecentChat): Promise<void> {
   const to = cleanChatName(input);
   if (!to) { toast('error', t('存档名不能为空，也不能只有符号。')); return; }
   if (to === r.chatId) return;
-  // 填名字的时候可能开始生成或打开了编辑：再查一次
-  if (busy()) return;
-  const pinsBefore = pinnedState();
   const script = await stModule('/script.js');
   if (!script?.renameGroupOrCharacterChat) { toast('error', t('没能重命名存档「{save}」。请刷新页面再试一次。', { save: prettyChatName(r.chatId, r.name) })); return; }
+  // 填名字的时候可能开始生成、打开了编辑或点了别的聊天：再查一次
+  if (stillOpening() || busy()) return;
+  const chatOpen = !!c.getCurrentChatId?.();
+  const pinsBefore = pinnedState();
   // 酒馆改名成功才发 CHAT_RENAMED；失败时它自己弹窗，这里不再提示
   let renamed = false;
   const onRenamed = () => { renamed = true; };
   c.eventSource?.on?.(c.eventTypes.CHAT_RENAMED, onRenamed);
   try {
-    // 等正在开的聊天开完再改，改完才能打开别的。
-    // 先把酒馆还没到点的自动保存做掉：改名后酒馆会重新载入开着的聊天，没存的会丢；
-    // 改的正是开着的这个时，不存的话它还会按旧名字再写出一个文件
     await runAlone(async () => {
-      // 等的时候可能开始生成、打开了编辑或换了聊天：轮到了再查一次
-      if (busy()) return;
-      if (c.getCurrentChatId?.()) await c.saveChat?.();
-      const characterId = r.group ? undefined : (ctx().characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
+      // 先把酒馆还没到点的自动保存做掉：改名后酒馆会重新载入开着的聊天，没存的会丢；
+      // 改的正是开着的这个时，不存的话它还会按旧名字再写出一个文件
+      if (chatOpen) await c.saveChat?.();
+      const characterId = r.group ? undefined : (c.characters ?? []).findIndex((x: Any) => x.avatar === r.avatar);
       await script.renameGroupOrCharacterChat({ characterId, groupId: r.group || undefined, oldFileName: r.chatId, newFileName: to, loader: true });
     });
   } finally {

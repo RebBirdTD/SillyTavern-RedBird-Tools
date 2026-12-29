@@ -71,15 +71,15 @@ export function chatShown(): void {
   if (current?.there()) current.show();
 }
 
-/** 删存档这类事：等正在开的聊天开完再做，做完之前不打开别的 */
+/** 删存档、改存档名：做完之前不打开别的。先用 opensBusy 问过再做，不要让玩家确认过的事在后面排队：等到的时候存档可能已经不是那个了 */
 export function runAlone<T>(work: () => Promise<T>): Promise<T> {
   const mine = myTurn(last).then(() => { since = Date.now(); return work(); });
   enter(mine);
   return mine;
 }
 
-/** 有聊天正在打开或排队，再点要等 */
-export const opensBusy = (): boolean => pending > 0;
+/** 有聊天正在打开或排队，再点要等。卡住超过时限的不算 */
+export const opensBusy = (): boolean => pending > 0 && since + OPEN_WAIT_MS > Date.now();
 
 /** 玩家做了别的（回首页等）：还在排队的不开了 */
 export function cancelQueued(): void { seq++; }
