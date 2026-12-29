@@ -169,8 +169,9 @@ export function rootOf(path: OrbPath): Document | ShadowRoot | null {
   }
   return root;
 }
-export function resolve(path: OrbPath): Element | null {
-  try { return rootOf(path)?.querySelector(path.at(-1)!) ?? null; } catch { return null; }
+export function resolveAll(path: OrbPath): Element[] {
+  try { return [...(rootOf(path)?.querySelectorAll(path.at(-1)!) ?? [])]; } catch { return []; }
 }
+export const resolve = (path: OrbPath): Element | null => resolveAll(path)[0] ?? null;
 /** 有的球会不停重建：换成现在屏幕上的那个 */
 export const live = (o: Orb): Element | null => (o.el.isConnected ? o.el : o.path && resolve(o.path));

@@ -4,7 +4,7 @@
  */
 import { signal, untracked } from '@preact/signals';
 import { ctx, saveSettings, settings } from '../st/st';
-import { live, resolve, rootOf, type Orb, type OrbPath } from './find';
+import { chain, live, resolveAll, rootOf, type Orb, type OrbPath } from './find';
 
 const RULE = '{clip-path:inset(50%)!important}';
 const MARK = 'data-rbt-orb-off';
@@ -57,7 +57,19 @@ function apply(): void {
 const session = new Set<Element>();
 const marked = () => [...session].filter((e) => { if (!e.isConnected) session.delete(e); return e.isConnected; });
 
-export const isHidden = (o: Orb): boolean => { void tick.value; return session.has(o.el) || saved().some((p) => same(p, o.path)); };
+/** 这条写法现在是不是正藏着它：它自己，或者外面套着的一层 */
+const covers = (path: OrbPath, el: Element): boolean => {
+  try { const root = rootOf(path), last = path.at(-1)!; return !!root && chain(el).some((e) => e.getRootNode() === root && e.matches(last)); } catch { return false; }
+};
+/**
+ * 看球实际有没有被藏，不只对照列表里记的写法：脚本重新运行后会多出一个同名的球，外面套着的一层也可能单独藏过，
+ * 只对照写法的话，球藏着、列表却说没藏，就点不回来。
+ */
+export const isHidden = (o: Orb): boolean => {
+  void tick.value;
+  const el = live(o);
+  return saved().some((p) => same(p, o.path) || (!!el && covers(p, el))) || (el ? chain(el).some((e) => session.has(e)) : session.has(o.el));
+};
 
 const changed = () => { apply(); tick.value = tick.peek() + 1; };
 
@@ -89,8 +101,12 @@ export function hide(o: Orb, pathLater: () => Promise<OrbPath | null>): void {
 function unmark(el: Element): void { session.delete(el); el.removeAttribute(MARK); }
 
 export function show(o: Orb): void {
-  unmark(o.el);
-  if (saved().some((p) => same(p, o.path))) store(saved().filter((p) => !same(p, o.path)));
+  // 压着它的全部撤掉：它自己的、外面几层的、里面单独藏过的，点一次就看得到
+  const el = live(o) ?? o.el;
+  const inside = (e: Element) => chain(e).includes(el);
+  for (const e of [...session]) if (e === o.el || inside(e) || chain(el).includes(e)) unmark(e);
+  const left = saved().filter((p) => !same(p, o.path) && !covers(p, el) && !resolveAll(p).some(inside));
+  if (left.length < saved().length) store(left);
   changed();
 }
 
@@ -105,8 +121,11 @@ export function setAllShown(v: boolean): void { allShown.value = v; changed(); }
 
 /** 藏着的、现在就在屏幕上的（面板里要列出来，才能放回来） */
 export function hiddenNow(): Orb[] {
-  const seen: Orb[] = saved().flatMap((path) => { const el = resolve(path); return el && el.getClientRects().length ? [{ el, path }] : []; });
-  return [...seen, ...marked().map((el) => ({ el, path: null }))];
+  // 同名的可能不止一个，前面的可能是脚本留下的空壳：取真正显示着的
+  const seen: Orb[] = saved().flatMap((path) => { const el = resolveAll(path).find((e) => e.getClientRects().length); return el ? [{ el, path }] : []; });
+  const all: Orb[] = [...seen, ...marked().map((el) => ({ el, path: null }))];
+  // 一层套一层都藏过的，只列最外面那个
+  return all.filter((o, i) => !all.some((x, j) => (x.el === o.el ? j < i : chain(o.el).includes(x.el))));
 }
 
 let watch: MutationObserver | null = null;
