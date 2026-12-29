@@ -59,6 +59,17 @@ function place(): void {
   if (ownRow && to !== ownRow) { ownRow.remove(); ownRow = null; }
 }
 
+/** 给「排查信息」用：按钮现在在哪、看不看得见。off = 设置里关着 */
+export function qrState(): 'off' | 'noInput' | 'gone' | 'hidden' | 'moved' | 'shown' {
+  if (!button) return 'off';
+  if (!document.getElementById('send_form')?.getClientRects().length) return 'noInput'; // 在首页：整个输入栏都没显示，看不出来
+  if (!button.isConnected) return 'gone';
+  const b = button.querySelector('.qr--button')!;
+  const r = b.getBoundingClientRect(), c = getComputedStyle(b);
+  if (!r.width || !r.height || c.visibility === 'hidden' || Number(c.opacity) < 0.05) return 'hidden';
+  return button.closest('#send_form, #qr--popout') ? 'shown' : 'moved';
+}
+
 export function setQrButton(on: boolean, open: () => void): void {
   watch?.disconnect(); watch = null;
   if (!on) { button?.remove(); ownRow?.remove(); button = ownRow = null; return; }

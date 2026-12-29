@@ -2436,5 +2436,11 @@
   "保存到预设": "Save to preset",
   "点「保存到预设」后才会写进预设文件。": "The preset file changes when you select “Save to preset”.",
   "有改动，未保存到预设": "Changed, not saved to the preset",
-  "开启后才会发送。": "Turn it on to send it."
+  "开启后才会发送。": "Turn it on to send it.",
+  "输入框上方的「悬浮球收纳」按钮": "“Floating button manager” button above the input box",
+  "不在页面上": "Not on the page",
+  "在页面上，但没有显示出来": "On the page, but not visible",
+  "被移到了别处": "Moved somewhere else",
+  "正常显示": "Visible",
+  "输入框没有显示，没有检查": "Not checked: the input box is not on screen"
 }

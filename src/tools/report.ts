@@ -13,6 +13,7 @@ import { stVersion } from '../st/stVersion';
 import { isPhone } from '../ui/Menu';
 import { shellActive } from '../ui/views';
 import { drawerByKey, openDrawers, type DrawerKey } from '../shell/drawers';
+import { qrState } from '../orbs/qr';
 import { checkLayout } from './layoutCheck';
 import { installedExtensions } from './cards/cards';
 import { startupSizes } from './diag';
@@ -73,6 +74,7 @@ function toolSettings(red: boolean): [string, string][] {
   const s = settings() as { wiEditor?: string; personaEditor?: string; presetEditor?: string };
   const ver = (m?: string) => (m === 'st' ? t('原版') : t('红鸟版'));
   return [
+    [t('输入框上方的「悬浮球收纳」按钮'), { off: t('已关闭'), noInput: t('输入框没有显示，没有检查'), gone: t('不在页面上'), hidden: t('在页面上，但没有显示出来'), moved: t('被移到了别处'), shown: t('正常显示') }[qrState()]],
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
     [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? quoteId.value ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
     ...(red ? [[t('对白发光'), { off: t('关闭@@发光'), soft: t('柔和'), strong: t('明显') }[quoteGlow.value]], [t('聊天字体'), !chatFont.value ? t('系统默认') : chatFont.value.kind === 'file' ? t('上传的文件') : t('谷歌字体 · {name}', { name: chatFont.value.family! })], [t('正文宽度'), readWidth.value === 'custom' ? t('自己调 · 一行约 {n} 字', { n: readChars.value }) : label(READ_WIDTHS, readWidth.value) ?? ''], [t('背景图遮罩'), maskText()]] as [string, string][] : []),
