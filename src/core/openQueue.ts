@@ -1,24 +1,49 @@
 /**
  * 打开聊天要排队，一次只开一个；等的时候又点了别的，中间的不开，只开最后点的。
  * 两个一起开的话，酒馆 1.19 会把先点的那段内容放进后点的存档名下，下次保存就写错文件。
+ * 聊天一显示出来就轮到下一个，不等插件各自准备完：那要多等几秒，其中一个卡住的话后面都打不开。
  */
+export interface Turn {
+  /** false = 玩家已经又点了别的 */
+  latest: () => boolean;
+  /** 要开的聊天已经显示出来了 */
+  shown: () => boolean;
+  /** 显示出来时完成 */
+  ready: Promise<void>;
+}
+
 let seq = 0;
 let last: Promise<unknown> = Promise.resolve();
+let current: { there: () => boolean; show: () => void } | null = null;
 
-/** 上一个最多等这么久：断网时它可能一直不结束，不能让后面的都打不开 */
-export const OPEN_WAIT_MS = 15000;
+/** 断网时读聊天可能一直不结束，最多等这么久。手机网慢时读长存档要十几秒，不能太短 */
+export const OPEN_WAIT_MS = 60000;
 
-/** job 收到的 latest() 是 false 时，玩家已经又点了别的，后面还会再开，能停就停 */
-export function queueOpen(job: (latest: () => boolean) => Promise<unknown>): Promise<void> {
+/** there() = 酒馆现在开着的就是要开的那个。返回 false = 等的时候玩家又点了别的，没有开 */
+export function queueOpen(there: () => boolean, job: (turn: Turn) => Promise<unknown>): Promise<boolean> {
   const mine = ++seq;
   const latest = () => mine === seq;
   const before = last;
+  let shown = false;
+  let show = () => {};
+  const ready = new Promise<void>((r) => { show = () => { shown = true; r(); }; });
   const run = (async () => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([before, new Promise((r) => { timer = setTimeout(r, OPEN_WAIT_MS); })]);
     clearTimeout(timer);
-    if (latest()) await job(latest);
+    if (!latest()) return false;
+    current = { there, show };
+    await job({ latest, shown: () => shown, ready });
+    return true;
   })();
-  last = run.catch(() => {});
+  last = Promise.race([run.catch(() => {}), ready]);
   return run;
 }
+
+/** 酒馆画好了一段聊天（换聊天的事件里最先调用） */
+export function chatShown(): void {
+  if (current?.there()) current.show();
+}
+
+/** 玩家做了别的（回首页等）：还在排队的不开了 */
+export function cancelQueued(): void { seq++; }

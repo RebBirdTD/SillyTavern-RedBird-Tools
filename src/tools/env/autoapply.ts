@@ -10,7 +10,7 @@
  * 插件（酒馆不能在运行中开关）提示一键启用并刷新。
  */
 import { t } from '../../i18n/i18n';
-import { queueOpen } from '../../core/openQueue';
+import { queueOpen, type Turn } from '../../core/openQueue';
 import { signal } from '@preact/signals';
 import { presetScriptLine } from '../scripts/notice';
 import { ctx, currentCharacter, loaded, settings, toast, type Any } from '../../st/st';
@@ -228,21 +228,26 @@ let waitSeq = 0;
 /** 等浏览器把刚改的界面画出来（页面在后台时不出帧，最多等 150 毫秒）。 */
 const afterPaint = () => new Promise<void>((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 150); });
 
+type Target = { name: string; char?: Any; group?: string; chat?: string };
+const waitFor = (id: number, who: Target): Waiting => ({ id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false });
+
 /** 同一张卡里换存档很快，不显示「正在打开」；上一个还没开完的提示也收掉，不然会一直写着上一个的名字 */
-export function openQuietly(job: (latest: () => boolean) => Promise<unknown>): Promise<void> {
+export function openQuietly(who: Target, job: (turn: Turn) => Promise<unknown>): Promise<boolean> {
   waiting.value = null;
-  return queueOpen(job);
+  const w = waitFor(0, who);
+  return queueOpen(() => arrived(w), job);
 }
 
 /**
  * 打开一张卡或一个群聊（job）。点了以后酒馆要忙几秒、页面不动，所以先把「正在打开谁」画出来，再让酒馆开始。
- * 画在哪见 Shell.tsx 的 OpeningWho。
+ * 画在哪见 Shell.tsx 的 OpeningWho。返回 false = 等的时候玩家又点了别的，没有开。
  */
-export async function opening(who: { name: string; char?: Any; group?: string; chat?: string }, job: (latest: () => boolean) => Promise<unknown>): Promise<void> {
+export async function opening(who: Target, job: (turn: Turn) => Promise<unknown>): Promise<boolean> {
   const id = ++waitSeq;
-  waiting.value = { id, name: who.name, avatar: who.char?.avatar, group: who.group, chat: who.chat, loaded: false };
+  const w = waitFor(id, who);
+  waiting.value = w;
   try {
-    await queueOpen(async (latest) => { await afterPaint(); if (latest()) await job(latest); });
+    return await queueOpen(() => arrived(w), async (turn) => { await afterPaint(); if (turn.latest()) await job(turn); });
   } finally { if (waiting.value?.id === id) waiting.value = null; }
 }
 

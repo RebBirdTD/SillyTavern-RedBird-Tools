@@ -4,6 +4,7 @@
  * 导航条只留 ☰、角色名（点了切换存档）、存档、人设头像（点了打开人设面板）和聊天工具箱；状态栏不显示。
  * 新聊天在存档列表和输入框左边的 ☰ 菜单里。
  */
+import { cancelQueued } from '../core/openQueue';
 import { loadStVersion, stVersion } from '../st/stVersion';
 import { effect, signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
@@ -157,6 +158,7 @@ function inChat(): boolean {
 }
 
 function goHome(): void {
+  cancelQueued();
   if (inChat()) trigger('#option_close_chat');
 }
 
@@ -259,9 +261,9 @@ function recentMenu(r: RecentChat, anchor: HTMLElement): void {
     { label: t('重命名存档'), icon: 'fa-pen', run: () => renameRecentChat(r) },
     { label: r.group ? t('本群组所有存档') : t('本角色所有存档'), icon: 'fa-clock-rotate-left', run: async () => {
       await openRecentChat(r);
-      // 等真的换到这个聊天再打开存档页（大聊天载入慢，不等的话会列出上一张卡的存档）
-      for (let i = 0; i < 50 && String(ctx().getCurrentChatId?.() ?? '') !== r.chatId; i++) await new Promise((ok) => setTimeout(ok, 100));
       await new Promise((ok) => setTimeout(ok, 300));
+      // 没换到这个聊天（没开成，或玩家又点了别的）：不打开存档页，不然列的是别的卡的存档
+      if (!isCurrentChat(r)) return;
       trigger('#option_select_chat');
     } },
     { label: t('删除存档'), icon: 'fa-trash-can', danger: true, run: () => deleteRecentChat(r) },

@@ -60,9 +60,10 @@ export async function stModule(url: string): Promise<Any | null> {
 
 /**
  * 打开群聊（`chatId`：这个群的哪段聊天，不给就是它上次那段）。
+ * `shown()` = 要开的那段聊天已经显示过了：之后玩家可能又换了别的，不能再换回来。
  * 酒馆的 openGroupChat 只在已经选中这个群时换聊天，不会选中群，所以先用 openGroupById 选中群。
  */
-export async function openGroup(groupId: string, chatId?: string): Promise<void> {
+export async function openGroup(groupId: string, chatId?: string, shown: () => boolean = () => false): Promise<void> {
   if (!canSwitchChat()) return;
   const c = ctx();
   if (String(c.groupId ?? '') !== groupId) {
@@ -70,6 +71,7 @@ export async function openGroup(groupId: string, chatId?: string): Promise<void>
     if (typeof gc?.openGroupById !== 'function') throw new Error(t('没找到酒馆打开群聊的功能'));
     await gc.openGroupById(groupId);
   }
+  if (shown()) return;
   // 酒馆没换过去（正在存档等）：不能接着换聊天，不然会把这个群的聊天开到别处
   if (String(ctx().groupId ?? '') !== groupId) return;
   const g = ctx().groups?.find((x: Any) => String(x.id) === groupId);
@@ -125,7 +127,8 @@ export function charaFileName(avatar: string | undefined): string {
  */
 export function canSwitchChat(): boolean {
   const stop = document.getElementById('mes_stop');
-  if (!stop || getComputedStyle(stop).display === 'none') return true;
+  // 刚点发送、「停止」还没出现的一小会儿，也算在生成
+  if (!ctx().isGenerating?.() && (!stop || getComputedStyle(stop).display === 'none')) return true;
   toast('info', t('回复还在生成，写完才能换聊天。想马上换，先点停止。'));
   return false;
 }

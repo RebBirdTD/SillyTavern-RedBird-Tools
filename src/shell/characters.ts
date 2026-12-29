@@ -2,6 +2,7 @@
  * 三栏外壳：左栏「角色」列表的数据。全部读写酒馆自己的角色数据（置顶 = 酒馆的收藏，和标签一样与原版互通）。
  * 浏览/切换角色是"导航"，放在左栏；编辑角色是专注任务，用 overlay 打开酒馆原来的编辑页。
  */
+import { cancelQueued } from '../core/openQueue';
 import { matchSearch } from '../core/text';
 import { addedTime } from '../core/time';
 import { saveFiles } from '../st/saveFile';
@@ -184,9 +185,9 @@ export function isCurrent(it: Pick<CharItem, 'kind' | 'ref'>): boolean {
 export async function openCharacter(it: Pick<CharItem, 'kind' | 'ref' | 'name'>): Promise<void> {
   const c = ctx();
   try {
-    if (isCurrent(it)) return;
+    if (isCurrent(it)) { cancelQueued(); return; }
     if (it.kind === 'group') {
-      await opening({ name: it.name, group: it.ref }, () => openGroup(it.ref));
+      await opening({ name: it.name, group: it.ref }, (turn) => openGroup(it.ref, undefined, turn.shown));
     } else if (canSwitchChat()) {
       await openCard(it.ref, it.name);
     }
@@ -201,6 +202,8 @@ export async function openSaves(it: CharItem): Promise<void> {
   await openCharacter(it);
   // 换卡时会关掉开着的面板，等它关完再打开存档页
   await new Promise((r) => setTimeout(r, 400));
+  // 没换到这张卡（没开成，或玩家又点了别的）：不打开，不然看的是别的卡
+  if (!isCurrent(it)) return;
   const $ = window.jQuery;
   if ($) $('#option_select_chat').first().trigger('click');
   else document.getElementById('option_select_chat')?.click();
@@ -209,6 +212,7 @@ export async function openSaves(it: CharItem): Promise<void> {
 /** Edit = select it, then show ST's character editor as an overlay. */
 export async function editCharacter(it: CharItem): Promise<void> {
   await openCharacter(it);
+  if (!isCurrent(it)) return;
   openDrawer('characters');
 }
 
