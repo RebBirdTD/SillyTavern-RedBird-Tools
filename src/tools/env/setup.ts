@@ -335,6 +335,8 @@ export function wear(avatar: string, changes: Record<string, unknown>, opts: { q
 const isCurrent = (avatar: string) => String(currentCharacter()?.avatar ?? '') === avatar;
 /** 刷新后停在首页，这张卡换上的项还留着：这时把一项改回全局要马上换，不然再进这张卡时，记录没了、酒馆里还是旧的 */
 const isKept = (avatar: string) => !currentCharacter() && baseline()?.avatar === avatar;
+/** 酒馆里现在用的是不是这张卡换上的：改回全局会马上换 */
+export const inEffect = (avatar: string): boolean => isCurrent(avatar) || isKept(avatar);
 
 /**
  * 在角色档案里改一项：value 是要用的值 → 存成本卡专用；null → 回到全局。
@@ -348,7 +350,7 @@ export function setCardItem(avatar: string, cardName: string, key: string, value
 }
 
 async function applyCardItem(avatar: string, key: string, value: unknown): Promise<void> {
-  if (!isCurrent(avatar) && !(value === null && isKept(avatar))) return;
+  if (value === null ? !inEffect(avatar) : !isCurrent(avatar)) return;
   if (value === null) {
     const b = baseline();
     const it = b?.avatar === avatar ? heldItem(key) : undefined;
@@ -578,7 +580,7 @@ export async function revertCard(avatar: string): Promise<() => Promise<void>> {
   await inTurn(async () => {
     // 排到时已经离开这张卡：离卡时换回过了
     const now = baseline();
-    if (!now || now.avatar !== avatar || !isCurrent(avatar)) return;
+    if (!now || now.avatar !== avatar || !inEffect(avatar)) return;
     const keys = Object.keys(now.items);
     const to = withoutOwn(avatar, keys);
     await applyLive(to);
@@ -703,23 +705,20 @@ export async function setCardUse(avatar: string, cardName: string, key: string, 
   await setCardItem(avatar, cardName, key, cardDefault(avatar, key) === on ? null : on);
 }
 
-/** 一次开关几条全局正则，只对这张卡：聊天最多重画一次。和 setCardUse 一样，和全局相同的不记 */
+/**
+ * 一次开关几条全局正则，只对这张卡：聊天最多重画一次。和 setCardUse 一样，和全局相同的不记。
+ * 记录马上改；轮到时照那时的记录换，没记的跟全局。排队时全局改了、记录又改了、正则删了，都以最后的为准。
+ */
 export function setCardRegex(avatar: string, cardName: string, ids: string[], on: boolean): Promise<void> {
   const keys = ids.map((id) => `r:${id}`);
-  const wanted = (k: string) => (cardDefault(avatar, k) === on ? undefined : on);
-  const put = (values: Map<string, boolean | undefined>) => writeProfile(avatar, cardName, (p) => { for (const [k, v] of values) setProfileKey(p, k, v); });
-  const wrote = new Map(keys.map((k) => [k, wanted(k)] as const));
-  put(wrote);
+  writeProfile(avatar, cardName, (p) => { for (const k of keys) setProfileKey(p, k, cardDefault(avatar, k) === on ? undefined : on); });
   return inTurn(async () => {
-    // 排队时全局的可能改了：和全局一不一样按现在的重新算。这之后又点过的那几条不动，由后面那次管
+    if (!inEffect(avatar)) return;
     const p = profileOf(avatar);
-    const mine = keys.filter((k) => (p ? profileValue(p, k) : undefined) === wrote.get(k));
-    const late = new Map(mine.filter((k) => wanted(k) !== wrote.get(k)).map((k) => [k, wanted(k)] as const));
-    if (late.size) put(late);
-    const own = mine.filter((k) => wanted(k) !== undefined), same = mine.filter((k) => wanted(k) === undefined);
-    if (!isCurrent(avatar) && !isKept(avatar)) return;
-    const now = isCurrent(avatar) ? mine : same;
-    await moveTo(avatar, Object.fromEntries(now.map((k) => [k, on])), isCurrent(avatar) ? own : [], { quiet: true });
+    const own = keys.filter((k) => p && profileValue(p, k) !== undefined), same = keys.filter((k) => !own.includes(k));
+    // 停在首页时只换回全局；只给这张卡用的，进卡时再换
+    const now = (isCurrent(avatar) ? keys : same).filter((k) => cardUses(avatar, k) !== undefined);
+    await moveTo(avatar, Object.fromEntries(now.map((k) => [k, cardUses(avatar, k)])), now.filter((k) => own.includes(k)), { quiet: true });
     dropPaid(same);
   });
 }

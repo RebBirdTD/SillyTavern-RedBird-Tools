@@ -748,7 +748,7 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
           <GroupHead title={t('预设「{name}」里的', { name: preset })} count={t('{n} 条@@正则', { n: presetRows.length })} note={t('改了会存进预设')} />
           {!presetAllowed && <GroupIssue text={t('酒馆还没允许预设「{name}」的正则运行', { name: preset })} button={t('允许运行')} onClick={() => { void presetItem?.toggle?.(true); }} />}
           <RxRows at={presetAt} rows={presetRows.map((r) => ({ ...r, on: r.on && presetAllowed }))} q={q} onGroup={presetAllowed ? (g, v) => { void setGroupOn('preset', g.id, v, presetAt); } : undefined} row={(r, nested) => (
-            <UseRow key={`p${r.key}`} nested={nested} lead={<OwnerIcon kind="preset" />} name={r.name} on={r.on} onToggle={flip(r, presetAllowed)} onEdit={() => editRegex('preset', r.key)} />
+            <UseRow key={`p${r.key}`} nested={nested} lead={<OwnerIcon kind="preset" />} name={r.name} on={r.on} onToggle={flip(r, presetAllowed && !!presetAt)} onEdit={presetAt ? () => editRegex('preset', r.key) : undefined} />
           )} />
         </div>}
       </>}

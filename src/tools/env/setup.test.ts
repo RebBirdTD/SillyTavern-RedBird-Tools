@@ -203,17 +203,31 @@ describe('这张卡一次开关几条全局正则', () => {
     expect(h.store.baseline).toBeUndefined();
   });
 
-  it('排队时全局停用了：这张卡照样启用，离开后还是停用', async () => {
+  it('排队时全局停用了：没单独记的跟全局，离开后还是停用', async () => {
     await setCardRegex('a.png', 'A卡', ['1'], false);
-    const busy = inTurn(() => h.wait(20));
-    const g = setGlobalMany(['r:1'], false);
-    const c = setCardRegex('a.png', 'A卡', ['1'], true);
-    await Promise.all([busy, g, c]);
-    expect(on()).toBe('12');
-    expect((h.store.profiles['a.png'] as { regex: unknown }).regex).toEqual({ 1: true });
+    await Promise.all([inTurn(() => h.wait(20)), setGlobalMany(['r:1'], false), setCardRegex('a.png', 'A卡', ['1'], true)]);
+    expect(on()).toBe('2');
+    expect(h.store.profiles['a.png']).toBeUndefined();
     h.live.char = null;
     await moveTo(null);
     expect(on()).toBe('2');
+  });
+
+  it('排队时整张卡改回全局、删了一条：不会再记回来', async () => {
+    await setCardRegex('a.png', 'A卡', ['1', '2'], false);
+    const busy = inTurn(async () => { await h.wait(20); h.live.regex = h.live.regex.filter((r) => r.id !== '2'); });
+    await Promise.all([busy, setCardRegex('a.png', 'A卡', ['1', '2'], true), revertCard('a.png')]);
+    expect(on()).toBe('1');
+    expect(h.store.profiles['a.png']).toBeUndefined();
+    expect(h.store.baseline).toBeUndefined();
+  });
+
+  it('刷新后停在首页，整张卡改回全局：马上换回', async () => {
+    await setCardRegex('a.png', 'A卡', ['1', '2'], false);
+    h.live.char = null;
+    await revertCard('a.png');
+    expect(on()).toBe('12');
+    expect(h.store.baseline).toBeUndefined();
   });
 
   it('连着点停用、启用：按最后一次', async () => {
