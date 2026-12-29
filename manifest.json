@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.27",
+  "version": "0.7.28",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "从左栏点另一张卡的存档，现在直接打开点的那个，不再先加载这张卡上次的存档。上次的存档越长，省的时间越多。",
-  "rbt_whats_new_en": "Opening another character's chat from the left column now goes straight to the chat you picked, without loading that character's last chat first. The longer that last chat, the more time you save."
+  "rbt_whats_new": "☰ 菜单新增「查找聊天记录」：填楼层号去任意一楼，或者找文字。不用先加载中间的楼层，几千楼的聊天也能马上到。",
+  "rbt_whats_new_en": "New in the ☰ menu: Find in chat. Go to any message by number, or search the text. It doesn't load the messages in between, so even chats with thousands of messages open right away."
 }
