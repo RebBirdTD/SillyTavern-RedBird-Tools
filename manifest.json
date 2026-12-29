@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.22",
+  "version": "0.7.23",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "全局工具箱 › 美化：没上传截图的美化，现在会自动显示一张聊天封面，颜色、头像形状和气泡样式一眼就能看到。点进详情可以看大图。",
-  "rbt_whats_new_en": "Global Toolbox › Themes: themes without a screenshot now get an automatic chat cover that shows their colors, avatar shape and message style. Open a theme to see it larger."
+  "rbt_whats_new": "左栏的存档列表和「所有存档」弹窗里，每个存档都会先显示楼层数，比如「128 楼」。弹窗的卡片和搜索框也换成了工具箱的样式。",
+  "rbt_whats_new_en": "In the left sidebar and the Chat History window, each chat now starts its details with the message count, like \"128 msgs\". The Chat History window also uses the toolbox's card and search box style."
 }

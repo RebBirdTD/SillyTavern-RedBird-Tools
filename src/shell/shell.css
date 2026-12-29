@@ -1370,7 +1370,7 @@ body.rbt-shell #select_chat_import { display: none; }
 /* 搜索框：和工具箱的搜索框（ui/field.css）一个样子；放大镜画在外面这一格上，输入框里放不了 */
 body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"] { position: relative; }
 body.rbt-shell #select_chat_popup > [name="selectChatPopupHeader"]::after {
-  content: '\f002'; position: absolute; left: 10px; bottom: 0; height: var(--rbt-in-h); line-height: var(--rbt-in-h);
+  content: '\f002'; position: absolute; left: 10px; bottom: 0; height: var(--rbt-in-h);
   font: var(--fa-font-solid); font-size: 12px; line-height: var(--rbt-in-h); color: var(--rbd-text3); pointer-events: none;
 }
 body.rbt-shell #select_chat_search {
