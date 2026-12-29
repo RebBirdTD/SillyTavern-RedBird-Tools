@@ -64,7 +64,16 @@ body.rbt-shell #top-settings-holder #left-nav-panel.rbt-ps-own:has(.rbt-ps-dirty
 .rbt-ps-c.end { text-align: right; }
 button.rbt-wi-main.rbt-ps-main { flex-direction: row; align-items: center; gap: 8px; align-self: stretch; }
 .rbt-ps-names { min-width: 0; display: flex; align-items: baseline; gap: 10px; color: var(--t1); font-size: 13px; font-weight: 500; }
-.rbt-ps-names > .rbt-ps-sub { font-weight: 400; }
+.rbt-ps-names .rbt-ps-sub { font-weight: 400; }
+.rbt-ps-nm { min-width: 0; max-width: 100%; display: flex; align-items: baseline; gap: 8px; }
+.rbt-ps-nm > .rbt-wi-name { flex: none; max-width: 100%; }
+.rbt-ps-nm > .rbt-ps-sub { flex: 0 1 auto; } /* 放不下时先截短是谁，头像还在 */
+/* 内容来自别处的条目：图标或头像（Source.tsx） */
+.rbt-ps-src { flex: none; width: 20px; color: var(--t2); font-size: 13px; text-align: center; }
+img.rbt-ps-src { height: 20px; border-radius: 50%; object-fit: cover; }
+.rbt-wi-cardname > .rbt-ps-src { margin-right: 8px; }
+.rbt-ps-edit { display: flex; justify-content: flex-end; font-size: 12px; }
+.rbt-ps-edit i { margin-left: 4px; font-size: 10px; }
 
 /* 一块底板：一组（标题亮一档，条目往里缩），或者没分组的连着几条。条目之间只有细线，不再各套一张卡片 */
 .rbt-ps-wrap, .rbt-ps-ones { border-radius: var(--rbd-r-m); background: var(--g2); }

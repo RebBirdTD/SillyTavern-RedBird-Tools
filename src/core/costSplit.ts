@@ -19,6 +19,11 @@ export const PART_COLOR: Record<Part, string> = {
   chat: 'color-mix(in oklab, #f5e63d 90%, var(--t1))', preset: '#8b7cf6', character: '#ff8a2b', persona: '#38b6e8', wi: '#2fc97f', extension: '#e86ab0', other: '#666d78',
 };
 
+/** 每种来源的图标：花费明细、预设面板都用这一套 */
+export const PART_ICON: Record<Part, string> = {
+  preset: 'fa-sliders', wi: 'fa-book-atlas', chat: 'fa-comment-dots', character: 'fa-address-card', persona: 'fa-face-smile', extension: 'fa-puzzle-piece', other: 'fa-circle-question',
+};
+
 export const PART_OF: Record<Category, Part> = {
   preset: 'preset', character: 'character', persona: 'persona',
   wi_global: 'wi', wi_character: 'wi', wi_chat: 'wi', wi_persona: 'wi', wi_other: 'wi',

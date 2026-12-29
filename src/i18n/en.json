@@ -1923,8 +1923,8 @@
   "辅助提示词": "Auxiliary prompt",
   "历史后指令": "Post-history instructions",
   "增强定义": "Enhance definitions",
-  "世界书（角色之前）": "Lorebook (before character)",
-  "世界书（角色之后）": "Lorebook (after character)",
+  "世界书（角色之前）": "Lorebook (before)",
+  "世界书（角色之后）": "Lorebook (after)",
   "对话示例": "Example messages",
   "内容来自角色卡，要改请到角色卡里改。": "Filled from the character card. Edit it in the card.",
   "内容来自当前人设，要改请到「人设」里改。": "Filled from the persona in use. Edit it in Personas.",
@@ -2416,5 +2416,6 @@
   "排列方式": "Arrange by",
   "点一下复制": "Click to copy",
   "没能复制。请长按或选中文字再复制。": "Couldn't copy. Long-press or select the text, then copy it.",
-  "编辑提示词": "Edit prompt"
+  "编辑提示词": "Edit prompt",
+  "暂无发送内容": "No content to send"
 }

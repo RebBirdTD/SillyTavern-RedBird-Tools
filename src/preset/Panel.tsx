@@ -24,6 +24,7 @@ import { presetScriptCount, PresetScriptsSection } from '../ui/pages/ScriptsPage
 import { Sheet } from '../ui/Sheet';
 import { SentText } from '../ui/SentText';
 import { BUILTIN, nameOf } from './names';
+import { SourceBody, SourceIcon, sourceOf } from './Source';
 import { focusSection, openDetail, openGlobal } from '../ui/views';
 import { PresetRegex, presetRegexList } from '../ext/RegexPanel';
 import { BookFaces, Chev, NumBox } from '../wi/Editor';
@@ -310,7 +311,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
         : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} />;
     }
     const p = item!.p;
-    if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} name={nameOf(p)} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
+    if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} name={nameOf(p)} icon={<SourceIcon s={sourceOf(p)} />} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
     return openItems.value.has(p.identifier)
       ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
       : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} />;
@@ -572,11 +573,13 @@ function ItemRow({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   const p = it.p;
   const open = () => flip(openItems, p.identifier);
   const n = tokens(p.identifier);
+  const src = sourceOf(p);
   return (
     <div class={`rbt-ps-row ${sends(it, g) ? '' : 'off'} ${g ? 'inner' : ''}`} role="listitem" data-id={p.identifier}>
       <ItemToggle it={it} />
       <button type="button" class="rbt-wi-main rbt-ps-main" aria-expanded={false} onClick={open}>
-        <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
+        <SourceIcon s={src} />
+        <span class="rbt-ps-names"><span class="rbt-ps-nm"><span class="rbt-wi-name">{nameOf(p)}</span>{src?.name && <span class="rbt-ps-sub">{src.name}</span>}</span>{special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
       </button>
       <span class="rbt-ps-c end">{n ? `${num(n)} tk` : ''}</span>
       <ItemMenu it={it} g={g} acts={acts} />
@@ -593,7 +596,8 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   const [more, setMore] = useState(false);
   const [showSent, setShowSent] = useState(false);
   const count = useTokenCount(p.marker ? '' : String(p.content ?? ''));
-  const sent = sentText(p.identifier);
+  const src = sourceOf(p);
+  const sent = src ? null : sentText(p.identifier); // 来自别处的，原文直接显示在上面
   const def = defaultText(p.identifier);
   const trig = p.injection_trigger ?? [];
   const close = () => flip(openItems, p.identifier);
@@ -602,14 +606,14 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
     <div class={`rbt-ps-card ${sends(it, g) ? '' : 'off'} ${g ? 'inner' : ''}`} role="listitem" data-id={p.identifier}>
       <div class="rbt-ps-cardhead">
         <ItemToggle it={it} />
-        <span class="rbt-wi-cardname"><TextInput class="rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
+        <span class="rbt-wi-cardname"><SourceIcon s={src} /><TextInput class="rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
           onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value }, true)} /></span>
         <ItemMenu it={it} g={g} acts={acts} />
         <Chev open onClick={close} />
       </div>
       <div class="rbt-ps-cardbody">
         {g?.enabled === false && it.on && <small class="rbt-muted">{t('所在的分组「{name}」关着，这一条不会发送。', { name: g.name })}</small>}
-        {p.marker ? <small class="rbt-muted">{SOURCE[p.identifier] ?? t('内容由酒馆自动填写。')}</small> : <>
+        {src ? <SourceBody p={p} s={src} /> : <>
           <LongField title={nameOf(p)} sub={count !== null ? `${num(count)} tk` : undefined} head={<span class="rbt-wi-label">{t('内容')}{count !== null && <span class="rbt-wi-tok">{t('（{n} tk）', { n: count })}</span>}</span>}
             cls="rbt-input rbt-wi-content" rows={6} macros value={String(p.content ?? '')} onInput={(content) => edit({ content }, true)} />
         </>}
@@ -642,8 +646,8 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
 
 // —— 管理：选中、拖动排序 ——
 
-function PickLine({ i, id, name, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list, menu }: {
-  i: number; id: string; name: string; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
+function PickLine({ i, id, name, icon, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list, menu }: {
+  i: number; id: string; name: string; icon?: ComponentChildren; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
   onDrop?: (from: number, at: number, out?: boolean) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null }; menu?: ComponentChildren;
 }) {
   const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
@@ -651,7 +655,7 @@ function PickLine({ i, id, name, sub, group, inner, off, open, state, onPick, on
     <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i} data-key={id}>
       <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
         <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
-        <span class="rbt-wi-main"><span class="rbt-wi-title">{group && <GroupIcon open={!!open} />}<span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
+        <span class="rbt-wi-main"><span class="rbt-wi-title">{group && <GroupIcon open={!!open} />}{icon}<span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
       </button>
       {/* 开关换成了勾选框：开着还是关着写在右边 */}
       {(!group || off) && <span class="rbt-side-st">{off ? t('已关闭') : t('已开启')}</span>}

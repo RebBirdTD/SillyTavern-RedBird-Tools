@@ -9,7 +9,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { FoldHead } from './Fold';
-import { PART_COLOR, type Part } from '../core/costSplit';
+import { PART_COLOR, PART_ICON, type Part } from '../core/costSplit';
 import { floorsText } from '../core/budget';
 import { bySource, chatSpots, type ChatSpot, type SentGroup, type SentItem, type SentView } from '../core/sentItems';
 import type { ActivatedWI, Capture } from '../tools/flow/capture';
@@ -79,16 +79,13 @@ type Val = (tokens: number) => preact.ComponentChildren;
 /** 这一轮的预设、角色卡、人设，和扩展插入的各是谁插的 */
 interface Round { cap: Capture; who: Map<string, PromptSource>; spots: Map<string, ChatSpot>; val: Val }
 
-const ICON: Record<Part, string> = {
-  preset: 'fa-sliders', wi: 'fa-book-atlas', chat: 'fa-comment-dots', character: 'fa-address-card', persona: 'fa-face-smile', extension: 'fa-puzzle-piece', other: 'fa-circle-question',
-};
 const GO = <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />;
 
 /** 名字、是什么、图标或头像。items：这一行里的几条，都是同一类 */
 function face(items: SentItem[], { cap, who }: Round): { name: string; kind: string; icon: string; img?: string } {
   const { part, src } = items[0];
   const label = labelOf(items[0]);
-  const icon = ICON[part];
+  const icon = PART_ICON[part];
   const one = items.length === 1;
   switch (part) {
     case 'chat': {
@@ -109,7 +106,7 @@ function face(items: SentItem[], { cap, who }: Round): { name: string; kind: str
       // 还没查完，或者没留名字的（后台生成）：先写原来的名字
       if (!s) return { name: src && label.includes(src) ? src : label, kind: PART_NAME.extension, icon };
       if (s.kind === 'st') return { name: s.name, kind: t('酒馆自带'), icon: s.icon };
-      if (s.kind === 'none') return { name: s.name, kind: t('未识别来源'), icon: ICON.other };
+      if (s.kind === 'none') return { name: s.name, kind: t('未识别来源'), icon: PART_ICON.other };
       return { name: s.name, kind: s.kind === 'ext' ? t('扩展@@类型') : t('脚本@@类型'), icon: s.kind === 'ext' ? icon : 'fa-scroll' };
     }
     default: return { name: label, kind: label === t('未识别') ? '' : t('未识别来源'), icon };

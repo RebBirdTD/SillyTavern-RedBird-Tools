@@ -8,6 +8,7 @@ import { pm, rawGroups, savedPreset } from './bridge';
 import { buildUnits, filterUnits, flatten, readGroups, sends, type Filter, type Group, type Item, type OneUnit, type Unit } from './model';
 import { SOURCE, special } from './Panel';
 import { nameOf } from './names';
+import { SourceIcon, sourceOf } from './Source';
 
 /** 预设文件里的提示词，排成列表。文件里没有提示词是 null */
 export function savedUnits(name: string): Unit[] | null {
@@ -69,6 +70,7 @@ function ViewRow({ it, g, open, onFold }: { it: Item; g?: Group; open: boolean; 
     <div class="rbt-ps-viewitem" role="listitem">
       <div class={`rbt-ps-row ${sends(it, g) ? '' : 'off'}`}>
         <button type="button" class="rbt-wi-main rbt-ps-main" aria-expanded={open} onClick={onFold}>
+          <SourceIcon s={sourceOf(p)} />
           <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{sub && <span class="rbt-ps-sub">{sub}</span>}</span>
         </button>
         <Chev open={open} onClick={onFold} />
