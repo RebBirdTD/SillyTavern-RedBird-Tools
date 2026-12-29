@@ -41,9 +41,16 @@ export function offByGroup(gs: Groups): Set<string> {
   return new Set(off.size ? Object.entries(gs.prompts).filter(([, m]) => off.has(m.groupId)).map(([id]) => id) : []);
 }
 
+/** 编号重复的（手改过的预设）用第一个，和酒馆一样 */
+function firstById(prompts: Prompt[]): Map<string, Prompt> {
+  const m = new Map<string, Prompt>();
+  for (const p of prompts) if (p && !m.has(p.identifier)) m.set(p.identifier, p);
+  return m;
+}
+
 /** 列表：按发送顺序，组放在它第一条的位置，组里的条目收在一起；不在顺序表里的排在最后；空组还没有位置，排在最上面（刚建好就看得到） */
 export function buildUnits(prompts: Prompt[], order: OrderEntry[], gs: Groups): Unit[] {
-  const byId = new Map(prompts.filter(Boolean).map((p) => [p.identifier, p]));
+  const byId = firstById(prompts);
   const units: Unit[] = [];
   const groups = new Map<string, GroupUnit>();
   const inOrder = new Set<string>();
@@ -115,7 +122,7 @@ export interface Changes { ids: Set<string>; groups: Set<string>; n: number }
 export function presetChanges(now: Record<string, unknown>, saved: Record<string, unknown>, skip: ReadonlySet<string>, orderId: number, groupsOf: (x: unknown) => unknown, base: Record<string, unknown> | null = null): Changes {
   const ids = new Set<string>(), gone = new Set<string>(), groups = new Set<string>();
   let other = 0;
-  const orderIn = (x: unknown) => (x as { character_id: number | string; order: OrderEntry[] }[] | null | undefined)?.find((o) => String(o.character_id) === String(orderId))?.order ?? [];
+  const orderIn = (x: unknown) => (x as { character_id: number | string; order: OrderEntry[] }[] | null | undefined)?.find((o) => String(o.character_id) === String(orderId))?.order;
   const live = new Set(((now.prompts ?? []) as Prompt[]).filter(Boolean).map((p) => p.identifier));
   /** 记到这一条上；已经删掉的只在 gone 里算一次 */
   const note = (id: string) => { (live.has(id) ? ids : gone).add(id); };
@@ -124,8 +131,7 @@ export function presetChanges(now: Record<string, unknown>, saved: Record<string
     if (skip.has(k) || v === undefined || v === null || k === 'extensions') continue;
     const n = now[k];
     if (k === 'prompts') {
-      const a = new Map((n as Prompt[]).filter(Boolean).map((p) => [p.identifier, p]));
-      const b = (v as Prompt[]).filter(Boolean);
+      const a = firstById(n as Prompt[]), b = [...firstById(v as Prompt[]).values()];
       const changed = (p: Prompt) => { const x = a.get(p.identifier); return !x || !samePrompt(x, p); };
       // 酒馆会自己补上缺的内置条目（和 base 里的比）。别的看：存着的有没有变、没了；自己加的有没有多
       const own = new Set(b.map((p) => p.identifier));
@@ -135,12 +141,17 @@ export function presetChanges(now: Record<string, unknown>, saved: Record<string
     } else if (k === 'prompt_order') {
       // 顺序表里指向不存在的条目，酒馆载入时会去掉，不算改动
       const known = new Set([...((saved.prompts ?? []) as Prompt[]), ...((now.prompts ?? []) as Prompt[])].filter(Boolean).map((p) => p.identifier));
-      const pick = (x: OrderEntry[]) => new Map(x.filter((o) => known.has(o.identifier)).map((o) => [o.identifier, !!o.enabled]));
-      const was = pick(orderIn(v).length ? orderIn(v) : orderIn(base?.[k])), is = pick(orderIn(n));
-      if (!was.size) continue;
-      for (const id of new Set([...was.keys(), ...is.keys()])) if (was.get(id) !== is.get(id)) note(id);
+      const pick = (x: OrderEntry[]) => { const m = new Map<string, boolean>(); for (const o of x) if (known.has(o.identifier) && !m.has(o.identifier)) m.set(o.identifier, !!o.enabled); return m; };
+      const file = orderIn(v), from = file?.length ? file : orderIn(base?.[k]) ?? file, to = orderIn(n) ?? [];
+      if (!from) continue; // 没有顺序表可比。空的也要比：开启第一条就是改动
+      const was = pick(from), is = pick(to);
+      let seen = false;
+      for (const id of new Set([...was.keys(), ...is.keys()])) if (was.get(id) !== is.get(id)) { note(id); seen = true; }
       const both = (x: Map<string, boolean>) => [...x.keys()].filter((id) => was.has(id) && is.has(id)).join('\n');
-      if (both(was) !== both(is)) other++;
+      if (both(was) !== both(is)) { other++; seen = true; }
+      // 顺序表里有重复的（手改过的预设）：同一条只看第一个，和酒馆一样；上面都没看出来、原样比又不同，也算一处
+      const raw = (x: OrderEntry[]) => JSON.stringify(x.filter((o) => known.has(o.identifier)).map((o) => [o.identifier, !!o.enabled]));
+      if (!seen && raw(from) !== raw(to)) other++;
     } else if (typeof v === 'object' ? JSON.stringify(v) !== JSON.stringify(n) : String(v) !== String(n ?? '')) other++;
   }
   // 分组：收起、展开不算改动
@@ -149,6 +160,6 @@ export function presetChanges(now: Record<string, unknown>, saved: Record<string
   const da = def(a), db = def(b);
   for (const id of new Set([...da.keys(), ...db.keys()])) if (da.get(id) !== db.get(id)) groups.add(id);
   for (const id of new Set([...Object.keys(a.prompts), ...Object.keys(b.prompts)])) if (a.prompts[id]?.groupId !== b.prompts[id]?.groupId) note(id);
-  if (!groups.size && [...da.keys()].join() !== [...db.keys()].join()) other++;
+  if (!groups.size && JSON.stringify([...da.keys()]) !== JSON.stringify([...db.keys()])) other++;
   return { ids, groups, n: ids.size + gone.size + groups.size + other };
 }

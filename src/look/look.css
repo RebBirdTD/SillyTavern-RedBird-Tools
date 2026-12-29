@@ -157,7 +157,7 @@ html.rbt-look.rbt-look-light {
   --rbd-warn: #8f4000;
   --rbd-bad: #ad0011;
   --rbd-text2: rgba(60, 60, 67, 0.86);
-  --rbd-text3: rgba(60, 60, 67, 0.74);
+  --rbd-text3: rgba(60, 60, 67, 0.78);
   --rbd-hairline: rgba(0, 0, 0, 0.08);
   --rbd-line: rgba(0, 0, 0, 0.12);
   --rbd-fill: rgba(118, 118, 128, 0.16);
@@ -199,7 +199,7 @@ html.rbt-look.rbt-look-warm {
   --rbd-warn: #8a3d00;
   --rbd-bad: #a30010;
   --rbd-text2: rgba(59, 47, 34, 0.86);
-  --rbd-text3: rgba(59, 47, 34, 0.72);
+  --rbd-text3: rgba(59, 47, 34, 0.76);
   --rbd-hairline: rgba(59, 47, 34, 0.1);
   --rbd-line: rgba(59, 47, 34, 0.16);
   --rbd-fill: rgba(91, 70, 40, 0.12);
@@ -281,6 +281,11 @@ html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
   --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
+  --rbd-well: rgba(0, 0, 0, 0.36);
+  --rbd-field: rgba(0, 0, 0, 0.36);
+  --rbd-read: rgba(255, 255, 255, 0.12);
+  --rbd-group: rgba(255, 255, 255, 0.05);
+  --rbd-group-head: rgba(255, 255, 255, 0.1);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
@@ -367,7 +372,7 @@ html.rbt-look textarea:not(#send_textarea) {
   color: var(--rbd-text1);
 }
 html.rbt-look .text_pole::placeholder,
-html.rbt-look textarea::placeholder { color: var(--rbd-text3); }
+html.rbt-look textarea::placeholder { color: var(--rbd-text3) !important; opacity: 1; } /* 酒馆用 !important 写成淡色再打七折，看不清 */
 html.rbt-look .text_pole:focus,
 html.rbt-look select:focus,
 html.rbt-look textarea:not(#send_textarea):focus {
@@ -417,6 +422,8 @@ html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block :is(#UI-Them
 html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block-content .menu_button:not(.redWarningBG, .caution) { background-color: var(--rbd-raise); }
 html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block-content .menu_button:not(.redWarningBG, .caution):hover { background-color: var(--rbd-raise-hover); }
 html.rbt-look #user-settings-block #settingsSearch { background-color: var(--rbd-well); }
+html.rbt-look #user-settings-block #settingsSearch::placeholder,
+html.rbt-look #Backgrounds #bg-filter::placeholder { color: var(--rbd-text2) !important; } /* 搜索框更深，提示字也深一档 */
 /* 面板说明里的代码：酒馆写死深底，浅色外观里看不清 */
 html.rbt-look .drawer-content code { background-color: var(--rbd-fill); color: var(--rbd-text1); }
 
@@ -516,6 +523,11 @@ html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav {
   --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
+  --rbd-well: rgba(0, 0, 0, 0.36);
+  --rbd-field: rgba(0, 0, 0, 0.36);
+  --rbd-read: rgba(255, 255, 255, 0.12);
+  --rbd-group: rgba(255, 255, 255, 0.05);
+  --rbd-group-head: rgba(255, 255, 255, 0.1);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-bg2: rgba(255, 255, 255, 0.08);
@@ -542,6 +554,11 @@ html.rbt-look.rbt-has-bg #send_form {
   --rbd-gold-soft: #443818;
   --rbd-warn: #f0a43a;
   --rbd-bad: #ff8078;
+  --rbd-well: rgba(0, 0, 0, 0.36);
+  --rbd-field: rgba(0, 0, 0, 0.36);
+  --rbd-read: rgba(255, 255, 255, 0.12);
+  --rbd-group: rgba(255, 255, 255, 0.05);
+  --rbd-group-head: rgba(255, 255, 255, 0.1);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --SmartThemeBodyColor: #ececf1 !important;
@@ -572,6 +589,11 @@ html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav {
   --rbd-gold-soft: #fbeebf;
   --rbd-warn: #8f4000;
   --rbd-bad: #ad0011;
+  --rbd-well: rgba(0, 0, 0, 0.12);
+  --rbd-field: rgba(0, 0, 0, 0.08);
+  --rbd-read: rgba(255, 255, 255, 0.4);
+  --rbd-group: rgba(0, 0, 0, 0.04);
+  --rbd-group-head: rgba(0, 0, 0, 0.07);
   --rbd-text2: rgba(40, 40, 46, 0.88);
   --rbd-text3: rgba(40, 40, 46, 0.76);
   --rbd-hairline: rgba(0, 0, 0, 0.09);
@@ -825,6 +847,11 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-gold-soft: color-mix(in srgb, #f5c542 18%, transparent);
   --rbd-warn: color-mix(in srgb, #f0a43a 30%, rgb(var(--rbt-ink)));
   --rbd-bad: color-mix(in srgb, #ff453a 60%, rgb(var(--rbt-ink)));
+  --rbd-well: rgba(var(--rbt-ink), 0.14);
+  --rbd-field: rgba(var(--rbt-ink), 0.1);
+  --rbd-read: rgba(var(--rbt-ink), 0.06);
+  --rbd-group: rgba(var(--rbt-ink), 0.03);
+  --rbd-group-head: rgba(var(--rbt-ink), 0.08);
   --rbd-text2: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t2, 66%), transparent);
   --rbd-text3: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: rgba(var(--rbt-ink), 0.08);

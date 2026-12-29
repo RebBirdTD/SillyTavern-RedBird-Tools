@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { TextInput } from './Field';
 
@@ -13,18 +13,32 @@ export const renaming = signal('');
 
 export function CardTitle({ id, name, value, icon, after, label, onInput, onFold }: { id: string; /** 显示的名字 */ name: string; /** 存着的名字，没有就空着 */ value: string; icon?: ComponentChildren; after?: ComponentChildren; /** 输入框叫什么 */ label: string; onInput: (v: string) => void; onFold: () => void }) {
   const box = useRef<HTMLInputElement>(null);
+  const head = useRef<HTMLButtonElement>(null);
+  /** 按键结束的改名：焦点回到标题上 */
+  const byKey = useRef(false);
   const editing = renaming.value === id;
-  useEffect(() => {
-    if (!editing) return;
+  useLayoutEffect(() => {
+    if (!editing) {
+      if (byKey.current) head.current?.focus({ preventScroll: true });
+      byKey.current = false;
+      return;
+    }
     box.current?.focus();
     box.current?.select();
     return () => { if (renaming.peek() === id) renaming.value = ''; };
   }, [editing]);
   const done = () => { if (renaming.peek() === id) renaming.value = ''; };
-  if (!editing) return <button type="button" class="rbt-cardtitle" aria-expanded={true} title={t('收起')} onClick={onFold}>{icon}<span class="rbt-wi-name">{name}</span>{after}</button>;
+  if (!editing) return <button ref={head} type="button" class="rbt-cardtitle" aria-expanded={true} title={t('收起')} onClick={onFold}>{icon}<span class="rbt-wi-name">{name}</span>{after}</button>;
   return (
     <span class="rbt-wi-cardname">{icon}<TextInput inputRef={box} class="rbt-wi-titlein" value={value} placeholder={name} aria-label={label} onBlur={done}
-      onKeyDown={(e) => { if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return; e.preventDefault(); e.stopPropagation(); done(); }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== 'Escape') return;
+        e.stopPropagation(); // 选字时按 Esc 也不关面板
+        if (e.isComposing || e.keyCode === 229) return; // 229：Safari 用回车选字
+        e.preventDefault();
+        byKey.current = true;
+        done();
+      }}
       onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} /></span>
   );
 }

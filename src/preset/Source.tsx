@@ -59,7 +59,7 @@ function sourceBlank(p: Prompt): boolean {
   const c = ctx(), card = c.groupId ? null : currentCharacter();
   if (p.identifier === 'personaDescription') return !String(c.powerUserSettings?.persona_description ?? '').trim();
   if (!card) return false;
-  const text = ({ charDescription: card.description, charPersonality: card.personality, scenario: c.chatMetadata?.scenario || card.scenario, dialogueExamples: card.mes_example } as Record<string, string | undefined>);
+  const text = ({ charDescription: card.description, charPersonality: card.personality, scenario: c.chatMetadata?.scenario || card.scenario, dialogueExamples: c.chatMetadata?.mes_example || card.mes_example } as Record<string, string | undefined>);
   return p.identifier in text && !String(text[p.identifier] ?? '').trim();
 }
 
@@ -73,9 +73,9 @@ function inChatText(p: Prompt): string | undefined {
 
 /**
  * 展开后：一张引用卡片，标题栏写内容来自哪里，下面是酒馆最近一次拼好的原文。
- * 在预设里不能改，所以不能像输入框：输入框是一整块灰底，这里是细边加标题栏。点原文就问要不要去来源那里改。
+ * 在预设里不能改，所以不能像输入框：输入框比周围深，这里是浅底板加标题栏。点原文就问要不要去来源那里改。
  */
-export function SourceBody({ p, s }: { p: Prompt; s: Source }): ComponentChildren {
+export function SourceBody({ p, s, off }: { p: Prompt; s: Source; /** 这一条或它的分组关着 */ off?: boolean }): ComponentChildren {
   const sent = (sentText(p.identifier) ?? inChatText(p))?.trim();
   const kind = (s.part && KIND[s.part]) ?? t('未识别来源');
   const ask = async () => {
@@ -98,7 +98,7 @@ export function SourceBody({ p, s }: { p: Prompt; s: Source }): ComponentChildre
         ? <div class={`rbt-quote-text ${s.edit ? 'link' : ''}`} {...(s.edit ? tap : {})}>{sent}</div>
         : <Empty>{sourceBlank(p)
           ? <>{t('未填写「{name}」', { name: nameOf(p) })}<small>{t('在{kind}里填写后才会发送。', { kind })}</small></>
-          : <>{t('暂无发送内容')}<small>{s.part === 'wi' ? t('发送时有条目触发，就会显示在这里。') : t('发送后在这里显示原文。')}</small></>}</Empty>}
+          : <>{t('暂无发送内容')}<small>{off ? t('开启后才会发送。') : s.part === 'wi' ? t('发送时有条目触发，就会显示在这里。') : t('发送后在这里显示原文。')}</small></>}</Empty>}
     </div>
   );
 }

@@ -110,7 +110,6 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-sub { min-width: 0; color: var(--t3); font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-ps-row.off :is(.rbt-ps-main, .rbt-ps-c), .rbt-ps-group.off :is(.rbt-ps-gname, .rbt-ps-n), .rbt-ps-pick.off .rbt-wi-main { opacity: 0.5; }
 .rbt-ps-card .rbt-ps-cardhead > .rbt-pick { width: auto; min-width: 0; }
-.rbt-ps-nomore { width: 28px; }
 
 .rbt-ps-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px 14px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 0; }
 .rbt-ps-cardbody { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 14px; }

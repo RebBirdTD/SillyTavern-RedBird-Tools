@@ -162,6 +162,7 @@ async function switchTo(to: string): Promise<boolean> {
 
 function PromptsTab({ name, phone, managing, setManaging }: { name: string; phone: boolean; managing: boolean; setManaging: (v: boolean) => void }) {
   void psTick.value;
+  const diff = useContext(Diff);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -310,11 +311,11 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     if (row.kind === 'group') {
       const ids = (u as GroupUnit).items.map((x) => x.p.identifier);
       return managing
-        ? <PickLine key={`g:${row.id}`} i={i} id={`group:${row.id}`} name={g!.name} sub={t('{n} 条', { n: ids.length })} off={g!.enabled === false} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} menu={<GroupMenu g={g!} />} />
+        ? <PickLine key={`g:${row.id}`} changed={diff.groups.has(g!.id) || (!isOpen(g!.id) && ids.some((x) => diff.ids.has(x)))} i={i} id={`group:${row.id}`} name={g!.name} sub={t('{n} 条', { n: ids.length })} off={g!.enabled === false} group open={isOpen(g!.id)} state={pickState(ids.filter((x) => picked.has(x)).length, ids.length)} onPick={() => pick(ids)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} onDrop={searching ? undefined : drop} onNudge={nudge} total={rows.length} list={list} menu={<GroupMenu g={g!} />} />
         : <GroupRow key={`g:${row.id}`} u={u as GroupUnit} full={units.find((x) => x.kind === 'group' && x.g.id === g!.id) as GroupUnit} open={isOpen(g!.id)} onFold={searching ? undefined : () => flip(openGroups, g!.id)} />;
     }
     const p = item!.p;
-    if (managing) return <PickLine key={p.identifier} i={i} id={`item:${row.id}`} name={nameOf(p)} icon={<SourceIcon s={sourceOf(p)} />} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
+    if (managing) return <PickLine key={p.identifier} changed={diff.ids.has(p.identifier)} i={i} id={`item:${row.id}`} name={nameOf(p)} icon={<SourceIcon s={sourceOf(p)} />} sub={special(p)} off={!sends(item!, g)} inner={!!g} state={picked.has(p.identifier) ? 'all' : 'none'} onPick={() => pick([p.identifier])} onDrop={searching || item!.loose ? undefined : drop} onNudge={nudge} total={rows.length} list={list} />;
     return openItems.value.has(p.identifier)
       ? <ItemCard key={p.identifier} it={item!} g={g} acts={acts} />
       : <ItemRow key={p.identifier} it={item!} g={g} acts={acts} />;
@@ -623,7 +624,7 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
       </div>
       <div class="rbt-ps-cardbody">
         {g?.enabled === false && it.on && <small class="rbt-muted">{t('所在的分组「{name}」关着，这一条不会发送。', { name: g.name })}</small>}
-        {src ? <SourceBody p={p} s={src} /> : <>
+        {src ? <SourceBody p={p} s={src} off={!sends(it, g)} /> : <>
           <LongField title={nameOf(p)} sub={count !== null ? `${num(count)} tk` : undefined} head={<span class="rbt-wi-label">{t('内容')}{count !== null && <span class="rbt-wi-tok">{t('（{n} tk）', { n: count })}</span>}</span>}
             cls="rbt-input rbt-wi-content" rows={6} macros value={String(p.content ?? '')} onInput={(content) => edit({ content }, true)} />
         </>}
@@ -656,16 +657,16 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
 
 // —— 管理：选中、拖动排序 ——
 
-function PickLine({ i, id, name, icon, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list, menu }: {
+function PickLine({ i, id, name, icon, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list, menu, changed }: {
   i: number; id: string; name: string; icon?: ComponentChildren; sub: string; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
-  onDrop?: (from: number, at: number, out?: boolean) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null }; menu?: ComponentChildren;
+  onDrop?: (from: number, at: number, out?: boolean) => void; onNudge: (i: number, dir: 1 | -1) => void; total: number; list: { current: HTMLDivElement | null }; menu?: ComponentChildren; changed: boolean;
 }) {
   const start = (e: PointerEvent) => { if (onDrop && list.current) dragRow(e, i, list.current, total, onDrop); };
   return (
     <div class={`rbt-ps-pick ${group ? 'group' : ''} ${inner ? 'inner' : ''} ${off ? 'off' : ''} ${state === 'all' && !group ? 'picked' : ''}`} role="listitem" data-row={i} data-key={id}>
       <button type="button" class="rbt-ps-pickmain" aria-pressed={state === 'all' ? true : state === 'some' ? 'mixed' : false} onClick={onPick}>
         <span class={`rbt-mbar-check ${state}`} aria-hidden="true">{state !== 'none' && <i class={`fa-solid ${state === 'all' ? 'fa-check' : 'fa-minus'}`} />}</span>
-        <span class="rbt-wi-main"><span class="rbt-wi-title">{group && <GroupIcon open={!!open} />}{icon}<span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}</span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
+        <span class="rbt-wi-main"><span class="rbt-wi-title">{group && <GroupIcon open={!!open} />}{icon}<span class="rbt-wi-name">{name}</span>{group && <span class="rbt-ps-n">{sub}</span>}<ChangedDot show={changed} /></span>{!group && sub && <span class="rbt-ps-sub">{sub}</span>}</span>
       </button>
       {/* 开关换成了勾选框：开着还是关着写在右边 */}
       {(!group || off) && <span class="rbt-side-st">{off ? t('已关闭') : t('已开启')}</span>}

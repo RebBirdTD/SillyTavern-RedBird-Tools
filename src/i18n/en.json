@@ -2435,5 +2435,6 @@
   "聊天中已生效": "Active in chat",
   "保存到预设": "Save to preset",
   "点「保存到预设」后才会写进预设文件。": "The preset file changes when you select “Save to preset”.",
-  "有改动，未保存到预设": "Changed, not saved to the preset"
+  "有改动，未保存到预设": "Changed, not saved to the preset",
+  "开启后才会发送。": "Turn it on to send it."
 }

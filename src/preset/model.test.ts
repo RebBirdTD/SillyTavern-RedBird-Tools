@@ -96,6 +96,17 @@ describe('presetChanges', () => {
     // 删除：列表里没有这一条了，只计数
     expect(ch({ prompts: prompts.filter((p) => p.identifier !== 'b'), ...ord(order.filter((o) => o.identifier !== 'b')), extensions: ext({ ...gs, prompts: { c: { groupId: 'g' }, e: { groupId: 'h' } } }) })).toEqual(['', '', 1]);
     expect(ch({ ...ord([...order].reverse()), temperature: 2 })).toEqual(['', '', 2]);
+    // 顺序表里有重复的：酒馆用第一个；少了重复的那个也算改动
+    expect(ch(ord([...order, order[0]]))).toEqual(['', '', 1]);
+    // 存着的顺序表是空的，开启第一条
+    expect(presetChanges({ ...base, ...ord([order[0]]) } as never, { ...base, ...ord([]) } as never, new Set(['custom_url']), 100001, () => null).n).toBe(1);
+    // 编号重复的两条：看第一条；存好以后和自己比没有改动
+    const twice = { ...base, prompts: [...prompts, { ...prompts[0], content: '另一份' }] };
+    expect(presetChanges(twice as never, structuredClone(twice) as never, new Set(['custom_url']), 100001, () => null).n).toBe(0);
+    expect(presetChanges({ ...twice, prompts: twice.prompts.map((p, i) => (i ? p : { ...p, content: '改' })) } as never, twice as never, new Set(['custom_url']), 100001, () => null).n).toBe(1);
+    const dup = { ...base, prompt_order: [{ character_id: 100001, order: [...order, order[0]] }] };
+    const off = { ...dup, prompt_order: [{ character_id: 100001, order: [{ ...order[0], enabled: !order[0].enabled }, ...order.slice(1), order[0]] }] };
+    expect(presetChanges(off as never, dup as never, new Set(), 100001, () => null).n).toBe(1);
     expect(ch({ extensions: ext({ ...gs, groups: gs.groups.map((g) => (g.id === 'g' ? { ...g, enabled: false } : g)) }) })).toEqual(['', 'g', 1]);
     expect(ch({ extensions: ext({ ...gs, prompts: { ...gs.prompts, d: { groupId: 'g' } } }) })).toEqual(['d', '', 1]);
   });
