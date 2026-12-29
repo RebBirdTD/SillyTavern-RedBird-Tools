@@ -144,6 +144,7 @@ export function extensionPromptLabel(key: string): { category: Category; label: 
   if (key === '2_floating_prompt') return { category: 'extension', label: L('作者注释') };
   if (key === '1_memory') return { category: 'extension', label: L('总结（Summarize）') };
   if (/^DEPTH_PROMPT(_\d+)?$/.test(key)) return { category: 'character', label: L('角色卡深度提示词') };
+  if (key === 'chromadb') return { category: 'extension', label: ID_INFO.smartContext.label };
   if (key === 'QUIET_PROMPT') return { category: 'extension', label: ID_INFO.quietPrompt.label };
   if (key === 'PERSONA_DESCRIPTION') return { category: 'persona', label: L('用户人设（按深度）') };
   if (key.startsWith('customDepthWI')) return { category: 'wi_other', label: L('世界书 @深度') };
@@ -162,44 +163,71 @@ interface Known {
   priority: number;
   /** Counts as an in-chat injection when deciding whether a chat-history slot is injected. */
   injection: boolean;
-  /** 只在系统消息里找 */
-  system?: boolean;
+  /** 酒馆合成一条的系统消息里的一段：只在这种消息里找，前后要正好是行头行尾 */
+  merged?: boolean;
+}
+
+/** 酒馆不合并的系统消息 */
+const NOT_MERGED = new Set(['newMainChat', 'newChat', 'groupNudge']);
+
+/** 这一段正好占整行（酒馆用换行把几段接起来） */
+function wholeLines(content: string, from: number, to: number): boolean {
+  while (from > 0 && /[^\S\n]/.test(content[from - 1])) from--;
+  while (to < content.length && /[^\S\n]/.test(content[to])) to++;
+  return (from === 0 || content[from - 1] === '\n') && (to === content.length || content[to] === '\n');
 }
 
 /** taken：这个位置已经有主了。一样的文字发了几遍时（两本世界书有同一条），每条认一处，不都挤在第一处 */
 function findRange(content: string, text: string, taken: (at: number) => boolean): [number, number] | null {
   const t = text.trim();
   if (t.length < 2) return null;
-  let i = content.indexOf(t);
+  const i = content.indexOf(t);
   if (i >= 0) {
     let free = i;
     while (free >= 0 && taken(free)) free = content.indexOf(t, free + t.length);
-    if (free >= 0) i = free;
-    return [i, i + t.length];
+    const at = free >= 0 ? free : i;
+    return [at, at + t.length];
   }
+  return anchorRange(content, t);
+}
+
+function anchorRange(content: string, t: string): [number, number] | null {
   // Long texts may be altered by macros/EJS in the middle: anchor on the first substantial line.
   if (t.length > 60) {
     const firstLine = t.split('\n').map((l) => l.trim()).find((l) => l.length >= 12 && !/[{<]/.test(l));
     if (firstLine) {
-      i = content.indexOf(firstLine);
+      const i = content.indexOf(firstLine);
       if (i >= 0) return [i, Math.min(content.length, i + t.length)];
     }
   }
   return null;
 }
 
+/** 合成一条的消息里，一段整行的文字。anchor：带宏的文字对不上，只按第一行找 */
+function mergedRange(content: string, text: string, anchor: boolean, taken: (at: number) => boolean): [number, number] | null {
+  const t = text.trim();
+  if (t.length < 2) return null;
+  if (anchor) return content.includes(t) ? null : anchorRange(content, t);
+  for (let i = content.indexOf(t); i >= 0; i = content.indexOf(t, i + 1)) {
+    if (!taken(i) && wholeLines(content, i, i + t.length)) return [i, i + t.length];
+  }
+  return null;
+}
+
 /** done：前面的消息里已经认过的。一样的文字分在两条消息里时，后一条轮到还没认过的那个 */
-function paint(content: string, knowns: Known[], role: string, done: Set<number>): Int32Array {
+function paint(content: string, knowns: Known[], merged: boolean, done: Set<number>): Int32Array {
   const owner = new Int32Array(content.length).fill(-1);
   const order = knowns
     .map((k, i) => ({ k, i }))
-    .filter(({ k }) => !k.system || role === 'system')
+    .filter(({ k }) => merged || !k.merged)
     .sort((a, b) => b.k.priority - a.k.priority || b.k.text.length - a.k.text.length || Number(done.has(a.i)) - Number(done.has(b.i)));
-  for (const { k, i } of order) {
-    const r = findRange(content, k.text, (at) => owner[at] !== -1);
-    if (!r) continue;
-    for (let p = r[0]; p < r[1]; p++) if (owner[p] === -1) { owner[p] = i; done.add(i); }
-  }
+  const taken = (at: number): boolean => owner[at] !== -1;
+  const claim = (i: number, r: [number, number] | null): void => {
+    if (r) for (let p = r[0]; p < r[1]; p++) if (owner[p] === -1) { owner[p] = i; done.add(i); }
+  };
+  for (const { k, i } of order) claim(i, k.merged ? mergedRange(content, k.text, false, taken) : findRange(content, k.text, taken));
+  // 对得上的先认完，剩下的才按第一行找，不然会盖住后面的几段
+  for (const { k, i } of order) if (k.merged) claim(i, mergedRange(content, k.text, true, taken));
   return owner;
 }
 
@@ -345,7 +373,7 @@ export function attribute(input: AttributionInput): AttributionResult {
     }
     const { category, label } = extensionPromptLabel(ep.key);
     // refKey：插入时用的名字，花费明细靠它找是哪个扩展插的
-    knowns.push({ text: ep.value, category, label, refKey: category === 'extension' && ep.key !== 'QUIET_PROMPT' ? ep.key : undefined, priority: 2, injection: ep.inChat });
+    knowns.push({ text: ep.value, category, label, refKey: category === 'extension' && ep.key !== 'QUIET_PROMPT' && ep.key !== 'chromadb' ? ep.key : undefined, priority: 2, injection: ep.inChat });
   }
   for (const p of input.presetPrompts) {
     if (p.absolute && !p.marker && p.content.trim()) {
@@ -355,18 +383,18 @@ export function attribute(input: AttributionInput): AttributionResult {
   if (input.card?.depthPrompt?.trim()) {
     knowns.push({ text: input.card.depthPrompt, category: 'character', label: L('角色卡深度提示词'), priority: 2, injection: true });
   }
-  const system = !!input.identifiers;
+  const merged = !!input.identifiers;
   if (!input.identifiers || input.squashed) {
     // Without structural info, or with several system prompts merged into one, also try to recognise
     // top-level prompts by their text.
     for (const p of input.presetPrompts) {
       if (!p.absolute && !p.marker && p.content.trim()) {
-        knowns.push({ text: p.content, category: 'preset', label: p.name, refKey: p.identifier, priority: 1, injection: false, system });
+        knowns.push({ text: p.content, category: 'preset', label: p.name, refKey: p.identifier, priority: 1, injection: false, merged });
       }
     }
-    if (input.persona.trim()) knowns.push({ text: input.persona, category: 'persona', label: L('用户人设'), priority: 1, injection: false, system });
+    if (input.persona.trim()) knowns.push({ text: input.persona, category: 'persona', label: L('用户人设'), priority: 1, injection: false, merged });
     for (const [id, text] of Object.entries(input.card?.fields ?? {})) {
-      if (text.trim() && ID_INFO[id]) knowns.push({ text, category: ID_INFO[id].category, label: ID_INFO[id].label, priority: 1, injection: false, system });
+      if (text.trim() && ID_INFO[id]) knowns.push({ text, category: ID_INFO[id].category, label: ID_INFO[id].label, priority: 1, injection: false, merged });
     }
   }
 
@@ -374,7 +402,7 @@ export function attribute(input: AttributionInput): AttributionResult {
   const draft = input.chat.map((m, index) => {
     const content = contentToText(m.content);
     const identifier = input.identifiers?.[index];
-    const owner = paint(content, knowns, m.role, done);
+    const owner = paint(content, knowns, m.role === 'system' && !NOT_MERGED.has(identifier ?? ''), done);
     let injected = 0;
     for (let p = 0; p < content.length; p++) {
       const o = owner[p];

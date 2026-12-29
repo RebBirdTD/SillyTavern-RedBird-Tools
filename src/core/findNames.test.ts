@@ -21,7 +21,7 @@ describe('namesIn', () => {
   });
   it('names with dots, colons, slashes or = have to match whole', () => {
     expect(find(['phone.sms', 'my:key', 'id=status'], "set('phone.sms'); set('my:key'); `/inject id=status`")).toEqual(['id=status', 'my:key', 'phone.sms']);
-    expect(find(['phone.sms', 'id=status'], 'phoneXsms grid=status phone.smsx')).toEqual([]);
+    expect(find(['phone.sms', 'id=status'], 'phoneXsms grid=status phone.smsx id=status.detail')).toEqual([]);
   });
   it('ignores names too short or with other characters', () => {
     expect(find(['ball', 'a.b*c(d', ''], 'ball a.b*c(d')).toEqual([]);

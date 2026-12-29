@@ -332,7 +332,7 @@ function presetName(): string {
 // ------------------------------------------------------------- capture ---
 
 /** chatLen：拼好提示词那一刻聊天有几楼（分析是等页面空闲才做的，那时 AI 这一楼可能已经开始写、加进聊天了） */
-function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[], wiRaw: Any[], type: string, chatLen: number, custom: boolean): Capture {
+function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[], wiRaw: Any[], type: string, chatLen: number, custom: boolean, squashed: boolean): Capture {
   const c = ctx();
   const char = currentCharacter();
   const scopes = currentBookScopes();
@@ -347,7 +347,7 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
 
   const result = attribute({
     custom,
-    squashed: !!c.chatCompletionSettings?.squash_system_messages,
+    squashed,
     chat: chatOut,
     identifiers: structured.length ? alignIdentifiers(chatOut, structured) : null,
     presetPrompts: prompts,
@@ -356,7 +356,7 @@ function buildCapture(id: number, chatOut: Any[], structured: StructuredMessage[
     extensionPrompts: extensionPrompts(),
     chatMessages,
     card: char ? { name: char.name, depthPrompt: substitute(char.data?.extensions?.depth_prompt?.prompt ?? ''),
-      fields: { charDescription: substitute(char.description ?? ''), charPersonality: substitute(char.personality ?? ''), scenario: substitute(char.scenario ?? '') } } : null,
+      fields: { charDescription: substitute(char.description ?? ''), charPersonality: substitute(char.personality ?? ''), scenario: substitute(c.chatMetadata?.scenario || char.scenario || '') } } : null,
     persona: substitute(c.powerUserSettings?.persona_description ?? ''),
   });
 
@@ -437,6 +437,8 @@ export function installFlowCapture(): void {
     const at = chatId();
     const budget = readBudget();
     const custom = !root || !fromChat.has(root);
+    // 酒馆只在真的发送时合并系统消息，预览不合并
+    const squashed = own && !dry && !!ctx().chatCompletionSettings?.squash_system_messages;
     if (budget) budget.custom = custom;
     const history = root ? logs.get(root) : undefined;
     // 酒馆刚用模型的分词器把这一轮算过一遍（在发这个事件之前），总数以它为准
@@ -454,7 +456,7 @@ export function installFlowCapture(): void {
       if (chatId() !== at) return;
       const t0 = performance.now();
       try {
-        const cap = buildCapture(id, chatOut, structured, wiRaw, type, chatLen, custom);
+        const cap = buildCapture(id, chatOut, structured, wiRaw, type, chatLen, custom, squashed);
         cap.result = scaleTokens(cap.result, stTokens);
         if (budget && history) {
           const slots = cap.result.messages.filter((m) => m.kind === 'chat' && m.chatIndex !== undefined).map((m) => historySlot(m.identifier)).filter((n) => n !== null);

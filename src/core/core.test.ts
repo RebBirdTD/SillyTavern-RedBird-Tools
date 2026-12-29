@@ -198,6 +198,16 @@ describe('attribute: the same entry in two lorebooks', () => {
     expect(r.messages[1].category).toBe('chat_user');
   });
 
+  it('merged prompts: whole lines only, macro prompts do not cover the next one, utility messages stay whole', () => {
+    const p = (identifier: string, content: string) => ({ identifier, name: identifier, content, marker: false, absolute: false, depth: 4 });
+    const macro = 'Stay in character at all times.\n{{setvar::tone::Keep dialogue terse and avoid all exposition.}}\nSpeak softly.';
+    const r = attribute(baseInput({ squashed: true, identifiers: ['main', 'newMainChat'],
+      chat: [{ role: 'system', content: 'You tell a Chat story.\nStay in character at all times.\n\nSpeak softly.\nOnly speak in French.' }, { role: 'system', content: '[Start a new Chat]' }],
+      presetPrompts: [p('main', 'You tell a Chat story.'), p('macro', macro), p('french', 'Only speak in French.'), p('word', 'Chat')] }));
+    expect(r.messages[0].segments.filter((s) => s.tokens > 0).map((s) => s.refKey)).toEqual(['main', 'macro', 'french']);
+    expect(r.messages[1].segments).toHaveLength(1);
+  });
+
   it('names an extension insert by its original key', () => {
     const r = attribute(baseInput({ chat: [{ role: 'system', content: '电量 62%' }], identifiers: ['phone_sms'], extensionPrompts: [{ key: 'phone-sms', value: '电量 62%', inChat: false, depth: 0 }] }));
     expect(r.messages[0].segments[0].refKey).toBe('phone-sms');

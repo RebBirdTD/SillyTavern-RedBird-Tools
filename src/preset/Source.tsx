@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { t } from '../i18n/i18n';
 import { PART_ICON, type Part } from '../core/costSplit';
-import { ctx, currentCharacter } from '../st/st';
+import { ctx, currentCharacter, substitute } from '../st/st';
 import { currentPersona, personaName, personaThumb } from '../st/personas';
 import { openDrawer, type DrawerKey } from '../shell/drawers';
 import { thumbnailUrl } from '../tools/cards/cards';
@@ -50,11 +50,12 @@ export function SourceIcon({ s }: { s: Source | null }) {
   return s.img ? <img class="rbt-ps-src" src={s.img} alt="" loading="lazy" /> : <i class={`rbt-ps-src fa-solid ${s.icon}`} aria-hidden="true" />;
 }
 
-/** 设成「聊天中」的，酒馆拼好后并进了聊天记录，单独取不到：用角色卡和人设里的原文 */
+/** 设成「聊天中」的，酒馆拼好后并进了聊天记录，单独取不到：用角色卡和人设里的原文。会改变量的宏不替换 */
 function inChatText(p: Prompt): string | undefined {
   if (Number(p.injection_position) !== 1) return undefined;
-  const f = ctx().getCharacterCardFields?.() ?? {};
-  return ({ charDescription: f.description, charPersonality: f.personality, scenario: f.scenario, personaDescription: f.persona } as Record<string, string | undefined>)[p.identifier];
+  const c = ctx(), card = c.groupId ? null : currentCharacter();
+  const text = ({ charDescription: card?.description, charPersonality: card?.personality, scenario: c.chatMetadata?.scenario || card?.scenario, personaDescription: c.powerUserSettings?.persona_description } as Record<string, string | undefined>)[p.identifier];
+  return text && substitute(text);
 }
 
 /** 展开后：酒馆最近一次拼好的原文，下面是去改它的链接 */
