@@ -71,12 +71,12 @@ export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed
     : [{ row: { kind: 'group', id: b.g }, b }, ...(isOpen(b.g) ? b.ids.map((id) => ({ row: { kind: 'item', id, group: b.g } as Row, b })) : [])]));
   const [n, setN, end] = useBatch(scroller, rows.length, STEP);
 
-  const mover = (from: number, to: number, out = false) => {
-    const drawn = rows.map((x) => x.row), open = new Set(blocks.flatMap((b) => (b.g !== undefined && isOpen(b.g) ? [b.g] : [])));
-    return (now: Block[]) => moveRow(now, drawn, from, to, (g) => open.has(g), out);
-  };
+  const rowsOf = (now: Block[]) => now.flatMap((b): Row[] => (b.g === undefined ? [{ kind: 'item', id: b.ids[0] }] : [{ kind: 'group', id: b.g }, ...(isOpen(b.g) ? b.ids.map((x): Row => ({ kind: 'item', id: x, group: b.g })) : [])]));
+  const has = (now: Block[], r?: Row) => !r || now.some((b) => (r.kind === 'group' ? b.g === r.id : b.ids.includes(r.id)));
   const drop = (from: number, to: number, out = false) => {
-    const move = mover(from, to, out);
+    const drawn = rows.map((x) => x.row), was = new Set(openGroups.value);
+    // 轮到存的时候，要放到它前面的那一条已经删了：不知道该放哪，就不动
+    const move = (now: Block[]) => (has(now, drawn[to]) ? moveRow(now, drawn, from, to, (g) => was.has(g), out) : null);
     if (move(full)) void saveBlocks(at, move);
   };
   /** 用上下方向键挪：移进、移出组时那一行会重建，把焦点还给它 */
@@ -85,7 +85,11 @@ export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed
     const to = nudgeRow(rows.map((x) => x.row), i, dir);
     if (to === null) return;
     if (to >= n) setN(to + STEP);
-    const move = mover(i, to);
+    // 连着按几下：每一下都从那时的列表接着挪
+    const move = (now: Block[]) => {
+      const drawn = rowsOf(now), k = drawn.findIndex((r) => r.kind === kind && r.id === id), at = nudgeRow(drawn, k, dir);
+      return at === null || k < 0 ? null : moveRow(now, drawn, k, at, isOpen);
+    };
     if (move(full)) void saveBlocks(at, move).then(() => requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(`${kind}:${id}`)}"] .rbt-ps-grip`)?.focus()));
   };
   const can = !narrow && !view;

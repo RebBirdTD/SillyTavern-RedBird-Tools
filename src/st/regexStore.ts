@@ -112,7 +112,9 @@ async function writePreset(api: string, name: string, list: Any[], groups?: RxGr
   // 分组已经放进去了：酒馆存的是整个预设，存一次就够
   try { await pm.writePresetExtensionField({ name, path: 'regex_scripts', value: list }); } catch (e) {
     // 等的时候换了预设，正在用的那份已经是别的预设的了，不能往里面放
-    both.forEach((o, i) => { if (i === 0 || pm.getSelectedPresetName?.() === name) put(o, was[i]); });
+    // 反过来，等的时候换到了这个预设，正在用的那份也是刚才的新内容，一起改回去
+    put(both[0], was[0]);
+    if (pm.getSelectedPresetName?.() === name) put(pm.getPresetList().settings, was[1] ?? was[0]);
     written();
     saveSettings(); // 酒馆先存设置、再存预设文件：设置里可能已经是新的，也要改回去
     throw e;
@@ -122,21 +124,23 @@ async function writePreset(api: string, name: string, list: Any[], groups?: RxGr
 // 正在换预设时，名字已经是新的，内容还是旧预设的：等内容换好再读，不然会把旧预设的正则写进新预设。
 // 听「换之前」「换之后」两个事件：酒馆自己的那个 Promise 还要等玩家回答「要不要启用预设里的正则」，太晚了
 let switching = 0;
+let broken = false; // 换到一半出错了：正在用的内容不知道是哪个预设的，换好下一次之前不写
 let applied: Promise<void> = Promise.resolve();
 let done: () => void = () => {};
 export function watchPresetSwitch(): void {
   const c = ctx(), es = c.eventSource, et = c.eventTypes;
   if (!et?.OAI_PRESET_CHANGED_BEFORE || !et?.OAI_PRESET_CHANGED_AFTER || typeof es?.makeFirst !== 'function') return;
-  es.makeFirst(et.OAI_PRESET_CHANGED_BEFORE, () => { if (!switching++) applied = new Promise((r) => { done = r; }); });
+  es.makeFirst(et.OAI_PRESET_CHANGED_BEFORE, () => { if (broken) { broken = false; switching = 0; } if (!switching++) applied = new Promise((r) => { done = r; }); });
   es.makeFirst(et.OAI_PRESET_CHANGED_AFTER, () => { if (switching && !--switching) done(); });
 }
 async function presetSettled(): Promise<void> {
   if (!switching) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('preset')), 10000); });
-  // 换到一半出错的，不会有「换之后」：看酒馆的 Promise
+  // 酒馆的 Promise 先完成的：没有「换之后」这一步也算换好了；出错的不能写
   const now = (): unknown => loaded.openai?.getPresetApplicationPromise?.() ?? applied, mine = now();
-  const over = Promise.resolve(mine).catch(() => {}).then(() => { if (now() === mine) { switching = 0; done(); } });
+  const over = Promise.resolve(mine).then(() => { if (now() === mine) { switching = 0; done(); } }, () => { if (switching && now() === mine) { broken = true; throw new Error('preset'); } });
+  over.catch(() => {});
   try { await Promise.race([applied, over, late]); } finally { clearTimeout(timer); }
 }
 
@@ -201,7 +205,7 @@ export async function moveScripts({ read, write }: RegexIO, from: RegexPlace, to
   if (from.kind === 'global') updateGlobalRegex(rest);
   // 没删掉也可能是删了、回答没收到：新地方的那份一定要留着
   else try {
-    const list = readRegex(from);
+    const list = await read(from);
     if (!list) throw new Error(from.kind);
     await write(from, rest(list));
   } catch (e) { return { gone, ids: now, left: e as Error }; }
@@ -228,7 +232,8 @@ export async function updateGrouped(at: RegexPlace, change: (list: Any[], groups
   return regexJob(async ({ read, write }) => {
     const list = await read(at);
     if (!list) return false;
-    const next = change(list, readGroups(at));
+    const groups = readGroups(at), next = change(list, groups);
+    if (next.list === list && next.groups === groups) return true; // 没有变化，不用存
     await write(at, next.list, undefined, next.groups);
     return true;
   });
