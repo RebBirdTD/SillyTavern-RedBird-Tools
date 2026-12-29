@@ -431,7 +431,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-scope select {
   border: 0 !important;
   border-radius: var(--rbd-r-s) !important;
-  background: var(--g3) !important;
+  background: var(--rbd-field) !important;
   color: var(--t1);
   box-shadow: none !important;
 }
@@ -1058,7 +1058,7 @@ button.rbt-look-more:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-report-part { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 .rbt-report {
   margin: 0; padding: 14px 16px; max-height: min(300px, 32vh); overflow: auto; border: 0; border-radius: 10px;
-  background: var(--rbd-bg3); color: var(--rbd-text1); font-family: inherit; font-size: 12.5px; line-height: 1.65;
+  background: var(--rbd-read); box-shadow: inset 0 0 0 1px var(--rbd-read-line); color: var(--rbd-text1); font-family: inherit; font-size: 12.5px; line-height: 1.65;
   white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
 }
 .rbt-scope textarea.rbt-report-ask {
@@ -1554,8 +1554,8 @@ html.rbt-en .rbt-pick-k { padding-top: 8px; }
 html.rbt-en :is(.rbt-card-titlerow > small, .rbt-card-section-hint, .rbt-check-text > small, .rbt-page-lead) { max-width: 72ch; }
 html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: normal; overflow-wrap: anywhere; }
 .rbt-pick-k { padding-top: 9px; font-size: 12.5px; color: var(--t3); white-space: nowrap; }
-.rbt-pick-box { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px; border-radius: var(--rbd-r-s); background: var(--g3); color: var(--t1); font-size: 14px; line-height: 1.4; cursor: pointer; }
-.rbt-pick-box:hover { background: color-mix(in srgb, var(--g3) 100%, var(--t1) 4%); }
+.rbt-pick-box { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px; border-radius: var(--rbd-r-s); background: var(--rbd-field); color: var(--t1); font-size: 14px; line-height: 1.4; cursor: pointer; }
+.rbt-pick-box:hover { background: color-mix(in srgb, var(--rbd-field), var(--t1) 6%); }
 .rbt-pick-box.open { box-shadow: 0 0 0 2px var(--accent); }
 .rbt-pick-box:disabled { cursor: default; opacity: .6; }
 /* 正在换：不变淡，框里已经是刚选的值，箭头换成转圈 */
@@ -1916,7 +1916,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-sent-list { --in: calc(8px + 20px + 2 * var(--rbd-s-2)); display: flex; flex-direction: column; }
 /* 收起时只有一行字。左右多出 8px，展开时那层浅底才不贴着字 */
 .rbt-sent-g { margin: 0 -8px; padding: 0 8px; border-radius: var(--rbd-r-m); }
-.rbt-sent-g.open { margin-block: 4px; padding-bottom: var(--rbd-s-2); background: color-mix(in srgb, var(--t1) 5%, transparent); }
+.rbt-sent-g.open { margin-block: 4px; padding-bottom: var(--rbd-s-2); background: var(--rbd-group); }
 .rbt-fh.rbt-sent-row { --fh-y: 8px; }
 .rbt-fh.row.rbt-sent-row { font-size: 14px; }
 .rbt-sent-row .rbt-fh-btn { align-items: center; }
@@ -1936,8 +1936,8 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-fh.row.rbt-sent-row:is(.rbt-sent-sub > *) { font-size: 13px; }
 .rbt-sent-text { padding: 0 0 var(--rbd-s-2); }
 .rbt-sent-g > .rbt-sent-text { padding: 0 20px 0 var(--in); }
-/* 真正发给 AI 的文字放在凹下去的框里，和界面自己的字（名字、插在哪、链接）分开（ui/SentText.tsx） */
-.rbt-sentbox { max-height: 60vh; padding: 12px; overflow: auto; border-radius: var(--rbd-r-s); background: var(--rbd-well); font-size: 13px; line-height: 1.55; color: var(--t1); white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+/* 真正发给 AI 的文字放在浅底板上，和能改的输入框、界面自己的字（名字、插在哪、链接）分开（ui/SentText.tsx） */
+.rbt-sentbox { max-height: 60vh; padding: 12px; overflow: auto; border-radius: var(--rbd-r-m); background: var(--rbd-read); box-shadow: inset 0 0 0 1px var(--rbd-read-line); font-size: 13px; line-height: 1.55; color: var(--t1); white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 /* 靠右上角，文字绕着它走 */
 .rbt-sentbox-copy.rbt-sentbox-copy { float: right; margin: -6px -6px 0 4px; color: var(--t3); }
 .rbt-sentbox:hover > .rbt-sentbox-copy { color: var(--t1); }

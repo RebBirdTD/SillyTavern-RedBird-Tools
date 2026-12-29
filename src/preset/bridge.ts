@@ -12,7 +12,7 @@ import { t } from '../i18n/i18n';
 import { currentPresetName } from '../tools/cards/cards';
 import { withoutPresetBinding } from '../tools/model';
 import { regexJob } from '../st/regexStore';
-import { offByGroup, presetChanged, readGroups, type Group, type Groups, type OrderEntry, type Prompt } from './model';
+import { offByGroup, presetChanges, readGroups, type Changes, type Group, type Groups, type OrderEntry, type Prompt } from './model';
 
 /** 数据变了就 +1，界面重新读 */
 export const psTick = signal(0);
@@ -93,7 +93,7 @@ export function addPrompt(from?: Prompt): string {
   return id;
 }
 
-/** 从现在的设置里拿掉（点「保存」才写进预设文件），给一次撤销 */
+/** 从现在的设置里拿掉（点「保存到预设」才写进预设文件），给一次撤销 */
 export function removePrompts(ids: string[]): void {
   const all = ownPrompts();
   const gone = ids.map(promptOf).filter((p): p is Prompt => !!p && canDelete(p));
@@ -111,7 +111,7 @@ export function removePrompts(ids: string[]): void {
     onclick: () => {
       if (undone) return;
       undone = true;
-      if (currentPresetName() !== name) { toast('warning', t('已经换了预设，没有恢复。没点过「保存」的话，换回「{name}」就能看到删掉的提示词。', { name })); return; }
+      if (currentPresetName() !== name) { toast('warning', t('已经换了预设，没有恢复。没点过「保存到预设」的话，换回「{name}」就能看到删掉的提示词。', { name })); return; }
       const now = oai().prompts as Prompt[];
       // 中间点过「还原」的话已经回来了，不再动它
       const back = gone.filter((p) => !promptOf(p.identifier));
@@ -262,12 +262,14 @@ function remember(): void {
   base = { name: String(oai().preset_settings_openai ?? ''), now: structuredClone({ ...now, extensions: null, prompts: prompts().filter((p) => p.system_prompt || p.marker) }) };
 }
 
-/** 有没有没保存的改动 */
-export function unsaved(): boolean {
+const NONE: Changes = { ids: new Set(), groups: new Set(), n: 0 };
+export const unsaved = (): boolean => changes().n > 0;
+/** 还没保存到预设文件的改动 */
+export function changes(): Changes {
   const o = loaded.openai, s = oai();
   const name = String(s?.preset_settings_openai ?? '');
   const saved = savedPreset(name);
-  if (!saved || !o?.settingsToUpdate) return false;
+  if (!saved || !o?.settingsToUpdate) return NONE;
   const now = live();
   const skip = new Set<string>();
   for (const [key, [sel, , , connection]] of Object.entries<Any>(o.settingsToUpdate)) {
@@ -278,7 +280,7 @@ export function unsaved(): boolean {
       if (max && Number(max) === Number(now[key])) skip.add(key);
     }
   }
-  return presetChanged(now, saved, skip, pm()?.activeCharacter?.id ?? 100001, rawGroups, base?.name === name ? base.now : null);
+  return presetChanges(now, saved, skip, pm()?.activeCharacter?.id ?? 100001, rawGroups, base?.name === name ? base.now : null);
 }
 
 const click = (sel: string) => document.querySelector<HTMLElement>(sel)?.click();

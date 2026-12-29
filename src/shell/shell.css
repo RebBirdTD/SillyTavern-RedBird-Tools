@@ -1520,7 +1520,7 @@ body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg-sort { order: 3; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds .bg-header-row-1::before { content: '填充方式'; order: 6; margin-left: auto; padding-left: 8px; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #background_fitting { order: 7; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(.bg-header-row-1, .bg-header-row-2)::before { flex: none; font-size: 12.5px; white-space: nowrap; color: var(--rbd-text2); }
-body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-sort, #background_fitting) { flex: none; width: auto; min-width: 72px; max-width: 9em; height: 32px; margin: 0; padding: 0 26px 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background-color: var(--rbd-bg3); font-size: 13px; }
+body.rbt-shell.rbt-tidy-backgrounds #Backgrounds :is(#bg-sort, #background_fitting) { flex: none; width: auto; min-width: 72px; max-width: 9em; height: 32px; margin: 0; padding: 0 26px 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background-color: var(--rbd-field); font-size: 13px; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #auto_background { order: 8; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #bg_add_folder_button { order: 4; margin-left: 8px !important; }
 body.rbt-shell.rbt-tidy-backgrounds #Backgrounds #add_background_button_top { order: 5; }

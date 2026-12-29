@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildUnits, dropRow, filterUnits, flatten, offByGroup, presetChanged, readGroups, type Groups, type Prompt, type Row } from './model';
+import { buildUnits, dropRow, filterUnits, flatten, offByGroup, presetChanges, readGroups, type Groups, type Prompt, type Row } from './model';
 
 const P = (id: string, x: Partial<Prompt> = {}): Prompt => ({ identifier: id, name: id, content: `内容${id}`, ...x });
 const prompts = ['a', 'b', 'c', 'd', 'e', 'x'].map((i) => P(i));
@@ -56,10 +56,10 @@ describe('dropRow', () => {
   });
 });
 
-describe('presetChanged', () => {
+describe('presetChanges', () => {
   const ext = (g: Groups) => ({ g });
   const base = { temperature: 1, custom_url: 'x', prompts, prompt_order: [{ character_id: 100001, order }], extensions: ext(gs) };
-  const changed = (now: object, saved: object = base) => presetChanged(now as never, saved as never, new Set(['custom_url']), 100001, (x) => (x as { g?: unknown } | null)?.g);
+  const changed = (now: object, saved: object = base) => presetChanges(now as never, saved as never, new Set(['custom_url']), 100001, (x) => (x as { g?: unknown } | null)?.g).n > 0;
   it('ignores connection fields, defaults, number strings and folding', () => {
     expect(changed({ ...base, temperature: '1', custom_url: 'y', prompts: prompts.map((p) => ({ ...p, injection_depth: 4 })), extensions: ext({ ...gs, groups: gs.groups.map((g) => ({ ...g, collapsed: true })) }) })).toBe(false);
     expect(changed({ ...base, prompts: [...prompts, P('main', { system_prompt: true })] })).toBe(false);
@@ -76,7 +76,7 @@ describe('presetChanged', () => {
     const { temperature: _, prompt_order: __, ...old } = base;
     const main = P('main', { system_prompt: true });
     const start = { ...base, prompts: [main] };
-    const diff = (now: object) => presetChanged(now as never, old as never, new Set(), 100001, (x) => (x as { g?: unknown } | null)?.g, start as never);
+    const diff = (now: object) => presetChanges(now as never, old as never, new Set(), 100001, (x) => (x as { g?: unknown } | null)?.g, start as never).n > 0;
     const now = { ...base, prompts: [...prompts, main] };
     expect(diff(now)).toBe(false);
     expect(diff({ ...now, temperature: 0.5 })).toBe(true);
@@ -85,5 +85,18 @@ describe('presetChanged', () => {
   });
   it('ignores order entries whose prompt does not exist', () => {
     expect(changed(base, { ...base, prompt_order: [{ character_id: 100001, order: [{ identifier: 'gone', enabled: true }, ...order] }] })).toBe(false);
+  });
+  it('names what changed and counts each thing once', () => {
+    const ch = (now: object) => { const c = presetChanges({ ...base, ...now } as never, base as never, new Set(['custom_url']), 100001, (x) => (x as { g?: unknown } | null)?.g); return [[...c.ids].sort().join(), [...c.groups].join(), c.n]; };
+    const ord = (o: object[]) => ({ prompt_order: [{ character_id: 100001, order: o }] });
+    // 同一条改了内容又开了：一处
+    expect(ch({ prompts: prompts.map((p) => (p.identifier === 'c' ? { ...p, content: '新' } : p)), ...ord(order.map((o) => ({ ...o, enabled: true }))) })).toEqual(['c', '', 1]);
+    // 新建：条目、顺序、分组里都多了它，算一处
+    expect(ch({ prompts: [...prompts, P('new')], ...ord([...order, { identifier: 'new', enabled: true }]), extensions: ext({ ...gs, prompts: { ...gs.prompts, new: { groupId: 'g' } } }) })).toEqual(['new', '', 1]);
+    // 删除：列表里没有这一条了，只计数
+    expect(ch({ prompts: prompts.filter((p) => p.identifier !== 'b'), ...ord(order.filter((o) => o.identifier !== 'b')), extensions: ext({ ...gs, prompts: { c: { groupId: 'g' }, e: { groupId: 'h' } } }) })).toEqual(['', '', 1]);
+    expect(ch({ ...ord([...order].reverse()), temperature: 2 })).toEqual(['', '', 2]);
+    expect(ch({ extensions: ext({ ...gs, groups: gs.groups.map((g) => (g.id === 'g' ? { ...g, enabled: false } : g)) }) })).toEqual(['', 'g', 1]);
+    expect(ch({ extensions: ext({ ...gs, prompts: { ...gs.prompts, d: { groupId: 'g' } } }) })).toEqual(['d', '', 1]);
   });
 });

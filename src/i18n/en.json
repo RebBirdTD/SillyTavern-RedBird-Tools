@@ -1931,7 +1931,6 @@
   "选中的都是酒馆自带的提示词，不能删除，只能关闭。": "The selected prompts are built in. You can turn them off but not delete them.",
   "删除 {n} 条提示词？": "Delete {n} {n|prompt|prompts}?",
   "另外 {n} 条是酒馆自带的，不会删除。": "{n} {n|built-in prompt stays|built-in prompts stay}.",
-  "点「保存」后才会写进预设。": "The preset file changes only when you select Save.",
   "新建分组": "New group",
   "先开启这条提示词，再放进分组。": "Turn on this prompt before adding it to a group.",
   "装了柏宝箱时，把提示词移进、移出分组要在「原版界面」里做。": "With BaiBai Toolkit installed, move prompts in or out of groups in Classic UI.",
@@ -1951,7 +1950,6 @@
   "恢复默认顺序": "Reset order",
   "删除预设": "Delete preset",
   "本轮约 {n} tk": "About {n} tk this turn",
-  "改动未保存": "Unsaved changes",
   "还原「{name}」？": "Revert \"{name}\"?",
   "上次保存以后的改动都会丢掉，包括参数、提示词和分组。": "You'll lose all changes since the last save, including parameters, prompts, and groups.",
   "还原": "Revert",
@@ -2061,7 +2059,6 @@
   "换回红鸟版预设面板": "Back to the RedBird preset panel",
   "预设面板": "Preset panel",
   "柏宝箱没有响应。请点「原版界面」，在那里改这个分组。": "BaiBai Toolkit didn't respond. Select Classic UI and change this group there.",
-  "已经换了预设，没有恢复。没点过「保存」的话，换回「{name}」就能看到删掉的提示词。": "Not restored, because the preset has changed. If you didn't save, switch back to \"{name}\" to see the deleted prompts.",
   "新提示词": "New prompt",
   "已删除「{name}」。点这里撤销。": "Deleted \"{name}\". Select here to undo.",
   "已删除 {n} 条提示词。点这里撤销。": "Deleted {n} {n|prompt|prompts}. Select here to undo.",
@@ -2432,5 +2429,11 @@
   "发送时有条目触发，就会显示在这里。": "Entries show here when they are triggered.",
   "发送后在这里显示原文。": "The text shows here after you send a message.",
   "换到此预设时，自动切换至此模型。": "Switches to this model when you switch to this preset.",
-  "包含所有人设的名字、描述和设置，不含头像。": "All persona names, descriptions, and settings. Avatars not included."
+  "包含所有人设的名字、描述和设置，不含头像。": "All persona names, descriptions, and settings. Avatars not included.",
+  "已经换了预设，没有恢复。没点过「保存到预设」的话，换回「{name}」就能看到删掉的提示词。": "Not restored, because the preset has changed. If you didn't save, switch back to \"{name}\" to see the deleted prompts.",
+  "{n} 处改动": "{n} {n|change|changes}",
+  "聊天中已生效": "Active in chat",
+  "保存到预设": "Save to preset",
+  "点「保存到预设」后才会写进预设文件。": "The preset file changes when you select “Save to preset”.",
+  "有改动，未保存到预设": "Changed, not saved to the preset"
 }

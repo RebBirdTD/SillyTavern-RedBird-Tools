@@ -36,6 +36,12 @@
   --rbd-raise: color-mix(in srgb, var(--SmartThemeBodyColor) 20%, transparent);
   --rbd-raise-hover: color-mix(in srgb, var(--SmartThemeBodyColor) 27%, transparent);
   --rbd-well: rgba(0, 0, 0, 0.18);
+  /* 能输入的最深（field，搜索框是 well）；只能看的是浅底板（read）；一组条目垫的底（group，标题 group-head），条目本身是 bg2 */
+  --rbd-field: var(--rbd-well);
+  --rbd-read: color-mix(in srgb, var(--SmartThemeBodyColor) 12%, transparent);
+  --rbd-read-line: transparent;
+  --rbd-group: color-mix(in srgb, var(--SmartThemeBodyColor) 3%, transparent);
+  --rbd-group-head: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent);
   --rbd-menu: var(--rbd-bg1);
   /* 唯一强调色：当前 / 焦点 / 可操作。脚本会把它写在 <html> 上 */
   --rbd-accent: #0a84ff;
@@ -102,10 +108,10 @@
 html.rbt-look {
   color-scheme: dark;
   --rbd-canvas: #161618;     /* 聊天区 */
-  --rbd-bg1: #1e1e21;        /* 左栏、顶栏、面板、弹窗 */
-  --rbd-bg2: #242427;        /* 面板里的分组、卡片 */
-  --rbd-bg2-hover: #2c2c30;
-  --rbd-bg3: rgba(118, 118, 128, 0.16);  /* 输入框：半透明填充，放在哪层上都比那层亮一点 */
+  --rbd-bg1: #1a1a1c;        /* 左栏、顶栏、面板、弹窗 */
+  --rbd-bg2: #232325;        /* 面板里的分组、卡片 */
+  --rbd-bg2-hover: #2a2a2d;
+  --rbd-bg3: rgba(118, 118, 128, 0.16);  /* 标签、小块：半透明填充，放在哪层上都比那层亮一点 */
   --rbd-text1: #ececf1;
   --rbd-ok: #6ad49c;
   --rbd-ok-soft: #1f3f30;
@@ -122,7 +128,12 @@ html.rbt-look {
   --rbd-seg-on: #4a4a50;
   --rbd-raise: rgba(235, 235, 245, 0.17);
   --rbd-raise-hover: rgba(235, 235, 245, 0.24);
-  --rbd-well: #131314;
+  --rbd-well: #0e0e0f;
+  --rbd-field: #0e0e0f;
+  --rbd-read: #2b2b2e;
+  --rbd-read-line: transparent;
+  --rbd-group: #1e1e20;
+  --rbd-group-head: #252528;
   --rbd-menu: #2c2c30;       /* 菜单比卡片亮一级，浮在上面 */
   --rbd-user-tint: rgba(255, 255, 255, 0.022);
   /* 正文里的斜体（动作、旁白）浅一级，引号里的话（对白）用正文色。
@@ -154,7 +165,12 @@ html.rbt-look.rbt-look-light {
   --rbd-seg-on: #ffffff;
   --rbd-raise: rgba(60, 55, 45, 0.15);
   --rbd-raise-hover: rgba(60, 55, 45, 0.21);
-  --rbd-well: #e6e5e1;
+  --rbd-well: #cdcbc4;       /* 搜索框直接放在页面上，旁边是灰按钮：比按钮再深一级 */
+  --rbd-field: #e6e5e1;
+  --rbd-read: #f7f6f3;
+  --rbd-read-line: var(--rbd-line);
+  --rbd-group: #e8e7e2;
+  --rbd-group-head: #e8e7e2;
   --rbd-menu: var(--rbd-bg1);
   --rbd-user-tint: rgba(0, 0, 0, 0.02);
   --rbd-em: #6e6e73;
@@ -190,7 +206,12 @@ html.rbt-look.rbt-look-warm {
   --rbd-fill-hover: rgba(91, 70, 40, 0.18);
   --rbd-raise: rgba(91, 70, 40, 0.18);
   --rbd-raise-hover: rgba(91, 70, 40, 0.25);
-  --rbd-well: #e1d7c0;
+  --rbd-well: #cfc2a1;
+  --rbd-field: #e8dec6;
+  --rbd-read: #f5edd8;
+  --rbd-read-line: var(--rbd-line);
+  --rbd-group: #e1d6bb;
+  --rbd-group-head: #e1d6bb;
   --rbd-seg-on: #faf4e4;
   --rbd-menu: var(--rbd-bg1);
   --rbd-user-tint: rgba(91, 70, 40, 0.04);
@@ -336,11 +357,11 @@ html.rbt-look .sysHR {
 }
 
 /* ---------- 4. 控件 ---------- */
-/* 输入框：填充色就是它的形状；获得焦点时出现强调色的细圈 */
+/* 输入框：比周围深，填充色就是它的形状；获得焦点时出现强调色的细圈 */
 html.rbt-look .text_pole,
 html.rbt-look select,
 html.rbt-look textarea:not(#send_textarea) {
-  background-color: var(--rbd-bg3);
+  background-color: var(--rbd-field);
   border-color: transparent;
   border-radius: var(--rbd-r-s);
   color: var(--rbd-text1);
@@ -357,7 +378,7 @@ html.rbt-look textarea:not(#send_textarea):focus {
 html.rbt-look select option { background-color: var(--rbd-bg1); color: var(--rbd-text1); }
 /* 酒馆的多选框（比如「已启用的世界书」）：框和输入框一样，选中的每一项是一个小块。
    酒馆给的是半透明黑底，只适合深色，浅色和护眼下是一片深灰、字看不清 */
-html.rbt-look span.select2.select2-container .select2-selection { background-color: var(--rbd-bg3); border-color: transparent; border-radius: var(--rbd-r-s); color: var(--rbd-text1); }
+html.rbt-look span.select2.select2-container .select2-selection { background-color: var(--rbd-field); border-color: transparent; border-radius: var(--rbd-r-s); color: var(--rbd-text1); }
 html.rbt-look span.select2.select2-container .select2-selection__choice { background-color: var(--rbd-bg2); border-color: var(--rbd-hairline); color: var(--rbd-text1); }
 html.rbt-look span.select2.select2-container :is(.select2-selection__choice__display, .select2-selection__choice__remove) { background-color: transparent; color: inherit; }
 /* 酒馆面板里的表单：原来每个标题离上一个控件和离自己的控件一样近（5–8px），看不出哪个标题管哪个框，
@@ -693,7 +714,7 @@ html.rbt-look .drawer-content .checkbox_label + small { margin-top: 2px; }
 
 /* 滑块右边的数字框 */
 html.rbt-look .range-block-counter input {
-  background-color: var(--rbd-bg3);
+  background-color: var(--rbd-field);
   border-color: transparent;
   border-radius: var(--rbd-r-s);
   color: var(--rbd-text1);
@@ -740,8 +761,8 @@ html.rbt-look :is(#openai_api-presets, #range_block_openai, #openai_settings > d
 }
 /* 卡片里：标题条不再自己是一块（卡片就是它的底） */
 html.rbt-look #openai_api-presets .standoutHeader { background-color: transparent; padding-left: 0; padding-right: 0; }
-/* 卡片里的输入框比卡片亮一档 */
-html.rbt-look :is(#openai_api-presets, #range_block_openai, #openai_settings) :is(.text_pole, select, textarea, .range-block-counter input) { background-color: var(--rbd-bg3); }
+/* 卡片里的输入框比卡片深 */
+html.rbt-look :is(#openai_api-presets, #range_block_openai, #openai_settings) :is(.text_pole, select, textarea, .range-block-counter input) { background-color: var(--rbd-field); }
 
 /* 小标题 */
 /* 上面卡片那条规则里有更具体的选择器，这里把 id 写两遍，才能盖过它的上内边距 */

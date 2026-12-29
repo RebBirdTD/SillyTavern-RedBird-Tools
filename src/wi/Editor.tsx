@@ -41,6 +41,7 @@ import { LongField } from '../ui/LongField';
 import { Btn, LinkBtn, btnClass } from '../ui/Btn';
 import { ModeBtn, TitleAct } from '../ui/TitleBtn';
 import { TextInput } from '../ui/Field';
+import { CardTitle, renaming } from '../ui/CardTitle';
 
 const STEP = 80;
 
@@ -179,6 +180,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     setQ(''); setFilter('all');
     setFresh((s) => new Set(s).add(uid));
     setOpen((s) => new Set(s).add(uid));
+    renaming.value = titleId(book, uid);
     scrollTop();
     touch(); save(true);
   };
@@ -750,11 +752,12 @@ function TrigPick({ e, a }: { e: WiEntry; a: RowActs }) {
  * 一条的复制、移动到、删除：行尾的「⋯」（收起、展开都在同一个位置），和展开内容最底部的按钮（foot）。
  * trig：手机上、很窄时收起的一行没有「触发方式」那一列，换触发方式也放进「⋯」
  */
-function EntryActions({ e, a, foot, trig }: { e: WiEntry; a: RowActs; foot?: boolean; trig?: boolean }) {
+function EntryActions({ e, a, foot, trig, onOpen }: { e: WiEntry; a: RowActs; foot?: boolean; trig?: boolean; /** 收起时重命名：先展开 */ onOpen?: () => void }) {
   const [moving, setMoving] = useState(false);
   const cur = triggerOf(e);
   const items: MoreItem[] = [
     ...(trig ? TRIGGERS.filter((x) => x.v !== cur).map((x) => ({ icon: '', dot: x.v, text: t('改成{type}', { type: x.label }), onClick: () => setTrig(e, a, x.v) })) : []),
+    ...(foot ? [] : [{ icon: 'fa-pen', text: t('重命名'), onClick: () => { onOpen?.(); renaming.value = titleId(a.book, e.uid); } }]),
     { icon: 'fa-clone', text: t('复制'), onClick: a.onDuplicate },
     { icon: 'fa-folder-open', text: t('移动到'), next: true, onClick: () => setMoving(!moving) },
     { icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: a.onDelete },
@@ -762,6 +765,8 @@ function EntryActions({ e, a, foot, trig }: { e: WiEntry; a: RowActs; foot?: boo
   const move = (button: ComponentChildren) => <MoveTo book={a.book} open={moving} onClose={() => setMoving(false)} onPick={a.onMove}>{button}</MoveTo>;
   return foot ? <ActionRow items={items} wrapNext={move} nextOpen={moving} /> : move(<MoreMenu title={titleOf(e)} items={items} onOpen={() => setMoving(false)} />);
 }
+
+const titleId = (book: string, uid: number) => `wi:${uid}:${book}`;
 
 /** 就地展开的箭头：每一行最右边，收起朝下、展开朝上 */
 export function Chev({ open, onClick, disabled }: { open: boolean; onClick?: () => void; disabled?: boolean }) {
@@ -779,7 +784,7 @@ function EntryRow({ e, onOpen, narrow, ...a }: RowActs & { e: WiEntry; onOpen: (
         <PhoneMeta e={e} />
       </button>
       <RowMeta e={e} a={a} />
-      <EntryActions e={e} a={a} trig={narrow || isPhone()} />
+      <EntryActions e={e} a={a} trig={narrow || isPhone()} onOpen={onOpen} />
       <Chev open={false} onClick={onOpen} />
     </div>
   );
@@ -840,8 +845,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
     <div class={'rbt-wi-card' + (e.disable ? ' off' : '')} role="listitem">
       <div class="rbt-wi-cardhead">
         <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
-        <span class="rbt-wi-cardname"><TextInput class="rbt-wi-titlein" value={String(e.comment ?? '')} placeholder={titleOf(e)} aria-label={t('标题')}
-          onInput={(ev) => a.edit(e, { comment: (ev.currentTarget as HTMLInputElement).value })} /></span>
+        <CardTitle id={titleId(a.book, e.uid)} name={titleOf(e)} value={String(e.comment ?? '')} label={t('标题')} onInput={(comment) => a.edit(e, { comment })} onFold={onClose} />
         <EntryActions e={e} a={a} />
         <Chev open onClick={onClose} />
       </div>

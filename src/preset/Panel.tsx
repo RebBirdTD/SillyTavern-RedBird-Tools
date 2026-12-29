@@ -4,10 +4,10 @@
  * 酒馆只能改正在用的预设：没在用的，提示词和正则只能看（View.tsx），模型和角色卡照样能改。
  * 「提示词」：搜索、筛选、管理、新建 → 列表。
  * 列表按预设里存的分组收起来；点一行就地展开编辑，复制、删除在展开的那条的 ⋯ 里。拖动排序、分组改名和解散只在「管理」里。
- * 改动马上对聊天生效，点「保存」才写进预设文件（和酒馆一样）。
+ * 改动马上对聊天生效，点「保存到预设」才写进预设文件（和酒馆一样）。
  */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { FoldHead } from '../ui/Fold';
 import { t } from '../i18n/i18n';
@@ -35,14 +35,14 @@ import { modelsApply, presetBindsConnection } from '../tools/model';
 import { trash } from '../tools/trash';
 import {
   addPrompt, bump, canDelete, canEditGroups, canPlace, canToggle, changed, defaultText, editPrompt, field, groups, groupsLive, isChatApi, newGroupId, order, overridden, presetActs, promptOf, prompts, psTick, ready,
-  removePrompts, reorder, revert, save, sentText, setField, setOn, squeezed, toggleGroup, tokens, toolkitGroupAct, totalTokens, unsaved, writeGroups,
+  removePrompts, reorder, revert, save, sentText, setField, setOn, squeezed, toggleGroup, tokens, toolkitGroupAct, totalTokens, changes, writeGroups,
 } from './bridge';
-import { buildUnits, dropRow, filterUnits, flatten, sends, type Filter, type Group, type GroupUnit, type Item, type Prompt, type Row, type Unit } from './model';
+import { buildUnits, dropRow, filterUnits, flatten, sends, type Changes, type Filter, type Group, type GroupUnit, type Item, type Prompt, type Row, type Unit } from './model';
 import { Params, paramsOpen } from './Params';
 import { savedUnits, ViewPrompts } from './View';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
-import { TextInput } from '../ui/Field';
+import { CardTitle, ChangedDot, renaming } from '../ui/CardTitle';
 
 const STEP = 60;
 /** 展开着的组和条目：关掉面板再打开还在，换预设就清掉 */
@@ -104,7 +104,8 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
     return () => { if (e) c.eventSource.removeListener(e, on); };
   }, [name]);
   // 比对整份预设：几毫秒，数据没变时不重算
-  const dirty = useMemo(() => live && unsaved(), [psTick.value, name, live]);
+  const diff = useMemo(() => (live ? changes() : null), [psTick.value, name, live]);
+  const dirty = !!diff?.n;
   if (!presetNames().includes(name)) return <div class="rbt-warn">{t('找不到这个预设，可能被删除或改名了。')}</div>;
 
   const saved = live || !isChatApi() ? null : savedUnits(name);
@@ -132,12 +133,12 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
           {tabs.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={at === id} class={at === id ? 'active' : ''} onClick={() => setTab(id)}>{label}{n !== undefined && !phone && <span class="rbt-ps-tabn">{n}</span>}</button>)}
         </div>
       )}
-      {at === 'prompts' && (live ? <PromptsTab name={name} phone={phone} managing={managing} setManaging={setManaging} /> : saved && <ViewPrompts key={name} units={saved} phone={phone} />)}
+      {at === 'prompts' && (diff ? <Diff.Provider value={diff}><PromptsTab name={name} phone={phone} managing={managing} setManaging={setManaging} /></Diff.Provider> : saved && <ViewPrompts key={name} units={saved} phone={phone} />)}
       {at === 'params' && live && <Params key={name} />}
       {at === 'regex' && <PresetRegex key={name} name={name} phone={phone} using={using} managing={managing} setManaging={setManaging} />}
       {at === 'scripts' && <PresetScriptsSection name={name} />}
       {at === 'more' && <PresetSettings name={name} onProfile={embedded ? undefined : (avatar) => { openGlobal('presets'); openDetail({ kind: 'card', avatar }, name); }} />}
-      {dirty && <SaveBar name={name} />}
+      {dirty && <SaveBar name={name} n={diff!.n} />}
     </div>
   );
 }
@@ -212,7 +213,6 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     const jump = jumped.current === el.dataset.id;
     jumped.current = '';
     el.scrollIntoView({ block: jump ? 'start' : 'center' });
-    if (!jump) el.querySelector<HTMLInputElement>('.rbt-wi-titlein')?.select();
   });
   if (!ready()) return null;
 
@@ -224,6 +224,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
   const add = () => {
     const id = addPrompt();
     adding.current = id;
+    renaming.value = `ps:${id}`;
     setQ(''); setFilter('all');
     openItems.value = new Set([...openItems.value, id]);
     setN(9999);
@@ -232,7 +233,7 @@ function PromptsTab({ name, phone, managing, setManaging }: { name: string; phon
     const ok = ids.filter((i) => { const p = promptOf(i); return p && canDelete(p); });
     if (!ok.length) { toast('info', t('选中的都是酒馆自带的提示词，不能删除，只能关闭。')); return; }
     const kept = ids.length - ok.length;
-    if (!(await confirmText(t('删除 {n} 条提示词？', { n: ok.length }), kept ? t('另外 {n} 条是酒馆自带的，不会删除。', { n: kept }) : t('点「保存」后才会写进预设。'), t('删除')))) return;
+    if (!(await confirmText(t('删除 {n} 条提示词？', { n: ok.length }), kept ? t('另外 {n} 条是酒馆自带的，不会删除。', { n: kept }) : t('点「保存到预设」后才会写进预设文件。'), t('删除')))) return;
     removePrompts(ok);
     setPicked(new Set());
   };
@@ -392,7 +393,7 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
     ...(name !== global ? [{ icon: 'fa-globe', text: t('设为全局预设'), onClick: () => { void setGlobalPreset(name).then(bump); } }] : []),
     { icon: 'fa-note-sticky', text: t('备注'), next: true, onClick: () => setNotes(name) },
     ...(live ? [
-      { icon: 'fa-floppy-disk', text: t('保存'), onClick: () => { void store(); } },
+      { icon: 'fa-floppy-disk', text: t('保存到预设'), onClick: () => { void store(); } },
       { icon: 'fa-clone', text: t('另存为新预设'), next: true, onClick: presetActs.saveAs },
       { icon: 'fa-pen', text: t('重命名'), next: true, onClick: presetActs.rename },
       { icon: 'fa-file-export', text: t('导出预设'), next: true, onClick: () => {
@@ -430,16 +431,16 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
 }
 
 /** 面板最下面固定的一条：出现、消失时列表不会跳，滚到哪都能保存 */
-function SaveBar({ name }: { name: string }) {
+function SaveBar({ name, n }: { name: string; n: number }) {
   const [busy, setBusy] = useState(false);
   return (
     <div class="rbt-ps-dirty" role="status">
-      <span>{t('改动未保存')}</span>
+      <span><b>{t('{n} 处改动', { n })}</b><small>{t('聊天中已生效')}</small></span>
       <Btn disabled={busy} onClick={async () => {
         if (!(await confirmText(t('还原「{name}」？', { name }), t('上次保存以后的改动都会丢掉，包括参数、提示词和分组。'), t('还原')))) return;
         setBusy(true); try { await revert(); } finally { setBusy(false); bump(); }
       }}>{t('还原')}</Btn>
-      <Btn kind="primary" disabled={busy} onClick={async () => { setBusy(true); try { await save(); } finally { setBusy(false); } }}>{t('保存')}</Btn>
+      <Btn kind="primary" disabled={busy} onClick={async () => { setBusy(true); try { await save(); } finally { setBusy(false); } }}>{t('保存到预设')}</Btn>
     </div>
   );
 }
@@ -514,6 +515,7 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
   const g = u.g;
   const on = full.items.filter((i) => i.on);
   const off = g.enabled === false;
+  const diff = useContext(Diff);
   const names = on.slice(0, 3).map((i) => nameOf(i.p)).join(t('、'));
   const head = useRef<HTMLDivElement>(null);
   const fold = () => {
@@ -529,12 +531,16 @@ function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; op
         <GroupIcon open={open} />
         <span class="rbt-ps-gname">{g.name || t('（没有名字）')}</span>
         <span class="rbt-ps-n">{on.length}/{full.items.length}</span>
+        <ChangedDot show={diff.groups.has(g.id) || (!open && full.items.some((i) => diff.ids.has(i.p.identifier)))} />
         {!open && !off && on.length > 0 && <span class="rbt-ps-sub">{on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names })}</span>}
       </button>
       <Chev open={open} disabled={!onFold} onClick={fold} />
     </div>
   );
 }
+
+/** 和预设文件比，改了哪些：改过的条目、分组名字后面有个蓝点 */
+const Diff = createContext<Changes>({ ids: new Set(), groups: new Set(), n: 0 });
 
 interface ItemActs { groupsList: Group[]; moveTo: (ids: string[], to: string | null) => void; toNewGroup: (ids: string[]) => Promise<void> }
 
@@ -543,10 +549,11 @@ function ItemMenu({ it, g, acts, foot }: { it: Item; g?: Group; acts: ItemActs; 
   const [moving, setMoving] = useState(false);
   const p = it.p;
   const items: MoreItem[] = [];
+  if (!foot) items.push({ icon: 'fa-pen', text: t('重命名'), onClick: () => { openItems.value = new Set([...openItems.value, p.identifier]); renaming.value = `ps:${p.identifier}`; } });
   if (!p.marker) items.push({ icon: 'fa-clone', text: t('复制'), onClick: () => { addPrompt(p); } });
   if (canEditGroups() && !it.loose) items.push({ icon: 'fa-folder-open', text: t('移到分组'), next: true, onClick: () => setMoving(!moving) });
   if (canDelete(p)) items.push({ icon: 'fa-trash-can', text: t('删除'), danger: true, onClick: () => removePrompts([p.identifier]) });
-  if (!items.length) return foot ? null : <span class="rbt-ps-nomore" />;
+  if (!items.length) return null;
   const move = (button: ComponentChildren) => <GroupPop groupsList={acts.groupsList} cur={g?.id} open={moving} onClose={() => setMoving(false)} onPick={(to) => acts.moveTo([p.identifier], to)} onNew={() => { void acts.toNewGroup([p.identifier]); }}>{button}</GroupPop>;
   return foot ? <ActionRow items={items} wrapNext={move} nextOpen={moving} /> : move(<MoreMenu title={nameOf(p)} items={items} onOpen={() => setMoving(false)} />);
 }
@@ -574,6 +581,7 @@ function ItemToggle({ it }: { it: Item }) {
 function ItemRow({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   const p = it.p;
   const open = () => flip(openItems, p.identifier);
+  const changed = useContext(Diff).ids.has(p.identifier);
   const n = tokens(p.identifier);
   const src = sourceOf(p);
   return (
@@ -581,9 +589,9 @@ function ItemRow({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
       <ItemToggle it={it} />
       <button type="button" class="rbt-wi-main rbt-ps-main" aria-expanded={false} onClick={open}>
         <SourceIcon s={src} />
-        <span class="rbt-ps-names"><span class="rbt-ps-nm"><span class="rbt-wi-name">{nameOf(p)}</span>{src?.name && <span class="rbt-ps-sub">{src.name}</span>}</span>{special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
+        <span class="rbt-ps-names"><span class="rbt-ps-nm"><span class="rbt-wi-name">{nameOf(p)}</span>{src?.name && <span class="rbt-ps-sub">{src.name}</span>}<ChangedDot show={changed} /></span>{special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
       </button>
-      <span class="rbt-ps-c end">{n ? `${num(n)} tk` : ''}</span>
+      <span class="rbt-ps-c end" onClick={open}>{n ? `${num(n)} tk` : ''}</span>
       <ItemMenu it={it} g={g} acts={acts} />
       <Chev open={false} onClick={open} />
     </div>
@@ -604,12 +612,12 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
   const trig = p.injection_trigger ?? [];
   const close = () => flip(openItems, p.identifier);
   const edit = (patch: Partial<Prompt>, typing = false) => editPrompt(p, patch, typing);
+  const changed = useContext(Diff).ids.has(p.identifier);
   return (
     <div class={`rbt-ps-card ${sends(it, g) ? '' : 'off'} ${g ? 'inner' : ''}`} role="listitem" data-id={p.identifier}>
       <div class="rbt-ps-cardhead">
         <ItemToggle it={it} />
-        <span class="rbt-wi-cardname"><SourceIcon s={src} /><TextInput class="rbt-wi-titlein" value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} placeholder={nameOf(p)} aria-label={t('名字')}
-          onInput={(e) => edit({ name: (e.currentTarget as HTMLInputElement).value }, true)} /></span>
+        <CardTitle id={`ps:${p.identifier}`} name={nameOf(p)} value={BUILTIN[p.identifier]?.[0] === p.name ? '' : p.name ?? ''} icon={src && <SourceIcon s={src} />} after={<ChangedDot show={changed} />} label={t('名字')} onInput={(name) => edit({ name }, true)} onFold={close} />
         <ItemMenu it={it} g={g} acts={acts} />
         <Chev open onClick={close} />
       </div>
