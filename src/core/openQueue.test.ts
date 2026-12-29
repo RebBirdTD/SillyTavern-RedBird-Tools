@@ -129,3 +129,16 @@ test('前一个卡死，后面排着两个：放行时也一个一个来', async
   await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS + 5000);
   expect(log).toEqual(['删 开始', '删 结束', '开']);
 });
+
+test('前面卡住的超时以后，后面的开好了就不算忙', async () => {
+  vi.useFakeTimers();
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS * 8);
+  void queueOpen(no, () => new Promise(() => {}));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(opensBusy()).toBe(true);
+  await vi.advanceTimersByTimeAsync(OPEN_WAIT_MS + 1);
+  expect(opensBusy()).toBe(false);
+  void queueOpen(no, async () => {});
+  await vi.advanceTimersByTimeAsync(5);
+  expect(opensBusy()).toBe(false);
+});

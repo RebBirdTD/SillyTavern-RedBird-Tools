@@ -2418,5 +2418,5 @@
   "没能复制。请长按或选中文字再复制。": "Couldn't copy. Long-press or select the text, then copy it.",
   "编辑提示词": "Edit prompt",
   "暂无发送内容": "No content to send",
-  "前一个聊天还在打开。等它打开后再试。": "Another chat is still opening. Try again once it's open."
+  "上一个操作还没完成，请稍后再试。": "The last action hasn't finished yet. Try again in a moment."
 }

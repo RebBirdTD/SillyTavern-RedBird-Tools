@@ -23,7 +23,8 @@ let current: { there: () => boolean; show: () => void } | null = null;
 /** 断网时读聊天可能一直不结束，最多等这么久。手机网慢时读长存档要十几秒，不能太短 */
 export const OPEN_WAIT_MS = 60000;
 
-let pending = 0;
+/** 队尾的还没做完。前面卡住、已经超时放行的不算 */
+let busy = false;
 
 /** 等前一个做完，或等够时间（从它开始做的时候算） */
 async function myTurn(before: Promise<unknown>): Promise<void> {
@@ -39,8 +40,9 @@ async function myTurn(before: Promise<unknown>): Promise<void> {
 
 /** 排到队尾 */
 function enter(work: Promise<unknown>): void {
-  pending++;
-  last = work.catch(() => {}).then(() => { pending--; });
+  busy = true;
+  const mine: Promise<unknown> = work.catch(() => {}).then(() => { if (last === mine) busy = false; });
+  last = mine;
 }
 
 /** there() = 酒馆现在开着的就是要开的那个。返回 false = 等的时候玩家又点了别的，没有开 */
@@ -79,7 +81,7 @@ export function runAlone<T>(work: () => Promise<T>): Promise<T> {
 }
 
 /** 有聊天正在打开或排队，再点要等。卡住超过时限的不算 */
-export const opensBusy = (): boolean => pending > 0 && since + OPEN_WAIT_MS > Date.now();
+export const opensBusy = (): boolean => busy && since + OPEN_WAIT_MS > Date.now();
 
 /** 玩家做了别的（回首页等）：还在排队的不开了 */
 export function cancelQueued(): void { seq++; }

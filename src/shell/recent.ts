@@ -311,10 +311,10 @@ export async function openRecentChat(r: RecentChat): Promise<void> {
   }
 }
 
-/** 有聊天正在打开时不改名、不删除，告诉玩家等一下 */
+/** 有聊天正在打开、有存档正在删除时不改名、不删除，告诉玩家等一下 */
 function stillOpening(): boolean {
   if (!opensBusy()) return false;
-  toast('info', t('前一个聊天还在打开。等它打开后再试。'));
+  toast('info', t('上一个操作还没完成，请稍后再试。'));
   return true;
 }
 
