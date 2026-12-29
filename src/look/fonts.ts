@@ -101,7 +101,10 @@ export async function uploadFont(file: File): Promise<void> {
   const id = newId();
   const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: `rbt-font-${id}.${ext}`, data }) });
   if (!res.ok) throw new Error(t('没能上传「{name}」。请再试一次。（{error}）', { name: file.name, error: res.status }));
-  add({ id, name: file.name.replace(/\.[^.]+$/, ''), kind: 'file', path: String((await res.json()).path), size: file.size }, since);
+  const font: ChatFont = { id, name: file.name.replace(/\.[^.]+$/, ''), kind: 'file', path: String((await res.json()).path), size: file.size };
+  // 返回的地址不是我们认得的样子：存了也显示不出来，不如当场说
+  if (!validFonts([font]).length) throw new Error(t('没能上传「{name}」。请再试一次。（{error}）', { name: file.name, error: font.path! }));
+  add(font, since);
 }
 
 export function renameFont(id: string, name: string): void {
