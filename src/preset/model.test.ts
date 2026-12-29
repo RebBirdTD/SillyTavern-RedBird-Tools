@@ -100,6 +100,10 @@ describe('presetChanges', () => {
     expect(ch(ord([...order, order[0]]))).toEqual(['', '', 1]);
     // 存着的顺序表是空的，开启第一条
     expect(presetChanges({ ...base, ...ord([order[0]]) } as never, { ...base, ...ord([]) } as never, new Set(['custom_url']), 100001, () => null).n).toBe(1);
+    // 刷新后拿到的起点里已经是开着的：和文件比，照样算改动；空的存好以后就不算
+    const opened = { ...base, ...ord([order[0]]) }, blank = { ...base, ...ord([]) };
+    expect(presetChanges(opened as never, blank as never, new Set(['custom_url']), 100001, () => null, opened as never).n).toBe(1);
+    expect(presetChanges(blank as never, blank as never, new Set(['custom_url']), 100001, () => null, opened as never).n).toBe(0);
     // 编号重复的两条：看第一条；存好以后和自己比没有改动
     const twice = { ...base, prompts: [...prompts, { ...prompts[0], content: '另一份' }] };
     expect(presetChanges(twice as never, structuredClone(twice) as never, new Set(['custom_url']), 100001, () => null).n).toBe(0);

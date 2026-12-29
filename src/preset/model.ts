@@ -66,7 +66,7 @@ export function buildUnits(prompts: Prompt[], order: OrderEntry[], gs: Groups): 
     u.items.push(item);
   }
   units.unshift(...gs.groups.filter((g) => !groups.has(g.id)).map((g): GroupUnit => ({ kind: 'group', g, items: [] })));
-  for (const p of prompts) if (p && !inOrder.has(p.identifier)) units.push({ kind: 'one', item: { p, on: false, loose: true } });
+  for (const p of byId.values()) if (!inOrder.has(p.identifier)) units.push({ kind: 'one', item: { p, on: false, loose: true } });
   return units;
 }
 
@@ -142,7 +142,7 @@ export function presetChanges(now: Record<string, unknown>, saved: Record<string
       // 顺序表里指向不存在的条目，酒馆载入时会去掉，不算改动
       const known = new Set([...((saved.prompts ?? []) as Prompt[]), ...((now.prompts ?? []) as Prompt[])].filter(Boolean).map((p) => p.identifier));
       const pick = (x: OrderEntry[]) => { const m = new Map<string, boolean>(); for (const o of x) if (known.has(o.identifier) && !m.has(o.identifier)) m.set(o.identifier, !!o.enabled); return m; };
-      const file = orderIn(v), from = file?.length ? file : orderIn(base?.[k]) ?? file, to = orderIn(n) ?? [];
+      const from = orderIn(v) ?? orderIn(base?.[k]), to = orderIn(n) ?? [];
       if (!from) continue; // 没有顺序表可比。空的也要比：开启第一条就是改动
       const was = pick(from), is = pick(to);
       let seen = false;

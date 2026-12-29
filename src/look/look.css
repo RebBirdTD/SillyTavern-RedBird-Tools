@@ -423,6 +423,7 @@ html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block-content .men
 html.rbt-look body.rbt-shell.rbt-tidy-settings #user-settings-block-content .menu_button:not(.redWarningBG, .caution):hover { background-color: var(--rbd-raise-hover); }
 html.rbt-look #user-settings-block #settingsSearch { background-color: var(--rbd-well); }
 html.rbt-look #user-settings-block #settingsSearch::placeholder,
+html.rbt-look #select_chat_search::placeholder,
 html.rbt-look #Backgrounds #bg-filter::placeholder { color: var(--rbd-text2) !important; } /* 搜索框更深，提示字也深一档 */
 /* 面板说明里的代码：酒馆写死深底，浅色外观里看不清 */
 html.rbt-look .drawer-content code { background-color: var(--rbd-fill); color: var(--rbd-text1); }
@@ -630,7 +631,7 @@ html.rbt-look #send_form.no-connection, html.rbt-look.rbt-has-bg.rbt-bg-light #s
 html.rbt-look #send_textarea { background-color: transparent; border-color: transparent; }
 /* 输入栏两边的图标保持一行，不要因为栏变窄就挤成两行把输入栏撑高 */
 html.rbt-look #leftSendForm, html.rbt-look #rightSendForm { flex-wrap: nowrap; flex-shrink: 0; width: auto; }
-html.rbt-look #send_textarea::placeholder { color: var(--rbd-text3); }
+html.rbt-look #send_textarea::placeholder { color: var(--rbd-text3) !important; }
 html.rbt-look #leftSendForm .fa-solid,
 html.rbt-look #rightSendForm .fa-solid { color: var(--rbd-text2); }
 html.rbt-look #leftSendForm .fa-solid:hover,
