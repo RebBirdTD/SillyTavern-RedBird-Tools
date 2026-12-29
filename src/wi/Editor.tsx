@@ -859,7 +859,7 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
           <div class="rbt-wi-label">{t('关键字')}</div>
           <KeyInput keys={e.key ?? []} onChange={(key) => a.edit(e, { key }, true)} />
         </>}
-        <LongField title={String(e.comment ?? '').trim() || t('内容')} sub={tokens !== null ? `${tokens} Token` : undefined} head={<span class="rbt-wi-label">{t('内容')}{tokens !== null && <span class="rbt-wi-tok">{t('（{n} Token）', { n: tokens })}</span>}</span>}
+        <LongField title={String(e.comment ?? '').trim() || t('内容')} sub={tokens !== null ? `${tokens} tk` : undefined} head={<span class="rbt-wi-label">{t('内容')}{tokens !== null && <span class="rbt-wi-tok">{t('（{n} tk）', { n: tokens })}</span>}</span>}
           cls="rbt-input rbt-wi-content" rows={6} value={String(e.content ?? '')} onInput={(content) => a.edit(e, { content })} />
         <div class="rbt-wi-fields">
           <div class="rbt-wi-f">

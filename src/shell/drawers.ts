@@ -243,7 +243,7 @@ function syncCharacterTokens(): void {
   if (!editing || !total) return;
   const tok = document.createElement('span');
   tok.className = 'rbt-char-tokens';
-  tok.textContent = perm ? t('{total} tokens · 常驻 {perm}', { total, perm }) : `${total} tokens`;
+  tok.textContent = perm ? t('{total} tk · 常驻 {perm}', { total, perm }) : `${total} tk`;
   tok.title = perm
     ? t('这张卡一共约 {total} tokens，其中 {perm} 每次都会发给 AI（描述、性格、场景等）；开场白和对话示例不是每次都发。只是估算。', { total, perm })
     : t('这张卡一共约 {total} tokens。只是估算。', { total });

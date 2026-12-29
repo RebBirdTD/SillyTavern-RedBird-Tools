@@ -401,7 +401,7 @@ function Head({ name, live, dirty, using, locked, embedded, onCards, onMoved, on
         <div class="rbt-wi-owner">
           {name === global && <GlobalTag />}
           {embedded && using && <NowTag />}
-          {total > 0 && <span class="rbt-wi-owner-n">{t('本轮约 {n} Token', { n: num(total) })} ·</span>}
+          {total > 0 && <span class="rbt-wi-owner-n">{t('本轮约 {n} tk', { n: num(total) })} ·</span>}
           <button type="button" class="rbt-wi-ownerbtn" onClick={onCards}>
             <BookFaces cards={cards} /><span class="rbt-wi-owner-t">{cards.length ? t('绑定 {n} 张卡', { n: cards.length }) : t('没有绑定角色卡')}</span><i class="fa-solid fa-chevron-right" aria-hidden="true" />
           </button>
@@ -565,7 +565,7 @@ function ItemRow({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
       <button type="button" class="rbt-wi-main rbt-ps-main" aria-expanded={false} onClick={open}>
         <span class="rbt-ps-names"><span class="rbt-wi-name">{nameOf(p)}</span>{special(p) && <span class="rbt-ps-sub">{special(p)}</span>}</span>
       </button>
-      <span class="rbt-ps-c end">{n ? `${num(n)} Token` : ''}</span>
+      <span class="rbt-ps-c end">{n ? `${num(n)} tk` : ''}</span>
       <ItemMenu it={it} g={g} acts={acts} />
       <Chev open={false} onClick={open} />
     </div>
@@ -597,7 +597,7 @@ function ItemCard({ it, g, acts }: { it: Item; g?: Group; acts: ItemActs }) {
       <div class="rbt-ps-cardbody">
         {g?.enabled === false && it.on && <small class="rbt-muted">{t('所在的分组「{name}」关着，这一条不会发送。', { name: g.name })}</small>}
         {p.marker ? <small class="rbt-muted">{SOURCE[p.identifier] ?? t('内容由酒馆自动填写。')}</small> : <>
-          <LongField title={nameOf(p)} sub={count !== null ? `${num(count)} Token` : undefined} head={<span class="rbt-wi-label">{t('内容')}{count !== null && <span class="rbt-wi-tok">{t('（{n} Token）', { n: count })}</span>}</span>}
+          <LongField title={nameOf(p)} sub={count !== null ? `${num(count)} tk` : undefined} head={<span class="rbt-wi-label">{t('内容')}{count !== null && <span class="rbt-wi-tok">{t('（{n} tk）', { n: count })}</span>}</span>}
             cls="rbt-input rbt-wi-content" rows={6} macros value={String(p.content ?? '')} onInput={(content) => edit({ content }, true)} />
         </>}
         {overridden(p.identifier) && <small class="rbt-muted">{t('这一轮用的是角色卡里写的内容，不是上面这段。')}</small>}

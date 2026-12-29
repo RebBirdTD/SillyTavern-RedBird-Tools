@@ -131,7 +131,7 @@ function Swipes({ id }: { id: number }) {
   const facts = (k: number): string => {
     const when = m.swipe_info?.[k]?.send_date;
     const d = when ? ctx().timestampToMoment?.(when) : null;
-    return [d?.isValid?.() ? d.format(d.year() === new Date().getFullYear() ? 'M/D HH:mm' : 'YYYY/M/D HH:mm') : '', t('{n} 字', { n: list[k].length }), tokens[list[k]] === undefined ? '' : `${tokens[list[k]]} tokens`].filter(Boolean).join(' · ');
+    return [d?.isValid?.() ? d.format(d.year() === new Date().getFullYear() ? 'M/D HH:mm' : 'YYYY/M/D HH:mm') : '', t('{n} 字', { n: list[k].length }), tokens[list[k]] === undefined ? '' : `${tokens[list[k]]} tk`].filter(Boolean).join(' · ');
   };
   const jump = (v: string) => { const n = Number.parseInt(v, 10); if (n >= 1 && n <= list.length) { jumped.current = true; setAt(n - 1); } };
 
