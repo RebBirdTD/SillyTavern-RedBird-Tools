@@ -97,22 +97,28 @@ export function removeFont(f: ChatFont): void {
   if (f.path) void fetch('/api/files/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ path: f.path }) }).catch(() => undefined);
 }
 
+/** 示例已经能画的谷歌字体：名字 → CSS 里叫什么。false = 没下载到 */
+export const samples = signal<Record<string, string | false>>({});
+const asked = new Set<string>();
+
 /**
  * 谷歌字体的示例：只下载示例里的几个字，起另外的名字（同名的话，聊天里就只剩这几个字是这款字体）。
- * 返回每款示例用的字体名；连不上的不在里面。
+ * 下载完一款写进 samples 一款；没下载到的下次打开这一页再试。
  */
-export async function loadSamples(families: string[], text: string): Promise<Record<string, string>> {
-  const out: Record<string, string> = {};
-  const rules = await Promise.all(families.map(async (family) => {
-    try {
-      const res = await fetch(googleCss(family, { text }), { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15_000) });
-      if (!res.ok) return '';
-      const alias = `rbt-sample-${family.replace(/ /g, '-')}`;
-      out[family] = `"${alias}"`;
-      return (await res.text()).replace(/font-family:\s*[^;]+;/g, `font-family: "${alias}";`);
-    } catch { return ''; }
-  }));
-  const st = put('style', 'rbt-font-samples', true)!;
-  st.textContent = rules.join('\n');
-  return out;
+export function loadSamples(families: string[], text: string): void {
+  for (const family of families) {
+    if (asked.has(family)) continue;
+    asked.add(family);
+    void (async () => {
+      const name = `rbt-sample-${family.replace(/ /g, '-')}`;
+      let got: string | false = false;
+      try {
+        const res = await fetch(googleCss(family, { text }), { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15_000) });
+        const src = res.ok ? (await res.text()).match(/url\((https:[^)]+)\)/)?.[1] : null;
+        if (src) { document.fonts.add(await new FontFace(name, `url(${src})`).load()); got = `"${name}"`; }
+      } catch { /* 连不上：下面记成没下载到 */ }
+      if (!got) asked.delete(family);
+      samples.value = { ...samples.value, [family]: got };
+    })();
+  }
 }

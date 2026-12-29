@@ -138,7 +138,7 @@ const cssUrl = (u: string) => `url("${u.replace(/["\\\n]/g, encodeURIComponent)}
 const immersive = () => compact.value && shellOn.value && mesLayoutOn.value;
 
 /** 预览：现在的底色或背景图加遮罩，一条带头像的角色消息，排法和聊天里一样 */
-function Preview({ look, avatar }: { look: Look; avatar: string }) {
+export function Preview({ look, avatar }: { look: Look; avatar: string }) {
   const who = currentCharacter() ?? allCharacters()[0];
   const m = bgMaskNow.value;
   const kind: LookKind = m ? (m.light ? 'dark' : 'light') : (look.id as LookKind);

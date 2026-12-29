@@ -2394,8 +2394,6 @@
   "谷歌字体": "Google Fonts",
   "谷歌字体 · {name}": "Google Fonts · {name}",
   "添加谷歌字体": "Add from Google Fonts",
-  "没能连上谷歌字体，下面的示例显示的是默认字体。": "Couldn't reach Google Fonts. The samples below use the default font.",
-  "每次打开酒馆时从谷歌下载，需要能访问谷歌字体。": "Loaded from Google each time you open SillyTavern, so your device must be able to reach Google Fonts.",
   "谷歌字体的名字或网址": "Google Fonts name or link",
   "对白发光": "Dialogue glow",
   "关闭@@发光": "Off",
@@ -2403,5 +2401,9 @@
   "明显": "Strong",
   "文@@字体": "Aa",
   "可以上传字体，或用谷歌字体": "Upload a font or use Google Fonts",
-  "颜色、背景图、字体、头像": "Colors, background, font, avatars"
+  "颜色、背景图、字体、头像": "Colors, background, font, avatars",
+  "添加字体": "Add font",
+  "窗推开一条缝": "The window",
+  "没能连上谷歌字体，暂时看不到它们的示例。": "Couldn't reach Google Fonts, so their samples can't be shown right now.",
+  "填谷歌字体的英文名字，或粘贴字体页的网址。用到的字才下载，下载过的会存在浏览器里。": "Enter a Google Fonts name, or paste the font page's link. Only the characters you need are downloaded, then kept in your browser."
 }
