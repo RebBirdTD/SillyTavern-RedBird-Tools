@@ -2461,5 +2461,9 @@
   "再点一次，让 AI 继续生成": "Tap again to generate a reply",
   "被加了滤镜": "Filters applied",
   "整个页面": "Whole page",
-  "红鸟界面": "RedBird interface"
+  "红鸟界面": "RedBird interface",
+  "自定义@@排序": "Custom",
+  "「自定义」排序可以拖动。": "Drag to reorder in Custom sort.",
+  "改用自定义": "Switch to Custom",
+  "清空搜索和筛选后可以拖动。": "Clear the search and filter to drag."
 }

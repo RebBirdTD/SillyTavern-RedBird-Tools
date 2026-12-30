@@ -42,7 +42,7 @@ input.rbt-wi-keyin::placeholder { color: var(--t3); }
 
 
 /* 条目：一行一条 */
-.rbt-wi-list { display: flex; flex-direction: column; gap: 6px; }
+.rbt-wi-list { position: relative; display: flex; flex-direction: column; gap: 6px; }
 .rbt-wi-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 88px minmax(90px, 150px) 56px 28px 14px; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border-radius: var(--rbd-r-m); background: var(--g2); }
 .rbt-wi-row:hover { background: var(--g2h); }
 button.rbt-wi-row.pick { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 40px minmax(0, 1fr) 88px minmax(90px, 150px) 56px 48px; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border-radius: var(--rbd-r-m); background: var(--g2); cursor: pointer; color: var(--t1); }
@@ -379,3 +379,12 @@ button.rbt-wi-nobook-all { margin-top: 10px; }
 /* 移动条目时锁住：一般很快，超过 0.3 秒才变淡，免得闪一下 */
 .rbt-wi { transition: opacity 0.15s 0s; }
 .rbt-wi[inert] { opacity: 0.5; transition-delay: 0.3s; }
+
+/* 管理里拖动排序：把手放在行的右边，行里的列往左让 */
+.rbt-wi-pickwrap { position: relative; }
+.rbt-wi-pickwrap > button.rbt-wi-row.pick { width: 100%; }
+.rbt-wi { --rbt-wi-grip: 48px; }
+.rbt-wi .rbt-wi-pickwrap.drag > button.rbt-wi-row.pick, .rbt-wi .rbt-wi-colhead.pick.drag { padding-right: var(--rbt-wi-grip); }
+.rbt-wi-pickwrap > button.rbt-ps-grip { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.rbt-wi-pickwrap.dragging { opacity: 0.4; }
+.rbt-wi-draghint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 12px; font-size: 12px; color: var(--t2); }

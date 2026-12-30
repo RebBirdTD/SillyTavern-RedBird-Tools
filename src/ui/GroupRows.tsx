@@ -65,6 +65,14 @@ export function GroupPicker({ groupsList, disabled, onPick, onNew }: { groupsLis
   return <GroupPop groupsList={groupsList} open={open && !disabled} onClose={() => setOpen(false)} onPick={onPick} onNew={onNew}><ManageBtn icon="fa-folder-open" chevron disabled={disabled} pressed={open} onClick={() => setOpen(!open)}>{t('移到分组')}</ManageBtn></GroupPop>;
 }
 
+/** 拖动把手：提示词、正则、世界书条目共用。键盘用上下方向键 */
+export function DragGrip({ name, onStart, onNudge }: { name: string; onStart: (e: PointerEvent) => void; onNudge: (dir: 1 | -1) => void }) {
+  return (
+    <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={onStart}
+      onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); onNudge(e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>
+  );
+}
+
 /** 管理时的一行：选中、拖动排序。words：开着、关着怎么说（提示词是开启、关闭，正则是启用、停用） */
 export function PickLine({ i, id, name, icon, sub, group, inner, off, open, state, onPick, onFold, onDrop, onNudge, total, list, menu, changed, words }: {
   i: number; id: string; name: string; icon?: ComponentChildren; sub: ComponentChildren; group?: boolean; inner?: boolean; off?: boolean; open?: boolean; state: 'none' | 'some' | 'all'; onPick: () => void; onFold?: () => void;
@@ -82,8 +90,7 @@ export function PickLine({ i, id, name, icon, sub, group, inner, off, open, stat
       {(!group || off) && <span class="rbt-side-st">{off ? offWord : onWord}</span>}
       {menu}
       {group && <Chev open={!!open} disabled={!onFold} onClick={onFold} />}
-      {onDrop && <button type="button" class="rbt-ps-grip" title={t('拖动排序')} aria-label={t('拖动「{name}」排序，或用上下方向键', { name })} onPointerDown={start}
-        onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); onNudge(i, e.key === 'ArrowUp' ? -1 : 1); } }}><i class="fa-solid fa-grip-lines" aria-hidden="true" /></button>}
+      {onDrop && <DragGrip name={name} onStart={start} onNudge={(d) => onNudge(i, d)} />}
     </div>
   );
 }

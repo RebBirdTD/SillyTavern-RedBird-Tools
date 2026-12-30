@@ -14,6 +14,8 @@ import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, setti
 import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
 import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { ListBar, SideBar, SideFilter } from '../ui/SidePanel';
+import { DragGrip } from '../ui/GroupRows';
+import { dragRow } from '../ui/dragRow';
 import { NotesBio } from '../ui/pages/parts';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Ruler } from '../ui/Ruler';
@@ -30,7 +32,7 @@ import { homeActive } from '../shell/Shell';
 import { openDetail, openGlobal } from '../ui/views';
 import { currentBookScopes } from '../tools/flow/capture';
 import {
-  applyAll, chance, counts, filterCounts, FILTERS, filterLabel, fillTitles, ops, orderFromList, POS, positionChoices, positionLabel, samePos, SORTS, sortLabel, splitKeys,
+  applyAll, chance, counts, filterCounts, FILTERS, filterLabel, fillTitles, lastPlace, ops, placeEntry, orderFromList, POS, positionChoices, positionLabel, samePos, SORTS, sortLabel, splitKeys,
   titleOf, triggerOf, visibleEntries, type Filter, type PosChoice, type Sort, type Trigger, type WiData, type WiEntry,
 } from './model';
 import {
@@ -174,8 +176,10 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
 
   const add = () => {
     if (!book || !data) return;
+    const last = lastPlace(data);
     const uid = newEntry(book, data);
     if (uid === null) { toast('error', t('没能新建条目。请再试一次。')); return; }
+    data.entries[uid].displayIndex = last;
     // 新条目放在最上面看得到的地方：清掉搜索和筛选，收起之前排在最上面
     setQ(''); setFilter('all');
     setFresh((s) => new Set(s).add(uid));
@@ -251,8 +255,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     // 目标书里的编号 → 从哪条来的、搬的时候它是什么样
     const made = new Map<number, { from: number; was: string }>();
     const put = (nu: number, e: WiEntry) => {
-      const maxIdx = Object.values(target.entries).reduce((m, x) => Math.max(m, Number(x.displayIndex ?? -1)), -1);
-      target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: target.entries[nu]?.displayIndex ?? maxIdx + 1 };
+      target.entries[nu] = { ...structuredClone(e), uid: nu, displayIndex: target.entries[nu]?.displayIndex ?? lastPlace(target) };
       made.set(nu, { from: e.uid, was: JSON.stringify(e) });
     };
     for (const u of uids) {
@@ -328,6 +331,23 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     toast('success', t('已改好 {n} 条的顺序。', { n: all.length }));
   };
 
+  // 拖动排序：只在「自定义」排序、看得到整本书的时候能拖。只看到一部分就拖，藏着的那些不知道该排哪
+  const wholeBook = filter === 'all' && !q.trim();
+  const canDrag = managing && sort === 'custom' && wholeBook && list.length > 1;
+  const place = (uid: number, before: number | null) => {
+    const cur = loadedRef.current; // 拖的时候可能重新读过这本书：改手上最新的那份
+    if (!cur?.data || cur.name !== book || !placeEntry(cur.data, uid, before)) return;
+    touch(); void saveBook(cur.name, cur.data, true);
+  };
+  const nudge = (i: number, dir: 1 | -1) => {
+    const uid = ids[i];
+    if (i + dir < 0 || i + dir >= ids.length) return;
+    place(uid, dir < 0 ? ids[i - 1] : ids[i + 2] ?? null);
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"] .rbt-ps-grip`)?.focus());
+  };
+  const pickSort = (v: Sort) => { setSort(v); remember('rbt-wi-sort', v); };
+  const startManaging = () => { setManaging(true); setFresh(new Set()); };
+
   const stopManaging = () => { setManaging(false); setPicked(new Set()); };
   const batch = (fn: (e: WiEntry) => boolean) => { if (!data) return; if (applyAll(data, act, fn)) { touch(); save(true); } };
   const askOrder = () => {
@@ -357,17 +377,23 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     <div class={'rbt-wi' + (narrow || isPhone() ? ' narrow' : '')} data-lint-spacing="ok" ref={rootRef} inert={movesRunning.value > 0} aria-busy={movesRunning.value > 0}>
       {/* 管理时只管条目：书不能换，书的操作也收起来 */}
       <EditorHead book={book} total={total} locked={managing} embedded={embedded} onGone={onGone} onFill={fill} onApplyOrder={() => { void applyOrder(); }} />
-      <ListBar phone={narrow || isPhone()} q={q} setQ={setQ} placeholder={t('搜索条目')} managing={managing} onManage={() => (managing ? stopManaging() : setManaging(true))} noManage={!total}
+      <ListBar phone={narrow || isPhone()} q={q} setQ={setQ} placeholder={t('搜索条目')} managing={managing} onManage={() => (managing ? stopManaging() : startManaging())} noManage={!total}
         add={<Btn disabled={!data} onClick={add}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建条目')}</Btn>}
         sort={<IconPicker icon="fa-arrow-down-wide-short" name={t('排序')} label={t('排序')} title={t('排序：{by}', { by: sortLabel(sort) })}
-          value={sort} onChange={(v) => { setSort(v as Sort); remember('rbt-wi-sort', v); }}
+          value={sort} onChange={(v) => pickSort(v as Sort)}
           options={SORTS.map((s) => ({ value: s, text: sortLabel(s) }))} />}
         filter={filter} onFilter={(f) => { setFilter(f); remember('rbt-wi-filter', f); }}
         filters={FILTERS.filter((f) => f !== 'vector' || hasVector || filter === 'vector').map((f) => ({ value: f, label: `${filterLabel(f)} ${tally[f]}`, dot: f === 'constant' || f === 'keyword' || f === 'vector' ? f : undefined }))} />
 
+      {managing && !canDrag && total > 1 && (
+        <div class="rbt-wi-draghint">{sort !== 'custom'
+          ? <>{t('「自定义」排序可以拖动。')}<LinkBtn onClick={() => pickSort('custom')}>{t('改用自定义')}</LinkBtn></>
+          : !wholeBook && t('清空搜索和筛选后可以拖动。')}</div>
+      )}
+
       {/* 表头：和条目同样的列，每一列都写名字。手机上没有这些列，只留「全部收起」 */}
       {list.length > 0 && (
-        <div class={`rbt-wi-colhead ${managing ? 'pick' : ''}`}>
+        <div class={`rbt-wi-colhead ${managing ? 'pick' : ''} ${canDrag ? 'drag' : ''}`}>
           <span>{managing ? '' : t('开关')}</span>
           <span class="rbt-wi-colname">{t('名称')}{!managing && list.filter((x) => open.has(x.uid)).length >= 2 && <LinkBtn class="rbt-wi-collapse" onClick={() => { setOpen(new Set()); setFresh(new Set()); setOrder((r) => r + 1); }}>{t('全部收起')}</LinkBtn>}</span>
           <span>{t('触发方式')}</span>
@@ -381,8 +407,8 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
         {loading && <Empty busy>{t('正在打开「{name}」', { name: book })}</Empty>}
         {!loading && !total && <Empty>{t('这本世界书暂无条目。')}</Empty>}
         {total > 0 && !list.length && <Empty>{t('没有符合的条目')}</Empty>}
-        {shown.map((e) => (managing
-          ? <PickRowItem key={e.uid} e={e} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
+        {shown.map((e, i) => (managing
+          ? <PickRowItem key={e.uid} e={e} onGrip={canDrag ? (ev) => { if (listRef.current) dragRow(ev, i, listRef.current, list.length, (_from, at) => place(e.uid, ids[at] ?? null)); } : undefined} row={i} onNudge={(d) => nudge(i, d)} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
           : open.has(e.uid)
             ? <EntryCard key={e.uid} e={e} book={book} edit={edit} onClose={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />
             : <EntryRow key={e.uid} narrow={narrow} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}
@@ -807,10 +833,12 @@ function MoveTo({ book, open, onClose, onPick, children }: { book: string; open:
   );
 }
 
-function PickRowItem({ e, picked, onPick }: { e: WiEntry; picked: boolean; onPick: () => void }) {
+/** 管理时的一行。onGrip：能拖的时候右边有把手 */
+function PickRowItem({ e, picked, onPick, onGrip, row, onNudge }: { e: WiEntry; picked: boolean; onPick: () => void; onGrip?: (ev: PointerEvent) => void; row: number; onNudge: (dir: 1 | -1) => void }) {
   const p = chance(e);
   return (
-    <button type="button" role="listitem" aria-pressed={picked} class={'rbt-wi-row pick' + (e.disable ? ' off' : '') + (picked ? ' picked' : '')} onClick={onPick}>
+    <div class={'rbt-wi-pickwrap' + (onGrip ? ' drag' : '')} role="listitem" data-row={row} data-uid={e.uid}>
+    <button type="button" aria-pressed={picked} class={'rbt-wi-row pick' + (e.disable ? ' off' : '') + (picked ? ' picked' : '')} onClick={onPick}>
       <span class={`rbt-mbar-check ${picked ? 'all' : 'none'}`} aria-hidden="true">{picked && <i class="fa-solid fa-check" />}</span>
       <span class="rbt-wi-main">
         <span class="rbt-wi-title"><span class="rbt-wi-name">{titleOf(e)}</span>{p < 100 && <span class="rbt-wi-prob">{p}%</span>}</span>
@@ -819,6 +847,8 @@ function PickRowItem({ e, picked, onPick }: { e: WiEntry; picked: boolean; onPic
       <RowMeta e={e} />
       <span class="rbt-side-st">{e.disable ? t('已关闭') : t('已开启')}</span>
     </button>
+    {onGrip && <DragGrip name={titleOf(e)} onStart={onGrip} onNudge={onNudge} />}
+    </div>
   );
 }
 

@@ -116,10 +116,11 @@ export function filterLabel(f: Filter): string {
   return { all: t('全部'), on: t('已开启'), off: t('已关闭'), constant: t('常驻'), keyword: t('关键字'), vector: t('向量') }[f];
 }
 
-export type Sort = 'order' | 'order-asc' | 'title' | 'title-desc' | 'long' | 'short' | 'depth' | 'depth-asc' | 'chance' | 'chance-asc' | 'newest' | 'oldest';
-export const SORTS: Sort[] = ['order', 'order-asc', 'title', 'title-desc', 'long', 'short', 'depth', 'depth-asc', 'chance', 'chance-asc', 'newest', 'oldest'];
+export type Sort = 'custom' | 'order' | 'order-asc' | 'title' | 'title-desc' | 'long' | 'short' | 'depth' | 'depth-asc' | 'chance' | 'chance-asc' | 'newest' | 'oldest';
+export const SORTS: Sort[] = ['custom', 'order', 'order-asc', 'title', 'title-desc', 'long', 'short', 'depth', 'depth-asc', 'chance', 'chance-asc', 'newest', 'oldest'];
 export function sortLabel(s: Sort): string {
   return {
+    custom: t('自定义@@排序'),
     order: t('顺序 大→小'), 'order-asc': t('顺序 小→大'), title: t('标题 A→Z'), 'title-desc': t('标题 Z→A'),
     long: t('内容 长→短'), short: t('内容 短→长'), depth: t('深度 大→小'), 'depth-asc': t('深度 小→大'),
     chance: t('触发概率 高→低'), 'chance-asc': t('触发概率 低→高'), newest: t('最新添加'), oldest: t('最早添加'),
@@ -174,6 +175,7 @@ export function visibleEntries(data: WiData | null | undefined, opts: { q: strin
   const list = Object.values(data.entries).filter((e) => e && matchFilter(e, opts.filter) && matchQuery(e, opts.q));
   const byUid = (a: WiEntry, b: WiEntry) => a.uid - b.uid;
   switch (opts.sort) {
+    case 'custom': list.sort((a, b) => shownAt(a) - shownAt(b) || num(b.order) - num(a.order) || byUid(a, b)); break;
     case 'title': list.sort((a, b) => collator.compare(titleOf(a), titleOf(b)) || byUid(a, b)); break;
     case 'title-desc': list.sort((a, b) => collator.compare(titleOf(b), titleOf(a)) || byUid(a, b)); break;
     case 'long': list.sort((a, b) => len(b) - len(a) || byUid(a, b)); break;
@@ -188,6 +190,30 @@ export function visibleEntries(data: WiData | null | undefined, opts: { q: strin
     default: list.sort((a, b) => num(b.order) - num(a.order) || byUid(a, b));
   }
   return list;
+}
+
+/** 酒馆「自定义」排序里的位置（displayIndex）；没拖过的用编号，和酒馆一样。只管显示，不影响发给 AI 的先后 */
+function shownAt(e: WiEntry): number { const n = Number(e.displayIndex ?? e.uid); return Number.isFinite(n) ? n : e.uid; }
+
+/** 「自定义」排序里排在最后的位置：新建、搬过来的条目用 */
+export function lastPlace(data: WiData): number {
+  return Object.values(data.entries ?? {}).reduce((m, e) => (e ? Math.max(m, shownAt(e)) : m), -1) + 1;
+}
+
+/**
+ * 「自定义」排序里把一条放到 before 前面（null 是放到最后），整本书的位置重新从 0 编。
+ * 按这本书现在的样子算，不按画出来的第几行：拖的时候别处可能刚改过这本书。返回有没有变。
+ */
+export function placeEntry(data: WiData, uid: number, before: number | null): boolean {
+  const list = visibleEntries(data, { q: '', filter: 'all', sort: 'custom' });
+  const e = data.entries?.[uid];
+  if (!e || before === uid) return false;
+  const rest = list.filter((x) => x !== e);
+  const at = before === null ? rest.length : rest.findIndex((x) => x.uid === before);
+  if (at < 0 || list[at] === e) return false;
+  rest.splice(at, 0, e);
+  rest.forEach((x, i) => { x.displayIndex = i; });
+  return true;
 }
 
 function num(v: unknown): number { const n = Number(v); return Number.isFinite(n) ? n : 0; }

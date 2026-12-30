@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAll, chance, counts, fillTitles, ops, orderFromList, POS, positionChoices, positionLabel, ROLE, splitKeys, titleOf, triggerOf, visibleEntries, type Sort, type WiData, type WiEntry } from './model';
+import { applyAll, chance, counts, fillTitles, lastPlace, ops, placeEntry, orderFromList, POS, positionChoices, positionLabel, ROLE, splitKeys, titleOf, triggerOf, visibleEntries, type Sort, type WiData, type WiEntry } from './model';
 
 function entry(uid: number, p: Partial<WiEntry> = {}): WiEntry {
   return { uid, key: [], comment: '', content: '', constant: false, vectorized: false, disable: false, order: 100, position: 1, depth: 4, role: 0, probability: 100, useProbability: true, ...p };
@@ -103,5 +103,30 @@ describe('sorting and book tools', () => {
     const list = visibleEntries(d, { q: '', filter: 'all', sort: 'title' });
     orderFromList(list);
     expect(list.map((e) => e.order)).toEqual([3, 2, 1]);
+  });
+});
+
+describe('custom order (SillyTavern displayIndex)', () => {
+  const uids = (d: WiData) => visibleEntries(d, { q: '', filter: 'all', sort: 'custom' }).map((e) => e.uid);
+  it('uses displayIndex, uid when missing, then order high first', () => {
+    expect(uids(book(entry(0, { displayIndex: 5 }), entry(1), entry(2, { displayIndex: 0 })))).toEqual([2, 1, 0]);
+    expect(uids(book(entry(0, { displayIndex: 1, order: 10 }), entry(1, { displayIndex: 1, order: 90 })))).toEqual([1, 0]);
+  });
+  it('places an entry before another, or last, and leaves order alone', () => {
+    const d = book(entry(0, { order: 7 }), entry(1), entry(2), entry(3));
+    expect(placeEntry(d, 3, 1)).toBe(true); expect(uids(d)).toEqual([0, 3, 1, 2]);
+    expect(placeEntry(d, 0, null)).toBe(true); expect(uids(d)).toEqual([3, 1, 2, 0]);
+    expect(placeEntry(d, 3, 2)).toBe(true); expect(uids(d)).toEqual([1, 3, 2, 0]);
+    expect(Object.values(d.entries).map((e) => e.displayIndex).sort()).toEqual([0, 1, 2, 3]);
+    expect(d.entries[0].order).toBe(7);
+  });
+  it('does nothing when dropped in place or when an entry is gone', () => {
+    const d = book(entry(0), entry(1), entry(2));
+    expect([placeEntry(d, 1, 1), placeEntry(d, 1, 2), placeEntry(d, 2, null), placeEntry(d, 9, 0), placeEntry(d, 1, 9)]).toEqual([false, false, false, false, false]);
+    expect(d.entries[0].displayIndex).toBeUndefined();
+  });
+  it('gives new entries the last place', () => {
+    expect(lastPlace(book())).toBe(0);
+    expect(lastPlace(book(entry(0, { displayIndex: 9 }), entry(12)))).toBe(13);
   });
 });
