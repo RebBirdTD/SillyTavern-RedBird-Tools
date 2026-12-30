@@ -2,6 +2,7 @@
  * 「加到快速回复栏」：输入框上方那排多一个按钮，点了打开面板。只在界面上加，不写进玩家的快速回复集。
  * 酒馆切换聊天、改快速回复时会把整排删掉重建，酒馆助手也会换掉它自己造的那排：看着输入框，按钮不在该在的地方就放回去。
  * 按钮从头到尾是同一个元素，只会被挪动，所以不会重复。
+ * 开着「合并」时和快速回复在同一组：别的扩展收起整组，它跟着收起，不移到外面（用户定的）。
  * 别的收纳脚本把它挪到自己那里时，随它去：抢回来会没完没了地互相挪。它不在页面上了才放回来。
  */
 import { signal } from '@preact/signals';
@@ -37,13 +38,9 @@ function make(open: () => void): HTMLElement {
   return group;
 }
 
-const isOff = (e: Element): boolean => getComputedStyle(e).display === 'none';
-/** 开着「合并」时放在酒馆的那一组里。别的扩展（QR 助手这类收纳）藏起整组，或者只藏里面的按钮，就不能待在里面 */
-const stuck = (): boolean => { const p = button?.parentElement; return !!p?.matches('[id="qr--bar"] > .qr--buttons, #qr--popout > .qr--body > .qr--buttons') && (isOff(p) || isOff(button!)); };
-
 /** 弹出窗口 › 酒馆（或酒馆助手）的那排 › 都没有时自己放一排 */
-function home(form: Element, outside: boolean): Element {
-  const inner = (box: Element) => { if (outside) return null; const e = box.querySelector(':scope > .qr--buttons:not(.rbt-orb-qr)'); return e && !isOff(e) ? e : null; };
+function home(form: Element): Element {
+  const inner = (box: Element) => box.querySelector(':scope > .qr--buttons:not(.rbt-orb-qr)');
   const combined = !!document.querySelector<HTMLInputElement>('#qr--isCombined')?.checked;
   const pop = document.querySelector('#qr--popout > .qr--body');
   if (pop) return (combined && inner(pop)) || pop;
@@ -57,9 +54,8 @@ function home(form: Element, outside: boolean): Element {
 
 function place(): void {
   const form = document.getElementById('send_form');
-  const out = stuck();
-  if (!button || !form || (button.isConnected && button.parentElement !== ownRow && !out)) return;
-  const to = home(form, out);
+  if (!button || !form || (button.isConnected && button.parentElement !== ownRow)) return;
+  const to = home(form);
   if (button.parentElement !== to) to.append(button);
   if (ownRow && to !== ownRow) { ownRow.remove(); ownRow = null; }
 }
@@ -86,6 +82,6 @@ export function setQrButton(on: boolean, open: () => void): void {
   // 等这一轮改动做完再放，一轮只放一次
   let due: ReturnType<typeof setTimeout> | undefined;
   watch = new MutationObserver(() => { due ??= setTimeout(() => { due = undefined; place(); }, 0); });
-  watch.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); // class：别的扩展用它藏起整组
+  watch.observe(form, { childList: true, subtree: true });
   watch.observe(document.body, { childList: true }); // 弹出窗口直接放在 body 里
 }
