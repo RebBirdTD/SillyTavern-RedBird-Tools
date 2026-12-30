@@ -1,6 +1,7 @@
 /** 「排查信息」的内容从哪来：都是现在真的在起作用的东西。排版和去隐私在 core/report.ts。 */
 import { effect } from '@preact/signals';
 import { browserName, emptyScope, modelName, plainName, repoLink, type PanelSpot, type ReportData } from '../core/report';
+import { safeValue } from '../core/layoutCheck';
 import { appliedCardTheme, lookLabel, RBT_LOOK } from '../look/cardLook';
 import { QUOTE_COLORS } from '../core/quote';
 import { t } from '../i18n/i18n';
@@ -73,10 +74,11 @@ function toolSettings(red: boolean): [string, string][] {
   const v = (name: string) => css.getPropertyValue(name).trim();
   const s = settings() as { wiEditor?: string; personaEditor?: string; presetEditor?: string };
   const ver = (m?: string) => (m === 'st' ? t('原版') : t('红鸟版'));
-  // 整个界面被美化或浏览器的夜间模式加了滤镜：颜色会全变（反色时小红鸟是青色）
-  const tint = [document.documentElement, document.body, document.getElementById('rbt-shell-root')].map((e) => (e ? getComputedStyle(e).filter : 'none')).filter((f) => f && f !== 'none');
+  // 外层被外部样式加了滤镜：颜色会全变（反色时小红鸟是青色）。网址由 safeValue 去掉
+  const layers: [string, Element | null][] = [[t('整个页面'), document.documentElement], [t('整个页面'), document.body], [t('红鸟界面'), document.getElementById('rbt-shell-root')], [t('聊天工具箱'), document.getElementById('rbt-root')]];
+  const tint = layers.map(([name, e]) => [name, e ? getComputedStyle(e).filter : 'none']).filter(([, f]) => f && f !== 'none').map(([name, f]) => `${name} ${safeValue(f)}`);
   return [
-    ...(tint.length ? [[t('整个界面被加了滤镜'), tint.join(' · ')]] as [string, string][] : []),
+    ...(tint.length ? [[t('被加了滤镜'), tint.join(' · ')]] as [string, string][] : []),
     [t('输入框上方的「悬浮球收纳」按钮'), { off: t('已关闭'), noInput: t('输入框没有显示，没有检查'), gone: t('不在页面上'), hidden: t('在页面上，但没有显示出来'), moved: t('被移到了别处'), shown: t('正常显示') }[qrState()]],
     // 别的美化用酒馆的颜色：两个一样时，对白看着就像没上色
     [t('对白颜色'), red ? label(QUOTE_COLORS, quoteId.value) ?? quoteId.value ?? t('不上色') : t('{quote}，正文 {body}', { quote: v('--SmartThemeQuoteColor'), body: v('--SmartThemeBodyColor') })],
