@@ -10,6 +10,6 @@
   "version": "0.7.32",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "输入框上方的「悬浮球收纳」按钮，现在和其他快速回复按钮一样，可以被收纳快速回复的扩展收进菜单。你也可以随时从魔法棒菜单打开「悬浮球收纳」。",
-  "rbt_whats_new_en": "The Floating buttons entry above the input box now works like your other quick replies: extensions that collect quick replies can move it into their menu. You can always open it from the magic wand menu too."
+  "rbt_whats_new": "输入框上方的「悬浮球收纳」按钮，现在和其他快速回复按钮一样，可以被收纳快速回复的扩展收进菜单。你也可以从魔法棒菜单打开「悬浮球收纳」。",
+  "rbt_whats_new_en": "The \"Floating button manager\" button above the input box now works like your other quick replies: extensions that collect quick replies can move it into their menu. You can also open it from the magic wand menu."
 }

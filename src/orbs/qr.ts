@@ -22,12 +22,16 @@ let button: HTMLElement | null = null;
 let ownRow: HTMLElement | null = null;
 let watch: MutationObserver | null = null;
 
+const ID = 'rbt-orbs-qr';
+const GROUP = 'qr--buttons rbt-orb-qr';
+
 function make(open: () => void): HTMLElement {
   const group = document.createElement('div');
-  group.className = 'qr--buttons rbt-orb-qr';
+  group.className = GROUP;
+  group.id = ID; // 登记的是整组：收纳扩展按组显示和隐藏，真的快速回复集也是整组
+  group.addEventListener('click', open); // 它的菜单点的也是登记的这个元素
   const b = document.createElement('div');
   b.className = 'qr--button menu_button interactable';
-  b.id = ID;
   b.title = t('悬浮球收纳');
   b.tabIndex = 0;
   b.setAttribute('role', 'button');
@@ -35,12 +39,10 @@ function make(open: () => void): HTMLElement {
   label.className = 'qr--button-label';
   label.textContent = t('悬浮球收纳');
   b.append(label);
-  b.addEventListener('click', open);
   group.append(b);
   return group;
 }
 
-const ID = 'rbt-orbs-qr';
 /**
  * 登记给收纳快速回复的扩展（QR 助手公开的接口，见它的使用说明）：它收起快速回复时，这个按钮也列进它的菜单、能加白名单，和真的快速回复一样。
  * 它只认真的快速回复集和登记过的；不登记，整组收起后哪里都找不到这个按钮。没装它时只是多一个没人读的数组。
@@ -69,7 +71,7 @@ function place(): void {
   const form = document.getElementById('send_form');
   if (!button || !form || (button.isConnected && button.parentElement !== ownRow)) return;
   const to = home(form);
-  if (button.parentElement !== to) to.append(button);
+  if (button.parentElement !== to) { button.className = GROUP; to.append(button); } // 真的快速回复每次都是重建的：别的扩展加在上面的隐藏标记不带到新位置
   if (ownRow && to !== ownRow) { ownRow.remove(); ownRow = null; }
 }
 
