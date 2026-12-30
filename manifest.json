@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.30",
+  "version": "0.7.31",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "正则可以分组了：在「扩展·正则」点「管理」，勾选正则，再点「更多 › 移到分组」。整组可以一起启用、停用，也可以拖动排序。切换世界书、切换预设的列表会按你建的文件夹分开列。悬浮球隐藏后，点一次眼睛图标就会重新显示。",
-  "rbt_whats_new_en": "You can now group regexes: in Extensions › Regex, select Manage, pick regexes, then More › Move to group. Turn a whole group on or off, or drag to reorder. Lorebook and preset pickers now follow the folders you made. A hidden floating button comes back with one tap on the eye icon."
+  "rbt_whats_new": "可以防止误触发送和停止了：在「扩展 › 红鸟工具箱 › 聊天」里打开「防止误触发送和停止」。输入框空着时点发送、AI 生成时点停止，都要点两次才执行。默认关闭；写了字以后，还是点一次就发送。",
+  "rbt_whats_new_en": "New option to prevent accidental taps: turn on \"Prevent accidental send and stop\" in Extensions › RedBird Toolbox › Chat. Sending with an empty box and stopping a reply then take two taps. It is off by default, and a message with text still sends with one tap."
 }
