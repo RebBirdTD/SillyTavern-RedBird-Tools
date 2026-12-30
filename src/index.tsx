@@ -182,7 +182,7 @@ function addSettingsDrawer(): void {
             ${row('rbt_auto_world', t('自动导入卡里自带的世界书'), t('打开聊天时导入，并绑到这张卡上'))}
             <div class="rbt-set-item">
               <span class="rbt-set-text"><span>${t('语言')}</span><small>${t('换了以后页面会刷新')}</small></span>
-              <select class="text_pole rbt-set-select" id="rbt_lang">
+              <select class="text_pole rbt-set-select" id="rbt_lang" aria-label="${t('语言')}">
                 <option value="auto">${t('跟随酒馆')}</option>
                 <option value="zh">中文</option>
                 <option value="en">English</option>

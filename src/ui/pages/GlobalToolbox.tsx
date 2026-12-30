@@ -324,7 +324,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, art
         {!searching && groups.filter((g) => g.series).map((g) => (
           <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={() => allNames.filter((n) => sourceFor(kind, n).series === g.series).length} mark={g.names.some((n) => now.includes(n)) ? <NowTag /> : undefined} managing={managing} onToggle={() => redraw((v) => v + 1)}>{ahead(g.names).map(row)}</Folder>
         ))}
-        <SideRows list={searching ? names : loose} render={row} />
+        <SideRows list={searching ? ahead(names) : loose} render={row} />
         {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('暂无{label}', { label })}</Empty>}
       </div>
       {managing && (
