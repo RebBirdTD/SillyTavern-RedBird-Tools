@@ -35,7 +35,8 @@ export function showRegexPanel(scope?: RxScope): void {
 export function showExtension(key: string): void {
   extTab.value = 'ext';
   extSel.value = key;
-  extDetail.value = true;
   closeSheet();
+  // 放在关掉工具箱之后：关掉时会清掉它（mount.ts），手机上就只看到列表
+  extDetail.value = true;
   openDrawer('extensions');
 }

@@ -63,7 +63,7 @@ import { installWorldEditor } from './wi/mount';
 import { installPersonaPanel } from './persona/mount';
 import { installExtPanel } from './ext/mount';
 import { installPresetPanel } from './preset/mount';
-import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
+import { installMesActions } from './shell/mesActions';
 import { installBarMenus } from './shell/barMenus';
 import { installMesMenu } from './shell/mesMenu';
 import { installMenuSwitches, menuPicked, MENUS, setMenusPicked } from './shell/menuLayout';

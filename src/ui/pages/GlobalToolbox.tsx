@@ -23,7 +23,7 @@ import { openDrawer } from '../../shell/drawers';
 import { shortSaveName } from '../../shell/recent';
 import { openBookInEditor } from '../../shell/worldNote';
 import { Empty, NavRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tip, pickState } from '../common';
-import { BookFaces, bookOwner, WiEditor, WorldSettingsButton } from '../../wi/Editor';
+import { BookFaces, bookOwner, groupBooks, WiEditor, WorldSettingsButton } from '../../wi/Editor';
 import { bookActions, wiTick } from '../../wi/bridge';
 import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, pickedModel, stModelList, type ModelChoice } from '../../tools/model';
@@ -511,6 +511,7 @@ const modelFilter = signal<ModelFilter>('all');
  */
 function ModelsPage() {
   void archiveVersion.value;
+  void envReport.value; // 在酒馆里换了模型时重画
   if (!modelsApply()) return <div class="rbt-page"><Empty>{t('当前 API 不是聊天补全，工具箱不换模型。')}</Empty></div>;
   const back = GLOBAL_TAB_LABELS.models;
   // 只列现在还在的卡（删掉的卡，记录可能还留着）
@@ -525,11 +526,10 @@ function ModelsPage() {
   const isNow = (m: ModelChoice | null) => !!cur && !!m && sameModel(cur, m);
   const nowCard = cards.find((c) => c.avatar === currentCharacter()?.avatar && isNow(c.model));
   const nowPreset = nowCard || !presetBindsConnection() ? undefined : presets.find((p) => p.name === currentPresetName() && isNow(p.m));
-  const lead = <T,>(list: T[], x: T | undefined) => (x ? [x, ...list.filter((y) => y !== x)] : list);
-  const rows = [
-    ...(f !== 'cards' ? lead(presets, nowPreset).map((p) => <NavRow key={`p:${p.name}`} tags={p === nowPreset ? <NowTag /> : undefined} icon={GLOBAL_TAB_ICONS.presets} title={p.name} sub={sub(p.m!)} onClick={() => openDetail({ kind: 'preset', name: p.name }, back)} />) : []),
-    ...(f !== 'presets' ? lead(cards, nowCard).map((c) => <NavRow key={`c:${c.avatar}`} tags={c === nowCard ? <NowTag /> : undefined} img={thumbnailUrl(c.avatar)} title={c.name} sub={sub(c.model)} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back)} />) : []),
-  ];
+  const presetRows = (list: typeof presets) => (f === 'cards' ? [] : list.map((p) => <NavRow key={`p:${p.name}`} tags={p === nowPreset ? <NowTag /> : undefined} icon={GLOBAL_TAB_ICONS.presets} title={p.name} sub={sub(p.m!)} onClick={() => openDetail({ kind: 'preset', name: p.name }, back)} />));
+  const cardRows = (list: typeof cards) => (f === 'presets' ? [] : list.map((c) => <NavRow key={`c:${c.avatar}`} tags={c === nowCard ? <NowTag /> : undefined} img={thumbnailUrl(c.avatar)} title={c.name} sub={sub(c.model)} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back)} />));
+  // 当前的那一行提到整个列表最前面
+  const rows = [...presetRows(presets.filter((p) => p === nowPreset)), ...cardRows(cards.filter((c) => c === nowCard)), ...presetRows(presets.filter((p) => p !== nowPreset)), ...cardRows(cards.filter((c) => c !== nowCard))];
   return (
     <div class="rbt-page">
       <p class="rbt-page-lead">{t('模型优先级：角色卡绑定 > 预设绑定 > 全局设置')}</p>
@@ -695,8 +695,8 @@ function WorldsPage() {
   const back = GLOBAL_TAB_LABELS.worlds;
   const scopes = currentBookScopes();
   const globals = trueGlobalWorlds();
-  // 当前 = 这个聊天的角色卡、存档、人设绑定的；没打开聊天时没有。全局世界书每个聊天都用，只标「全局」
-  const current = ctx().chatId ? [...new Set([...scopes.character, ...scopes.chat, ...scopes.persona])] : [];
+  // 当前 = 这个聊天的角色卡（群聊是各个成员）、存档、人设绑定的；没打开聊天时没有。全局世界书每个聊天都用，只标「全局」
+  const current = ctx().chatId || isTempChat() ? [...new Set([...scopes.character, ...groupBooks(), ...scopes.chat, ...scopes.persona])] : [];
   // 新建、导入好一本后直接打开它
   const show = (n: string) => openItem('world', n, back);
   // 「管理」时只留下面的列表（useOrganize）

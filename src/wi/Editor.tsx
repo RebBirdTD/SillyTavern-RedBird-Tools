@@ -493,7 +493,7 @@ function BookBio({ book, total, onOpen }: { book: string; total: number; onOpen?
 }
 
 /** 群聊里各个成员的角色卡用的世界书 */
-function groupBooks(): string[] {
+export function groupBooks(): string[] {
   const c = ctx();
   const g = c.groupId ? (c.groups ?? []).find((x: Any) => x.id === c.groupId) : null;
   return (g?.members ?? []).flatMap((avatar: string) => {
