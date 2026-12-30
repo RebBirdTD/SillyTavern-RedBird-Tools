@@ -175,7 +175,7 @@ export function visibleEntries(data: WiData | null | undefined, opts: { q: strin
   const list = Object.values(data.entries).filter((e) => e && matchFilter(e, opts.filter) && matchQuery(e, opts.q));
   const byUid = (a: WiEntry, b: WiEntry) => a.uid - b.uid;
   switch (opts.sort) {
-    case 'custom': list.sort((a, b) => shownAt(a) - shownAt(b) || num(b.order) - num(a.order) || byUid(a, b)); break;
+    case 'custom': list.sort((a, b) => shownAt(a) - shownAt(b) || num(b.order ?? 100) - num(a.order ?? 100) || byUid(a, b)); break;
     case 'title': list.sort((a, b) => collator.compare(titleOf(a), titleOf(b)) || byUid(a, b)); break;
     case 'title-desc': list.sort((a, b) => collator.compare(titleOf(b), titleOf(a)) || byUid(a, b)); break;
     case 'long': list.sort((a, b) => len(b) - len(a) || byUid(a, b)); break;
@@ -193,7 +193,7 @@ export function visibleEntries(data: WiData | null | undefined, opts: { q: strin
 }
 
 /** 酒馆「自定义」排序里的位置（displayIndex）；没拖过的用编号，和酒馆一样。只管显示，不影响发给 AI 的先后 */
-function shownAt(e: WiEntry): number { const n = Number(e.displayIndex ?? e.uid); return Number.isFinite(n) ? n : e.uid; }
+export function shownAt(e: WiEntry): number { const n = Number(e.displayIndex ?? e.uid); return Number.isFinite(n) ? n : e.uid; }
 
 /** 「自定义」排序里排在最后的位置：新建、搬过来的条目用 */
 export function lastPlace(data: WiData): number {
@@ -212,8 +212,15 @@ export function placeEntry(data: WiData, uid: number, before: number | null): bo
   const at = before === null ? rest.length : rest.findIndex((x) => x.uid === before);
   if (at < 0 || list[at] === e) return false;
   rest.splice(at, 0, e);
-  rest.forEach((x, i) => { x.displayIndex = i; });
+  // 位置没变的不写：酒馆按整条内容认正在生效的黏性、冷却，多写一个字段它就认不出来了
+  rest.forEach((x, i) => { if (shownAt(x) !== i) x.displayIndex = i; });
   return true;
+}
+
+/** 两份书在「自定义」排序里的先后一样 */
+export function samePlaces(a: WiData, b: WiData): boolean {
+  const x = visibleEntries(a, { q: '', filter: 'all', sort: 'custom' }), y = visibleEntries(b, { q: '', filter: 'all', sort: 'custom' });
+  return x.length === y.length && x.every((e, i) => e.uid === y[i].uid);
 }
 
 function num(v: unknown): number { const n = Number(v); return Number.isFinite(n) ? n : 0; }

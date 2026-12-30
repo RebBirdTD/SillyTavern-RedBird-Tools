@@ -32,7 +32,7 @@ import { homeActive } from '../shell/Shell';
 import { openDetail, openGlobal } from '../ui/views';
 import { currentBookScopes } from '../tools/flow/capture';
 import {
-  applyAll, chance, counts, filterCounts, FILTERS, filterLabel, fillTitles, lastPlace, ops, placeEntry, orderFromList, POS, positionChoices, positionLabel, samePos, SORTS, sortLabel, splitKeys,
+  applyAll, chance, counts, filterCounts, FILTERS, filterLabel, fillTitles, lastPlace, ops, placeEntry, samePlaces, shownAt, orderFromList, POS, positionChoices, positionLabel, samePos, SORTS, sortLabel, splitKeys,
   titleOf, triggerOf, visibleEntries, type Filter, type PosChoice, type Sort, type Trigger, type WiData, type WiEntry,
 } from './model';
 import {
@@ -114,6 +114,8 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>(() => remembered('rbt-wi-filter', 'all', FILTERS));
   const [sort, setSort] = useState<Sort>(() => remembered('rbt-wi-sort', 'order', SORTS));
+  const sortRef = useRef(sort);
+  sortRef.current = sort;
   const [open, setOpen] = useState<Set<number>>(new Set());
   // 刚新建、刚复制的条目：排在最上面，收起后再回到它按排序该在的位置（不然可能排到很后面、看起来像没反应）
   const [fresh, setFresh] = useState<Set<number>>(new Set());
@@ -135,7 +137,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       if (!d && fixed && !bookNames().includes(fixed)) { onGone?.(); return; }
       // 同一本书重新读（比如打字后酒馆存完了）：条目没增减就不重新筛选、排序，正在改的那条不跳、不消失
       const prev = loadedRef.current;
-      const same = !!(prev && prev.name === book && prev.data && d && sameUids(prev.data, d));
+      const same = !!(prev && prev.name === book && prev.data && d && sameUids(prev.data, d) && (sortRef.current !== 'custom' || samePlaces(prev.data, d)));
       setLoaded({ name: book, data: d });
       touch(!same);
     });
@@ -226,6 +228,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
     if (!book || !data) return;
     const nu = duplicateEntry(data, uid);
     if (nu === null) return;
+    data.entries[nu].displayIndex = shownAt(data.entries[uid]); // 排在原来那条旁边
     setFresh((s) => new Set(s).add(nu));
     setOpen((s) => new Set(s).add(nu));
     scrollTop();
@@ -334,16 +337,25 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   // 拖动排序：只在「自定义」排序、看得到整本书的时候能拖。只看到一部分就拖，藏着的那些不知道该排哪
   const wholeBook = filter === 'all' && !q.trim();
   const canDrag = managing && sort === 'custom' && wholeBook && list.length > 1;
-  const place = (uid: number, before: number | null) => {
-    const cur = loadedRef.current; // 拖的时候可能重新读过这本书：改手上最新的那份
-    if (!cur?.data || cur.name !== book || !placeEntry(cur.data, uid, before)) return;
-    touch(); void saveBook(cur.name, cur.data, true);
+  // 拖的时候列表可能变了（别处加了、删了条目）：落在第几行按现在画着的算
+  const idsRef = useRef(ids);
+  idsRef.current = ids;
+  // 先拿酒馆手上最新的那份再改：别处刚改过这本书、还在存的时候，用旧的那份存会盖掉它。一次排一条
+  const placing = useRef<Promise<void>>(Promise.resolve());
+  const place = (uid: number, before: number | null, now = true) => {
+    placing.current = placing.current.then(async () => {
+      const latest = await loadBook(book);
+      if (!latest || bookRef.current !== book || !placeEntry(latest, uid, before)) return;
+      setLoaded({ name: book, data: latest });
+      touch(); void saveBook(book, latest, now);
+    }).catch((e) => { console.error('[RedBird] reorder failed', e); });
+    return placing.current;
   };
+  // 按住方向键会连着移很多步：停下来再写文件，不一步存一次
   const nudge = (i: number, dir: 1 | -1) => {
     const uid = ids[i];
     if (i + dir < 0 || i + dir >= ids.length) return;
-    place(uid, dir < 0 ? ids[i - 1] : ids[i + 2] ?? null);
-    requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"] .rbt-ps-grip`)?.focus());
+    void place(uid, dir < 0 ? ids[i - 1] : ids[i + 2] ?? null, false).then(() => requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"] .rbt-ps-grip`)?.focus()));
   };
   const pickSort = (v: Sort) => { setSort(v); remember('rbt-wi-sort', v); };
   const startManaging = () => { setManaging(true); setFresh(new Set()); };
@@ -408,7 +420,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
         {!loading && !total && <Empty>{t('这本世界书暂无条目。')}</Empty>}
         {total > 0 && !list.length && <Empty>{t('没有符合的条目')}</Empty>}
         {shown.map((e, i) => (managing
-          ? <PickRowItem key={e.uid} e={e} onGrip={canDrag ? (ev) => { if (listRef.current) dragRow(ev, i, listRef.current, list.length, (_from, at) => place(e.uid, ids[at] ?? null)); } : undefined} row={i} onNudge={(d) => nudge(i, d)} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
+          ? <PickRowItem key={e.uid} e={e} onGrip={canDrag ? (ev) => { if (listRef.current) dragRow(ev, i, listRef.current, list.length, (_from, at) => { void place(e.uid, idsRef.current[at] ?? null); }); } : undefined} row={i} onNudge={(d) => nudge(i, d)} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
           : open.has(e.uid)
             ? <EntryCard key={e.uid} e={e} book={book} edit={edit} onClose={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />
             : <EntryRow key={e.uid} narrow={narrow} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}

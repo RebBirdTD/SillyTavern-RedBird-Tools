@@ -35,6 +35,7 @@ export function dragRow(e: PointerEvent, from: number, box: HTMLElement, total: 
     line.style.transform = `translateY(${top - area.top}px)`;
   };
   const tick = () => {
+    if (!grip.isConnected) { stop(false); return; } // 拖着的这一行没了（别处删了它）：收不到松手，不能一直滚
     const b = scroller.getBoundingClientRect();
     const top = box.parentElement?.querySelector('.rbt-ps-tools, .rbt-lb')?.getBoundingClientRect().bottom ?? b.top; // 搜索和筛选停在上面，盖住的地方不算
     const d = y < top + 50 ? -10 : y > b.bottom - 110 ? 10 : 0;
