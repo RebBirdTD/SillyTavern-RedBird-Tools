@@ -131,6 +131,14 @@ describe('custom order (SillyTavern displayIndex)', () => {
     expect([d.entries[2], d.entries[3]].map((e) => 'displayIndex' in e)).toEqual([false, false]);
     expect(samePlaces(d, book(entry(0), entry(1), entry(2), entry(3)))).toBe(false);
   });
+  it('keeps gaps and frees up duplicates', () => {
+    const d = book(entry(0), entry(1), entry(3));
+    placeEntry(d, 1, 0);
+    expect(uids(d)).toEqual([1, 0, 3]); expect('displayIndex' in d.entries[3]).toBe(false);
+    const same = book(...[0, 1, 2, 3].map((u) => entry(u, { displayIndex: 4 })));
+    placeEntry(same, 3, 1);
+    expect(uids(same)).toEqual([0, 3, 1, 2]);
+  });
   it('gives new entries the last place', () => {
     expect(lastPlace(book())).toBe(0);
     expect(lastPlace(book(entry(0, { displayIndex: 9 }), entry(12)))).toBe(13);

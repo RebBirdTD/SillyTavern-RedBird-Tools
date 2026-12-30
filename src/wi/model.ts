@@ -175,7 +175,7 @@ export function visibleEntries(data: WiData | null | undefined, opts: { q: strin
   const list = Object.values(data.entries).filter((e) => e && matchFilter(e, opts.filter) && matchQuery(e, opts.q));
   const byUid = (a: WiEntry, b: WiEntry) => a.uid - b.uid;
   switch (opts.sort) {
-    case 'custom': list.sort((a, b) => shownAt(a) - shownAt(b) || num(b.order ?? 100) - num(a.order ?? 100) || byUid(a, b)); break;
+    case 'custom': list.sort((a, b) => shownAt(a) - shownAt(b) || num(b.order === undefined ? 100 : b.order) - num(a.order === undefined ? 100 : a.order) || byUid(a, b)); break;
     case 'title': list.sort((a, b) => collator.compare(titleOf(a), titleOf(b)) || byUid(a, b)); break;
     case 'title-desc': list.sort((a, b) => collator.compare(titleOf(b), titleOf(a)) || byUid(a, b)); break;
     case 'long': list.sort((a, b) => len(b) - len(a) || byUid(a, b)); break;
@@ -201,7 +201,9 @@ export function lastPlace(data: WiData): number {
 }
 
 /**
- * 「自定义」排序里把一条放到 before 前面（null 是放到最后），整本书的位置重新从 0 编。
+ * 「自定义」排序里把一条放到 before 前面（null 是放到最后）。
+ * 还用原来那些位置，只是换了谁占哪个；有重复的才往后挪开。没动到的条目不写：
+ * 酒馆按整条内容认正在生效的黏性、冷却，位置一变它就认不出来了。
  * 按这本书现在的样子算，不按画出来的第几行：拖的时候别处可能刚改过这本书。返回有没有变。
  */
 export function placeEntry(data: WiData, uid: number, before: number | null): boolean {
@@ -212,8 +214,9 @@ export function placeEntry(data: WiData, uid: number, before: number | null): bo
   const at = before === null ? rest.length : rest.findIndex((x) => x.uid === before);
   if (at < 0 || list[at] === e) return false;
   rest.splice(at, 0, e);
-  // 位置没变的不写：酒馆按整条内容认正在生效的黏性、冷却，多写一个字段它就认不出来了
-  rest.forEach((x, i) => { if (shownAt(x) !== i) x.displayIndex = i; });
+  let last = -Infinity;
+  const places = list.map((x) => (last = Math.max(shownAt(x), last + 1)));
+  rest.forEach((x, i) => { if (shownAt(x) !== places[i]) x.displayIndex = places[i]; });
   return true;
 }
 

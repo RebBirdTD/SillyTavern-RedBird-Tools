@@ -82,7 +82,8 @@ export async function flushBook(): Promise<void> {
   clearTimeout(typeTimer);
   const u = unsaved;
   unsaved = null;
-  if (u && bookNames().includes(u.name)) void write(u.name, u.data);
+  // 写酒馆手上最新的那份（里面已经有我们改的）：等的这一会儿别处也改了这本书的话，写我们当时那份会盖掉它
+  if (u && bookNames().includes(u.name)) void write(u.name, loaded.worldInfo?.worldInfoCache?.get?.(u.name) ?? u.data);
   await Promise.allSettled([...writing]);
 }
 

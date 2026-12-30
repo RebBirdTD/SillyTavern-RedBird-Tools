@@ -420,7 +420,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
         {!loading && !total && <Empty>{t('这本世界书暂无条目。')}</Empty>}
         {total > 0 && !list.length && <Empty>{t('没有符合的条目')}</Empty>}
         {shown.map((e, i) => (managing
-          ? <PickRowItem key={e.uid} e={e} onGrip={canDrag ? (ev) => { if (listRef.current) dragRow(ev, i, listRef.current, list.length, (_from, at) => { void place(e.uid, idsRef.current[at] ?? null); }); } : undefined} row={i} onNudge={(d) => nudge(i, d)} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
+          ? <PickRowItem key={e.uid} e={e} onGrip={canDrag ? (ev) => { if (listRef.current) dragRow(ev, i, listRef.current, Infinity, (_from, at) => { void place(e.uid, idsRef.current[at] ?? null); }); } : undefined} row={i} onNudge={(d) => nudge(i, d)} picked={picked.has(e.uid)} onPick={() => setPicked((s) => { const x = new Set(s); if (x.has(e.uid)) x.delete(e.uid); else x.add(e.uid); return x; })} />
           : open.has(e.uid)
             ? <EntryCard key={e.uid} e={e} book={book} edit={edit} onClose={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />
             : <EntryRow key={e.uid} narrow={narrow} e={e} book={book} edit={edit} onOpen={() => toggleOpen(e.uid)} onDuplicate={() => duplicate(e.uid)} onMove={(to, keep) => { move([e.uid], to, keep); }} onDelete={() => { void remove([e.uid]); }} />))}
