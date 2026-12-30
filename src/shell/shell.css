@@ -318,7 +318,8 @@ body.rbt-shell.rbt-open-modal::after {
   background: var(--rbd-scrim);
 }
 
-/* 最外层钉在左上角：美化或浏览器给它加滤镜、位移时，里面 fixed 的左栏、弹窗会改成按它定位，不钉住就全掉到屏幕底下。
+/* 最外层钉在左上角：外部样式给它加滤镜、位移时，里面 fixed 的左栏、弹窗会改成按它定位，不钉住就全掉到屏幕底下。
+   只保证位置：那时整块还会降到聊天下面，要改的是加滤镜的那条样式。首页和酒馆的设置照常能用，够玩家去换美化。
    不能用 fixed（自成一层，里面的盖不过酒馆的面板） */
 #rbt-shell-root, #rbt-root { position: absolute; top: 0; left: 0; }
 

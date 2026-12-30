@@ -29,7 +29,8 @@ function make(open: () => void): HTMLElement {
   const group = document.createElement('div');
   group.className = GROUP;
   group.id = ID; // 登记的是整组：收纳扩展按组显示和隐藏，真的快速回复集也是整组
-  group.addEventListener('click', open); // 它的菜单点的也是登记的这个元素
+  // 它的菜单点的也是登记的这个元素。手指点到按钮旁边的空白不算（原版界面里这一组占满一整行）
+  group.addEventListener('click', (e) => { if (e.target === group && !e.isTrusted) open(); });
   const b = document.createElement('div');
   b.className = 'qr--button menu_button interactable';
   b.title = t('悬浮球收纳');
@@ -39,6 +40,7 @@ function make(open: () => void): HTMLElement {
   label.className = 'qr--button-label';
   label.textContent = t('悬浮球收纳');
   b.append(label);
+  b.addEventListener('click', open);
   group.append(b);
   return group;
 }
