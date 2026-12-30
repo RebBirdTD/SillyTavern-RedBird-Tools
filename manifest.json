@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.31",
+  "version": "0.7.32",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "可以防止误触发送和停止了：在「扩展 › 红鸟工具箱 › 聊天」里打开「防止误触发送和停止」。输入框空着时点发送、AI 生成时点停止，都要点两次才执行。默认关闭；写了字，或者最后一条是你自己的消息时，还是点一次就发送。",
-  "rbt_whats_new_en": "New option to prevent accidental taps: turn on \"Prevent accidental send and stop\" in Extensions › RedBird Toolbox › Chat. Sending with an empty box and stopping a reply then take two taps. It is off by default, and one tap still sends when you have typed something or the last message is yours."
+  "rbt_whats_new": "输入框上方的「悬浮球收纳」按钮，现在和其他快速回复按钮一样，可以被收纳快速回复的扩展收进菜单。你也可以随时从魔法棒菜单打开「悬浮球收纳」。",
+  "rbt_whats_new_en": "The Floating buttons entry above the input box now works like your other quick replies: extensions that collect quick replies can move it into their menu. You can always open it from the magic wand menu too."
 }
