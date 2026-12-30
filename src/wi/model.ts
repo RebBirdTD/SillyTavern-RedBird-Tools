@@ -214,8 +214,10 @@ export function placeEntry(data: WiData, uid: number, before: number | null): bo
   const at = before === null ? rest.length : rest.findIndex((x) => x.uid === before);
   if (at < 0 || list[at] === e) return false;
   rest.splice(at, 0, e);
-  let last = -Infinity;
-  const places = list.map((x) => (last = Math.max(shownAt(x), last + 1)));
+  // 只动从原来的地方到新地方这一段；放不下（有重复的）才把后面的往后挪，挪到有空位为止
+  const places = list.map(shownAt), from = list.indexOf(e), lo = Math.min(from, at), hi = Math.max(from, at);
+  let last = lo > 0 ? places[lo - 1] : -Infinity;
+  for (let i = lo; i < places.length && (i <= hi || places[i] <= last); i++) last = places[i] = Math.max(places[i], last + 1);
   rest.forEach((x, i) => { if (shownAt(x) !== places[i]) x.displayIndex = places[i]; });
   return true;
 }

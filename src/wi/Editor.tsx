@@ -166,9 +166,9 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   useEffect(() => setN(STEP), [q, filter, sort, book]);
 
   const scrollTop = () => requestAnimationFrame(() => listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  const save = (now: boolean) => { if (book && data) void saveBook(book, data, now); };
+  const save = (now: boolean, changed?: [number, string[]][]) => { if (book && data) void saveBook(book, data, now, changed); };
   // now=false 是打字类的改动：只重画，不重新排序（见上面 rev / order）
-  const edit = (e: WiEntry, patch: Partial<WiEntry>, now = false) => { Object.assign(e, patch); touch(now); save(now); };
+  const edit = (e: WiEntry, patch: Partial<WiEntry>, now = false) => { Object.assign(e, patch); touch(now); save(now, [[e.uid, Object.keys(patch)]]); };
   // 收起一条时重新排一次序（打字时没排）
   const toggleOpen = (uid: number) => {
     setOpen((s) => { const x = new Set(s); if (x.has(uid)) x.delete(uid); else x.add(uid); return x; });
@@ -347,7 +347,7 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
       const latest = await loadBook(book);
       if (!latest || bookRef.current !== book || !placeEntry(latest, uid, before)) return;
       setLoaded({ name: book, data: latest });
-      touch(); void saveBook(book, latest, now);
+      touch(); void saveBook(book, latest, now, Object.values(latest.entries).map((x) => [x.uid, ['displayIndex']]));
     }).catch((e) => { console.error('[RedBird] reorder failed', e); });
     return placing.current;
   };

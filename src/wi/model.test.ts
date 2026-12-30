@@ -135,6 +135,10 @@ describe('custom order (SillyTavern displayIndex)', () => {
     const d = book(entry(0), entry(1), entry(3));
     placeEntry(d, 1, 0);
     expect(uids(d)).toEqual([1, 0, 3]); expect('displayIndex' in d.entries[3]).toBe(false);
+    // 前面有重复的位置，只换最后两条：前面的不碰
+    const dup = book(entry(0), entry(4, { displayIndex: 0 }), entry(1), entry(2), entry(3));
+    placeEntry(dup, 3, 2);
+    expect(uids(dup)).toEqual([0, 4, 1, 3, 2]); expect('displayIndex' in dup.entries[1]).toBe(false);
     const same = book(...[0, 1, 2, 3].map((u) => entry(u, { displayIndex: 4 })));
     placeEntry(same, 3, 1);
     expect(uids(same)).toEqual([0, 3, 1, 2]);

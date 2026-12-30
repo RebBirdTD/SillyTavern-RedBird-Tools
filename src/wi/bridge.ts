@@ -43,7 +43,9 @@ export async function loadBook(name: string): Promise<WiData | null> {
   // 已经不在了（比如刚重命名、刚删掉）：不要去拿，酒馆会当成一本空书缓存起来，再存就又建出一本空的
   if (Array.isArray(loaded.worldInfo?.world_names) && !bookNames().includes(name)) return null;
   const data = await loaded.worldInfo?.loadWorldInfo?.(name);
-  return data && typeof data === 'object' && data.entries ? (data as WiData) : null;
+  if (!data || typeof data !== 'object' || !data.entries) return null;
+  // 刚打的字还没写进文件时，酒馆手上那份可能比我们的旧（它晚到的一次读取会把缓存换回去），带上还没写的那几项
+  return unsaved?.name === name ? putTyped(unsaved.data, data as WiData, unsaved.typed) : (data as WiData);
 }
 
 /** 酒馆原版编辑器现在是不是看得到的那个（没开三栏界面，或者世界书面板选了原版界面） */
@@ -67,7 +69,18 @@ function redrawStLater(name: string): void {
  * 打字类的改动，酒馆等一秒才写进文件；而且所有书共用一个计时器，这一秒里只要存了别的书，这次就被取消、改动就丢了。
  * 所以自己记着「还没写进文件的那本」、自己计时：到点，或者存别的书、换书、关面板、删书、重命名之前，马上写进去。
  */
-let unsaved: { name: string; data: WiData } | null = null;
+let unsaved: { name: string; data: WiData; typed: Typed } | null = null;
+/** 还没写进文件的是哪些条目的哪几项：编号 → 字段 */
+export type Typed = Map<number, Set<string>>;
+/** 把还没写的那几项填进另一份里。那份里没有这条了（别处删了）就不管 */
+export function putTyped(from: WiData, to: WiData, typed: Typed): WiData {
+  if (from === to) return to;
+  for (const [uid, keys] of typed) {
+    const a = from.entries[uid], b = to.entries[uid];
+    if (a && b) for (const k of keys) b[k] = structuredClone(a[k]);
+  }
+  return to;
+}
 let typeTimer: ReturnType<typeof setTimeout> | undefined;
 /** 正在写的（还没等到服务器回话） */
 const writing = new Set<Promise<unknown>>();
@@ -82,8 +95,11 @@ export async function flushBook(): Promise<void> {
   clearTimeout(typeTimer);
   const u = unsaved;
   unsaved = null;
-  // 写酒馆手上最新的那份（里面已经有我们改的）：等的这一会儿别处也改了这本书的话，写我们当时那份会盖掉它
-  if (u && bookNames().includes(u.name)) void write(u.name, loaded.worldInfo?.worldInfoCache?.get?.(u.name) ?? u.data);
+  if (u && bookNames().includes(u.name)) {
+    // 等的这一会儿，别处可能也改了这本书；酒馆手上那份也可能比我们的旧。所以拿它当底，再填上我们改的那几项，两边都不丢
+    const latest = loaded.worldInfo?.worldInfoCache?.get?.(u.name) as WiData | undefined;
+    void write(u.name, latest?.entries ? putTyped(u.data, latest, u.typed) : u.data);
+  }
   await Promise.allSettled([...writing]);
 }
 
@@ -101,13 +117,15 @@ export async function savedEntries(name: string): Promise<WiData['entries'] | nu
 }
 
 /** 存：文字类的改动传 now=false（停下来一会儿再存，连续打字只存一次），开关、批量改传 true。 */
-export async function saveBook(name: string, data: WiData, now: boolean): Promise<void> {
+export async function saveBook(name: string, data: WiData, now: boolean, changed: [uid: number, keys: string[]][] = []): Promise<void> {
   // 不用等：两本书是两个文件
   if (unsaved && unsaved.name !== name) void flushBook();
   clearTimeout(typeTimer);
+  const typed: Typed = unsaved?.name === name ? unsaved.typed : new Map();
   if (now) { unsaved = null; await write(name, data); }
   else {
-    unsaved = { name, data };
+    for (const [uid, keys] of changed) typed.set(uid, new Set([...(typed.get(uid) ?? []), ...keys]));
+    unsaved = { name, data, typed };
     // 让酒馆的缓存马上是新的；真正写文件由下面的计时器来（写的时候酒馆会取消它自己那次）
     await loaded.worldInfo?.saveWorldInfo?.(name, data, false);
     typeTimer = setTimeout(() => { void flushBook(); }, 900);
