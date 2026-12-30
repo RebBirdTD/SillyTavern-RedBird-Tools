@@ -72,12 +72,13 @@ function redrawStLater(name: string): void {
 let unsaved: { name: string; data: WiData; typed: Typed } | null = null;
 /** 还没写进文件的是哪些条目的哪几项：编号 → 字段 */
 export type Typed = Map<number, Set<string>>;
-/** 把还没写的那几项填进另一份里。那份里没有这条了（别处删了）就不管 */
+/** 把还没写的那几项填进另一份里。那份里没有这条（多半是比这条还早的一份）就整条放进去，不丢正在写的东西 */
 export function putTyped(from: WiData, to: WiData, typed: Typed): WiData {
   if (from === to) return to;
   for (const [uid, keys] of typed) {
     const a = from.entries[uid], b = to.entries[uid];
-    if (a && b) for (const k of keys) b[k] = structuredClone(a[k]);
+    if (a && !b) to.entries[uid] = structuredClone(a);
+    else if (a) for (const k of keys) b[k] = structuredClone(a[k]);
   }
   return to;
 }

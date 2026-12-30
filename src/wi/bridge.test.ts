@@ -32,6 +32,13 @@ describe('delayed save', () => {
     await flushBook();
     expect(written.at(-1).entries[0].content).toBe('typed');
   });
+  it('keeps an entry that the older copy does not have yet', async () => {
+    const mine = make(); mine.entries[2] = { uid: 2, content: 'new', order: 1 };
+    await saveBook('A', mine, false, [[2, ['content']]]);
+    cache.set('A', make());
+    await flushBook();
+    expect(written.at(-1).entries[2].content).toBe('new');
+  });
   it('reading the book again includes what is not saved yet, and the newest value wins', async () => {
     const mine = make(); mine.entries[0].content = 'typed';
     await saveBook('A', mine, false, [[0, ['content']]]);

@@ -345,9 +345,11 @@ export function WiEditor({ fixed, embedded, onGone }: { fixed?: string; embedded
   const place = (uid: number, before: number | null, now = true) => {
     placing.current = placing.current.then(async () => {
       const latest = await loadBook(book);
-      if (!latest || bookRef.current !== book || !placeEntry(latest, uid, before)) return;
+      if (!latest || bookRef.current !== book) return;
+      const was = new Map(Object.values(latest.entries).map((x) => [x.uid, x.displayIndex]));
+      if (!placeEntry(latest, uid, before)) return;
       setLoaded({ name: book, data: latest });
-      touch(); void saveBook(book, latest, now, Object.values(latest.entries).map((x) => [x.uid, ['displayIndex']]));
+      touch(); void saveBook(book, latest, now, Object.values(latest.entries).filter((x) => x.displayIndex !== was.get(x.uid)).map((x) => [x.uid, ['displayIndex']]));
     }).catch((e) => { console.error('[RedBird] reorder failed', e); });
     return placing.current;
   };
