@@ -47,6 +47,7 @@ import { installCardLook } from './look/cardLook';
 import { watchPresetSwitch } from './st/regexStore';
 import { APP_NAME, ctx, preloadModules, reloadChatSafe, saveSettings, settings, toast } from './st/st';
 import { DEFAULT_THINK_TAGS, parseThinkTags, prefixTag } from './core/think';
+import { installTapTwice } from './tools/tapTwice';
 import { installThinkFold, refreshThinkFold, thinkFoldSupported, thinkTags } from './tools/thinkFold';
 import { installPersonaFolders } from './st/personas';
 import { installStore } from './st/store';
@@ -176,6 +177,7 @@ function addSettingsDrawer(): void {
         </div>
         <div class="rbt-set-title">${t('聊天')}</div>
         <div class="rbt-set-group" id="rbt_chat_group">
+          ${row('rbt_tap_twice', t('防止误触发送和停止'), t('输入框空着时点发送、生成时点停止，都要点两次'))}
           ${row('rbt_think_fold', t('收起回复开头的思考过程'), t('收进可以展开的框里，不再发给 AI。消息原文不变'))}
           <div class="rbt-set-item" id="rbt_think_tags_row">
             <span class="rbt-set-text"><span>${t('当作思考的标签')}</span><small class="rbt-set-wrap" id="rbt_think_tags_val"></small><small class="rbt-set-wrap" id="rbt_think_prefix" hidden></small></span>
@@ -228,6 +230,7 @@ function addSettingsDrawer(): void {
   langSel.value = langChoice();
   langSel.addEventListener('change', () => { setLangChoice(langSel.value as LangChoice); location.reload(); });
   bind('rbt_auto_world', () => settings().autoImportWorld, (v) => { settings().autoImportWorld = v; saveSettings(); });
+  bind('rbt_tap_twice', () => !!settings().tapTwice, (v) => { settings().tapTwice = v; saveSettings(); });
   bindThinkFold(wrap, bind);
   const ver = wrap.querySelector<HTMLElement>('#rbt_version');
   if (ver) ver.textContent = installedVersion() || '?';
@@ -512,6 +515,7 @@ async function init(): Promise<void> {
   installMesMenu();
   installKeyGuard();
   installSwipeGuard();
+  installTapTwice();
   installNoteExpand();
   // 聊天往上翻了以后，输入区上方的「↓」：回到最新消息
   installToLatest();

@@ -365,6 +365,8 @@ export interface RbtSettings {
   stMenus?: ('wandMenu' | 'chatMenu' | 'mesMenu')[];
   /** 收起回复开头的思考过程：只改显示和发给 AI 的那份，消息原文和酒馆设置都不动（见 tools/thinkFold.ts）。 */
   thinkFold: boolean;
+  /** 输入框空着时点发送、生成时点停止，要点两次（tools/tapTwice.ts）。没设过 = 关 */
+  tapTwice?: boolean;
   /** 聊天里显示每条回复的花费（信息流 › 在聊天里显示）。没设过 = 开；没有花费数据时开着也什么都不显示。 */
   showCost?: boolean;
   /** 最新一楼底下的小红鸟那一行（生成进度和写完的结果）。没设过 = 开。 */

@@ -113,6 +113,10 @@ To go back to the global value for one setting, choose **Global** in its menu. T
 - **Theme and Background**: pick a theme for this character, and a background for this chat only. **Use avatar** sets the character's avatar as the background.
 - **Creator notes and links** keeps source links, release posts and your own notes next to the character.
 
+## Prevent accidental send and stop
+
+Turn on **Prevent accidental send and stop** under Extensions › RedBird Toolbox › Chat (off by default). Two actions then need a second tap within 3 seconds: sending with an empty box when the last message is the AI's, and stopping a reply. With text in the box, one tap sends as usual; Enter and Esc work as before.
+
 ## Collapse reasoning at the start of replies
 
 Many presets make the AI write its reasoning first, for example `<thinking>…</thinking>`. The toolbox folds it into a collapsed **Reasoning** box, even while the reply is streaming, and stops sending old reasoning back to the AI. The message itself is not changed. Turn it off, or edit the **Reasoning tags**, in **Extensions › RedBird Toolbox › Chat**.
