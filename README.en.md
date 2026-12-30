@@ -115,7 +115,7 @@ To go back to the global value for one setting, choose **Global** in its menu. T
 
 ## Prevent accidental send and stop
 
-Turn on **Prevent accidental send and stop** under Extensions › RedBird Toolbox › Chat (off by default). Two actions then need a second tap within 3 seconds: sending with an empty box when the last message is the AI's, and stopping a reply. With text in the box, one tap sends as usual; Enter and Esc work as before.
+Turn on **Prevent accidental send and stop** under Extensions › RedBird Toolbox › Chat (off by default). Two actions then need a second tap within 3 seconds: sending with an empty box when the last message isn't yours, and stopping a reply. With text or an attachment, one tap sends as usual; Enter and Esc work as before.
 
 ## Collapse reasoning at the start of replies
 

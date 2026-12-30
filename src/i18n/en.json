@@ -2458,5 +2458,5 @@
   "防止误触发送和停止": "Prevent accidental send and stop",
   "输入框空着时点发送、生成时点停止，都要点两次": "Tap twice to send with an empty box, or to stop a reply",
   "再点一次停止": "Tap again to stop",
-  "再点一次，让 AI 继续生成": "Tap again to let the AI continue"
+  "再点一次，让 AI 继续生成": "Tap again to generate a reply"
 }
