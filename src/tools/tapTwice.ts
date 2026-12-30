@@ -59,6 +59,9 @@ export function installTapTwice(): void {
   // 一条回复结束了，点过的那一下就不算了：群聊里下一个角色会接着写，用的还是同一个停止按钮
   const { eventSource, eventTypes } = ctx();
   for (const type of [eventTypes.GENERATION_ENDED, eventTypes.GENERATION_STOPPED]) eventSource.on(type, () => waiting?.end());
+  // 点下去的时候在不在打字。等到 click，焦点已经移到按钮上了
+  let typing = false;
+  window.addEventListener('pointerdown', () => { typing = document.activeElement?.id === 'send_textarea'; }, true);
   window.addEventListener('click', (e) => {
     if (!e.isTrusted) return;
     const target = e.target instanceof Element ? e.target : null;
@@ -71,8 +74,9 @@ export function installTapTwice(): void {
     if (!stop && !sendIsEmpty()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    // 打开着的菜单靠「点了别处」收起，这一下它们收不到：当作点了一下输入框
-    document.getElementById('send_textarea')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    // 打开着的菜单靠「点了别处」收起，这一下它们收不到：替它在输入栏上点一下。
+    // 酒馆发送后要不要回到输入框，看之前点的是不是输入框：本来在打字才点输入框，不然手机会弹出键盘
+    document.getElementById(typing ? 'send_textarea' : 'send_form')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     // 停止不看最后一条：刚开始生成时，聊天里会多出一条新的
     const last = lastMessage();
     ask(button, stop ? t('再点一次停止') : t('再点一次，让 AI 继续生成'), stop ? () => true : () => lastMessage() === last && sendIsEmpty());
