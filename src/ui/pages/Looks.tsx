@@ -313,7 +313,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
           <FontScaleRow key={`f:${theme}`} />
           <AvatarRow value={avatar} onChange={() => redraw((n) => n + 1)} />
           {/* 只在用红鸟适配美化时生效：用别的美化时不摆出来 */}
-          {shellOn.value && look && (
+          {shellOn.value && (look || lookShown()) && (
             <label class="rbt-look-toggle">
               <span>{LOOK_COPY.mesLayoutLabel}<small>{t('头像移到名字旁边，正文铺满屏幕')}</small></span>
               <Toggle checked={mesLayoutOn.value} onChange={setMesLayout} title={LOOK_COPY.mesLayoutLabel} />

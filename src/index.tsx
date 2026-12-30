@@ -41,6 +41,7 @@ import { installLongTaskLog, installStartupLog, mark, slow, withTimeout, READY }
 import { watchPanelSpot } from './tools/report';
 import { applyLook, lookOn, lookShown, setLook, useBuiltInLook, watchStThemeSwitch, watchSurface } from './look/look';
 import { effect } from '@preact/signals';
+import { foldIcon } from './ui/Fold';
 import { watchStatusBar } from './look/statusBar';
 import { watchBackground } from './look/bgShade';
 import { installCardLook } from './look/cardLook';
@@ -65,7 +66,7 @@ import { installPresetPanel } from './preset/mount';
 import { installMesActions, mesLayoutOn, setMesLayout } from './shell/mesActions';
 import { installBarMenus } from './shell/barMenus';
 import { installMesMenu } from './shell/mesMenu';
-import { installMenuSwitches, menuPicked, setMenuPicked } from './shell/menuLayout';
+import { installMenuSwitches, menuPicked, MENUS, setMenusPicked } from './shell/menuLayout';
 import { SwipesHost } from './shell/Swipes';
 import { FindChatHost, installFindChat } from './shell/FindChat';
 import { MenuEditorHost } from './shell/MenuEditor';
@@ -150,47 +151,44 @@ function addSettingsDrawer(): void {
             <i class="fa-solid fa-chevron-right rbt-set-chev"></i>
           </div>
         </div>
-        <div class="rbt-set-title">${t('界面')}</div>
+        <div class="rbt-set-title">${t('常用')}</div>
         <div class="rbt-set-group">
           ${row('rbt_shell_switch', t('三栏界面'), t('左边导航，中间聊天，右边工具箱'))}
           ${row('rbt_look_switch', LOOK_COPY.lookLabel, LOOK_COPY.lookDesc)}
-          ${row('rbt_mes_layout', LOOK_COPY.mesLayoutLabel, LOOK_COPY.mesLayoutDesc)}
-          ${row('rbt_orbs_switch', t('悬浮球收纳'), t('从魔法棒菜单打开，隐藏挡住聊天的悬浮球。关掉后，隐藏的会重新显示'))}
-          <div class="rbt-set-item">
-            <span class="rbt-set-text"><span>${t('语言')}</span><small>${t('换了以后页面会刷新')}</small></span>
-            <select class="text_pole rbt-set-select" id="rbt_lang">
-              <option value="auto">${t('跟随酒馆')}</option>
-              <option value="zh">中文</option>
-              <option value="en">English</option>
-            </select>
-          </div>
-        </div>
-        <!-- 只在三栏界面里有用：关着时整组不显示 -->
-        <div id="rbt_menu_group">
-          <div class="rbt-set-title">${t('红鸟版菜单')}</div>
-          <div class="rbt-set-group">
-            ${row('rbt_menu_wand', t('魔法棒菜单'), t('输入框旁边的魔法棒'))}
-            ${row('rbt_menu_chat', t('聊天菜单'), t('输入框旁边的 ☰'))}
-            ${row('rbt_menu_mes', t('消息菜单'), t('每条消息上的「⋯」'))}
-          </div>
-          <small class="rbt-set-note">${t('可以排序、分组和隐藏。取消勾选，就用酒馆原来的菜单。')}</small>
-        </div>
-        <div class="rbt-set-title">${t('聊天')}</div>
-        <div class="rbt-set-group" id="rbt_chat_group">
           ${row('rbt_tap_twice', t('防止误触发送和停止'), t('输入框空着时点发送、生成时点停止，都要点两次'))}
-          ${row('rbt_think_fold', t('收起回复开头的思考过程'), t('收进可以展开的框里，不再发给 AI。消息原文不变'))}
-          <div class="rbt-set-item" id="rbt_think_tags_row">
-            <span class="rbt-set-text"><span>${t('当作思考的标签')}</span><small class="rbt-set-wrap" id="rbt_think_tags_val"></small><small class="rbt-set-wrap" id="rbt_think_prefix" hidden></small></span>
-            <button type="button" class="rbt-set-link" id="rbt_think_tags_edit">${t('修改')}</button>
-          </div>
-          <div class="rbt-set-edit" id="rbt_think_tags_form" hidden>
-            <div class="rbt-scope" id="rbt_think_tags_input"></div>
-            <div class="rbt-set-btns">
-              <button type="button" class="${btnClass({ kind: 'primary' })}" id="rbt_think_tags_save">${t('保存')}</button>
-              <button type="button" class="${btnClass()}" id="rbt_think_tags_reset">${t('恢复默认')}</button>
+        </div>
+        <!-- 不常改的都收在这里。以后加设置，先放进这一组 -->
+        <div class="rbt-set-group rbt-set-more">
+          <button type="button" class="rbt-set-item rbt-set-go rbt-set-fold" id="rbt_more_head" aria-expanded="false" aria-controls="rbt_more_body">
+            <span class="rbt-set-text"><span>${t('更多设置')}</span><small>${t('悬浮球、菜单、思考过程、世界书、语言')}</small></span>
+            <i class="fa-solid fa-chevron-down rbt-set-chev" aria-hidden="true"></i>
+          </button>
+          <div id="rbt_more_body" hidden>
+            ${row('rbt_orbs_switch', t('悬浮球收纳'), t('从魔法棒菜单打开，隐藏挡住聊天的悬浮球。关掉后，隐藏的会重新显示'))}
+            <!-- 只在三栏界面里有用：关着时不显示 -->
+            ${row('rbt_menus', t('红鸟版菜单'), '')}
+            ${row('rbt_think_fold', t('收起回复开头的思考过程'), t('收进可以展开的框里，不再发给 AI。消息原文不变'))}
+            <div class="rbt-set-item" id="rbt_think_tags_row">
+              <span class="rbt-set-text"><span>${t('当作思考的标签')}</span><small class="rbt-set-wrap" id="rbt_think_tags_val"></small><small class="rbt-set-wrap" id="rbt_think_prefix" hidden></small></span>
+              <button type="button" class="rbt-set-link" id="rbt_think_tags_edit">${t('修改')}</button>
+            </div>
+            <div class="rbt-set-edit" id="rbt_think_tags_form" hidden>
+              <div class="rbt-scope" id="rbt_think_tags_input"></div>
+              <div class="rbt-set-btns">
+                <button type="button" class="${btnClass({ kind: 'primary' })}" id="rbt_think_tags_save">${t('保存')}</button>
+                <button type="button" class="${btnClass()}" id="rbt_think_tags_reset">${t('恢复默认')}</button>
+              </div>
+            </div>
+            ${row('rbt_auto_world', t('自动导入卡里自带的世界书'), t('打开聊天时导入，并绑到这张卡上'))}
+            <div class="rbt-set-item">
+              <span class="rbt-set-text"><span>${t('语言')}</span><small>${t('换了以后页面会刷新')}</small></span>
+              <select class="text_pole rbt-set-select" id="rbt_lang">
+                <option value="auto">${t('跟随酒馆')}</option>
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+              </select>
             </div>
           </div>
-          ${row('rbt_auto_world', t('自动导入卡里自带的世界书'), t('打开聊天时导入，并绑到这张卡上'))}
         </div>
         <div class="rbt-set-foot">
           <span class="rbt-set-ver">${t('版本 {v}', { v: '<span id="rbt_version"></span>' })}</span>
@@ -218,13 +216,24 @@ function addSettingsDrawer(): void {
   lookOn.subscribe((v) => { lookCb.checked = v; });
   const shellCb = bind('rbt_shell_switch', () => shellOn.value, (v) => setShellEnabled(v));
   shellOn.subscribe((v) => { shellCb.checked = v; });
-  // 只在三栏界面里有用：三栏界面关着时不显示这一项
-  const mesCb = bind('rbt_mes_layout', () => mesLayoutOn.value, (v) => setMesLayout(v));
-  mesLayoutOn.subscribe((v) => { mesCb.checked = v; });
-  shellOn.subscribe((v) => { mesCb.closest('label')?.toggleAttribute('hidden', !v); });
   bind('rbt_orbs_switch', () => orbsOn.value, setOrbsOn);
-  for (const [id, store] of [['rbt_menu_wand', 'wandMenu'], ['rbt_menu_chat', 'chatMenu'], ['rbt_menu_mes', 'mesMenu']] as const) bind(id, () => menuPicked(store), (v) => setMenuPicked(store, v));
-  shellOn.subscribe((v) => { wrap.querySelector('#rbt_menu_group')?.toggleAttribute('hidden', !v); });
+  // 三个菜单一个开关。以前只关了一两个的，照旧，框里画一横并写明现在哪几个用红鸟版；点一下全部打开
+  const menusCb = bind('rbt_menus', () => MENUS.every(([m]) => menuPicked(m)), setMenusPicked);
+  effect(() => {
+    const on = MENUS.filter(([m]) => menuPicked(m));
+    menusCb.checked = on.length === MENUS.length;
+    menusCb.indeterminate = on.length > 0 && on.length < MENUS.length;
+    const row = menusCb.closest('label')!;
+    row.querySelector('small')!.textContent = menusCb.indeterminate ? t('现在用红鸟版的：{names}', { names: on.map(([, name]) => name()).join(t('、')) }) : t('魔法棒、☰ 和消息「⋯」可以排序、分组和隐藏');
+    row.toggleAttribute('hidden', !shellOn.value);
+  });
+  const moreHead = wrap.querySelector<HTMLElement>('#rbt_more_head')!;
+  moreHead.addEventListener('click', () => {
+    const open = moreHead.getAttribute('aria-expanded') !== 'true';
+    moreHead.setAttribute('aria-expanded', String(open));
+    wrap.querySelector('#rbt_more_body')!.toggleAttribute('hidden', !open);
+    moreHead.querySelector('i')!.className = `fa-solid ${foldIcon(open)} rbt-set-chev`;
+  });
   // 语言：存在这台设备上（和酒馆自己的语言设置一样），换了就刷新，和酒馆换语言一样
   const langSel = wrap.querySelector<HTMLSelectElement>('#rbt_lang')!;
   langSel.value = langChoice();
@@ -244,7 +253,7 @@ function addSettingsDrawer(): void {
   });
 }
 
-/** 设置里的「聊天」分组：收起思考过程的开关，和当作思考的标签名单（看得见、改得了、能恢复默认）。 */
+/** 设置里：收起思考过程的开关，和当作思考的标签名单（看得见、改得了、能恢复默认）。 */
 function bindThinkFold(wrap: HTMLElement, bind: (id: string, get: () => boolean, set: (v: boolean) => void) => HTMLInputElement): void {
   const $ = <T extends HTMLElement>(id: string) => wrap.querySelector<T>(`#${id}`)!;
   if (!thinkFoldSupported()) { $('rbt_think_fold').closest<HTMLElement>('.rbt-set-row')!.hidden = true; $('rbt_think_tags_row').hidden = true; return; }

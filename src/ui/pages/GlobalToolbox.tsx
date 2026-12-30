@@ -198,7 +198,7 @@ export function Folder({ kind, label, name, count, total, mark, managing, onTogg
  * 新建文件夹：起好名字后直接进管理，选好放进去的（文件夹存在每一项身上，空文件夹存不下来）。
  * 正在用的（`locked` 返回原因）可以选、可以移，只是不能删。
  */
-function FolderList({ kind, names: allNames, title, search, hint, back, sub, art, trail, mark, first, filters, defaultFilter = 0, locked, deleteNote, embed, news }: {
+function FolderList({ kind, names: allNames, title, search, hint, back, sub, art, trail, mark, first = [], now = [], filters, defaultFilter = 0, locked, deleteNote, embed, news }: {
   kind: SourceKind & TrashKind;
   names: string[];
   title: string;
@@ -217,8 +217,10 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, art
   trail?: (n: string) => preact.ComponentChildren;
   /** 名字后面的小标记（「正在用」「全局」） */
   mark?: (n: string) => preact.ComponentChildren;
-  /** 排在最前面的那一个（正在用的）；在文件夹里的不动 */
-  first?: string;
+  /** 排在最前面的几个，按这个先后（当前、全局）；在文件夹里的只在文件夹里提前 */
+  first?: string[];
+  /** 当前在用的：收起的文件夹里有它们时，文件夹名后面也标「当前」 */
+  now?: string[];
   /** 名字左边的缩略图（美化） */
   art?: (n: string) => ComponentChildren;
   /** 给了就用ListBar（搜索、管理、新建一行，筛选一行），「新建」点开是这几项加「新建文件夹」 */
@@ -244,7 +246,8 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, art
   const names = searching ? allNames.filter((n) => matchText(q, n)) : filters ? allNames.filter(filters[fi]?.test ?? (() => true)) : allNames;
   const groups = useMemo(() => (searching ? [] : groupBySeries(kind, names)), [kind, searching, searching ? '' : names.join('\n'), sourcesTick.value]);
   const rest = groups.find((g) => !g.series)?.names ?? [];
-  const loose = first && rest.includes(first) ? [first, ...rest.filter((n) => n !== first)] : rest;
+  const ahead = (list: string[]) => { const top = first.filter((n) => list.includes(n)); return top.length ? [...top, ...list.filter((n) => !top.includes(n))] : list; };
+  const loose = ahead(rest);
   const toggle = (n: string) => setPicked((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
   // 全选只选看得到的：收起的文件夹里的不算
   const [, redraw] = useState(0);
@@ -319,7 +322,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, art
       {!managing && <SeriesSuggestions kind={kind} names={allNames} />}
       <div ref={org.ref} class="rbt-folder-list">
         {!searching && groups.filter((g) => g.series).map((g) => (
-          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={() => allNames.filter((n) => sourceFor(kind, n).series === g.series).length} managing={managing} onToggle={() => redraw((v) => v + 1)}>{g.names.map(row)}</Folder>
+          <Folder key={g.series} kind={kind} label={label} name={g.series} count={g.names.length} total={() => allNames.filter((n) => sourceFor(kind, n).series === g.series).length} mark={g.names.some((n) => now.includes(n)) ? <NowTag /> : undefined} managing={managing} onToggle={() => redraw((v) => v + 1)}>{ahead(g.names).map(row)}</Folder>
         ))}
         <SideRows list={searching ? names : loose} render={row} />
         {!names.length && <Empty>{searching ? t('没有符合的{label}', { label }) : t('暂无{label}', { label })}</Empty>}
@@ -465,7 +468,8 @@ function PresetsPage() {
             title={t('预设库')}
             search={t('搜索预设')}
             back={back}
-            first={cur}
+            first={[cur]}
+            now={[cur]}
             news={isChatApi() ? [
               { icon: 'fa-plus', text: t('新建预设'), sub: t('复制当前预设「{name}」的内容', { name: cur }), next: true, onClick: presetActs.saveAs },
               { icon: 'fa-file-import', text: t('导入预设'), next: true, onClick: async () => {
@@ -516,9 +520,15 @@ function ModelsPage() {
   const f = modelFilter.value;
   const filters: [ModelFilter, string, number][] = [['all', t('全部'), presets.length + cards.length], ['presets', t('预设'), presets.length], ['cards', t('角色卡'), cards.length]];
   const sub = (m: ModelChoice) => <><ModelTag m={m} />{SOURCE_LABEL[m.source] ?? m.source}</>;
+  // 现在的模型是哪一行给的：先看角色卡，再看预设（和换卡时的顺序一样）。在别处另选了模型时，哪行都不标
+  const cur = currentModel();
+  const isNow = (m: ModelChoice | null) => !!cur && !!m && sameModel(cur, m);
+  const nowCard = cards.find((c) => c.avatar === currentCharacter()?.avatar && isNow(c.model));
+  const nowPreset = nowCard || !presetBindsConnection() ? undefined : presets.find((p) => p.name === currentPresetName() && isNow(p.m));
+  const lead = <T,>(list: T[], x: T | undefined) => (x ? [x, ...list.filter((y) => y !== x)] : list);
   const rows = [
-    ...(f !== 'cards' ? presets.map((p) => <NavRow key={`p:${p.name}`} icon={GLOBAL_TAB_ICONS.presets} title={p.name} sub={sub(p.m!)} onClick={() => openDetail({ kind: 'preset', name: p.name }, back)} />) : []),
-    ...(f !== 'presets' ? cards.map((c) => <NavRow key={`c:${c.avatar}`} img={thumbnailUrl(c.avatar)} title={c.name} sub={sub(c.model)} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back)} />) : []),
+    ...(f !== 'cards' ? lead(presets, nowPreset).map((p) => <NavRow key={`p:${p.name}`} tags={p === nowPreset ? <NowTag /> : undefined} icon={GLOBAL_TAB_ICONS.presets} title={p.name} sub={sub(p.m!)} onClick={() => openDetail({ kind: 'preset', name: p.name }, back)} />) : []),
+    ...(f !== 'presets' ? lead(cards, nowCard).map((c) => <NavRow key={`c:${c.avatar}`} tags={c === nowCard ? <NowTag /> : undefined} img={thumbnailUrl(c.avatar)} title={c.name} sub={sub(c.model)} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back)} />) : []),
   ];
   return (
     <div class="rbt-page">
@@ -685,6 +695,8 @@ function WorldsPage() {
   const back = GLOBAL_TAB_LABELS.worlds;
   const scopes = currentBookScopes();
   const globals = trueGlobalWorlds();
+  // 当前 = 这个聊天的角色卡、存档、人设绑定的；没打开聊天时没有。全局世界书每个聊天都用，只标「全局」
+  const current = ctx().chatId ? [...new Set([...scopes.character, ...scopes.chat, ...scopes.persona])] : [];
   // 新建、导入好一本后直接打开它
   const show = (n: string) => openItem('world', n, back);
   // 「管理」时只留下面的列表（useOrganize）
@@ -713,10 +725,14 @@ function WorldsPage() {
             title={t('世界书库')}
             search={t('搜索世界书')}
             back={back}
+            first={[...current, ...globals.filter((n) => !current.includes(n))]}
+            now={current}
+            mark={(n) => (current.includes(n) || globals.includes(n) ? <>{current.includes(n) && <NowTag />}{globals.includes(n) && <GlobalTag />}</> : undefined)}
             news={[{ icon: 'fa-plus', text: t('新建世界书'), onClick: () => bookActions.create(show) }, { icon: 'fa-file-import', text: t('导入世界书'), onClick: () => bookActions.import(show) }]}
             sub={(n) => {
               const v = sourceFor('world', n);
-              const o = bookOwner(n, scopes, globals);
+              // 是不是全局，名字后面的标签已经写了，这里只写绑定
+              const o = bookOwner(n, scopes, []);
               return <span class="rbt-wi-booksub"><BookFaces cards={o.cards} /><span>{[o.text, v.author && t('作者 {name}', { name: v.author }), v.version && t('版本 {v}', { v: v.version })].filter(Boolean).join(' · ')}</span></span>;
             }}
             filters={[

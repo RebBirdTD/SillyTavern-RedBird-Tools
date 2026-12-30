@@ -63,7 +63,7 @@ function foldHtml(think: string, closed: boolean, id: number): string {
     + (stopped && last ? `<div class="rbt-think-stop"><span class="rbt-think-go">${t('继续生成')}</span></div>` : '');
 }
 
-/** 打开扩展设置里工具箱的「聊天」分组（思考框底部那行字点进来）。 */
+/** 打开扩展设置里工具箱的「更多设置」，滚到思考那几项（思考框底部那行字点进来）。 */
 function openThinkSettings(): void {
   const mine = ownPanel() && extensionItems().find((x) => x.blocks.some((b) => b.id === 'rbt_settings'));
   if (mine) showExtension(mine.key); else openDrawer('extensions');
@@ -71,7 +71,9 @@ function openThinkSettings(): void {
     const box = document.getElementById('rbt_settings');
     const content = box?.querySelector<HTMLElement>('.inline-drawer-content');
     if (!mine && content && getComputedStyle(content).display === 'none') box?.querySelector<HTMLElement>('.inline-drawer-toggle')?.click();
-    setTimeout(() => document.getElementById('rbt_chat_group')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200);
+    const more = document.getElementById('rbt_more_head');
+    if (more?.getAttribute('aria-expanded') === 'false') more.click();
+    setTimeout(() => document.getElementById('rbt_think_tags_row')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 200);
   }, 300);
 }
 

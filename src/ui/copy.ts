@@ -17,7 +17,6 @@ export const LOOK_COPY = {
   lookDesc: t('专为三栏界面和手机做，不会错位，滚动更流畅'),
   /** 扩展设置和全局工具箱 › 美化 里的手机消息排版开关 */
   mesLayoutLabel: t('手机沉浸阅读'),
-  mesLayoutDesc: t('头像放到名字旁边，正文铺满屏幕宽。只在用{look}时生效', { look: LOOK_NAME }),
   /** 别人做的美化可能有什么问题（美化页的说明、换美化的确认框都用） */
   othersRisk: t('别人的美化是按酒馆原版界面做的，在三栏界面里有的地方可能错位，手机上更明显。'),
   recommend: t('推荐用{look}，它专为三栏界面和手机做，打字和滚动也更流畅。', { look: LOOK_NAME }),

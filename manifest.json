@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.33",
+  "version": "0.7.34",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "世界书条目可以按「自定义」排序，显示酒馆原版里拖好的先后。选了它，点「管理」就能拖动排序。",
-  "rbt_whats_new_en": "Lorebook entries can now use Custom sort, the order you set by dragging in SillyTavern. With Custom selected, choose Manage to drag entries here too."
+  "rbt_whats_new": "全局工具箱的世界书和模型列表会标出「当前」，并排在最前面。红鸟工具箱的设置页更短了：常用的三项在外面，其余在「更多设置」里。「手机沉浸阅读」在「全局工具箱 › 美化」里开关。",
+  "rbt_whats_new_en": "In the Global Toolbox, lorebooks and models in use are marked Current and listed first. RedBird's settings page is shorter: three common options up front, the rest under More settings. Full-width reading on phones is now under Global Toolbox › Themes."
 }

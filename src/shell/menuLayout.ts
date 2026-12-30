@@ -1,6 +1,7 @@
 /** 三个能整理的菜单（魔法棒、☰、消息的「⋯」）共用的部分：排列存在哪、没整理过时怎么排、正在编辑哪一个。排列的算法在 core/wand.ts。 */
 import { computed, effect, signal } from '@preact/signals';
 import { defaultLayout, fullLayout, type WandLayout } from '../core/wand';
+import { t } from '../i18n/i18n';
 import { saveSettings, settings } from '../st/st';
 import { shellOn } from './Shell';
 
@@ -31,8 +32,10 @@ export interface EditableMenu {
 /** 设置里关掉的几个：用酒馆原来的菜单。排好的顺序留着，再打开时还在 */
 const stMenus = signal<MenuStore[]>([]);
 export const menuPicked = (store: MenuStore): boolean => !stMenus.value.includes(store);
-export function setMenuPicked(store: MenuStore, on: boolean): void {
-  stMenus.value = [...stMenus.value.filter((x) => x !== store), ...(on ? [] : [store])];
+/** 三个菜单和它们的名字 */
+export const MENUS: readonly [MenuStore, () => string][] = [['wandMenu', () => t('魔法棒菜单')], ['chatMenu', () => t('聊天菜单')], ['mesMenu', () => t('消息菜单')]];
+export function setMenusPicked(on: boolean): void {
+  stMenus.value = on ? [] : MENUS.map(([m]) => m);
   settings().stMenus = stMenus.value;
   saveSettings();
 }
@@ -42,7 +45,7 @@ export const menuOn = (store: MenuStore): boolean => shellOn.value && menuPicked
 /** 样式只在用红鸟的菜单时生效：body 上各有一个 class（rbt-wandMenu、rbt-chatMenu、rbt-mesMenu） */
 export function installMenuSwitches(): void {
   stMenus.value = settings().stMenus ?? [];
-  const classes = computed(() => (['wandMenu', 'chatMenu', 'mesMenu'] as const).map((k) => [k, menuOn(k)] as const));
+  const classes = computed(() => MENUS.map(([k]) => [k, menuOn(k)] as const));
   effect(() => { for (const [k, on] of classes.value) document.body.classList.toggle(`rbt-${k}`, on); });
 }
 
