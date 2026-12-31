@@ -4,7 +4,7 @@
 
 红鸟工具箱是一个 SillyTavern（酒馆）扩展，方便你边玩边看懂角色卡、预设、世界书和变量，也能管理换卡时要用的配套。
 
-![红鸟工具箱的首页，电脑和手机](https://rebbirdtd.github.io/redbird-tools-site/img/readme/zh/overview.webp)
+![红鸟工具箱的首页，电脑和手机](https://rebbirdtd.github.io/redbird-tools-site/img/readme/zh/overview-0.7.35.webp)
 
 你可以用它：
 

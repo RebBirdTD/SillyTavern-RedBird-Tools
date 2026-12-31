@@ -4,7 +4,7 @@
 
 RedBird Toolbox is a SillyTavern extension. It helps you see what each character uses and what the AI is actually sent, while you play.
 
-![RedBird Toolbox home page on desktop and phone](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/overview.webp)
+![RedBird Toolbox home page on desktop and phone](https://rebbirdtd.github.io/redbird-tools-site/img/readme/en/overview-0.7.35.webp)
 
 With it you can:
 
