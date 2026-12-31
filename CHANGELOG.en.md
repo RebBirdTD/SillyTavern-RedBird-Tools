@@ -18,7 +18,7 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 **Global Toolbox**
 
-- Fixed: On the Scripts page with no scripts, the Tavern Helper link used the orange dialogue colour. It is now blue like other links.
+- Fixed: When Tavern Helper isn't installed, the link to it on the Scripts page used the orange dialogue colour. It is now blue like other links.
 
 **All panels**
 
