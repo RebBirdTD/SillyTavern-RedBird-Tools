@@ -50,6 +50,8 @@ export function traceRegex<S extends string>(list: TraceIn<S>[], text: string, {
     steps.push(step);
     const src = findSource(script, names);
     step.why = script.disabled ? 'off' : !allowed ? 'blocked' : !src || checkRegex(src).error ? 'broken' : !usedOn(script, placement) ? 'place' : !inDepth(script, depth) ? 'depth' : undefined;
+    // 查找里有别的宏：酒馆换掉以后可能就对了，不能只说写法有错
+    if (step.why === 'broken') step.macros = otherMacro({ findRegex: script.findRegex, substituteRegex: script.substituteRegex });
     if (step.why) continue;
     const all: RegexHit[] = [];
     const next = previewRegex(script, now, names, all);

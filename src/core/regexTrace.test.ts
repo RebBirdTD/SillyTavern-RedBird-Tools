@@ -31,6 +31,7 @@ describe('traceRegex', () => {
   });
   it('warns about other macros even when nothing matched', () => {
     expect(traceRegex([rx({ findRegex: '/{{lastMessageId}}/', substituteRegex: 1 })], 'a', opts).steps[0]).toMatchObject({ why: 'none', macros: true });
+    expect(traceRegex([rx({ findRegex: '/{{lastMessageId}}/gu', substituteRegex: 1 })], 'a', opts).steps[0]).toMatchObject({ why: 'broken', macros: true });
   });
   it('uses the author of the message for {{char}} in trimmed text', () => {
     expect(traceRegex([rx({ findRegex: '/Ann: hi/', replaceString: '$0', trimStrings: ['{{char}}: '] })], 'Ann: hi', { ...opts, names: { ...names, author: 'Ann' } }).out).toBe('hi');

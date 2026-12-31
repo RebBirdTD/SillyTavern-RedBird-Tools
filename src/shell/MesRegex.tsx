@@ -20,7 +20,7 @@ const at = signal<number | null>(null);
 function shownText(m: Any): string {
   const s = String(m.extra?.display_text || m.mes || ''), pu = ctx().powerUserSettings, c = ctx();
   const bias = String(pu?.user_prompt_bias ?? '').replace(/{{(user|char)}}/gi, (_, k: string) => String((k.toLowerCase() === 'user' ? c.name1 : c.name2) ?? ''));
-  return bias && !pu?.show_user_prompt_bias && !m.is_user && s.startsWith(bias) ? s.slice(bias.length) : s;
+  return bias && !pu?.show_user_prompt_bias && !m.is_user && m.name && s.startsWith(bias) ? s.slice(bias.length) : s;
 }
 export const openMesRegex = (id: number): void => { at.value = id; };
 
@@ -112,7 +112,7 @@ function MesRegex({ id }: { id: number }) {
     const tools = mode === 'send' && !!ctx().isToolCallingSupported?.();
     const depth = ctx().chat.slice(id + 1).filter((x: Any) => !x.is_system || (tools && Array.isArray(x.extra?.tool_invocations))).length;
     return {
-      steps: hidden ? [] : traceRegex(list, text, { mode, placement, depth, names: { user: String(ctx().name1 ?? ''), char: String(ctx().name2 ?? ''), author: mode === 'show' ? String(m.name ?? '') : undefined } }).steps,
+      steps: hidden ? [] : traceRegex(list, text, { mode, placement, depth, names: { user: String(ctx().name1 ?? ''), char: String(ctx().name2 || (ctx().groupId && !m.is_user && m.name) || ''), /* 群聊里没人在说话时，酒馆的角色名是空的 */ author: mode === 'show' ? String(m.name ?? '') : undefined } }).steps,
       direct: list.filter((x) => x.allowed && !x.script.disabled && rewrites(x.script) && usedOn(x.script, m.is_user ? PLACE.user : m.extra?.type === 'narrator' ? PLACE.slash : PLACE.ai)).length,
     };
   }, [mode, text, placement, hidden, tick, rxTick.value]);
@@ -126,9 +126,9 @@ function MesRegex({ id }: { id: number }) {
         {hidden ? <Empty>{t('这条消息对 AI 隐藏，不会发送')}</Empty> : <>
           {did.length ? did.map((s) => <Step key={`${mode}:${s.scope}:${s.script.id}`} step={s} twin={s.twin === undefined ? undefined : steps[s.twin]} />) : <Empty>{t('没有正则改动这条消息')}</Empty>}
           {direct > 0 && <p class="rbt-mrx-note">{t('另有 {n} 条正则会直接改写存档原文，这里看不出它们是否改过这条消息。', { n: direct })}</p>}
-          {mode === 'send' && !!ctx().groupId && <p class="rbt-mrx-note">{t('群聊中，成员角色卡自带的正则不在这里列出。')}</p>}
+          {mode === 'send' && !!ctx().groupId && <p class="rbt-mrx-note">{t('群聊中，成员角色卡自带的正则不在这里列出，用到 {{char}} 的结果也可能不同。')}</p>}
           {idle.length > 0 && <Fold key={mode} level="note" title={t('没有改动这条消息的正则 · {n}', { n: idle.length })}>
-            <ul class="rbt-mrx-idle">{idle.map((s) => <li key={`${s.scope}:${s.script.id}`}><b>{nameOf(s.script)}</b><small><Source scope={s.scope} /> · {WHY[s.why!]()}{s.macros && s.why === 'none' && <> · {t('用了其他宏，结果可能和酒馆不同')}</>}</small></li>)}</ul>
+            <ul class="rbt-mrx-idle">{idle.map((s) => <li key={`${s.scope}:${s.script.id}`}><b>{nameOf(s.script)}</b><small><Source scope={s.scope} /> · {WHY[s.why!]()}{s.macros && <> · {t('用了其他宏，结果可能和酒馆不同')}</>}</small></li>)}</ul>
           </Fold>}
         </>}
         <Btn class="rbt-mrx-go" onClick={() => { at.value = null; showEnabled(); openRegexManager(); }}>{t('打开正则面板')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>

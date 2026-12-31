@@ -89,7 +89,8 @@ export function installToLatest(): void {
     if (box.parentElement !== home) home.append(box);
     if (compact.value) return;
     const f = form.getBoundingClientRect();
-    const edge = window.innerWidth - (parseFloat(getComputedStyle(document.body).getPropertyValue('--rbt-R')) || 0);
+    // 直接量工具箱，不读 --rbt-R：读到的是算式，不是数字
+    const edge = document.querySelector('.rbt-dock')?.getBoundingClientRect().left ?? window.innerWidth;
     const x = sideOffset(f.right, chat.getBoundingClientRect().right, edge, chat.offsetWidth - chat.clientWidth, SIZE);
     // 外面：和一行高的输入栏上下居中；里面：输入栏右上方
     // 只写成变量，由 shell.css 里「在 body 下面」那条用：换到手机布局时不会带着电脑上的坐标跑出窗口
