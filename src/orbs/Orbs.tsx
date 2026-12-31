@@ -199,7 +199,7 @@ export function Orbs({ host }: { host: HTMLElement }) {
   if (orbsOpen.value) return <OverlayHost.Provider value={host}><Panel /></OverlayHost.Provider>;
   if (!allShown.value) return null;
   return (
-    <div class="rbt-orb-stage">
+    <div class="rbt-orb-stage rbt-scope">
       <div class="rbt-orb-bar" role="status">
         <span>{t('已显示隐藏的 {n} 个悬浮球', { n: hiddenNow().length })}</span>
         <Btn small onClick={() => setAllShown(false)}>{t('重新隐藏')}</Btn>
