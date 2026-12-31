@@ -2499,5 +2499,13 @@
   "允许当前角色卡的正则运行": "Allow the current card’s regex",
   "列表宽度": "List width",
   "聊天工具箱宽度": "Chat Toolbox width",
-  "已停用 {off}/{n}": "{off}/{n} off"
+  "已停用 {off}/{n}": "{off}/{n} off",
+  "存档@@标签": "Chats",
+  "搜索结果": "Search results",
+  "搜索角色、存档、预设等": "Search characters, chats, presets",
+  "没有搜到「{q}」": "No results for “{q}”",
+  "显示全部 {n} 条": "Show all {n}",
+  "显示全部 {n} 张": "Show all {n}",
+  "在预设「{name}」里": "In preset “{name}”",
+  "当前角色卡「{name}」": "Current card “{name}”"
 }

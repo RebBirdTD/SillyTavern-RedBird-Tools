@@ -28,6 +28,7 @@ import './ui/fold.css';
 import './ui/cover.css';
 import './ui/font.css';
 import './shell/shell.css';
+import './shell/homeSearch.css';
 import './look/look.css';
 import { installErrorLog } from './st/errorLog';
 import './wi/wi.css';

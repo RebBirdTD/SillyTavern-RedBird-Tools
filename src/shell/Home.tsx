@@ -44,6 +44,8 @@ import { Btn } from '../ui/Btn';
 import { SearchBox, TextInput } from '../ui/Field';
 import { hiddenInFolders, isFolderTag, tagFolders } from '../core/tagFolders';
 import { FolderGrid, FolderMenu, FolderStrip, NewFolder } from './Folders';
+import { FIND_KINDS } from './homeIndex';
+import { FoundRows, KindFilter, KindHead, MoreLink, useFewCards, useFound, type HomeKind } from './HomeSearch';
 
 const SORT_KEY = 'rbt-shell-char-sort';
 /** 首页怎么排：大图（默认）或列表（一屏看到更多卡，找卡快）。两种用同一个卡片，只是样式不同（shell.css「列表」） */
@@ -419,8 +421,26 @@ export function HomeGallery() {
   const query = q.trim().toLowerCase();
   // 最外面：「只在文件夹里显示」的卡先不列；搜索、筛选时照样找得到。管理时刚放进去的还勾着，先留在原处
   const outer = !folder && !aim && !query && filter === 'all';
+  // 在最外面搜：不只搜角色，别的也搜（见 HomeSearch）。文件夹里、管理时只找卡
+  const wide = !!query && !folder && !aim && !listing && !managing;
+  const found = useFound(q, wide);
+  const [chosenKind, setKind] = useState<HomeKind>('all');
   const hidden = outer ? hiddenInFolders(folders) : null;
-  const shown = sortCharacters(base.filter((it) => (!hidden?.has(it) || (managing && picked.has(it.key))) && inFilter(filter, it) && matchSearch(q, it.name, it.note, ...it.tags.map((t) => t.name))), sort);
+  const hits = base.filter((it) => (!hidden?.has(it) || (managing && picked.has(it.key))) && matchSearch(q, it.name, it.note, ...it.tags.map((t) => t.name)));
+  // 选着的那一类搜不到东西了（改了搜索词）：回到「全部」
+  const kind: HomeKind | '' = !found ? '' : (chosenKind === 'cards' ? hits.length : chosenKind !== 'all' && found[chosenKind].length) ? chosenKind : 'all';
+  const withCards = !kind || kind === 'cards' || kind === 'all';
+  // 「全部」里角色只列前几排，筛选只在看角色这一类时管用（按钮也只在那时有）
+  const shown = sortCharacters(kind === 'all' ? hits : hits.filter((it) => inFilter(filter, it)), sort);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const few = useFewCards(gridRef, view === 'list', compact.value, kind === 'all' && shown.length > 0);
+  const nothing = !!found && kind === 'all' && !hits.length && FIND_KINDS.every((k) => !found[k].length);
+  const pickKind = (k: HomeKind) => { setKind(k); setN(HOME_STEP); if (mainRef.current) mainRef.current.scrollTop = 0; };
+  const search = (v: string) => {
+    // 筛着看（比如「有问题」）、正在管理时开始搜：是在这些卡里找，先看角色这一类
+    if (!query && v.trim()) setKind(filter !== 'all' || managing ? 'cards' : 'all');
+    setQ(v); setN(HOME_STEP);
+  };
   // 换了搜索词、筛选或排序：从头画起
   const [n, setN, more] = useBatch(mainRef, listing ? 0 : shown.length, HOME_STEP, keptCount);
   keptCount = n;
@@ -480,18 +500,18 @@ export function HomeGallery() {
     <main ref={mainRef} class="rbt-home-gallery" aria-label={t('角色')} data-lint-spacing="ok" onScroll={(e) => { keptScroll = e.currentTarget.scrollTop; }}>
       {(folder || listing) && !managing && <button type="button" class="rbt-back rbt-home-back" onClick={() => go(folder ? place.up : '')}><i class="fa-solid fa-chevron-left" aria-hidden="true" /> {folder && place.up ? t('全部文件夹') : t('所有角色')}</button>}
       <header class="rbt-home-head">
-        <h1 class={folder || listing ? 'in' : undefined}>{aim ? t('放进「{name}」', { name: aim.name }) : folder ? <><i class="fa-solid fa-folder" aria-hidden="true" /> {folder.name}</> : listing ? t('全部文件夹') : t('角色')} <small>{listing ? folders.length : aim || folder ? base.length : all.length}</small></h1>
+        <h1 class={folder || listing ? 'in' : undefined}>{aim ? t('放进「{name}」', { name: aim.name }) : folder ? <><i class="fa-solid fa-folder" aria-hidden="true" /> {folder.name}</> : listing ? t('全部文件夹') : kind ? t('搜索结果') : t('角色')} {!kind && <small>{listing ? folders.length : aim || folder ? base.length : all.length}</small>}</h1>
         <div class="rbt-home-searchrow">
-          <SearchBox class="rbt-home-search" placeholder={listing ? t('搜索文件夹') : t('搜索角色、备注、标签')} value={q} onInput={(v) => { setQ(v); setN(HOME_STEP); }} />
+          <SearchBox class="rbt-home-search" placeholder={listing ? t('搜索文件夹') : folder || aim || managing ? t('搜索角色、备注、标签') : t('搜索角色、存档、预设等')} value={q} onInput={search} />
           {/* 大图 / 列表：两个图标，亮的是现在的 */}
-          {!listing && <div class="rbt-vseg rbt-home-view" role="group" aria-label={t('显示方式')}>
+          {!listing && withCards && !(kind && !shown.length) && <div class="rbt-vseg rbt-home-view" role="group" aria-label={t('显示方式')}>
             <button type="button" class={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} title={t('大图')} aria-label={t('大图')} onClick={() => setView('grid')}><i class="fa-solid fa-table-cells-large" /></button>
             <button type="button" class={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} title={t('列表')} aria-label={t('列表')} onClick={() => setView('list')}><i class="fa-solid fa-list" /></button>
           </div>}
         </div>
-        {phone && !managing && !listing && tools}
+        {phone && !managing && !listing && !kind && tools}
         {/* 管理时藏起和多选无关的：导入、新建 */}
-        {!managing && <div class="rbt-home-actions">
+        {!managing && !kind && <div class="rbt-home-actions">
           {/* 手机上左栏收在 ☰ 里，导入放到这里（电脑上隐藏，用左栏那个） */}
           {inside ? <>
             <Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn>
@@ -503,20 +523,24 @@ export function HomeGallery() {
         </div>}
       </header>
       {/* 管理时这一行钉在顶上：列表再长，「退出管理」也一直看得到 */}
-      {(!phone || managing) && !listing && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
-      {!apiOnline.value && !recentLoading.value && !recentFailed.value && !recentChats.value.length && (
+      {found && kind && <KindFilter value={kind} cards={hits.length} found={found} phone={phone} onChange={pickKind} />}
+      {(!phone || managing || kind === 'cards') && !listing && (!kind || kind === 'cards') && <div class={'rbt-home-filters' + (managing ? ' managing' : '')}>{tools}</div>}
+      {!kind && !apiOnline.value && !recentLoading.value && !recentFailed.value && !recentChats.value.length && (
         <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><Btn onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div>
       )}
-      {filter === 'problem' && (
+      {filter === 'problem' && (!kind || kind === 'cards') && (
         <div class="rbt-home-note">{t('这些卡缺扩展或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
       )}
       {outer && !listing && !managing && folders.length > 0 && <FolderStrip folders={folders} box={mainRef} onOpen={(id) => go(id)} onAll={() => go(ALL_FOLDERS)} />}
       {listing ? <FolderGrid folders={folders.filter((f) => matchSearch(q, f.name))} onOpen={(id) => go(id, ALL_FOLDERS)} /> : <>
-      <div class={'rbt-home-grid' + (view === 'list' ? ' list' : '')}>
-        {shown.slice(0, n).map((it) => <Card key={it.key} it={it} list={view === 'list'} managing={managing} selected={picked.has(it.key)} onSelect={toggle} />)}
-      </div>
-      {more}
-      {!shown.length && (query || filter !== 'all'
+      {kind === 'all' && shown.length > 0 && <KindHead label={t('角色@@标签')} n={shown.length} />}
+      {withCards && !(kind && !shown.length) && <div ref={gridRef} class={'rbt-home-grid' + (view === 'list' ? ' list' : '')}>
+        {shown.slice(0, kind === 'all' ? few : n).map((it) => <Card key={it.key} it={it} list={view === 'list'} managing={managing} selected={picked.has(it.key)} onSelect={toggle} />)}
+      </div>}
+      {kind === 'all' ? shown.length > few && <MoreLink text={t('显示全部 {n} 张', { n: shown.length })} onClick={() => pickKind('cards')} /> : withCards && more}
+      {found && kind && kind !== 'cards' && !nothing && <FoundRows kind={kind} found={found} q={q} box={mainRef} onKind={pickKind} />}
+      {nothing && (recentLoading.value ? <Empty busy>{t('读取中…')}</Empty> : <Empty>{t('没有搜到「{q}」', { q: q.trim() })}</Empty>)}
+      {withCards && kind !== 'all' && !shown.length && (query || filter !== 'all'
         ? <Empty>{t('没有符合的角色')}</Empty>
         : aim ? <Empty>{t('所有角色都在这个文件夹里了')}</Empty>
         : folder ? <Empty><p>{t('这个文件夹暂无角色。')}</p><div class="rbt-empty-actions"><Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn></div></Empty>

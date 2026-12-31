@@ -4,6 +4,10 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 ## 0.7.37 — Unreleased
 
+**Home**
+
+- New: The search box on Home used to find only characters. It now also finds chats, lorebooks, presets, regexes, scripts, personas, themes and extensions. Each result says where it is and opens the right page. Chats are matched by character, chat name and last message, among your 200 most recent chats and the pinned ones.
+
 **Three-column layout on desktop**
 
 - Fixed: When you clicked an avatar in the chat, the left column covered the enlarged picture. The picture now opens beside the left column, on top of the chat, and moves with the column when you resize or collapse it.
