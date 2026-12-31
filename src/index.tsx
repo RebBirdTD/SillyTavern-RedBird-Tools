@@ -142,24 +142,24 @@ function addSettingsDrawer(): void {
         <div class="rbt-set-group">
           <div class="rbt-set-item rbt-set-go" id="rbt_open_chat" role="button" tabindex="0">
             <span class="rbt-set-ico"><i class="fa-solid fa-toolbox"></i></span>
-            <span class="rbt-set-text"><span>${t('聊天工具箱')}</span><small>${t('当前这张卡')}</small></span>
+            <span class="rbt-set-text"><span>${t('聊天工具箱')}</span><small>${t('管理当前聊天和角色卡的设置，查看花费明细')}</small></span>
             <i class="fa-solid fa-chevron-right rbt-set-chev"></i>
           </div>
           <div class="rbt-set-item rbt-set-go" id="rbt_open_global" role="button" tabindex="0">
             <span class="rbt-set-ico"><i class="fa-solid fa-globe"></i></span>
-            <span class="rbt-set-text"><span>${t('全局工具箱')}</span><small>${t('所有卡共用的预设、世界书、正则等')}</small></span>
+            <span class="rbt-set-text"><span>${t('全局工具箱')}</span><small>${t('管理所有角色卡共用的预设、世界书、正则等')}</small></span>
             <i class="fa-solid fa-chevron-right rbt-set-chev"></i>
           </div>
         </div>
         <div class="rbt-set-title">${t('常用')}</div>
         <div class="rbt-set-group">
-          ${row('rbt_shell_switch', t('三栏界面'), t('左边导航，中间聊天，右边工具箱'))}
+          ${row('rbt_shell_switch', t('三栏界面'), t('导航、聊天和工具箱并排显示'))}
           ${row('rbt_look_switch', LOOK_COPY.lookLabel, LOOK_COPY.lookDesc)}
         </div>
         <div class="rbt-set-title">${t('防误触')}</div>
         <div class="rbt-set-group">
-          ${row('rbt_tap_twice', t('防止误触发送和停止'), t('没输入内容就点发送，或 AI 正在回复时点停止，要再点一次才执行'))}
-          ${row('rbt_no_swipe', `${t('防止滑动误触重roll')} <span class="rbt-tag"><span>${t('手机')}</span></span>`, t('在聊天里左右滑动，不再切换回复或重roll。点箭头照常。勾选后会关闭酒馆设置里的「手势」'))}
+          ${row('rbt_tap_twice', t('防止误触发送和停止'), t('输入框为空时发送、AI 回复时停止，都需点两次'))}
+          ${row('rbt_no_swipe', `${t('关闭滑动切换回复')} <span class="rbt-tag"><span>${t('手机')}</span></span>`, `${t('左右滑动不再切换回复或重roll，仍可点箭头')}<br>${t('会同步关闭酒馆的「手势」')}`)}
         </div>
         <!-- 不常改的都收在这里。以后加设置，先放进这一组 -->
         <div class="rbt-set-group rbt-set-more">
@@ -258,7 +258,7 @@ function addSettingsDrawer(): void {
   });
 }
 
-/** 「防止滑动误触重roll」就是酒馆的「手势」反过来：直接读写酒馆那一项，自己不存。酒馆里改了，这里跟着变。 */
+/** 「关闭滑动切换回复」就是酒馆的「手势」反过来：直接读写酒馆那一项，自己不存。酒馆里改了，这里跟着变。 */
 function bindNoSwipe(wrap: HTMLElement, bind: (id: string, get: () => boolean, set: (v: boolean) => void) => HTMLInputElement): void {
   const native = document.querySelector<HTMLInputElement>('#gestures-checkbox');
   if (!native) { wrap.querySelector('#rbt_no_swipe')!.closest('label')!.hidden = true; return; }

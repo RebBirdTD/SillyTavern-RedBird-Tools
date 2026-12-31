@@ -334,7 +334,7 @@ export function RedbirdLooks() {
   return (
     <div class="rbt-look-promo">
       <div class="rbt-look-grp">{LOOK_NAME}<Recommend /></div>
-      <small>{t('专为三栏界面和手机做，不会错位，滚动更流畅')}</small>
+      <small>{t('专为三栏界面和手机适配，布局不错位，滚动更流畅')}</small>
       <LookCards />
     </div>
   );

@@ -119,7 +119,7 @@ Both options are under **Extensions › RedBird Toolbox › Accidental touches**
 
 **Prevent accidental send and stop**: two actions then need a second tap within 3 seconds: sending with an empty box when the last message isn't yours, and stopping a reply. With text or an attachment, one tap sends as usual; Enter and Esc work as before.
 
-**Prevent accidental swipes**: on phones, swiping left or right in the chat no longer switches or rerolls replies. The arrows still work. This is SillyTavern's own **Gestures** setting: checking it here turns Gestures off, and a change in either place shows in both.
+**Turn off swipe to switch replies**: on phones, swiping left or right in the chat no longer switches or rerolls replies. The arrows still work. This is SillyTavern's own **Gestures** setting: checking it here turns Gestures off, and a change in either place shows in both.
 
 ## Collapse reasoning at the start of replies
 
