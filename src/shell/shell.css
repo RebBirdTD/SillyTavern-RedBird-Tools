@@ -32,10 +32,11 @@ body.rbt-wandMenu #extensionsMenu .extensionsMenuExtensionButton, body.rbt-chatM
 :is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options .options-content) > button.rbt-wand-x:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: -2px; }
 .rbt-wand-x > i { width: 20px; text-align: center; font-size: 12px; }
 .rbt-wand-x > span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rbt-wand-x > small + i { font-size: 11px; color: var(--rbd-text3); }
-.rbt-wand-x > small { padding: 0 6px; font-size: 0.8em; opacity: 0.6; }
-/* 另外装的扩展加的条目：右边一个拼图图标，和分组的条数对齐。是哪个扩展，在编辑窗口里写 */
-:is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) .rbt-wand-ext::after, .rbt-float-menu button.ext::after { content: '\f12e'; margin-left: auto; padding: 0 6px 0 16px; font: var(--fa-font-solid, 900 1em/1 'Font Awesome 6 Free'); font-size: 0.65em; opacity: 0.55; }
+/* 每行右边的拼图、条数、箭头都贴着同一条右边线 */
+.rbt-wand-x > small + i { width: auto; font-size: 11px; color: var(--rbd-text3); }
+.rbt-wand-x > small { padding-left: 6px; font-size: 0.8em; opacity: 0.6; }
+/* 另外装的扩展加的条目：右边一个拼图图标。是哪个扩展，在编辑窗口里写 */
+:is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) .rbt-wand-ext::after, .rbt-float-menu button.ext::after { content: '\f12e'; margin-left: auto; padding-left: 16px; font: var(--fa-font-solid, 900 1em/1 'Font Awesome 6 Free'); font-size: 0.65em; opacity: 0.55; }
 :is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) .rbt-wand-in { padding-left: 25px; }
 /* 收着和隐藏的条目不用 display: none：酒馆和别的扩展会列出菜单里显示着的条目，收起不等于没有 */
 :is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) :is(.rbt-wand-out, .rbt-wand-hide) { position: absolute; visibility: hidden; pointer-events: none; }
