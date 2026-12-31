@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
+import { Grip } from './Grip';
 import { TitleBar } from './TitleBar';
 import { APP_NAME } from '../core/name';
 import { useEffect } from 'preact/hooks';
@@ -31,6 +32,8 @@ function tabsNow(): TabId[] {
 const WIDTH_KEY = 'rbt-dock-width';
 const MIN_W = 320;
 const DEFAULT_W = 440;
+/** 拖宽两边时，中间的聊天至少留这么宽 */
+export const CHAT_MIN = 360;
 
 function maxWidth(): number {
   const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
@@ -93,27 +96,12 @@ export function Panel() {
 
   if (!open) return null;
 
-  const onResizeStart = (e: PointerEvent) => {
-    e.preventDefault();
-    const handle = e.currentTarget as HTMLElement;
-    handle.setPointerCapture(e.pointerId);
-    document.body.classList.add('rbt-resizing');
-    const move = (ev: PointerEvent) => setDockWidth(clampWidth(window.innerWidth - ev.clientX));
-    const up = (ev: PointerEvent) => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', up);
-      document.body.classList.remove('rbt-resizing');
-      const w = clampWidth(window.innerWidth - ev.clientX);
-      localStorage.setItem(WIDTH_KEY, String(w));
-      setDockWidth(w);
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
-  };
-
   return (
     <aside class="rbt-panel rbt-dock">
-      <div class="rbt-resize-handle" title={t('拖动调整宽度')} onPointerDown={onResizeStart} />
+      <Grip class="rbt-dock-grip" label={t('聊天工具箱宽度')} edge="left" min={MIN_W} read={(el) => el.parentElement!.getBoundingClientRect().width}
+        max={() => Math.min(maxWidth(), window.innerWidth - (document.querySelector<HTMLElement>('.rbt-left')?.offsetWidth ?? 0) - CHAT_MIN)}
+        put={(w) => { setDockWidth(w); try { localStorage.setItem(WIDTH_KEY, String(Math.round(w))); } catch { /* 存不了就只管这一次 */ } }}
+        reset={() => { try { localStorage.removeItem(WIDTH_KEY); } catch { /* ignore */ } setDockWidth(loadWidth()); }} />
       {/* 第一行：这是哪里（标题）和怎么离开（✕）；第二行：标签 */}
       <TitleBar class="rbt-dock-titlebar" icon={shellActive.value ? 'fa-toolbox' : 'fa-feather-pointed'} title={shellActive.value ? <ToolboxTitle /> : APP_NAME} onClose={() => { panelOpen.value = false; }}>
         <ReportButton />

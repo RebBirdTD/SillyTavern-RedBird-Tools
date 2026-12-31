@@ -874,7 +874,6 @@
   "推荐": "Recommended",
   "推荐用{look}，它专为三栏界面和手机做，打字和滚动也更流畅。": "Recommended: the {look}, made for the Three-column layout and phones, with smoother typing and scrolling.",
   "推荐用{look}：专为三栏界面做，不会错位，打字和滚动也更流畅。当前美化改了界面样式，有的地方可能错位。点这里换成{look}。": "The {look} is made for the Three-column layout, with smoother typing and scrolling. Parts of your current theme may look off. Click to switch.",
-  "拖动调整宽度": "Drag to resize",
   "完成": "Done",
   "网址": "URL",
   "往上移一条": "Move up",
@@ -1879,7 +1878,6 @@
   "更新「{name}」": "Update “{name}”",
   "刷新后生效": "Refresh to apply",
   "允许这个预设的正则运行": "Allow this preset's regex",
-  "允许这张卡的正则运行": "Allow this character's regex",
   "先允许运行": "Allow it to run first",
   "当前预设没有带正则": "The current preset has no regex",
   "没有停用的正则": "No regex is off",
@@ -2493,8 +2491,11 @@
   "当前预设": "Current preset",
   "当前角色卡没有带正则": "The current card has no regex",
   "当前没有打开角色卡": "No card is open",
-  "这个预设的正则未允许运行": "This preset’s regex isn’t allowed to run",
-  "这张角色卡的正则未允许运行": "This card’s regex isn’t allowed to run",
   "所有角色卡都用": "For every card",
-  "已启用 {on}/{n}": "{on}/{n} on"
+  "已启用 {on}/{n}": "{on}/{n} on",
+  "允许当前预设的正则运行": "Allow the current preset’s regex",
+  "允许当前角色卡的正则运行": "Allow the current card’s regex",
+  "列表宽度": "List width",
+  "聊天工具箱宽度": "Chat Toolbox width",
+  "已停用 {off}/{n}": "{off}/{n} off"
 }

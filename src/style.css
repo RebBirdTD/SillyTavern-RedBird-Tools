@@ -31,17 +31,16 @@
   line-height: 1.45;
 }
 
-.rbt-resize-handle {
-  position: absolute;
-  left: -3px;
-  top: 0;
-  bottom: 0;
-  width: 7px;
-  cursor: col-resize;
-  z-index: 1;
-  touch-action: none;
-}
-.rbt-resize-handle:hover, body.rbt-resizing .rbt-resize-handle { background: color-mix(in srgb, var(--rbd-accent) 45%, transparent); }
+/* 两栏之间能拖的分界线（ui/Grip.tsx）。平时只看得见栏边那条细线，移上去变成强调色。
+   大半放在线的外侧：左边那一栏的滚动条紧挨着线，不能盖住它 */
+.rbt-grip { position: absolute; z-index: 6; top: 0; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; }
+.rbt-grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 1px; width: 3px; }
+.rbt-grip:is(:hover, .drag, :focus-visible)::after { background: var(--rbd-accent); }
+.rbt-grip:focus-visible { outline: none; }
+.rbt-side-grip { left: calc(var(--rbt-side-w) - 2px); }
+.rbt-left-grip { right: -8px; }
+.rbt-dock-grip { left: 0; }
+.rbt-dock-grip::after { left: 0; }
 body.rbt-resizing { cursor: col-resize; user-select: none; }
 body.rbt-resizing #sheld { transition: none !important; }
 
@@ -67,7 +66,7 @@ body.rbt-resizing #sheld { transition: none !important; }
     border-left: none;
     box-shadow: none;
   }
-  .rbt-resize-handle { display: none; }
+  .rbt-grip { display: none; }
 }
 
 .rbt-header {

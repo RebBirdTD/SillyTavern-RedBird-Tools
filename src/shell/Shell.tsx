@@ -13,7 +13,7 @@ import { Bird, Empty } from '../ui/common';
 import { Menu } from '../ui/Menu';
 import { askUpdate, installedVersion, newVersion } from '../tools/update';
 import { ctx, currentCharacter, saveSettings, settings, confirmText } from '../st/st';
-import { panelOpen } from '../ui/Panel';
+import { CHAT_MIN, panelOpen } from '../ui/Panel';
 import { openGlobal, sheetOpen, shellActive } from '../ui/views';
 import { DRAWERS, drawerButtonHandlers, extButtonHandlers, extDrawers, openDrawers, openExt, type DrawerKey, type ExtDrawer } from './drawers';
 import { ToolboxButton } from './EnvStatus';
@@ -45,6 +45,7 @@ import {
   type RecentChat,
 } from './recent';
 import { SearchBox } from '../ui/Field';
+import { Grip, savedWidth } from '../ui/Grip';
 
 export const shellOn = signal(false);
 export const leftCollapsed = signal(false);
@@ -61,6 +62,8 @@ function bumpPersona(): void {
   personaTimer = setTimeout(() => { personaTick.value++; }, 250);
 }
 
+const LEFT_MIN = 220, LEFT_MAX = 420;
+const left = savedWidth('rbt-left-w', '--rbt-left-w', (w) => `clamp(${LEFT_MIN}px, ${w}px, min(${LEFT_MAX}px, 26vw))`);
 const COLLAPSE_KEY = 'rbt-shell-left-collapsed';
 /** 酒馆自带的全局入口，都写名字（教程里按名字找）。和工具箱自己的「全局工具箱」分开放。 */
 const ST_KEYS: DrawerKey[] = ['preset', 'extensions', 'api', 'persona', 'settings', 'backgrounds', 'formatting'];
@@ -485,6 +488,8 @@ function LeftColumn() {
 
   return (
     <aside class="rbt-left" aria-label={t('RedBird 左栏')} onClickCapture={autoClose}>
+      {!phone && <Grip class="rbt-left-grip" label={t('左栏宽度')} edge="right" min={LEFT_MIN} read={(el) => el.parentElement!.getBoundingClientRect().width}
+        max={() => Math.min(LEFT_MAX, window.innerWidth * 0.26, window.innerWidth - (document.querySelector<HTMLElement>('.rbt-dock')?.offsetWidth ?? 0) - CHAT_MIN)} put={left.put} reset={left.reset} />}
       <div class="rbt-left-head">
         <div class="rbt-left-brand">
           <button type="button" class="rbt-brand" title={t('回到首页')} onClick={() => { goHome(); if (phone) setNavOpen(false); }}>

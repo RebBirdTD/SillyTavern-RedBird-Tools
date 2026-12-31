@@ -13,7 +13,7 @@ import { currentApi, readRegex, type RegexPlace } from '../st/regexStore';
 import { allCharacters, archiveVersion, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { heldByCard } from '../tools/env/setup';
 import { trash } from '../tools/trash';
-import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, NowTag, pickState, Pills, Toggle } from '../ui/common';
+import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Tag, Toggle } from '../ui/common';
 import { openImport } from '../ui/ImportDialog';
 import { MoreMenu, type MoreItem } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -107,14 +107,19 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const cardImg = avatar ? thumbnailUrl(avatar) : undefined;
   /** 有正则、还没允许运行的预设或角色卡：提醒一次；单看这一组时换成一个总开关，允许过的也能关 */
   const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || ((f === 'all' || f === 'off' || f === 'on') && !isAllowed(x))));
+  const many = f === 'all' || f === 'on' || f === 'off';
+  /** 预设、角色卡的名字装在标签里：一看就是它的名字，不会读成界面上的字 */
+  const owner = (x: RxScope, pic: boolean) => (
+    <Tag class="rbt-rx-owner" title={ownerName(x)}>{pic && (x === 'card' ? cardImg && <img src={cardImg} alt="" /> : <i class="fa-solid fa-sliders" aria-hidden="true" />)}<span>{ownerName(x)}</span></Tag>
+  );
+  const allowText = (x: RxScope) => (x === 'preset' ? t('允许当前预设的正则运行') : t('允许当前角色卡的正则运行'));
+  /** 分段时名字已经在段标题里，不再写一遍 */
   const gate = (x: RxScope) => x !== 'global' && !on && gates.includes(x) && (
     <div class={`rbt-side-gate ${isAllowed(x) ? '' : 'off'}`}>
-      {x === 'card' ? cardImg && <img src={cardImg} alt="" /> : <i class="fa-solid fa-sliders" aria-hidden="true" />}
-      <span><b><span>{ownerName(x)}</span><NowTag /></b><small>{isAllowed(x) ? (x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')) : (x === 'preset' ? t('这个预设的正则未允许运行') : t('这张角色卡的正则未允许运行'))}</small></span>
-      <Toggle checked={isAllowed(x)} onChange={(v) => setAllowed(x, v)} title={x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')} />
+      <span><b>{allowText(x)}</b>{!many && owner(x, true)}</span>
+      <Toggle checked={isAllowed(x)} onChange={(v) => setAllowed(x, v)} title={allowText(x)} />
     </div>
   );
-  const many = f === 'all' || f === 'on' || f === 'off';
   /** 不是单看一个来源时，每个来源一段。搜索、筛选、管理时都展开，不会有选中了却看不见的 */
   const parts = RX_SCOPES.map((scope) => ({ scope, list: shown.filter((x) => x.scope === scope).map((x) => x.s) }))
     .filter(({ scope, list }) => (many ? list.length || (scope !== 'global' && gates.includes(scope)) : f === scope));
@@ -171,8 +176,10 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
           <section key={scope + ownerOf(scope)} class="rbt-rx-part">
           {many && <FoldHead class="rbt-rx-parth" fixed={!canFold} open={show} onToggle={() => setScope(scope, !show)}
             lead={scope === 'card' && cardImg ? <img src={cardImg} alt="" /> : <i class={`fa-solid ${scope === 'global' ? 'fa-globe' : scope === 'preset' ? 'fa-sliders' : 'fa-address-card'}`} aria-hidden="true" />}
-            title={scope === 'global' ? t('全局') : scope === 'preset' ? t('当前预设') : t('当前角色卡')} sub={scope === 'global' ? t('所有角色卡都用') : ownerName(scope)}
-            value={f === 'all' && !q.value.trim() ? t('已启用 {on}/{n}', { on: list.filter((s) => ok && isOn(scope, s)).length, n: list.length }) : t('{n} 条', { n: list.length })} />}
+            title={scope === 'global' ? t('全局') : scope === 'preset' ? t('当前预设') : t('当前角色卡')} sub={scope === 'global' ? t('所有角色卡都用') : owner(scope, false)}
+            value={q.value.trim() ? t('{n} 条', { n: list.length })
+              // 筛选后也写一共几条：看得出还有没列出来的
+              : f === 'off' ? t('已停用 {off}/{n}', { off: list.length, n: scriptsOf(scope).length }) : t('已启用 {on}/{n}', { on: list.filter((s) => ok && isOn(scope, s)).length, n: scriptsOf(scope).length })} />}
           {gate(scope)}
           {show && <GroupedRegex side scope={scope} at={places[scope]} shown={list} narrow={!!q.value.trim() || f === 'off' || f === 'on'} managing={on}
             live={(s) => isOn(scope, s)} allowed={ok} words={[t('已启用'), t('已停用')]} nameOf={nameOf} code={(s) => <RxCode s={s} />}

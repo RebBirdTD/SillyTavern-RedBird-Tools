@@ -73,7 +73,7 @@ body.rbt-wandMenu #extensionsMenu .extensionsMenuExtensionButton, body.rbt-chatM
 
 body.rbt-shell {
   --rbt-nav-h: 48px;
-  --rbt-L: 260px;
+  --rbt-L: var(--rbt-left-w, 260px); /* 拖过分界线的是拖到的宽度 */
   --rbt-R: 0px;
   --rbt-chat-w: calc(100dvw - var(--rbt-L) - var(--rbt-R));
   --topBarBlockSize: var(--rbt-nav-h);
