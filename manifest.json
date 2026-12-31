@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.34",
+  "version": "0.7.35",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "全局工具箱的世界书和模型列表会标出「当前」，并排在最前面。红鸟工具箱的设置页更短了：常用的三项在外面，其余在「更多设置」里。「手机沉浸阅读」在「全局工具箱 › 美化」里开关。",
-  "rbt_whats_new_en": "In the Global Toolbox, lorebooks and models in use are marked Current and listed first. RedBird's settings page is shorter: three common options up front, the rest under More settings. Full-width reading on phones is now under Global Toolbox › Themes."
+  "rbt_whats_new": "「红鸟适配美化」的浅色和护眼换了更浅的底色，深色的分组和卡片也更容易分清。手机上总是误触重roll的话，可以在「扩展 › 红鸟工具箱 › 防误触」里关闭滑动切换回复。",
+  "rbt_whats_new_en": "RedBird's Light and Warm themes now use a lighter background, and groups and cards are easier to tell apart in Dark. If you keep rerolling by accident on your phone, turn off swiping between replies under Extensions › RedBird Toolbox › Accidental touches."
 }
