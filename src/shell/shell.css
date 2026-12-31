@@ -1957,8 +1957,9 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp-keys { color: var(--rbd-text3); font-size: 12px; opacity: 1; white-space: nowrap; }
 .rbt-swp-row { flex: none; scroll-margin: 52px 0 12px; border-radius: var(--rbd-r-m); background: var(--rbd-row); }
 .rbt-swp-row.on { background: var(--rbd-row-on); }
+.rbt-swp-row.on .rbt-swp-facts { color: var(--rbd-text2); } /* 选中的底色更亮，小灰字要深一档才看得清 */
 .rbt-swp-open { display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; width: 100%; margin: 0; padding: 8px 12px; border: 0; border-radius: inherit; background: none; color: var(--rbd-text1); font: inherit; text-align: left; cursor: pointer; }
-.rbt-swp-open:hover { background: var(--rbd-hover); }
+.rbt-swp-row:not(.on) > .rbt-swp-open:hover { background: var(--rbd-hover); }
 .rbt-swp-top { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; white-space: nowrap; }
 .rbt-swp-top > .rbt-swp-facts { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rbt-swp-more { flex: none; color: var(--rbd-text2); font-size: 12px; }

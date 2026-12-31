@@ -194,7 +194,7 @@ html.rbt-look.rbt-look-light {
   --rbd-group-head: #eceae5;
   --rbd-row: var(--rbd-bg2);
   --rbd-row-hover: var(--rbd-bg2-hover);
-  --rbd-row-on: #dcdad4;
+  --rbd-row-on: #d6d3cb;
   --rbd-item: #faf9f6;
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
@@ -243,7 +243,7 @@ html.rbt-look.rbt-look-warm {
   --rbd-group-head: #ebe0c8;
   --rbd-row: var(--rbd-bg2);
   --rbd-row-hover: var(--rbd-bg2-hover);
-  --rbd-row-on: #e0d2b4;
+  --rbd-row-on: #dccca9;
   --rbd-item: #f7efdd;
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
@@ -895,10 +895,11 @@ html.rbt-look.rbt-has-bg body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .r
 html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell.rbt-compact.rbt-mes-layout #chat .mes .rbt-edit-bar { --rbd-bg1: #ffffff; }
 
 /* 保底：别人的美化让工具箱面板的字和底色太接近（比如白字白底）时，look.ts 给 body 加 rbt-ink-* ，
-   面板里的字换成深色或浅色。只在看不清时才加，看得清的美化不受影响。 */
-body.rbt-ink-dark :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) { --rbt-ink: 29, 29, 31; }
-body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) { --rbt-ink: 236, 236, 241; }
-:is(body.rbt-ink-dark, body.rbt-ink-light) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) {
+   面板里的字换成深色或浅色。只在看不清时才加，看得清的美化不受影响。
+   悬浮球收纳的容器和 body 并列，要单独带上；写在 :where 里，优先级和原来一样。 */
+:is(body.rbt-ink-dark, :where(html:has(> body.rbt-ink-dark) > #rbt-orbs-root)) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) { --rbt-ink: 29, 29, 31; }
+:is(body.rbt-ink-light, :where(html:has(> body.rbt-ink-light) > #rbt-orbs-root)) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) { --rbt-ink: 236, 236, 241; }
+:is(body.rbt-ink-dark, body.rbt-ink-light, :where(html:has(> :is(body.rbt-ink-dark, body.rbt-ink-light)) > #rbt-orbs-root)) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) {
   --SmartThemeBodyColor: rgb(var(--rbt-ink));
   --rbd-text1: rgb(var(--rbt-ink));
   --rbd-ok: color-mix(in srgb, #30d158 28%, rgb(var(--rbt-ink)));

@@ -100,7 +100,7 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) > .rbt-ps-ones { display: flex; flex-direction: column; gap: 6px; border-radius: 0; background: none; }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-inner { display: flex; flex-direction: column; gap: 4px; padding: 4px 4px 4px 12px; }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick, .rbt-ps-viewitem, .rbt-side-row:not(.on)) { position: relative; border-radius: var(--rbd-r-m); background: var(--rbt-ps-item); }
-:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-pick, .rbt-side-row:not(.on)):hover, :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-viewitem:has(> .rbt-ps-row:hover) { background: var(--rbt-ps-item-h); }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-pick:not(.picked), .rbt-side-row:not(.on)):hover, :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-viewitem:has(> .rbt-ps-row:hover) { background: var(--rbt-ps-item-h); }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-inner :is(.rbt-ps-row, .rbt-ps-cardhead, .rbt-ps-cardbody) { padding-inline: 8px; }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-ps-pick.picked { background: var(--accent-soft); }
 .rbt-ps-c { color: var(--t2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
