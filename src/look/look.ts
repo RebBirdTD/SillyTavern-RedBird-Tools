@@ -21,11 +21,11 @@ export const ACCENTS: { id: string; label: string; color: string }[] = [
   { id: 'graphite', label: t('石墨'), color: '#8e8e93' },
 ];
 
-/** 工具箱自带的三套美化。preview 用来在「美化」标签里画小样；panel 是字最难看清的那层底板，自选的强调色按它调深浅。 */
-export const LOOKS: { id: string; label: string; desc: string; preview: { canvas: string; panel: string; text: string; sub: string } }[] = [
-  { id: 'dark', label: t('深色'), desc: t('苹果风深色，晚上玩不刺眼'), preview: { canvas: '#161618', panel: '#323236', text: '#ececf1', sub: '#8e8e93' } },
-  { id: 'light', label: t('浅色'), desc: t('米白书页，白天读长文舒服'), preview: { canvas: '#faf9f6', panel: '#eceae5', text: '#1d1d1f', sub: '#8e8e93' } },
-  { id: 'warm', label: t('护眼'), desc: t('暖黄纸色，久看不累'), preview: { canvas: '#f4ecd8', panel: '#ebe0c8', text: '#3b2f22', sub: '#9a8a72' } },
+/** 工具箱自带的三套美化。preview 用来在「美化」标签里画小样；hard 是和字最接近的那层底板（深色里最亮的、浅色里最深的），自选的强调色按它调深浅。 */
+export const LOOKS: { id: string; label: string; desc: string; hard: string; preview: { canvas: string; panel: string; text: string; sub: string } }[] = [
+  { id: 'dark', label: t('深色'), desc: t('苹果风深色，晚上玩不刺眼'), hard: '#3c3c41', preview: { canvas: '#161618', panel: '#323236', text: '#ececf1', sub: '#8e8e93' } },
+  { id: 'light', label: t('浅色'), desc: t('米白书页，白天读长文舒服'), hard: '#ebe9e4', preview: { canvas: '#faf9f6', panel: '#eceae5', text: '#1d1d1f', sub: '#8e8e93' } },
+  { id: 'warm', label: t('护眼'), desc: t('暖黄纸色，久看不累'), hard: '#ebe0c8', preview: { canvas: '#f4ecd8', panel: '#ebe0c8', text: '#3b2f22', sub: '#9a8a72' } },
 ];
 export const lookId = signal('dark');
 
@@ -49,11 +49,14 @@ export const quoteId = signal<string | null>(null);
 export type Glow = 'off' | 'soft' | 'strong';
 export const quoteGlow = signal<Glow>('off');
 
+/** 别的美化下不知道面板多深：拿一深一浅两块常见的面板来量 */
+const OTHER_LIGHT = '#ffffff', OTHER_DARK = '#2a2a2e';
+
 /** look：自选的颜色在这套美化的面板上至少 3:1（按钮、链接看得见）；预设的六种不用调。
  *  null = 现在是别的美化，不知道面板多深：深浅面板上都要看得见 */
 export function accentColor(id = accentId.value, look: string | null = lookId.value): string {
-  if (isCustomColor(id) && !look) return readableOn(readableOn(id, LOOKS[1].preview.panel, 3), LOOKS[0].preview.panel, 3);
-  if (isCustomColor(id)) return readableOn(id, (LOOKS.find((l) => l.id === look) ?? LOOKS[0]).preview.panel, 3);
+  if (isCustomColor(id) && !look) return readableOn(readableOn(id, OTHER_LIGHT, 3), OTHER_DARK, 3);
+  if (isCustomColor(id)) return readableOn(id, (LOOKS.find((l) => l.id === look) ?? LOOKS[0]).hard, 3);
   return (ACCENTS.find((a) => a.id === id) ?? ACCENTS[0]).color;
 }
 
