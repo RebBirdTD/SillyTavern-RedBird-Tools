@@ -9,6 +9,7 @@ import { ManageBtn, Toggle } from './common';
 import { dragRow } from './dragRow';
 import { MoreMenu } from './Menu';
 import { MenuAct, MenuLine, Popup } from './pages/setupParts';
+import { scrollToStuckHead } from './stickyFold';
 
 /** 分组名前面的文件夹：一眼和单条分开 */
 export const GroupIcon = ({ open }: { open: boolean }) => <i class={`fa-solid ${open ? 'fa-folder-open' : 'fa-folder'} rbt-ps-gicon`} aria-hidden="true" />;
@@ -20,9 +21,7 @@ export function GroupHead({ name, on, total, off, open, sub, changed, onToggle, 
 }) {
   const head = useRef<HTMLDivElement>(null);
   const fold = () => {
-    // 标题停在上面时收起：先滚回这一组的开头，不然收起后它在屏幕外面
-    const wrap = head.current?.closest('.rbt-ps-wrap');
-    if (open && wrap && wrap.getBoundingClientRect().top < head.current!.getBoundingClientRect().top - 1) wrap.scrollIntoView({ block: 'start' });
+    if (open) scrollToStuckHead(head.current, head.current?.closest('.rbt-ps-wrap'));
     onFold?.();
   };
   return (

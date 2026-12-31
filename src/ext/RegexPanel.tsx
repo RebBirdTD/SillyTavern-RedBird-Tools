@@ -23,6 +23,7 @@ import { GroupPicker, GroupPop } from '../ui/GroupRows';
 import { addGroup, GroupedRegex, moveTo, searchRx, toNewGroup } from './RegexGroups';
 import { canStep, copyScript, groupsOf, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
 import { openScopes, setScope, rxDetail, rxSel, rxSheet } from './state';
+import { scrollToStuckHead } from '../ui/stickyFold';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
 import { TextInput } from '../ui/Field';
@@ -123,6 +124,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   /** 不是单看一个来源时，每个来源一段。搜索、筛选、管理时都展开，不会有选中了却看不见的 */
   const parts = RX_SCOPES.map((scope) => ({ scope, list: shown.filter((x) => x.scope === scope).map((x) => x.s) }))
     .filter(({ scope, list }) => (many ? list.length || (scope !== 'global' && gates.includes(scope)) : f === scope));
+  const partEls = useRef<Partial<Record<RxScope, HTMLElement | null>>>({});
   const canFold = f === 'all' && !q.value.trim() && !on && parts.length > 1;
   const chosen = picked.filter((k) => seen.includes(k));
   const byScope = (scope: RxScope) => chosen.filter((k) => k.startsWith(`${scope}:`)).map((k) => k.slice(scope.length + 1));
@@ -173,8 +175,8 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
         const ok = isAllowed(scope);
         const show = !canFold || openScopes.value.has(scope);
         return (
-          <section key={scope + ownerOf(scope)} class="rbt-rx-part">
-          {many && <FoldHead class="rbt-rx-parth" fixed={!canFold} open={show} onToggle={() => setScope(scope, !show)}
+          <section key={scope + ownerOf(scope)} ref={(el) => { partEls.current[scope] = el; }} class="rbt-rx-part">
+          {many && <FoldHead class="rbt-rx-parth" fixed={!canFold} open={show} onToggle={() => { const part = partEls.current[scope]; if (show) scrollToStuckHead(part?.querySelector('.rbt-rx-parth'), part); setScope(scope, !show); }}
             lead={scope === 'card' && cardImg ? <img src={cardImg} alt="" /> : <i class={`fa-solid ${scope === 'global' ? 'fa-globe' : scope === 'preset' ? 'fa-sliders' : 'fa-address-card'}`} aria-hidden="true" />}
             title={scope === 'global' ? t('全局') : scope === 'preset' ? t('当前预设') : t('当前角色卡')} sub={scope === 'global' ? t('所有角色卡都用') : owner(scope, false)}
             value={q.value.trim() ? t('{n} 条', { n: list.length })

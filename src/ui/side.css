@@ -62,6 +62,7 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-lb.side.managing { --lb-x: 8px; top: calc(-1 * var(--rbd-s-4)); margin: -8px calc(-1 * var(--lb-x)) 0; padding: 8px var(--lb-x); background: var(--rbd-bg2); }
 .rbt-side-l > .rbt-lb.side.managing { --lb-x: 12px; top: calc(-1 * var(--side-y)); margin-top: calc(-1 * var(--side-y)); padding-top: var(--side-y); background: var(--rbd-bg1); }
 @media (max-width: 1000px) { .rbt-lb.side.managing { top: calc(-1 * var(--rbd-s-3)); } }
+.rbt-sheet-body > .rbt-side.rbt-phone .rbt-lb.side.managing { background: var(--rbd-bg1); } /* 全局工具箱里直接铺在面板上 */
 @media (min-width: 1001px) { .rbt-pe-side > .rbt-pe-list .rbt-lb.side.managing { top: 0; } } /* 这一栏自己滚，上面没有内边距 */
 /* 手机上单独打开的扩展、正则、人设面板：停在标题栏下面 */
 @media (max-width: 1000px) { #rbt-ext-root > .rbt-side.rbt-phone .rbt-lb.side.managing { top: var(--rbt-ext-head, 56px); background: var(--rbd-bg1); }
@@ -265,11 +266,23 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 /* 正则「全部」里的一段：全局、当前预设、当前角色卡。标题直接写在面板上，没有卡片底，和下面一条条正则分得开；段之间一条线 */
 .rbt-rx-part { flex: none; }
 .rbt-rx-part + .rbt-rx-part { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--rbd-line); }
-.rbt-fh.rbt-rx-parth { margin-bottom: 4px; padding: 0 24px 0 8px; font-size: 15px; }
-.rbt-rx-parth .rbt-fh-t { min-width: 90px; font-weight: 700; }
-.rbt-rx-parth .rbt-fh-btn { align-items: center; gap: 10px; }
+/* 往下滚时，正在看的这一段标题停在列表顶部。--rbt-stick 是它离滚动区顶部多远（有标题栏时停在标题栏下面），--rbt-stick-pad 是滚动区上方的内边距，要减掉 */
+.rbt-rx-part { --rbt-stick: 0px; --rbt-stick-pad: var(--side-y, 0px); scroll-margin-top: calc(var(--rbt-stick) + 8px); }
+@media (max-width: 1000px) {
+  .rbt-rx-part { --rbt-stick-pad: var(--rbd-s-3); }
+  #rbt-ext-root .rbt-rx-part { --rbt-stick: calc(var(--rbt-ext-head, 57px) - 1px); --rbt-stick-pad: 0px; }
+}
+.rbt-fh.rbt-rx-parth { position: sticky; top: calc(var(--rbt-stick) - var(--rbt-stick-pad)); z-index: 3; margin-bottom: 4px; padding: 0 24px 0 8px; background: var(--rbd-bg1); font-size: 15px; }
+/* 管理时停在上面的是搜索和筛选那几行 */
+.rbt-lb.managing ~ .rbt-rx-part > .rbt-rx-parth { position: relative; top: auto; z-index: auto; }
+/* 名字标签和标题排一行，停住时少占高度。剩下的宽度放不下标签（英文、列表拖窄）才换到第二行 */
+.rbt-rx-parth .rbt-fh-t { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 90px; font-weight: 700; }
+.rbt-rx-parth .rbt-fh-t > small { flex: 1 1 72px; display: flex; min-width: 0; }
+.rbt-rx-parth .rbt-fh-v { flex: none; }
+.rbt-rx-parth .rbt-fh-btn { align-items: center; gap: 10px; min-height: 40px; }
+@media (max-width: 1000px) { .rbt-rx-parth .rbt-fh-btn { min-height: 44px; } }
 .rbt-rx-parth .rbt-fh-ar { right: 8px; height: 100%; }
 .rbt-rx-parth .rbt-fh-btn > img { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
 .rbt-rx-parth .rbt-fh-btn > i:first-child { flex: none; width: 28px; text-align: center; color: var(--t2); }
-.rbt-tag.rbt-rx-owner { align-self: flex-start; margin-top: 4px; min-height: 22px; padding-top: 0; border-radius: 999px; color: var(--t1); }
+.rbt-tag.rbt-rx-owner { align-self: flex-start; min-width: 0; min-height: 22px; padding-top: 0; border-radius: 999px; color: var(--t1); }
 .rbt-tag.rbt-rx-owner > img { width: 16px; height: 16px; }

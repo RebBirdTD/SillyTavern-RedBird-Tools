@@ -44,6 +44,7 @@ import { Btn, LinkBtn, btnClass } from '../ui/Btn';
 import { ModeBtn, TitleAct } from '../ui/TitleBtn';
 import { TextInput } from '../ui/Field';
 import { CardTitle, renaming } from '../ui/CardTitle';
+import { scrollToStuckHead } from '../ui/stickyFold';
 
 const STEP = 80;
 
@@ -817,7 +818,7 @@ export function Chev({ open, onClick, disabled }: { open: boolean; onClick?: () 
 function EntryRow({ e, onOpen, narrow, ...a }: RowActs & { e: WiEntry; onOpen: () => void; /** 停靠的工具箱很窄，没有「触发方式」那一列 */ narrow: boolean }) {
   const p = chance(e);
   return (
-    <div class={'rbt-wi-row' + (e.disable ? ' off' : '')} role="listitem">
+    <div class={'rbt-wi-row' + (e.disable ? ' off' : '')} data-uid={e.uid} role="listitem">
       <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
       <button type="button" class="rbt-wi-main" aria-expanded={false} onClick={onOpen}>
         <span class="rbt-wi-title"><span class="rbt-wi-name">{titleOf(e)}</span>{p < 100 && <span class="rbt-wi-prob">{p}%</span>}</span>
@@ -885,13 +886,21 @@ function EntryCard({ e, onClose, ...a }: RowActs & { e: WiEntry; onClose: () => 
     { value: `${POS.outlet}:`, label: t('出口') },
   ];
   const posValue = cur ? posKey(cur) : `${e.position}:`;
+  const card = useRef<HTMLDivElement>(null);
+  const fold = () => {
+    const list = card.current?.parentElement;
+    const stuck = scrollToStuckHead(card.current?.querySelector('.rbt-wi-cardhead'), card.current);
+    onClose();
+    // 只剩一条展开时，表头的「全部收起」会消失，列表往上移：等画完再对准收起后的那一行
+    if (stuck) requestAnimationFrame(() => list?.querySelector(`:scope > [data-uid="${e.uid}"]`)?.scrollIntoView({ block: 'start' }));
+  };
   return (
-    <div class={'rbt-wi-card' + (e.disable ? ' off' : '')} role="listitem">
+    <div ref={card} class={'rbt-wi-card' + (e.disable ? ' off' : '')} data-uid={e.uid} role="listitem">
       <div class="rbt-wi-cardhead">
         <Toggle checked={!e.disable} title={e.disable ? t('已关闭') : t('已开启')} onChange={(v) => a.edit(e, { disable: !v }, true)} />
-        <CardTitle id={titleId(a.book, e.uid)} name={titleOf(e)} value={String(e.comment ?? '')} label={t('标题')} onInput={(comment) => a.edit(e, { comment })} onFold={onClose} />
+        <CardTitle id={titleId(a.book, e.uid)} name={titleOf(e)} value={String(e.comment ?? '')} label={t('标题')} onInput={(comment) => a.edit(e, { comment })} onFold={fold} />
         <EntryActions e={e} a={a} />
-        <Chev open onClick={onClose} />
+        <Chev open onClick={fold} />
       </div>
       <div class="rbt-wi-cardbody">
         <div class="rbt-wi-label">{t('触发方式')}</div>
