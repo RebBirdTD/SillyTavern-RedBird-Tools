@@ -390,8 +390,8 @@ html.rbt-look .text_pole:focus,
 html.rbt-look select:focus,
 html.rbt-look textarea:not(#send_textarea):focus {
   outline: none;
-  border-color: var(--rbd-accent);
-  box-shadow: none;
+  border-color: transparent; /* 有的框没有边框，所以线画在外面，每个框都一样 */
+  box-shadow: 0 0 0 1px var(--rbd-accent);
 }
 /* 酒馆在 body 上写了 only light：深色里数字框的上下箭头会是白底 */
 html.rbt-look:not(.rbt-look-light, .rbt-look-warm) input[type="number"] { color-scheme: dark; }
@@ -400,7 +400,8 @@ html.rbt-look select option { background-color: var(--rbd-bg1); color: var(--rbd
    酒馆给的是半透明黑底，只适合深色，浅色和护眼下是一片深灰、字看不清 */
 html.rbt-look span.select2.select2-container .select2-selection { background-color: var(--rbd-field); border-color: transparent; border-radius: var(--rbd-r-s); color: var(--rbd-text1); }
 /* 框里打字的地方也是 textarea：不再叠一层底色 */
-html.rbt-look .select2-container textarea.select2-search__field:not(#send_textarea) { background-color: transparent; }
+html.rbt-look .select2-container textarea.select2-search__field:not(#send_textarea) { background-color: transparent; box-shadow: none; }
+html.rbt-look span.select2.select2-container:is(.select2-container--focus, .select2-container--open) .select2-selection { box-shadow: 0 0 0 1px var(--rbd-accent); }
 html.rbt-look span.select2.select2-container .select2-selection__choice { background-color: var(--rbd-bg2); border-color: var(--rbd-hairline); color: var(--rbd-text1); }
 html.rbt-look span.select2.select2-container :is(.select2-selection__choice__display, .select2-selection__choice__remove) { background-color: transparent; color: inherit; }
 /* 酒馆面板里的表单：原来每个标题离上一个控件和离自己的控件一样近（5–8px），看不出哪个标题管哪个框，
@@ -775,7 +776,7 @@ html.rbt-look .range-block-counter input {
   border-radius: var(--rbd-r-s);
   color: var(--rbd-text1);
 }
-html.rbt-look .range-block-counter input:focus { outline: none; border-color: var(--rbd-accent); }
+html.rbt-look :is(.range-block-counter input, input.neo-range-input):focus { outline: none; box-shadow: 0 0 0 1px var(--rbd-accent); }
 
 /* 提示词列表（预设里的「提示词」） */
 /* 多写一个 #completion_prompt_manager：关掉的那几行酒馆另给了边框，要盖过它，开着关着边框一样 */
