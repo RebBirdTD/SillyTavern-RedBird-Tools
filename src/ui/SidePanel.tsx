@@ -15,10 +15,10 @@ export const scrollBox = (el: HTMLElement | null): HTMLElement | null => {
   return null;
 };
 
-/** 列表那一栏的宽度，各个面板共用。上限跟着窗口走：在大屏幕上拖宽的，换到小窗口里也给右边留够地方 */
-const MIN = 280;
-const side = savedWidth('rbt-side-w', '--rbt-side-w', (w) => `clamp(${MIN}px, ${w}px, 40vw)`);
-export const SideGrip = () => <Grip class="rbt-side-grip" label={t('列表宽度')} edge="right" min={MIN} max={() => window.innerWidth * 0.4}
+/** 列表那一栏的宽度，各个面板共用。上限跟着窗口走：在大屏幕上拖宽的，换到小窗口里也给右边留够地方。面板最宽 1320px，所以再封顶一次，超宽屏上右边不会被挤没 */
+const MIN = 280, MAX = 560;
+const side = savedWidth('rbt-side-w', '--rbt-side-w', (w) => `clamp(${MIN}px, ${w}px, min(40vw, ${MAX}px))`);
+export const SideGrip = () => <Grip class="rbt-side-grip" label={t('列表宽度')} edge="right" min={MIN} max={() => Math.min(window.innerWidth * 0.4, MAX)}
   read={(el) => el.previousElementSibling?.getBoundingClientRect().width ?? MIN} put={side.put} reset={side.reset} />;
 
 export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: {

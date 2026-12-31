@@ -2,7 +2,7 @@
  * 一条消息依次经过了哪些正则、每条改了什么。规则和酒馆的 getRegexedString 一样，只算不改。
  * 「显示」和「发给 AI」各算各的：两个「只改」都没勾的正则在消息存下来之前就跑完了，不在这里面。
  */
-import { previewRegex, type RegexHit, type RegexLike } from './regexList';
+import { findSource, previewRegex, type RegexHit, type RegexLike, type RegexNames } from './regexList';
 import { checkRegex } from './regexText';
 
 export type TraceMode = 'show' | 'send';
@@ -21,7 +21,7 @@ export interface TraceStep<S extends string> {
   /** 和前面第几步完全一样（两条都改了） */
   twin?: number;
 }
-export interface TraceOpts { mode: TraceMode; placement: number; depth: number; names: { user: string; char: string } }
+export interface TraceOpts { mode: TraceMode; placement: number; depth: number; names: RegexNames }
 
 /** 直接改写存档原文的：显示和发送时都不再运行 */
 export const rewrites = (s: RegexLike): boolean => !s.markdownOnly && !s.promptOnly;
@@ -48,14 +48,15 @@ export function traceRegex<S extends string>(list: TraceIn<S>[], text: string, {
     if (!(mode === 'show' ? script.markdownOnly : script.promptOnly)) continue;
     const step: TraceStep<S> = { scope, script, hits: [], before: now, macros: false };
     steps.push(step);
-    const src = String(script.findRegex ?? '');
+    const src = findSource(script, names);
     step.why = script.disabled ? 'off' : !allowed ? 'blocked' : !src || checkRegex(src).error ? 'broken' : !usedOn(script, placement) ? 'place' : !inDepth(script, depth) ? 'depth' : undefined;
     if (step.why) continue;
     const all: RegexHit[] = [];
     const next = previewRegex(script, now, names, all);
     step.hits = all.filter((h) => h.from !== h.to);
+    // 没找到时，只看查找里有没有别的宏：替换成什么不影响找不找得到
+    step.macros = otherMacro(all.length ? script : { findRegex: script.findRegex, substituteRegex: script.substituteRegex });
     if (!step.hits.length) { step.why = all.length ? 'same' : 'none'; continue; }
-    step.macros = otherMacro(script);
     const key = what(script), first = seen.get(key);
     if (first === undefined) seen.set(key, steps.length - 1); else step.twin = first;
     now = next;

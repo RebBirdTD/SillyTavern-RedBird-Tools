@@ -49,8 +49,9 @@ function loadWidth(): number {
   return clampWidth(Number.isFinite(saved) && saved > 0 ? saved : DEFAULT_W);
 }
 
+/** 左栏多宽、收没收起由样式算：两边怎么变，中间都给聊天留够 */
 function setDockWidth(w: number): void {
-  document.body.style.setProperty('--rbt-dock-w', `${w}px`);
+  document.body.style.setProperty('--rbt-dock-w', `max(${MIN_W}px, min(${w}px, 100dvw - var(--rbt-L, 0px) - ${CHAT_MIN}px))`);
 }
 
 /** RedBird Dark (and themes built like it) lay out the chat with --rbd-left/--rbd-right. */

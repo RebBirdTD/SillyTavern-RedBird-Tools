@@ -16,6 +16,12 @@ import { editRegex, openRegexManager } from '../ui/pages/GlobalPage';
 import { Sheet } from '../ui/Sheet';
 
 const at = signal<number | null>(null);
+/** 显示时过正则的文字。「AI 回复开头」设成不显示时，酒馆先把它去掉 */
+function shownText(m: Any): string {
+  const s = String(m.extra?.display_text || m.mes || ''), pu = ctx().powerUserSettings, c = ctx();
+  const bias = String(pu?.user_prompt_bias ?? '').replace(/{{(user|char)}}/gi, (_, k: string) => String((k.toLowerCase() === 'user' ? c.name1 : c.name2) ?? ''));
+  return bias && !pu?.show_user_prompt_bias && !m.is_user && s.startsWith(bias) ? s.slice(bias.length) : s;
+}
 export const openMesRegex = (id: number): void => { at.value = id; };
 
 /** 酒馆自己的提示消息不过正则 */
@@ -58,7 +64,7 @@ function Change({ hit, before }: { hit: RegexHit; before: string }) {
 
 function Step({ step, twin }: { step: TraceStep<RxScope>; twin?: TraceStep<RxScope> }) {
   const [open, setOpen] = useState(false);
-  const [more, setMore] = useState(false);
+  const [upTo, setUpTo] = useState(FEW);
   const { hits, script, scope } = step;
   const edit = () => {
     // 酒馆自己的编辑界面可能开在这个窗口下面：先关掉
@@ -70,10 +76,10 @@ function Step({ step, twin }: { step: TraceStep<RxScope>; twin?: TraceStep<RxSco
       <FoldHead level="card" title={nameOf(script)} open={open} onToggle={() => setOpen(!open)}
         sub={<><Source scope={scope} /> · {t('改了 {n} 处', { n: hits.length })}{twin && <span class="rbt-mrx-twin">{t('和前面的「{name}」相同，又改了一遍', { name: nameOf(twin.script) })}</span>}</>} />
       {open && <div class="rbt-side-foldbody rbt-mrx-b">
-        {hits.slice(0, more ? 200 : FEW).map((h) => <Change key={h.at} hit={h} before={step.before} />)}
+        {hits.slice(0, upTo).map((h) => <Change key={h.at} hit={h} before={step.before} />)}
         {step.macros && <small class="rbt-mrx-note">{t('这里只替换 {{user}} 和 {{char}}，其他宏原样显示。')}</small>}
         <div class="rbt-mrx-f">
-          {!more && hits.length > FEW && <Btn small onClick={() => setMore(true)}>{t('显示另外 {n} 处', { n: Math.min(hits.length, 200) - FEW })}</Btn>}
+          {hits.length > upTo && <Btn small onClick={() => setUpTo(upTo + 100)}>{t('显示另外 {n} 处', { n: Math.min(hits.length - upTo, 100) })}</Btn>}
           <Btn small onClick={edit}>{t('编辑这条正则')}</Btn>
         </div>
       </div>}
@@ -97,17 +103,19 @@ function MesRegex({ id }: { id: number }) {
   }, []);
 
   const hidden = mode === 'send' && !!m.is_system;
-  const text = String((mode === 'show' && m.extra?.display_text) || m.mes || '');
+  const text = mode === 'show' ? shownText(m) : String(m.mes || '');
   // 旁白显示时按「斜杠命令」算，发给 AI 时酒馆按 AI 回复算
   const placement = m.is_user ? PLACE.user : mode === 'show' && m.extra?.type === 'narrator' ? PLACE.slash : PLACE.ai;
   const { steps, direct } = useMemo(() => {
     const list = all();
-    const depth = ctx().chat.slice(id + 1).filter((x: Any) => !x.is_system).length;
+    // 发给 AI 时，函数调用的记录也占一楼
+    const tools = mode === 'send' && !!ctx().isToolCallingSupported?.();
+    const depth = ctx().chat.slice(id + 1).filter((x: Any) => !x.is_system || (tools && Array.isArray(x.extra?.tool_invocations))).length;
     return {
-      steps: traceRegex(list, text, { mode, placement, depth, names: { user: String(ctx().name1 ?? ''), char: String(ctx().name2 ?? '') } }).steps,
+      steps: hidden ? [] : traceRegex(list, text, { mode, placement, depth, names: { user: String(ctx().name1 ?? ''), char: String(ctx().name2 ?? ''), author: mode === 'show' ? String(m.name ?? '') : undefined } }).steps,
       direct: list.filter((x) => x.allowed && !x.script.disabled && rewrites(x.script) && usedOn(x.script, m.is_user ? PLACE.user : m.extra?.type === 'narrator' ? PLACE.slash : PLACE.ai)).length,
     };
-  }, [mode, text, placement, tick, rxTick.value]);
+  }, [mode, text, placement, hidden, tick, rxTick.value]);
   const did = steps.filter((s) => s.hits.length), idle = steps.filter((s) => !s.hits.length);
   const tab = (k: TraceMode, label: string) => <button type="button" role="radio" aria-checked={mode === k} class={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{label}</button>;
 
@@ -117,9 +125,10 @@ function MesRegex({ id }: { id: number }) {
         <span class="rbt-vseg" role="radiogroup" aria-label={t('看哪一份')}>{tab('show', t('显示@@给玩家看'))}{tab('send', t('发给 AI'))}</span>
         {hidden ? <Empty>{t('这条消息对 AI 隐藏，不会发送')}</Empty> : <>
           {did.length ? did.map((s) => <Step key={`${mode}:${s.scope}:${s.script.id}`} step={s} twin={s.twin === undefined ? undefined : steps[s.twin]} />) : <Empty>{t('没有正则改动这条消息')}</Empty>}
-          {direct > 0 && <p class="rbt-mrx-note">{t('另有 {n} 条正则直接改写存档原文，它们的改动无法在这里查看。', { n: direct })}</p>}
+          {direct > 0 && <p class="rbt-mrx-note">{t('另有 {n} 条正则会直接改写存档原文，这里看不出它们是否改过这条消息。', { n: direct })}</p>}
+          {mode === 'send' && !!ctx().groupId && <p class="rbt-mrx-note">{t('群聊中，成员角色卡自带的正则不在这里列出。')}</p>}
           {idle.length > 0 && <Fold key={mode} level="note" title={t('没有改动这条消息的正则 · {n}', { n: idle.length })}>
-            <ul class="rbt-mrx-idle">{idle.map((s) => <li key={`${s.scope}:${s.script.id}`}><b>{nameOf(s.script)}</b><small><Source scope={s.scope} /> · {WHY[s.why!]()}</small></li>)}</ul>
+            <ul class="rbt-mrx-idle">{idle.map((s) => <li key={`${s.scope}:${s.script.id}`}><b>{nameOf(s.script)}</b><small><Source scope={s.scope} /> · {WHY[s.why!]()}{s.macros && s.why === 'none' && <> · {t('用了其他宏，结果可能和酒馆不同')}</>}</small></li>)}</ul>
           </Fold>}
         </>}
         <Btn class="rbt-mrx-go" onClick={() => { at.value = null; showEnabled(); openRegexManager(); }}>{t('打开正则面板')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>

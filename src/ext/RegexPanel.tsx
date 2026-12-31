@@ -123,7 +123,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   );
   /** 不是单看一个来源时，每个来源一段。搜索、筛选、管理时都展开，不会有选中了却看不见的 */
   const parts = RX_SCOPES.map((scope) => ({ scope, list: shown.filter((x) => x.scope === scope).map((x) => x.s) }))
-    .filter(({ scope, list }) => (many ? list.length || (scope !== 'global' && gates.includes(scope)) : f === scope));
+    .filter(({ scope, list }) => (many ? list.length || (f === 'all' && !q.value.trim() && groupsOf(placeOf(scope)).length) || (scope !== 'global' && gates.includes(scope)) : f === scope));
   const partEls = useRef<Partial<Record<RxScope, HTMLElement | null>>>({});
   const canFold = f === 'all' && !q.value.trim() && !on && parts.length > 1;
   const chosen = picked.filter((k) => seen.includes(k));

@@ -25,6 +25,16 @@ describe('traceRegex', () => {
     expect(why([rx({ findRegex: 'a', disabled: true }), rx({ findRegex: 'a' }, false), rx({ findRegex: '/(a/' }), rx({ findRegex: '' }), rx({ findRegex: 'a', placement: [1] }), rx({ findRegex: 'z' }), rx({ findRegex: 'b', replaceString: 'b' })]))
       .toEqual(['off', 'blocked', 'broken', 'broken', 'place', 'none', 'same']);
   });
+  it('checks the pattern after names are filled in, like SillyTavern', () => {
+    expect(why([rx({ findRegex: '/{{char}}/gu', substituteRegex: 2 })], {}, 'Bo')).toEqual([undefined]);
+    expect(why([rx({ findRegex: '/{{char}}/g', substituteRegex: 1 })], { names: { user: 'Ann', char: 'Bo(' } }, 'Bo(')).toEqual(['broken']);
+  });
+  it('warns about other macros even when nothing matched', () => {
+    expect(traceRegex([rx({ findRegex: '/{{lastMessageId}}/', substituteRegex: 1 })], 'a', opts).steps[0]).toMatchObject({ why: 'none', macros: true });
+  });
+  it('uses the author of the message for {{char}} in trimmed text', () => {
+    expect(traceRegex([rx({ findRegex: '/Ann: hi/', replaceString: '$0', trimStrings: ['{{char}}: '] })], 'Ann: hi', { ...opts, names: { ...names, author: 'Ann' } }).out).toBe('hi');
+  });
   it('reads the depth range like SillyTavern', () => {
     const d = (minDepth: unknown, maxDepth: unknown, depth: number) => why([rx({ findRegex: 'a', minDepth, maxDepth })], { depth })[0];
     expect([d(null, null, 9), d(undefined, undefined, 9), d(2, null, 1), d(2, null, 2), d(null, 3, 4), d(null, 3, 3), d(null, -1, 9), d(-5, null, 0), d(NaN, NaN, 3)])

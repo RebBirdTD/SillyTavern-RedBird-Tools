@@ -8,6 +8,7 @@ import { effect, signal } from '@preact/signals';
 import { shellOn } from '../shell/Shell';
 import { Fragment, h, render } from 'preact';
 import { createPortal } from 'preact/compat';
+import { useLayoutEffect } from 'preact/hooks';
 import { saveSettings, settings } from '../st/st';
 import { openDrawers } from '../shell/drawers';
 import { editorBook, installBridge, redrawStEditor } from './bridge';
@@ -69,6 +70,20 @@ function rightSlot(): HTMLElement | null {
   return slot;
 }
 
+/** 标题栏多高（字大、窗口窄时会换成两行）：展开的条目标题停在它下面，见 wi.css */
+function HeadHeight() {
+  useLayoutEffect(() => {
+    const panel = document.getElementById('WorldInfo'), head = panel?.querySelector<HTMLElement>(':scope > .rbt-sheet-head');
+    if (!panel || !head) return;
+    const set = () => panel.style.setProperty('--rbt-wi-head', `${head.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, []);
+  return null;
+}
+
 function Root() {
   // 面板关着时不画（书很大时省得白算）
   if (!openDrawers.value.includes('worldinfo')) return null;
@@ -78,6 +93,7 @@ function Root() {
   return h(Fragment, {},
     slot && createPortal(h(ModeSwitch, { mode: wiMode.value }), slot),
     right && red && createPortal(h(GlobalButton, {}), right),
+    red ? h(HeadHeight, {}) : null,
     red ? h(WiEditor, { embedded: false }) : null);
 }
 

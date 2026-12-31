@@ -74,9 +74,10 @@ button.rbt-wi-main:focus-visible { outline: 2px solid var(--accent); outline-off
 .rbt-wi-card { border-radius: var(--rbd-r-m); background: var(--g2); }
 :is(.rbt-wi-card, .rbt-wi-row) { scroll-margin-top: calc(var(--rbt-stick) + 6px); }
 /* 展开的条目很长时，标题停在上面，不用滚回去就能收起。--rbt-stick、--rbt-stick-pad 的意思见 ui/side.css 里正则那一段 */
-.rbt-wi { --rbt-stick: 51px; --rbt-stick-pad: 0px; }
+.rbt-wi { --rbt-stick: calc(var(--rbt-wi-head, 52px) - 1px); --rbt-stick-pad: 0px; }
 .rbt-wi-embed .rbt-wi { --rbt-stick: 0px; --rbt-stick-pad: var(--rbd-s-4); }
-@media (max-width: 1000px) { .rbt-wi { --rbt-stick: 56px; } .rbt-wi-embed .rbt-wi { --rbt-stick-pad: var(--rbd-s-3); } }
+@media (max-width: 1000px) { .rbt-wi-embed .rbt-wi { --rbt-stick-pad: var(--rbd-s-3); } }
+.rbt-dock-global .rbt-wi-embed .rbt-wi { --rbt-stick-pad: var(--rbd-s-3); } /* 原版界面：在停靠的工具箱里 */
 .rbt-wi-cardhead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px 14px; align-items: center; gap: 8px; padding: 4px 12px;
   position: sticky; top: calc(var(--rbt-stick) - var(--rbt-stick-pad)); z-index: 3; border-radius: var(--rbd-r-m) var(--rbd-r-m) 0 0; background: linear-gradient(var(--g2), var(--g2)), var(--rbd-bg1); }
 .rbt-wi-cardhead:has([role="menu"], [role="listbox"], [role="dialog"]) { z-index: 4; } /* 打开的菜单不能被下一条的标题盖住 */

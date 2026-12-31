@@ -4,7 +4,10 @@
  * 返回是否停着：收起时上面的内容也会变高变矮的，收完要再对准一次。
  */
 export function scrollToStuckHead(head: Element | null | undefined, box: Element | null | undefined): boolean {
-  if (!head || !box || box.getBoundingClientRect().top >= head.getBoundingClientRect().top - 1) return false;
+  if (!head || !box) return false;
+  // 段和段之间的线、留白也算在 box 里：标题没停住时，本来就比 box 低这么多
+  const start = box.getBoundingClientRect().top + box.clientTop + parseFloat(getComputedStyle(box).paddingTop);
+  if (start >= head.getBoundingClientRect().top - 1) return false;
   box.scrollIntoView({ block: 'start' });
   return true;
 }
