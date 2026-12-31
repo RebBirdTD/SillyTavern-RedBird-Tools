@@ -43,6 +43,10 @@
   --rbd-read-line: transparent;
   --rbd-group: color-mix(in srgb, var(--SmartThemeBodyColor) 3%, transparent);
   --rbd-group-head: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent);
+  /* 左栏列表的行：在面板上加一层，移上去再加一层。选中（row-on）是状态不是层级，再跳两层，一眼看得出 */
+  --rbd-row: var(--rbd-group);
+  --rbd-row-hover: var(--rbd-bg2);
+  --rbd-row-on: color-mix(in srgb, var(--SmartThemeBodyColor) 22%, transparent);
   --rbd-item: var(--rbd-bg2); /* 分组里的卡片 */
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent); /* 没有底板的行，鼠标移上去 */
@@ -143,6 +147,9 @@ html.rbt-look {
   --rbd-read-line: transparent;
   --rbd-group: #27272a;
   --rbd-group-head: #27272a;
+  --rbd-row: var(--rbd-group);
+  --rbd-row-hover: var(--rbd-bg2);
+  --rbd-row-on: #4a4a50;
   --rbd-item: var(--rbd-bg2);
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
@@ -185,6 +192,9 @@ html.rbt-look.rbt-look-light {
   --rbd-read-line: var(--rbd-line);
   --rbd-group: #eceae5;
   --rbd-group-head: #eceae5;
+  --rbd-row: var(--rbd-bg2);
+  --rbd-row-hover: var(--rbd-bg2-hover);
+  --rbd-row-on: #dcdad4;
   --rbd-item: #faf9f6;
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
@@ -231,6 +241,9 @@ html.rbt-look.rbt-look-warm {
   --rbd-read-line: var(--rbd-line);
   --rbd-group: #ebe0c8;
   --rbd-group-head: #ebe0c8;
+  --rbd-row: var(--rbd-bg2);
+  --rbd-row-hover: var(--rbd-bg2-hover);
+  --rbd-row-on: #e0d2b4;
   --rbd-item: #f7efdd;
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
@@ -883,9 +896,9 @@ html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell.rbt-compact.rbt-mes-layout 
 
 /* 保底：别人的美化让工具箱面板的字和底色太接近（比如白字白底）时，look.ts 给 body 加 rbt-ink-* ，
    面板里的字换成深色或浅色。只在看不清时才加，看得清的美化不受影响。 */
-body.rbt-ink-dark :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink: 29, 29, 31; }
-body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink: 236, 236, 241; }
-:is(body.rbt-ink-dark, body.rbt-ink-light) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) {
+body.rbt-ink-dark :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) { --rbt-ink: 29, 29, 31; }
+body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) { --rbt-ink: 236, 236, 241; }
+:is(body.rbt-ink-dark, body.rbt-ink-light) :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope, .rbt-float-menu, .rbt-asheet-wrap, .rbt-tap-tip) {
   --SmartThemeBodyColor: rgb(var(--rbt-ink));
   --rbd-text1: rgb(var(--rbt-ink));
   --rbd-ok: color-mix(in srgb, #30d158 28%, rgb(var(--rbt-ink)));
@@ -900,6 +913,9 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-read: rgba(var(--rbt-ink), 0.06);
   --rbd-group: rgba(var(--rbt-ink), 0.03);
   --rbd-group-head: rgba(var(--rbt-ink), 0.08);
+  --rbd-row: var(--rbd-group);
+  --rbd-row-hover: var(--rbd-bg2);
+  --rbd-row-on: rgba(var(--rbt-ink), 0.22);
   --rbd-item: var(--rbd-bg2);
   --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
   --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
@@ -915,6 +931,9 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-raise-hover: rgba(var(--rbt-ink), 0.27);
   --rbd-line: rgba(var(--rbt-ink), 0.15);
   --rbd-seg-on: rgba(var(--rbt-ink), 0.18);
+  --rbd-warn-soft: color-mix(in srgb, var(--rbd-warn) 14%, transparent);
+  --rbd-bad-soft: color-mix(in srgb, var(--rbd-bad) 14%, transparent);
+  --rbd-shadow-menu: 0 0 0 1px var(--rbd-hairline), 0 12px 32px rgba(0, 0, 0, 0.4);
   --rbd-user-tint: rgba(var(--rbt-ink), 0.025);
   --rbd-menu-hover: color-mix(in srgb, var(--rbd-text1) 8%, var(--rbd-menu));
   color: rgb(var(--rbt-ink));

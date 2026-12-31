@@ -75,9 +75,13 @@ describe('颜色', () => {
     // 变量在写下它的那一层就算好了：漏写的会一直用原来那个看不清的字色
     const root = look.match(/:where\(:root\) \{([\s\S]*?)\n\}/)![1];
     const ink = [...look.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, , b]) => b.includes('--rbd-text1: rgb(var(--rbt-ink))'))![2];
-    const own = [...root.matchAll(/^\s*(--rbd-[\w-]+)\s*:([^;]*(?:--SmartThemeBodyColor|--rbd-text1)[^;]*);/gm)].map((m) => m[1]);
-    expect(own.length).toBeGreaterThan(10);
-    expect(own.filter((k) => !ink.includes(`${k}:`))).toEqual([]);
+    const defs = [...root.matchAll(/^\s*(--rbd-[\w-]+)\s*:([^;]*);/gm)].map((m) => [m[1], m[2]]);
+    // 保底那一层改过的变量，再加上用到它们的变量（一层层往下找）
+    const own = new Set(['--SmartThemeBodyColor', ...[...ink.matchAll(/^\s*(--rbd-[\w-]+)\s*:/gm)].map((m) => m[1])]);
+    for (let n = 0; n !== own.size;) { n = own.size; for (const [k, v] of defs) if ([...v.matchAll(/var\((--[\w-]+)/g)].some((m) => own.has(m[1]))) own.add(k); }
+    own.delete('--SmartThemeBodyColor');
+    expect(own.size).toBeGreaterThan(10);
+    expect([...own].filter((k) => !ink.includes(`${k}:`))).toEqual([]);
   });
 
   it('颜色变量不能引用自己：引用自己的变量会整个失效', () => {

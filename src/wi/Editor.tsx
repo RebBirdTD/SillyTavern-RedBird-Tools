@@ -63,14 +63,13 @@ function NoBook() {
   void wiTick.value;
   const home = homeActive.value;
   const total = bookNames().length;
-  // 先说要做什么（标题），再一句为什么空着（灰字），然后主按钮；「只是编辑」放在按钮下面一行小字，读到按钮时正好看到
+  // 标题说要做什么，下面直接是按钮；只有在聊天里才多一句为什么空着
   return (
     <div class="rbt-wi-nobook">
       <Bird class="rbt-empty-bird" face="lost" />
       <h3>{t('选一本世界书来编辑')}</h3>
-      <p>{home ? t('现在在首页。进入角色的聊天后，这里会直接打开那张卡的世界书。') : t('这个聊天的角色卡和存档都没有绑定世界书。')}</p>
+      {!home && <p>{t('这个聊天没有绑定世界书。')}</p>}
       <BookPicker book="" cta />
-      <small class="rbt-wi-nobook-note">{t('在这里打开只是编辑，不会改变哪些聊天用它。')}</small>
       <div class="rbt-wi-nobook-acts">
         <Btn onClick={() => bookActions.create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建世界书')}</Btn>
         <Btn onClick={() => bookActions.import()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('导入世界书')}</Btn>

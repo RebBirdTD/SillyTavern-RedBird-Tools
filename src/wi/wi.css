@@ -339,10 +339,10 @@ button.rbt-wi-trigbtn:focus-visible { outline: 2px solid var(--accent); outline-
 }
 /* 没打开哪本书：小红鸟、为什么空着，再给几条路。「选择世界书」是主按钮 */
 .rbt-wi-nobook { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; max-width: 520px; margin: 48px auto 24px; padding: 0 16px; }
+.rbt-wi-nobook > .rbt-pick, .rbt-wi-nobook > :has(> .rbt-btn-large) { margin-top: 8px; }
 .rbt-wi-nobook h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--t1); }
-.rbt-wi-nobook p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: var(--t2); }
-.rbt-wi-nobook-note { font-size: 12px; color: var(--t3); }
-.rbt-wi-nobook-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.rbt-wi-nobook p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--t2); }
+.rbt-wi-nobook-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 button.rbt-wi-nobook-all { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
 button.rbt-wi-nobook-all > i { font-size: 10px; }
 @media (max-width: 1000px) { .rbt-wi-nobook { margin-top: 32px; } }

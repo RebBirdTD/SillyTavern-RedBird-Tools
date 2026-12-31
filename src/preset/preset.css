@@ -124,8 +124,8 @@ pre.rbt-ps-sent { margin: 0; max-height: 320px; overflow: auto; padding: 10px 12
 /* 手机上列表直接放在页面底色上，停在上面的工具栏也用这个底色 */
 @media (max-width: 1000px) { .rbt-lb.side.managing:has(~ .rbt-rg) { background: var(--rbd-bg1); } }
 .rbt-rg.side + .rbt-rg.side { margin-top: 6px; }
-/* 没分组的条目直接在面板上：底板用面板里卡片的那一档 */
-.rbt-rg.side > .rbt-ps-ones { --rbt-ps-item: var(--rbd-bg2); --rbt-ps-item-h: var(--rbd-bg2-hover); }
+/* 没分组的条目直接在面板上：底板和扩展列表一样 */
+.rbt-rg.side > .rbt-ps-ones { --rbt-ps-item: var(--rbd-row); --rbt-ps-item-h: var(--rbd-row-hover); }
 .rbt-rg.rbt-ps-list :is(.rbt-ps-inner, .rbt-ps-ones) > .rbt-side-row { margin: 0; padding: 0 12px; border-radius: var(--rbd-r-m); }
 .rbt-rg.rbt-ps-list.rbt-rg .rbt-ps-inner > .rbt-side-row { padding-inline: 8px; }
 .rbt-rg .rbt-ps-inner > .rbt-ps-pick { padding-left: 4px; }

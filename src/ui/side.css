@@ -102,12 +102,12 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-side-row.off .rbt-side-rt b { color: var(--t3); }
 .rbt-side-go { flex: none; font-size: 11px; color: var(--t3); }
 label.rbt-side-row.on { background: var(--accent-soft); }
-/* 一行行直接铺在面板上时，每行一块底板；选中的那块再亮一档 */
+/* 一行行直接铺在面板上时，每行一块底板；底板很淡，选中的那块明显得多 */
 .rbt-side-cards { display: flex; flex-direction: column; gap: 6px; }
 .rbt-side-cards.rbt-side-cards.rbt-side-cards > .rbt-side-row { padding: 0 12px; border-radius: var(--rbd-r-m); }
-.rbt-side-cards > .rbt-side-row:not(.on) { background: var(--rbd-bg2); }
-.rbt-side-cards > .rbt-side-row:not(.on):hover { background: var(--rbd-bg2-hover); }
-:is(.rbt-side-cards, .rbt-rg.side .rbt-ps-ones, .rbt-rg.side .rbt-ps-inner) > div.rbt-side-row.on { background: var(--rbd-raise); }
+.rbt-side-cards > .rbt-side-row:not(.on) { background: var(--rbd-row); }
+.rbt-side-cards > .rbt-side-row:not(.on):hover { background: var(--rbd-row-hover); }
+:is(.rbt-side-cards, .rbt-rg.side .rbt-ps-ones, .rbt-rg.side .rbt-ps-inner) > div.rbt-side-row.on { background: var(--rbd-row-on); }
 /* 勾选框靠左；它换掉的是开关（36 宽）时，右边补齐，名字不会左右跳 */
 label.rbt-side-row:has(> .rbt-side-st) > input { margin-right: 16px !important; }
 .rbt-side-l > .rbt-mbar, .rbt-side-l > .rbt-side-reload { margin-top: auto; }

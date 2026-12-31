@@ -10,11 +10,12 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 **Extensions and Regex panels**
 
-- Changed: Each row in the extension list now has its own background, like the regex list, so rows are easier to tell apart. The row you have open stands out from the rest.
+- Changed: Each row in the extension list now has its own background, like the regex list, so rows are easier to tell apart.
+- Changed: In the extension and regex lists, the row you have open now stands out much more.
 
 **Lorebook panel**
 
-- Changed: When no lorebook is open, the page shows the red bird instead of the old icon, and its buttons match the other panels.
+- Changed: When no lorebook is open, the page shows the red bird instead of the old icon, has less explanatory text, and its buttons match the other panels.
 
 **Global Toolbox**
 
