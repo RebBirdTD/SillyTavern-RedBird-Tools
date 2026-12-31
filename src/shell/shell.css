@@ -32,11 +32,11 @@ body.rbt-wandMenu #extensionsMenu .extensionsMenuExtensionButton, body.rbt-chatM
 :is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options .options-content) > button.rbt-wand-x:focus-visible { outline: 2px solid var(--rbd-accent); outline-offset: -2px; }
 .rbt-wand-x > i { width: 20px; text-align: center; font-size: 12px; }
 .rbt-wand-x > span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 每行右边的拼图、条数、箭头都贴着同一条右边线 */
-.rbt-wand-x > small + i { width: auto; font-size: 11px; color: var(--rbd-text3); }
+/* 每行最右边的拼图、条数、箭头宽窄不一样：放进同样宽的一格里居中，上下才对得齐 */
+.rbt-wand-x > small + i { width: 16px; font-size: 11px; color: var(--rbd-text3); }
 .rbt-wand-x > small { padding-left: 6px; font-size: 0.8em; opacity: 0.6; }
 /* 另外装的扩展加的条目：右边一个拼图图标。是哪个扩展，在编辑窗口里写 */
-:is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) .rbt-wand-ext::after, .rbt-float-menu button.ext::after { content: '\f12e'; margin-left: auto; padding-left: 16px; font: var(--fa-font-solid, 900 1em/1 'Font Awesome 6 Free'); font-size: 0.65em; opacity: 0.55; }
+:is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) .rbt-wand-ext::after, .rbt-float-menu button.ext::after { content: '\f12e'; box-sizing: content-box; width: 16px; margin-left: auto; padding-left: 12px; text-align: center; font: var(--fa-font-solid, 900 1em/1 'Font Awesome 6 Free'); font-size: 0.65em; opacity: 0.55; }
 :is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) .rbt-wand-in { padding-left: 25px; }
 /* 收着和隐藏的条目不用 display: none：酒馆和别的扩展会列出菜单里显示着的条目，收起不等于没有 */
 :is(body.rbt-wandMenu #extensionsMenu, body.rbt-chatMenu #options) :is(.rbt-wand-out, .rbt-wand-hide) { position: absolute; visibility: hidden; pointer-events: none; }
@@ -1925,9 +1925,10 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-float-menu > div { display: flex; flex-direction: column; flex: none; }
 .rbt-float-menu button:has(> .rbt-menu-two) { height: auto; min-height: 34px; padding-block: 4px; }
 .rbt-float-menu .rbt-menu-two > small { color: var(--rbd-text3); }
-.rbt-float-n { margin-left: auto; padding-left: 12px; color: var(--rbd-text3); font-size: 12px; opacity: 1; }
+.rbt-float-n { box-sizing: content-box; min-width: 16px; margin-left: auto; text-align: center; padding-left: 12px; color: var(--rbd-text3); font-size: 12px; opacity: 1; }
 .rbt-float-sep { height: 1px; margin: 4px 8px; background: var(--rbd-hairline); }
-.rbt-float-menu button > .rbt-float-go { color: var(--rbd-text3); font-size: 11px; }
+.rbt-float-menu button > .rbt-float-n:has(+ .rbt-float-go) { min-width: 0; }
+.rbt-float-menu button > .rbt-float-go { width: 16px; text-align: center; color: var(--rbd-text3); font-size: 11px; }
 /* 里面一页的标题：滚动时留在顶上，随时能返回 */
 .rbt-float-menu > div > button.rbt-float-back { position: sticky; top: 0; z-index: 1; border-radius: var(--rbd-r-s) var(--rbd-r-s) 0 0; background: var(--rbd-menu); font-weight: 600; }
 .rbt-float-menu button {
