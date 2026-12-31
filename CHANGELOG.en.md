@@ -1,0 +1,42 @@
+# Changelog
+
+What's new, changed and fixed in each version, newest first. English entries start at 0.7.36. For earlier versions, see the [Chinese changelog](CHANGELOG.md). For the main features, see [README.en.md](README.en.md).
+
+## 0.7.37 — Unreleased
+
+**Three-column layout on desktop**
+
+- Fixed: When you clicked an avatar in the chat, the left column covered the enlarged picture. The picture now opens beside the left column, on top of the chat, and moves with the column when you resize or collapse it.
+- Fixed: The character image gallery (`/show-gallery`) was squeezed into a narrow strip in the bottom-left corner. The gallery, and any picture you open from it, now has a normal width.
+
+**Personas**
+
+- Fixed: In the Persona panel, the menu under "New" was partly covered by the content on the right. The menu now lines up with the right edge of the button, so all of it is visible.
+
+## 0.7.36 — 2026-12-31
+
+**Message ⋯, ☰ and magic wand menus**
+
+- New: "View regex changes", under "More" in a message's ⋯ menu. If you write cards or presets, use it to see which regexes changed the message, in order, both as displayed and as sent to the AI, with the text before and after each replacement. Regexes that changed nothing are listed with the reason. A link at the bottom opens the Regex panel, showing only enabled regexes.
+- Fixed: The puzzle icons, counts and arrows at the right end of each row now line up.
+
+**Extensions and Regex panel**
+
+- Changed: "All" used to be one long list that didn't show where each regex came from. It now has three groups: global, current preset and current card. Each group shows how many regexes are on. Groups start collapsed; click a title to expand one.
+- Changed: The "Preset" and "Card" filters are now "Current preset" and "Current card", and the card filter shows its avatar. In the row that allows regexes to run, the preset or card name is now in a tag, so it no longer reads like part of the interface text. If no card is open, the panel says so.
+- New: An "Enabled" filter that lists only enabled regexes.
+- Changed: As you scroll, the title of the group you're in stays at the top of the list. Click it to collapse the group without scrolling back.
+- Changed: The list on the left now has the same background as the panel, so its items are easier to see.
+
+**Three-column layout on desktop**
+
+- New: Drag the right edge of the left column to resize it. The Chat Toolbox could already be resized. You can now double-click either edge to reset its width, and both leave room for the chat in the middle.
+- New: In Extensions, Regex, Personas and the Global Toolbox, drag the divider between the list and the details to resize the list.
+
+**Lorebooks**
+
+- Changed: When an expanded entry is long, its title stays at the top, so you can collapse the entry or turn it on or off from anywhere in it.
+
+**Chat Toolbox and other panels**
+
+- Fixed: Some cards and extensions put a phone interface in the chat. Opening one made titles in the Chat Toolbox, such as "Preset", "Regex" and "Extensions", overlap, and moved "More settings" and "Try it" out of place in regex details. These no longer change.

@@ -255,7 +255,7 @@ function ThemeCell({ r }: { r: Row }) {
 /** 这一行的菜单：行末的 ⋯ 打开；点「角色」列的头像和名字（children）也打开同一个。手机上底部菜单顶上是头像和全名。 */
 function RowMenu({ r, children }: { r: Row; children?: preact.ComponentChildren }) {
   return (
-    <MoreMenu title={r.name} img={thumbnailUrl(r.avatar)} items={[
+    <MoreMenu title={r.name} img={thumbnailUrl(r.avatar)} start={!!children} items={[
       { icon: 'fa-id-card', text: t('打开角色档案'), onClick: () => openDetail({ kind: 'card', avatar: r.avatar }, GLOBAL_TAB_LABELS.cards) },
       ...(r.has ? [{ icon: 'fa-rotate-left', text: t('全部改回全局'), danger: true, onClick: () => { void unbindAll(r); } }] : []),
     ]}>{children}</MoreMenu>

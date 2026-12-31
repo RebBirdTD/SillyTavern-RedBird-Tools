@@ -157,6 +157,16 @@ html:not(.rbt-look) body.rbt-shell:not(.rbt-compact) #sheld {
   left: calc(var(--rbt-L) + (var(--rbt-chat-w) - var(--rbt-sheld-w)) / 2) !important;
   width: var(--rbt-sheld-w) !important;
 }
+/* 酒馆的浮动小窗（角色图库、图库里点开的图、点头像看的大图）：酒馆按「聊天两边的空白」算宽度，三栏里几乎没有空白，会窄成一条。
+   给一个够用的宽度，放在聊天区左上。拖动过的位置写在行内样式里，优先；选择器不加权重，美化也能改 */
+:where(body.rbt-shell:not(.rbt-compact)) .draggable {
+  left: calc(var(--rbt-L) + 16px);
+  top: 64px;
+  bottom: auto;
+  width: min(420px, calc(var(--rbt-chat-w) - 32px));
+  max-height: calc(100dvh - 80px);
+  z-index: 31; /* 聊天区是 30：没有空白可放，要盖在聊天上面，不然正文会压在图上。各个面板（3000 以上）仍然盖住它 */
+}
 /* 首页不显示输入框 */
 body.rbt-shell.rbt-home #form_sheld { display: none !important; }
 

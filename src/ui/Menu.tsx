@@ -8,6 +8,7 @@ import { createPortal } from 'preact/compat';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { Btn, iconBtnClass } from './Btn';
+import { menuLeft } from './menuLeft';
 
 /** 弹出的面板放在哪。酒馆的 body 自成一层，里面的东西盖不过和 body 并列的：悬浮球面板要放到 html 里 */
 export const OverlayHost = createContext<Element>(document.body);
@@ -60,10 +61,7 @@ export function ActionRow({ items, wrapNext, nextOpen }: { items: MoreItem[]; /*
   );
 }
 
-/** 用别的内容当按钮、按钮又在屏幕左半边：菜单和按钮左边对齐往右弹。其余的右边对齐往左弹，不然会伸出窗口被切掉 */
-const fromLeft = (children: ComponentChildren, b: DOMRect): boolean => !!children && b.left < window.innerWidth / 2;
-
-export function MoreMenu({ title, img, items, disabled, fill, onOpen, children }: { /** 打开菜单时：同一个按钮上弹出的选择框要先关掉 */ onOpen?: () => void; title: string; /** 挨着大标题、文字按钮时有灰底 */ fill?: boolean; disabled?: boolean; img?: string; items: MoreItem[]; children?: ComponentChildren }) {
+export function MoreMenu({ title, img, items, disabled, fill, start, onOpen, children }: { /** 按钮是一段靠左的文字（表格里的角色名）：菜单和它左边对齐 */ start?: boolean; /** 打开菜单时：同一个按钮上弹出的选择框要先关掉 */ onOpen?: () => void; title: string; /** 挨着大标题、文字按钮时有灰底 */ fill?: boolean; disabled?: boolean; img?: string; items: MoreItem[]; children?: ComponentChildren }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Record<string, string | number> | undefined>();
   const ref = useRef<HTMLDivElement>(null);
@@ -72,23 +70,21 @@ export function MoreMenu({ title, img, items, disabled, fill, onOpen, children }
     const b = ref.current?.getBoundingClientRect();
     if (b) {
       const up = window.innerHeight - b.bottom < 40 + items.length * 36;
-      const x: Record<string, string> = fromLeft(children, b) ? { left: `${b.left}px`, right: 'auto' } : { right: `${window.innerWidth - b.right}px` };
-      setPos({ position: 'fixed', ...x, ...(up ? { top: 'auto', bottom: `${window.innerHeight - b.top + 4}px` } : { top: `${b.bottom + 4}px` }) });
+      setPos({ position: 'fixed', left: `${b.left}px`, right: 'auto', ...(up ? { top: 'auto', bottom: `${window.innerHeight - b.top + 4}px` } : { top: `${b.bottom + 4}px` }) });
     }
     if (!open) onOpen?.();
     setOpen(!open);
   };
-  // 全局工具箱的窗口带 transform，fixed 是相对窗口算的：量一下实际位置，差多少挪多少
+  // 菜单多宽、fixed 从哪算起（全局工具箱的窗口带 transform），弹出来才知道：量一下，差多少挪多少
   useLayoutEffect(() => {
     const m = menuRef.current; const b = ref.current?.getBoundingClientRect();
     if (!open || !m || !b || isPhone()) return;
     const r = m.getBoundingClientRect();
     const up = m.style.bottom && m.style.bottom !== 'auto';
     const dy = up ? (b.top - 4) - r.bottom : (b.bottom + 4) - r.top;
-    const left = fromLeft(children, b);
-    const dx = left ? b.left - r.left : b.right - r.right;
+    const dx = menuLeft(b, r.width, start) - r.left;
     if (Math.abs(dy) > 1) { if (up) m.style.bottom = `${parseFloat(m.style.bottom) - dy}px`; else m.style.top = `${parseFloat(m.style.top) + dy}px`; }
-    if (Math.abs(dx) > 1) { if (left) m.style.left = `${parseFloat(m.style.left) + dx}px`; else m.style.right = `${parseFloat(m.style.right) - dx}px`; }
+    if (Math.abs(dx) > 1) m.style.left = `${parseFloat(m.style.left) + dx}px`;
   }, [open]);
   useEffect(() => {
     if (!open) return;
