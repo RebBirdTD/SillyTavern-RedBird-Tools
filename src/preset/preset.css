@@ -96,7 +96,7 @@ button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }
 .rbt-ps-wrap > .rbt-ps-group:has([role="menu"]) { z-index: 4; }
 /* 每一条都是一块卡片，收起、展开、管理时都是，展开只是变高（和世界书编辑器一样）。分组里外的条目同一种底色 */
-:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) { --rbt-ps-item: var(--g2); --rbt-ps-item-h: var(--g2h); }
+:is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) { --rbt-ps-item: var(--rbd-item); --rbt-ps-item-h: color-mix(in srgb, var(--t1) 4%, var(--rbd-item)); }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) > .rbt-ps-ones { display: flex; flex-direction: column; gap: 6px; border-radius: 0; background: none; }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) .rbt-ps-inner { display: flex; flex-direction: column; gap: 4px; padding: 4px 4px 4px 12px; }
 :is(.rbt-ps .rbt-ps-list, .rbt-ps-list.rbt-rg) :is(.rbt-ps-inner, .rbt-ps-ones) > :is(.rbt-ps-row, .rbt-ps-card, .rbt-ps-pick, .rbt-ps-viewitem, .rbt-side-row:not(.on)) { position: relative; border-radius: var(--rbd-r-m); background: var(--rbt-ps-item); }

@@ -23,9 +23,9 @@ export const ACCENTS: { id: string; label: string; color: string }[] = [
 
 /** 工具箱自带的三套美化。preview 用来在「美化」标签里画小样；panel 是字最难看清的那层底板，自选的强调色按它调深浅。 */
 export const LOOKS: { id: string; label: string; desc: string; preview: { canvas: string; panel: string; text: string; sub: string } }[] = [
-  { id: 'dark', label: t('深色'), desc: t('苹果风深色，晚上玩不刺眼'), preview: { canvas: '#161618', panel: '#2a2a2d', text: '#ececf1', sub: '#8e8e93' } },
-  { id: 'light', label: t('浅色'), desc: t('米白书页，白天读长文舒服'), preview: { canvas: '#faf9f6', panel: '#ebeae5', text: '#1d1d1f', sub: '#8e8e93' } },
-  { id: 'warm', label: t('护眼'), desc: t('暖黄纸色，久看不累'), preview: { canvas: '#f4ecd8', panel: '#e6dbc1', text: '#3b2f22', sub: '#9a8a72' } },
+  { id: 'dark', label: t('深色'), desc: t('苹果风深色，晚上玩不刺眼'), preview: { canvas: '#161618', panel: '#323236', text: '#ececf1', sub: '#8e8e93' } },
+  { id: 'light', label: t('浅色'), desc: t('米白书页，白天读长文舒服'), preview: { canvas: '#faf9f6', panel: '#eceae5', text: '#1d1d1f', sub: '#8e8e93' } },
+  { id: 'warm', label: t('护眼'), desc: t('暖黄纸色，久看不累'), preview: { canvas: '#f4ecd8', panel: '#ebe0c8', text: '#3b2f22', sub: '#9a8a72' } },
 ];
 export const lookId = signal('dark');
 

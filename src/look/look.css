@@ -43,6 +43,7 @@
   --rbd-read-line: transparent;
   --rbd-group: color-mix(in srgb, var(--SmartThemeBodyColor) 3%, transparent);
   --rbd-group-head: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent);
+  --rbd-item: var(--rbd-bg2); /* 分组里的卡片 */
   --rbd-menu: var(--rbd-bg1);
   /* 唯一强调色：当前 / 焦点 / 可操作。脚本会把它写在 <html> 上 */
   --rbd-accent: #0a84ff;
@@ -104,15 +105,16 @@
 }
 
 /* 工具箱自带的美化，三套：深色（默认）/ 浅色 / 护眼。
-   底板：面板 bg1 → 组 group → 卡片 bg2，三套都是每往上一层亮一点，每一步差不多大；浅色和护眼的卡片最亮只到聊天区的纸色。
+   底板分层（和苹果、Material 3 一样）：深色的面板 bg1 最暗，分组 group、卡片 bg2 一层比一层亮；浅色和护眼的面板最浅，
+   分组和卡片往深走，分组里的卡片 item 再浅回来。面板不能比后面的聊天区更暗。
    能输入的（field、well）是半透明的，放在哪层上都比那层暗一级；直接放在聊天区、首页上的用 page-field。文字三级，线很淡。
    两级灰字在聊天区、面板、卡片三种底色上都至少 4.5:1（WCAG 小字的标准），所以浅色、护眼的灰比看起来该有的深。 */
 html.rbt-look {
   color-scheme: dark;
   --rbd-canvas: #161618;     /* 聊天区 */
   --rbd-bg1: #1a1a1c;        /* 左栏、顶栏、面板、弹窗 */
-  --rbd-bg2: #2a2a2d;        /* 面板里的分组、卡片 */
-  --rbd-bg2-hover: #323235;
+  --rbd-bg2: #323236;        /* 面板里的分组、卡片 */
+  --rbd-bg2-hover: #3a3a3f;
   --rbd-bg3: rgba(118, 118, 128, 0.16);  /* 标签、小块：半透明填充，放在哪层上都比那层亮一点 */
   --rbd-text1: #ececf1;
   --rbd-ok: #6ad49c;
@@ -132,12 +134,13 @@ html.rbt-look {
   --rbd-raise-hover: rgba(235, 235, 245, 0.24);
   --rbd-well: rgba(0, 0, 0, 0.3);
   --rbd-field: rgba(0, 0, 0, 0.3);
-  --rbd-page-field: #2a2a2d; /* 聊天区已经接近黑色，再往下凹看不出来：比背景亮 */
-  --rbd-read: #35353a;
+  --rbd-page-field: #2c2c30; /* 聊天区已经接近黑色，再往下凹看不出来：比背景亮 */
+  --rbd-read: #3c3c41;
   --rbd-read-line: transparent;
-  --rbd-group: #222225;
-  --rbd-group-head: #222225;
-  --rbd-menu: #323236;       /* 菜单比卡片亮一级，浮在上面 */
+  --rbd-group: #27272a;
+  --rbd-group-head: #27272a;
+  --rbd-item: var(--rbd-bg2);
+  --rbd-menu: #38383d;       /* 菜单比卡片亮一级，浮在上面 */
   --rbd-user-tint: rgba(255, 255, 255, 0.022);
   /* 正文里的斜体（动作、旁白）浅一级，引号里的话（对白）用正文色。
      聊天内容区全是中性色：强调色只用在工具栏、面板这些「可以点」的地方 */
@@ -148,9 +151,9 @@ html.rbt-look {
 html.rbt-look.rbt-look-light {
   color-scheme: light;
   --rbd-canvas: #faf9f6;
-  --rbd-bg1: #ebeae5;
-  --rbd-bg2: #faf9f6;
-  --rbd-bg2-hover: #f0efea;
+  --rbd-bg1: #ffffff;
+  --rbd-bg2: #f4f3ef;
+  --rbd-bg2-hover: #ebe9e4;
   --rbd-bg3: rgba(118, 118, 128, 0.12);
   --rbd-text1: #1d1d1f;
   --rbd-ok: #187336;
@@ -170,12 +173,13 @@ html.rbt-look.rbt-look-light {
   --rbd-raise-hover: rgba(60, 55, 45, 0.21);
   --rbd-well: rgba(60, 55, 45, 0.17);       /* 搜索框直接放在页面上，旁边是灰按钮：比按钮再深一级 */
   --rbd-field: rgba(60, 55, 45, 0.1);
-  --rbd-page-field: var(--rbd-bg1);
+  --rbd-page-field: #ebeae5;
   --rbd-read: #ffffff;
   --rbd-read-line: var(--rbd-line);
-  --rbd-group: #f3f2ee;
-  --rbd-group-head: #f3f2ee;
-  --rbd-menu: var(--rbd-bg2);
+  --rbd-group: #eceae5;
+  --rbd-group-head: #eceae5;
+  --rbd-item: #faf9f6;
+  --rbd-menu: #ffffff;
   --rbd-user-tint: rgba(0, 0, 0, 0.02);
   --rbd-em: #6e6e73;
   --rbd-quote: #1d1d1f;
@@ -191,9 +195,9 @@ html.rbt-look.rbt-look-light {
 html.rbt-look.rbt-look-warm {
   color-scheme: light;
   --rbd-canvas: #f4ecd8;
-  --rbd-bg1: #e6dbc1;
-  --rbd-bg2: #f4ecd8;
-  --rbd-bg2-hover: #eae0c8;
+  --rbd-bg1: #fdf8ec;
+  --rbd-bg2: #f5edda;
+  --rbd-bg2-hover: #ebe1ca;
   --rbd-bg3: rgba(91, 70, 40, 0.1);
   --rbd-text1: #3b2f22;
   --rbd-ok: #166c2d;
@@ -212,13 +216,14 @@ html.rbt-look.rbt-look-warm {
   --rbd-raise-hover: rgba(91, 70, 40, 0.25);
   --rbd-well: rgba(125, 85, 15, 0.23);
   --rbd-field: rgba(125, 85, 15, 0.13);
-  --rbd-page-field: var(--rbd-bg1);
+  --rbd-page-field: #e6dbc1;
   --rbd-read: #fbf5e7;
   --rbd-read-line: var(--rbd-line);
-  --rbd-group: #ede3cc;
-  --rbd-group-head: #ede3cc;
+  --rbd-group: #ebe0c8;
+  --rbd-group-head: #ebe0c8;
+  --rbd-item: #f7efdd;
   --rbd-seg-on: #faf4e4;
-  --rbd-menu: var(--rbd-bg2);
+  --rbd-menu: #fdf8ec;
   --rbd-user-tint: rgba(91, 70, 40, 0.04);
   --rbd-em: #7a6a55;
   --rbd-quote: #3b2f22;
@@ -292,6 +297,7 @@ html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
   --rbd-read: rgba(255, 255, 255, 0.12);
   --rbd-group: rgba(255, 255, 255, 0.05);
   --rbd-group-head: rgba(255, 255, 255, 0.1);
+  --rbd-item: var(--rbd-bg2);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
@@ -537,6 +543,7 @@ html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav {
   --rbd-read: rgba(255, 255, 255, 0.12);
   --rbd-group: rgba(255, 255, 255, 0.05);
   --rbd-group-head: rgba(255, 255, 255, 0.1);
+  --rbd-item: var(--rbd-bg2);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-bg2: rgba(255, 255, 255, 0.08);
@@ -547,7 +554,8 @@ html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav { text-shadow: 0
 /* 酒馆在手机上给聊天区画了左、右、下三条边，输入栏背后就像多了一块托盘。自带美化里输入栏自己有圆角边框，这三条边去掉 */
 html.rbt-look #chat { border: 0; }
 html.rbt-look #send_form {
-  background-color: var(--rbd-page-field);
+  /* !important：酒馆开「无模糊效果」时，用 !important 改成面板的颜色 */
+  background-color: var(--rbd-page-field) !important;
   border-color: var(--rbd-hairline);
   border-radius: var(--rbd-r-l);
 }
@@ -569,6 +577,7 @@ html.rbt-look.rbt-has-bg #send_form {
   --rbd-read: rgba(255, 255, 255, 0.12);
   --rbd-group: rgba(255, 255, 255, 0.05);
   --rbd-group-head: rgba(255, 255, 255, 0.1);
+  --rbd-item: var(--rbd-bg2);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --SmartThemeBodyColor: #ececf1 !important;
@@ -605,6 +614,7 @@ html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav {
   --rbd-read: rgba(255, 255, 255, 0.4);
   --rbd-group: rgba(0, 0, 0, 0.04);
   --rbd-group-head: rgba(0, 0, 0, 0.07);
+  --rbd-item: var(--rbd-bg2);
   --rbd-text2: rgba(40, 40, 46, 0.88);
   --rbd-text3: rgba(40, 40, 46, 0.76);
   --rbd-hairline: rgba(0, 0, 0, 0.09);
@@ -864,6 +874,7 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-read: rgba(var(--rbt-ink), 0.06);
   --rbd-group: rgba(var(--rbt-ink), 0.03);
   --rbd-group-head: rgba(var(--rbt-ink), 0.08);
+  --rbd-item: var(--rbd-bg2);
   --rbd-text2: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t2, 66%), transparent);
   --rbd-text3: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: rgba(var(--rbt-ink), 0.08);
