@@ -114,7 +114,8 @@ input.rbt-wi-outlet { width: 160px !important; margin: 0 !important; }
 .rbt-wi-head > .rbt-pick { flex: 0 1 auto; min-width: 0; }
 button.rbt-pick-box.rbt-wi-book { width: auto; max-width: 100%; min-height: 40px; margin-left: -8px; padding: 2px 8px; background: transparent; }
 button.rbt-pick-box.rbt-wi-book:hover:not([disabled]) { background: var(--g2); }
-button.rbt-pick-box.rbt-wi-book.open { box-shadow: none; background: var(--g2); }
+button.rbt-pick-box.rbt-wi-book.open:not(:focus-visible) { box-shadow: none; }
+button.rbt-pick-box.rbt-wi-book.open { background: var(--g2); }
 .rbt-wi-book .rbt-pick-v { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rbt-wi-book .rbt-wi-book-icon { display: none; }
 .rbt-wi-book .rbt-pick-ar { color: var(--t3); font-size: 12px; }
@@ -132,7 +133,7 @@ button.rbt-cardtitle:focus-visible { outline: 2px solid var(--accent); outline-o
 .rbt-cardtitle > .rbt-wi-name { min-width: 0; }
 /* 改过、还没保存到预设 */
 .rbt-changed { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein:focus { box-shadow: 0 0 0 2px var(--accent) !important; }
+input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein:focus { box-shadow: 0 0 0 1px var(--accent) !important; }
 /* 手机：字号要是 16px，不然 iPhone 点进去会放大页面；再整个缩到 13px 的样子 */
 @media (max-width: 1000px) {
   input.rbt-wi-titlein.rbt-wi-titlein.rbt-wi-titlein {
