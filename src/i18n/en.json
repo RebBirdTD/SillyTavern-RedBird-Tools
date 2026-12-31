@@ -2449,7 +2449,7 @@
   "新建角色卡分组": "New character group",
   "分组 · {on}/{n} 条启用": "Group · {on}/{n} on",
   "防止误触发送和停止": "Prevent accidental send and stop",
-  "输入框空着时点发送、生成时点停止，都要点两次": "Tap twice to send with an empty box, or to stop a reply",
+  "没输入内容就点发送，或 AI 正在回复时点停止，要再点一次才执行": "Sending with nothing typed, or stopping a reply, needs a second tap",
   "再点一次停止": "Tap again to stop",
   "再点一次，让 AI 继续生成": "Tap again to generate a reply",
   "被加了滤镜": "Filters applied",
@@ -2462,5 +2462,9 @@
   "常用": "Common",
   "悬浮球、菜单、思考过程、世界书、语言": "Buttons, menus, reasoning, lorebooks, language",
   "魔法棒、☰ 和消息「⋯」可以排序、分组和隐藏": "Sort, group and hide items in the wand, ☰ and message ⋯ menus",
-  "现在用红鸟版的：{names}": "Using RedBird's: {names}"
+  "现在用红鸟版的：{names}": "Using RedBird's: {names}",
+  "防误触": "Accidental touches",
+  "防止滑动误触重roll": "Prevent accidental swipes",
+  "在聊天里左右滑动，不再切换回复或重roll。点箭头照常。勾选后会关闭酒馆设置里的「手势」": "Swiping in the chat won't switch or reroll replies; arrows still work. Turns off Gestures in SillyTavern",
+  "手机": "Phone"
 }

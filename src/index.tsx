@@ -155,7 +155,11 @@ function addSettingsDrawer(): void {
         <div class="rbt-set-group">
           ${row('rbt_shell_switch', t('三栏界面'), t('左边导航，中间聊天，右边工具箱'))}
           ${row('rbt_look_switch', LOOK_COPY.lookLabel, LOOK_COPY.lookDesc)}
-          ${row('rbt_tap_twice', t('防止误触发送和停止'), t('输入框空着时点发送、生成时点停止，都要点两次'))}
+        </div>
+        <div class="rbt-set-title">${t('防误触')}</div>
+        <div class="rbt-set-group">
+          ${row('rbt_tap_twice', t('防止误触发送和停止'), t('没输入内容就点发送，或 AI 正在回复时点停止，要再点一次才执行'))}
+          ${row('rbt_no_swipe', `${t('防止滑动误触重roll')} <span class="rbt-tag"><span>${t('手机')}</span></span>`, t('在聊天里左右滑动，不再切换回复或重roll。点箭头照常。勾选后会关闭酒馆设置里的「手势」'))}
         </div>
         <!-- 不常改的都收在这里。以后加设置，先放进这一组 -->
         <div class="rbt-set-group rbt-set-more">
@@ -240,6 +244,7 @@ function addSettingsDrawer(): void {
   langSel.addEventListener('change', () => { setLangChoice(langSel.value as LangChoice); location.reload(); });
   bind('rbt_auto_world', () => settings().autoImportWorld, (v) => { settings().autoImportWorld = v; saveSettings(); });
   bind('rbt_tap_twice', () => !!settings().tapTwice, (v) => { settings().tapTwice = v; saveSettings(); });
+  bindNoSwipe(wrap, bind);
   bindThinkFold(wrap, bind);
   const ver = wrap.querySelector<HTMLElement>('#rbt_version');
   if (ver) ver.textContent = installedVersion() || '?';
@@ -251,6 +256,18 @@ function addSettingsDrawer(): void {
     if (title && v) title.textContent = t('有新版本 {v}', { v: v.version });
     wrap.querySelector<HTMLElement>('#rbt_update_row')?.toggleAttribute('hidden', !v);
   });
+}
+
+/** 「防止滑动误触重roll」就是酒馆的「手势」反过来：直接读写酒馆那一项，自己不存。酒馆里改了，这里跟着变。 */
+function bindNoSwipe(wrap: HTMLElement, bind: (id: string, get: () => boolean, set: (v: boolean) => void) => HTMLInputElement): void {
+  const native = document.querySelector<HTMLInputElement>('#gestures-checkbox');
+  if (!native) { wrap.querySelector('#rbt_no_swipe')!.closest('label')!.hidden = true; return; }
+  const cb = bind('rbt_no_swipe', () => !native.checked, (v) => {
+    native.checked = !v;
+    native.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  // 用 jQuery 听：别的扩展或酒馆自己用 jQuery 触发的 change，addEventListener 收不到
+  window.jQuery?.(native).on('change', () => { cb.checked = !native.checked; });
 }
 
 /** 设置里：收起思考过程的开关，和当作思考的标签名单（看得见、改得了、能恢复默认）。 */

@@ -113,9 +113,13 @@ To go back to the global value for one setting, choose **Global** in its menu. T
 - **Theme and Background**: pick a theme for this character, and a background for this chat only. **Use avatar** sets the character's avatar as the background.
 - **Creator notes and links** keeps source links, release posts and your own notes next to the character.
 
-## Prevent accidental send and stop
+## Accidental touches
 
-Turn on **Prevent accidental send and stop** under Extensions › RedBird Toolbox › Common (off by default). Two actions then need a second tap within 3 seconds: sending with an empty box when the last message isn't yours, and stopping a reply. With text or an attachment, one tap sends as usual; Enter and Esc work as before.
+Both options are under **Extensions › RedBird Toolbox › Accidental touches** and are off by default.
+
+**Prevent accidental send and stop**: two actions then need a second tap within 3 seconds: sending with an empty box when the last message isn't yours, and stopping a reply. With text or an attachment, one tap sends as usual; Enter and Esc work as before.
+
+**Prevent accidental swipes**: on phones, swiping left or right in the chat no longer switches or rerolls replies. The arrows still work. This is SillyTavern's own **Gestures** setting: checking it here turns Gestures off, and a change in either place shows in both.
 
 ## Collapse reasoning at the start of replies
 
