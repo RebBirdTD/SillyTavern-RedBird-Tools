@@ -908,6 +908,15 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-hairline: rgba(var(--rbt-ink), 0.08);
   --rbd-bg2: rgba(var(--rbt-ink), 0.05);
   --rbd-bg2-hover: rgba(var(--rbt-ink), 0.09);
+  --rbd-bg3: rgba(var(--rbt-ink), 0.08);
+  --rbd-fill: rgba(var(--rbt-ink), 0.12);
+  --rbd-fill-hover: rgba(var(--rbt-ink), 0.18);
+  --rbd-raise: rgba(var(--rbt-ink), 0.2);
+  --rbd-raise-hover: rgba(var(--rbt-ink), 0.27);
+  --rbd-line: rgba(var(--rbt-ink), 0.15);
+  --rbd-seg-on: rgba(var(--rbt-ink), 0.18);
+  --rbd-user-tint: rgba(var(--rbt-ink), 0.025);
+  --rbd-menu-hover: color-mix(in srgb, var(--rbd-text1) 8%, var(--rbd-menu));
   color: rgb(var(--rbt-ink));
 }
 

@@ -71,6 +71,15 @@ describe('颜色', () => {
     expect(missing).toEqual([]);
   });
 
+  it('面板换字色保底时，从文字颜色算出来的变量都要重算', () => {
+    // 变量在写下它的那一层就算好了：漏写的会一直用原来那个看不清的字色
+    const root = look.match(/:where\(:root\) \{([\s\S]*?)\n\}/)![1];
+    const ink = [...look.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, , b]) => b.includes('--rbd-text1: rgb(var(--rbt-ink))'))![2];
+    const own = [...root.matchAll(/^\s*(--rbd-[\w-]+)\s*:([^;]*(?:--SmartThemeBodyColor|--rbd-text1)[^;]*);/gm)].map((m) => m[1]);
+    expect(own.length).toBeGreaterThan(10);
+    expect(own.filter((k) => !ink.includes(`${k}:`))).toEqual([]);
+  });
+
   it('颜色变量不能引用自己：引用自己的变量会整个失效', () => {
     const bad = Object.entries(files).flatMap(([f, css]) => [...css.matchAll(/(--[\w-]+)\s*:[^;{}]*var\(\s*\1\s*[,)]/g)].map((m) => `${f} ${m[1]}`));
     expect(bad).toEqual([]);

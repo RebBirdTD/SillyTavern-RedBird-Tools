@@ -1917,7 +1917,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-float-menu button.danger { color: var(--rbd-bad); }
 /* 菜单太长要滚动时，红色的删除一直留在底部，不会被切掉 */
 .rbt-float-menu > div > button.danger:last-child { position: sticky; bottom: 0; background: var(--rbd-menu); }
-.rbt-float-menu > div > button.danger:last-child:hover { background: var(--rbd-menu-hover); }
+.rbt-float-menu > div > :is(button.danger:last-child, button.rbt-float-back):hover { background: var(--rbd-menu-hover); }
 .rbt-float-asheet { z-index: 10050; }
 @media (max-width: 1000px) {
   .rbt-float-menu { min-width: 248px; }

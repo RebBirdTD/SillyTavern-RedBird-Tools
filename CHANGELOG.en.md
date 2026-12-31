@@ -10,7 +10,7 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 **Extensions and Regex panels**
 
-- Changed: Each row in the extension list now has its own background, like the regex list, so rows are easier to tell apart. The row you have open is brighter than the rest.
+- Changed: Each row in the extension list now has its own background, like the regex list, so rows are easier to tell apart. The row you have open stands out from the rest.
 
 **Lorebook panel**
 
@@ -18,7 +18,7 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 **Global Toolbox**
 
-- Fixed: When Tavern Helper isn't installed, the link to it on the Scripts page used the orange dialogue colour. It is now blue like other links.
+- Fixed: When Tavern Helper isn't installed, the link to it on the Scripts page used the orange dialogue colour. It now matches other links.
 
 **All panels**
 
