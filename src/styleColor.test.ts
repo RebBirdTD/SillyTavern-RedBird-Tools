@@ -49,7 +49,7 @@ describe('颜色', () => {
 
   it('换正文色的地方，状态色、输入框和底板的颜色也一起换', () => {
     const missing = [...look.matchAll(/([^{}]+)\{([^{}]*--rbd-text1:[^{}]*)\}/g)]
-      .filter(([, , body]) => !['ok', 'ok-soft', 'warn', 'bad', 'gold', 'gold-soft', 'well', 'field', 'read', 'group', 'group-head'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
+      .filter(([, , body]) => !['ok', 'ok-soft', 'warn', 'bad', 'gold', 'gold-soft', 'well', 'field', 'page-field', 'read', 'group', 'group-head'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
     expect(missing).toEqual([]);
   });
 

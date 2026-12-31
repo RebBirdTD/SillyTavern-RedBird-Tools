@@ -1560,7 +1560,7 @@ html.rbt-en :is(.rbt-card-titlerow > small, .rbt-card-section-hint, .rbt-check-t
 html.rbt-en :is(.rbt-env-name, .rbt-card-title, .rbt-pre-line) { word-break: normal; overflow-wrap: anywhere; }
 .rbt-pick-k { padding-top: 9px; font-size: 12.5px; color: var(--t3); white-space: nowrap; }
 .rbt-pick-box { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px; border-radius: var(--rbd-r-s); background: var(--rbd-field); color: var(--t1); font-size: 14px; line-height: 1.4; cursor: pointer; }
-.rbt-pick-box:hover { background: color-mix(in srgb, var(--rbd-field), var(--t1) 6%); }
+.rbt-pick-box:hover { background: color-mix(in srgb, var(--rbd-field), var(--t1) 2%); }
 .rbt-pick-box.open { box-shadow: 0 0 0 2px var(--accent); }
 .rbt-pick-box:disabled { cursor: default; opacity: .6; }
 /* 正在换：不变淡，框里已经是刚选的值，箭头换成转圈 */
@@ -2094,7 +2094,7 @@ button.rbt-mbar-btn.primary:hover:not(:disabled) { background: var(--rbd-accent-
 /* 全局模型、全局人设：一条整行的选择框，和「全局预设」那条一样高 */
 .rbt-gpickrow .rbt-pick-row { display: block; }
 .rbt-gpickrow .rbt-pick-k { display: none; }
-:is(.rbt-gpickrow, .rbt-pe-list > .rbt-card-section > .rbt-pick) .rbt-pick-box { width: 100%; min-height: 52px; padding-left: 14px; border: 0; border-radius: var(--rbd-r-m); background: color-mix(in srgb, var(--t1) 7%, transparent); }
+:is(.rbt-gpickrow, .rbt-pe-list > .rbt-card-section > .rbt-pick) .rbt-pick-box { width: 100%; min-height: 52px; padding-left: 14px; border: 0; border-radius: var(--rbd-r-m); }
 :is(.rbt-gpickrow, .rbt-pe-list > .rbt-card-section > .rbt-pick) .rbt-pick-v { font-size: 15px; font-weight: 600; }
 .rbt-gpickrow .rbt-pick-v small { font-weight: 400; }
 /* 全局世界书列表最下面的「添加全局世界书」：一整行，和上面的书左边对齐，蓝字 */
