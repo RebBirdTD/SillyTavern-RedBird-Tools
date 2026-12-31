@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.37",
+  "version": "0.7.38",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "首页的搜索框现在能搜到角色、存档、世界书、预设、正则、脚本、人设、美化和扩展，点开就到那一页。还修复了电脑上三栏界面的两个问题：头像大图被左栏挡住，角色图库缩成一窄条。",
-  "rbt_whats_new_en": "The search box on Home now finds characters, chats, lorebooks, presets, regexes, scripts, personas, themes and extensions, and opens the right page. In the three-column layout on desktop, enlarged avatars are no longer covered by the left column, and the character image gallery has a normal width again."
+  "rbt_whats_new": "修复了深色的红鸟适配美化里，鼠标移到菜单项上看不出指着哪一项的问题。扩展列表每一行加了底板，更容易分清。各个面板的字号、圆角和底色也统一了。",
+  "rbt_whats_new_en": "Fixed: in the dark RedBird theme, you couldn't tell which menu item you were pointing at. Each row in the extension list now has its own background, so rows are easier to tell apart. Text sizes, corners and backgrounds now match across panels."
 }
