@@ -586,7 +586,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
   return (
     <Popup folders="world" title={t('切换世界书')} placeholder={t('搜索世界书')} open={show} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search
       tools={(n) => (
-        <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
+        <div class={`rbt-side-tools ${isPhone() ? 'rbt-phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[
             { value: 'all' as BookFilter, label: t('全部') }, ...(homeActive.value ? [] : [{ value: 'chat' as BookFilter, label: t('这个聊天') }]),
             { value: 'global', label: t('全局') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />

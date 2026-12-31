@@ -9,7 +9,7 @@ body.rbt-shell #PersonaManagement.rbt-pe-own > :not(.rbt-sheet-head):not(#rbt-pe
 /* 正在用：绿色，列表和详情一样 */
 
 /* 两栏：左列表，右详情 */
-.rbt-pe { display: grid; grid-template-columns: var(--rbt-side-w) minmax(0, 1fr); gap: 0; min-height: 100%; }
+.rbt-pe { position: relative; display: grid; grid-template-columns: var(--rbt-side-w) minmax(0, 1fr); gap: 0; min-height: 100%; }
 .rbt-pe-side { border-right: 1px solid var(--hair); padding-right: 12px; }
 .rbt-pe-side > .rbt-pe-list { position: sticky; top: 77px; }
 .rbt-pe-main { min-width: 0; padding-left: 20px; }
@@ -96,7 +96,7 @@ button.rbt-pe-chip-t:hover > span { text-decoration: underline; text-underline-o
 .rbt-pe-gsbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* 手机：先列表，点进去是详情 */
-.rbt-pe.phone { display: block; }
+.rbt-pe.rbt-phone { display: block; }
 button.rbt-pe-back { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px 0 2px; color: var(--t1); font-size: 15px; cursor: pointer; }
 button.rbt-pe-back > i { font-size: 14px; }
 @media (max-width: 1000px) {
@@ -113,18 +113,18 @@ button.rbt-pe-back > i { font-size: 14px; }
 
 /* 手机：头像铺满顶部、往下渐隐，名字压在图的下沿 */
 @media (max-width: 1000px) {
-  .rbt-pe.phone .rbt-pe-hero { margin: 0 calc(-1 * var(--rbt-pe-side, 16px)); border-radius: 0; overflow: visible; background: none; }
-  .rbt-pe.phone .rbt-pe-bg { display: none; }
-  .rbt-pe.phone .rbt-pe-hin { display: flex; flex-direction: column-reverse; gap: 0; padding: 0; }
-  .rbt-pe.phone .rbt-pe-pic { position: relative; height: 440px; max-width: none; width: 100%; border-radius: 0; box-shadow: none; }
-  .rbt-pe.phone .rbt-pe-pic > img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center 18%; -webkit-mask-image: linear-gradient(180deg, #000 32%, rgba(0, 0, 0, 0.94) 41%, rgba(0, 0, 0, 0.8) 49%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.24) 71%, rgba(0, 0, 0, 0.08) 83%, transparent 95%); mask-image: linear-gradient(180deg, #000 32%, rgba(0, 0, 0, 0.94) 41%, rgba(0, 0, 0, 0.8) 49%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.24) 71%, rgba(0, 0, 0, 0.08) 83%, transparent 95%); }
-  .rbt-pe.phone button.rbt-pe-cam { left: auto; right: 14px; bottom: auto; top: 14px; transform: none; }
-  .rbt-pe.phone .rbt-pe-htx { position: relative; z-index: 1; margin-top: -130px; padding: 0 16px 4px; }
+  .rbt-pe.rbt-phone .rbt-pe-hero { margin: 0 calc(-1 * var(--rbt-pe-side, 16px)); border-radius: 0; overflow: visible; background: none; }
+  .rbt-pe.rbt-phone .rbt-pe-bg { display: none; }
+  .rbt-pe.rbt-phone .rbt-pe-hin { display: flex; flex-direction: column-reverse; gap: 0; padding: 0; }
+  .rbt-pe.rbt-phone .rbt-pe-pic { position: relative; height: 440px; max-width: none; width: 100%; border-radius: 0; box-shadow: none; }
+  .rbt-pe.rbt-phone .rbt-pe-pic > img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center 18%; -webkit-mask-image: linear-gradient(180deg, #000 32%, rgba(0, 0, 0, 0.94) 41%, rgba(0, 0, 0, 0.8) 49%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.24) 71%, rgba(0, 0, 0, 0.08) 83%, transparent 95%); mask-image: linear-gradient(180deg, #000 32%, rgba(0, 0, 0, 0.94) 41%, rgba(0, 0, 0, 0.8) 49%, rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.24) 71%, rgba(0, 0, 0, 0.08) 83%, transparent 95%); }
+  .rbt-pe.rbt-phone button.rbt-pe-cam { left: auto; right: 14px; bottom: auto; top: 14px; transform: none; }
+  .rbt-pe.rbt-phone .rbt-pe-htx { position: relative; z-index: 1; margin-top: -130px; padding: 0 16px 4px; }
 }
 
 /* 手机：返回按钮跟在面板标题栏下面，往下滑也点得到 */
 @media (max-width: 1000px) {
-  .rbt-pe.phone > button.rbt-pe-back { position: sticky; top: var(--rbt-pe-head, 56px); z-index: 4; display: flex; width: calc(100% + 32px); min-height: 44px; margin: 0 -16px; padding: 0 16px; background: var(--rbd-bg1); }
+  .rbt-pe.rbt-phone > button.rbt-pe-back { position: sticky; top: var(--rbt-pe-head, 56px); z-index: 4; display: flex; width: calc(100% + 32px); min-height: 44px; margin: 0 -16px; padding: 0 16px; background: var(--rbd-bg1); }
 }
 
 /* 哪些聊天会自动用：每项都是 名称 / 现在的状态 / 一个按钮 */

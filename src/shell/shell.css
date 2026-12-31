@@ -2182,8 +2182,8 @@ body.rbt-shell #send_form > .rbt-to-latest { position: absolute; bottom: calc(10
 .rbt-hfs-all:hover { color: var(--rbd-text1); }
 .rbt-hfs-all i { font-size: 10px; }
 .rbt-hfs-row { display: grid; gap: 12px; }
-.rbt-hfs-row.phone { grid-auto-flow: column; grid-auto-columns: 152px; gap: 10px; margin-inline: calc(-1 * var(--rbd-inset)); padding-inline: var(--rbd-inset); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.rbt-hfs-row.phone::-webkit-scrollbar { display: none; }
+.rbt-hfs-row.rbt-phone { grid-auto-flow: column; grid-auto-columns: 152px; gap: 10px; margin-inline: calc(-1 * var(--rbd-inset)); padding-inline: var(--rbd-inset); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.rbt-hfs-row.rbt-phone::-webkit-scrollbar { display: none; }
 .rbt-hfs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .rbt-hf { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px 8px 8px; border: 0; border-radius: var(--rbd-r-m); background: var(--rbd-bg2); color: var(--rbd-text1); font: inherit; text-align: left; cursor: pointer; }
 .rbt-hf:hover { background: var(--rbd-bg2-hover); }

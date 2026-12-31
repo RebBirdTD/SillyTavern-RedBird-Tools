@@ -3,7 +3,7 @@
  * 左边栏：搜索 + 新建，筛选 + 管理，列表。右边：选中那个的详情。手机上先列表，点进去是详情，左上角「‹ 所有××」返回。
  */
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { PickMark, useBatch } from './common';
 import { Btn } from './Btn';
@@ -13,6 +13,35 @@ export const scrollBox = (el: HTMLElement | null): HTMLElement | null => {
   for (let p = el?.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
   return null;
 };
+
+/** 左栏的宽度：只记在这个浏览器里，各个面板共用。没拖过是 0，用 side.css 里的 */
+const WIDTH = 'rbt-side-w', MIN = 280;
+const setWidth = (w: number, save = true): void => {
+  // 上限跟着窗口走：在大屏幕上拖宽的，换到小窗口里也给右边留够地方
+  if (w) document.body.style.setProperty('--rbt-side-w', `clamp(${MIN}px, ${Math.round(w)}px, 40vw)`); else document.body.style.removeProperty('--rbt-side-w');
+  if (save) try { localStorage.setItem(WIDTH, String(Math.round(w))); } catch { /* 存不了就只管这一次 */ }
+};
+try { setWidth(Number(localStorage.getItem(WIDTH)) || 0, false); } catch { /* 读不到就用默认的 */ }
+
+/** 左栏和右边的分界线：拖动或按左右键改宽度，双击恢复默认 */
+export function SideGrip() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState(false);
+  const now = () => ref.current?.previousElementSibling?.getBoundingClientRect().width ?? MIN;
+  const max = () => Math.max(MIN, window.innerWidth * 0.4);
+  const put = (w: number) => setWidth(Math.min(Math.max(w, MIN), max()));
+  // 按下的地方离线有几像素：拖的时候线不会先跳一下
+  const off = useRef<number | null>(null);
+  const end = () => { off.current = null; setDrag(false); };
+  return (
+    <div ref={ref} class={`rbt-side-grip ${drag ? 'drag' : ''}`} role="separator" aria-orientation="vertical" tabIndex={0} aria-label={t('左栏宽度')} title={t('拖动调整宽度，双击恢复默认')}
+      aria-valuemin={MIN} aria-valuemax={Math.round(max())} aria-valuenow={Math.round(now())}
+      onPointerDown={(e) => { if (e.button) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); off.current = e.clientX - now(); setDrag(true); }}
+      onPointerMove={(e) => { if (off.current !== null) put(e.clientX - off.current); }}
+      onLostPointerCapture={end} onDblClick={() => setWidth(0)}
+      onKeyDown={(e) => { const by = e.key === 'ArrowLeft' ? -16 : e.key === 'ArrowRight' ? 16 : 0; if (by) { e.preventDefault(); e.stopPropagation(); put(now() + by); } }} />
+  );
+}
 
 export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: {
   phone: boolean; /** 手机：正在看详情 */ detail: boolean; side: ComponentChildren; main: ComponentChildren;
@@ -30,7 +59,7 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
   }, [detail, mainKey, phone]);
   if (phone) {
     return (
-      <div class="rbt-side phone" ref={ref}>
+      <div class="rbt-side rbt-phone" ref={ref}>
         {detail ? <><button type="button" class="rbt-side-back" onClick={onBack}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{back}</button>{main}</> : null}
         <div class="rbt-side-keep" hidden={detail}>{side}</div>
       </div>
@@ -39,6 +68,7 @@ export function SidePanel({ phone, detail, side, main, back, onBack, mainKey }: 
   return (
     <div class="rbt-side" ref={ref}>
       <div class="rbt-side-l">{side}</div>
+      <SideGrip />
       <div class="rbt-side-r" ref={right}>{main}</div>
     </div>
   );
@@ -56,7 +86,7 @@ export function ListBar<T extends string>({ cls = '', side, line, phone, q, setQ
   add?: ComponentChildren; sort?: ComponentChildren; filter: T; filters: FilterOption<T>[]; onFilter: (v: T) => void;
 }) {
   return (
-    <div class={`rbt-lb ${phone ? 'phone' : line ? 'line' : ''} ${side ? 'side' : ''} ${managing ? 'managing' : ''} ${cls}`}>
+    <div class={`rbt-lb ${phone ? 'rbt-phone' : line ? 'line' : ''} ${side ? 'side' : ''} ${managing ? 'managing' : ''} ${cls}`}>
       <div class="rbt-lb-top">
         <SearchBox placeholder={placeholder} value={q} onInput={setQ} />
         {onManage && <Btn disabled={noManage} onClick={onManage}>{managing ? t('退出管理') : t('管理')}</Btn>}
@@ -72,7 +102,7 @@ export function ListBar<T extends string>({ cls = '', side, line, phone, q, setQ
 
 export const countAll = (n: number) => `${t('全部')} ${n}`;
 
-export interface FilterOption<T extends string> { value: T; label: string; /** 名字前面的小圆点（世界书的触发方式） */ dot?: string }
+export interface FilterOption<T extends string> { value: T; label: string; /** 名字前面的小圆点（世界书的触发方式） */ dot?: string; /** 名字前面的小头像 */ img?: string }
 
 /** 筛选：只放筛选。在 ListBar 里左右滑，单独用时放不下就换行 */
 export function SideFilter<T extends string>({ value, options, onChange }: { value: T; options: FilterOption<T>[]; onChange: (v: T) => void }) {
@@ -86,7 +116,7 @@ export function SideFilter<T extends string>({ value, options, onChange }: { val
   }, [value, options.map((o) => o.label).join()]);
   return (
     <div class="rbt-side-filter" ref={ref} role="group" aria-label={t('筛选')}>
-      {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.dot && <span class={`rbt-wi-dot ${o.dot}`} aria-hidden="true" />}{o.label}</button>)}
+      {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.dot && <span class={`rbt-wi-dot ${o.dot}`} aria-hidden="true" />}{o.img && <img src={o.img} alt="" />}{o.label}</button>)}
     </div>
   );
 }

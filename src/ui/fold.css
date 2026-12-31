@@ -17,13 +17,13 @@ button.rbt-fh-btn:hover > .rbt-fh-ar { color: var(--t1); }
 .rbt-fh-v.ok { color: var(--rbd-ok); }
 .rbt-fh-v.warn { color: var(--rbd-warn); }
 
-.rbt-fh.card { font-size: 15px; }
-.rbt-fh.card .rbt-fh-t { font-weight: 700; }
-.rbt-fh.card > .rbt-setup-acts { flex: none; gap: var(--rbd-s-2); }
-.rbt-fh.row { font-size: 13px; }
-.rbt-fh.row .rbt-fh-t { font-weight: 400; }
-.rbt-fh.note { --fh-y: 4px; font-size: 12px; color: var(--t3); }
-.rbt-fh.note .rbt-fh-t { font-weight: 400; }
+.rbt-fh.rbt-fh-card { font-size: 15px; }
+.rbt-fh.rbt-fh-card .rbt-fh-t { font-weight: 700; }
+.rbt-fh.rbt-fh-card > .rbt-setup-acts { flex: none; gap: var(--rbd-s-2); }
+.rbt-fh.rbt-fh-row { font-size: 13px; }
+.rbt-fh.rbt-fh-row .rbt-fh-t { font-weight: 400; }
+.rbt-fh.rbt-fh-note { --fh-y: 4px; font-size: 12px; color: var(--t3); }
+.rbt-fh.rbt-fh-note .rbt-fh-t { font-weight: 400; }
 /* 标题行自己上下有留白，外面的卡片就少留一点，不叠成两份 */
 :is(.rbt-fold, .rbt-show, .rbt-help, .rbt-pe-more):has(> .rbt-fh) { padding-top: 4px; }
 :is(.rbt-fold, .rbt-show, .rbt-help, .rbt-pe-more, .rbt-card-hero):has(> .rbt-fh:last-child) { padding-bottom: 4px; }
@@ -31,6 +31,6 @@ button.rbt-fh-btn:hover > .rbt-fh-ar { color: var(--t1); }
 :is(.rbt-wi-cardbody, .rbt-ps-cardbody):has(> .rbt-fh:last-child) { padding-bottom: 0; }
 @media (max-width: 1000px) {
   .rbt-fh { --fh-y: 12px; }
-  .rbt-fh.note { --fh-y: 8px; }
+  .rbt-fh.rbt-fh-note { --fh-y: 8px; }
 }
-.rbt-fh.two { --fh-y: 8px; } /* 两行字已经够高，少留一点白 */
+.rbt-fh.rbt-fh-two { --fh-y: 8px; } /* 两行字已经够高，少留一点白 */

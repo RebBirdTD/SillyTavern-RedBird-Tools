@@ -48,7 +48,7 @@ export function FolderStrip({ folders, box, onOpen, onAll }: { folders: Folder[]
         <h2>{t('文件夹')} <small>{folders.length}</small></h2>
         <button type="button" class="rbt-hfs-all" onClick={onAll}>{t('全部')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
       </div>
-      <div class={`rbt-hfs-row${phone ? ' phone' : ''}`} style={phone ? undefined : { gridTemplateColumns: `repeat(${fit}, minmax(0, 1fr))` }}>
+      <div class={`rbt-hfs-row${phone ? ' rbt-phone' : ''}`} style={phone ? undefined : { gridTemplateColumns: `repeat(${fit}, minmax(0, 1fr))` }}>
         {some.map((f) => <FolderCard key={f.id} f={f} onOpen={onOpen} />)}
       </div>
     </section>

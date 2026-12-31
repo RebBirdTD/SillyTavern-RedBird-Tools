@@ -190,7 +190,7 @@ export function GlobalWorldList({ onOpen }: { /** 点书名：打开这本书 */
     toast('success', text, APP_NAME, { onclick: () => { void run(undo); }, timeOut: 8000 });
   });
   return (
-    <div class={`rbt-side-tools rbt-side-rows rbt-grows ${isPhone() ? 'phone' : ''}`}>
+    <div class={`rbt-side-tools rbt-side-rows rbt-grows ${isPhone() ? 'rbt-phone' : ''}`}>
       {!books.length && <Empty>{t('暂无全局世界书。')}</Empty>}
       {books.map((w) => {
         const owner = owners.get(w);

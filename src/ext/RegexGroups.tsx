@@ -50,11 +50,11 @@ export async function addGroup(at: RegexPlace | null, go = t('移到分组')): P
   return true;
 }
 
-export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed, words, view, side, lead, nameOf, code, picked, onPick, row }: {
+export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed, words, view, side, nameOf, code, picked, onPick, row }: {
   scope: RxScope; at: RegexPlace | null;
   /** 搜索、筛选后剩下的 */ shown: Any[]; /** 搜过、筛过：组都展开，不能拖 */ narrow: boolean;
   managing: boolean; /** 这一条开着吗 */ live: (s: Any) => boolean; /** 允许运行了吗 */ allowed: boolean; words?: [string, string];
-  /** 只能看 */ view?: boolean; /** 在左边栏里 */ side?: boolean; /** 组标题后面写是谁的 */ lead?: string;
+  /** 只能看 */ view?: boolean; /** 在左边栏里 */ side?: boolean;
   nameOf: (s: Any) => string; code: (s: Any) => ComponentChildren;
   picked: string[]; onPick: (ids: string[]) => void; /** 平时的一行 */ row: (s: Any) => ComponentChildren;
 }) {
@@ -105,7 +105,7 @@ export function GroupedRegex({ scope, at, shown, narrow, managing, live, allowed
         ? <PickLine key={`g:${g.id}`} i={i} id={`group:${g.id}`} name={g.name} sub={t('{n} 条', { n: whole.length })} off={off && whole.length > 0} words={words} group open={isOpen(g.id)}
           state={pickState(b.ids.filter((x) => picked.includes(x)).length, b.ids.length)} onPick={() => onPick(b.ids)} onFold={fold} onDrop={can && whole.length ? drop : undefined} onNudge={nudge} total={rows.length} list={box}
           menu={<GroupMenu name={g.name} note={t('里面的正则都会留下，回到列表里。')} onRename={(v) => { void renameGroup(at, g.id, v); }} onDissolve={() => { void dissolveGroup(at, g.id); }} />} />
-        : <GroupHead key={`g:${g.id}`} name={g.name} on={allowed ? on : 0} total={whole.length} off={off || !allowed} open={isOpen(g.id)} onFold={fold} sub={lead}
+        : <GroupHead key={`g:${g.id}`} name={g.name} on={allowed ? on : 0} total={whole.length} off={off || !allowed} open={isOpen(g.id)} onFold={fold}
           onToggle={view ? undefined : (v) => { void setGroupOn(scope, g.id, v, at); }} disabled={!allowed || !whole.length} title={allowed ? t('启用或停用整组「{name}」', { name: g.name }) : t('先允许运行')} />;
     }
     const s = by.get(r.id)!;

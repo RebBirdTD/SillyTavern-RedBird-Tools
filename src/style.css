@@ -99,7 +99,7 @@ body.rbt-resizing #sheld { transition: none !important; }
 .rbt-bird-box { display: contents; }
 /* 透明度给整只鸟，不给颜色：身子和腿重叠的地方才不会更深 */
 .rbt-empty-bird { display: block; width: 52px; margin: 0 auto 8px; color: var(--rbd-text1); opacity: 0.28; }
-.rbt-empty.note { padding: 8px 0; text-align: left; text-wrap: wrap; }
+.rbt-empty.rbt-empty-note { padding: 8px 0; text-align: left; text-wrap: wrap; }
 /*
  * 说明文字一个样子：12px、三级灰。<small> 不写的话，浏览器按上一级的字号缩小，酒馆还给它加 0.7 的透明，
  * 同一张卡片里就有大有小、有深有浅。:where 不加权重（只和酒馆那条一样重，靠排在后面生效），单独写了的照旧。
@@ -1933,7 +1933,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 .rbt-sent-g { margin: 0 -8px; padding: 0 8px; border-radius: var(--rbd-r-m); }
 .rbt-sent-g.open { margin-block: 4px; padding-bottom: var(--rbd-s-2); background: var(--rbd-group); }
 .rbt-fh.rbt-sent-row { --fh-y: 8px; }
-.rbt-fh.row.rbt-sent-row { font-size: 14px; }
+.rbt-fh.rbt-fh-row.rbt-sent-row { font-size: 14px; }
 .rbt-sent-row .rbt-fh-btn { align-items: center; }
 .rbt-sent-row .rbt-swatch { margin: 0; }
 .rbt-sent-ic, .rbt-sent-av { flex: none; width: 20px; }
@@ -1948,7 +1948,7 @@ html.rbt-look body.rbt-usage #chat .mes .tokenCounterDisplay { display: none !im
 /* 组里的每一条：从组名的位置开始，中间细线隔开 */
 .rbt-sent-items { padding-left: var(--in); }
 .rbt-sent-sub { border-top: 1px solid var(--hair); }
-.rbt-fh.row.rbt-sent-row:is(.rbt-sent-sub > *) { font-size: 13px; }
+.rbt-fh.rbt-fh-row.rbt-sent-row:is(.rbt-sent-sub > *) { font-size: 13px; }
 .rbt-sent-text { padding: 0 0 var(--rbd-s-2); }
 .rbt-sent-g > .rbt-sent-text { padding: 0 20px 0 var(--in); }
 /* 真正发给 AI 的文字放在浅底板上，和能改的输入框、界面自己的字（名字、插在哪、链接）分开（ui/SentText.tsx） */

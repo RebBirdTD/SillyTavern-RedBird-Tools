@@ -3,6 +3,7 @@
  * 箭头在最右边：收起时朝下，展开时朝上，所以标题和下面的内容左边对齐。朝右的 › 只表示去下一页、打开别的面板。
  * 箭头左边放当前的值，或者面板按钮（action）。
  * 高度、字号、箭头只在 fold.css 里定，不要再写一种。
+ * 类名都带 rbt-：写成 card、row 这种常见的名字，别的扩展给自己的 .card 写的样式会套到这里来（标题飘出卡片）。
  */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
@@ -43,7 +44,7 @@ export function FoldHead({ title, level = 'sub', sub, value, tone, lead, action,
   const main = fixed ? <span class="rbt-fh-btn">{inner}</span>
     : <button type="button" class="rbt-fh-btn" aria-expanded={open} onClick={onToggle}>{inner}</button>;
   return (
-    <div class={`rbt-fh ${level} ${sub ? 'two' : ''} ${cls ?? ''}`}>
+    <div class={`rbt-fh rbt-fh-${level} ${sub ? 'rbt-fh-two' : ''} ${cls ?? ''}`}>
       {level === 'card' ? <h3 class="rbt-fh-h">{main}</h3> : main}
       {action && <span class="rbt-setup-acts">{action}</span>}
     </div>

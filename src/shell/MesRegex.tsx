@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { rewrites, traceRegex, usedOn, type TraceIn, type TraceMode, type TraceStep, type TraceWhy } from '../core/regexTrace';
 import type { RegexHit } from '../core/regexList';
 import { isAllowed, ownerName, PLACE, RX_SCOPES, rxTick, scriptsOf, type RxScope } from '../ext/regex';
+import { showEnabled } from '../ext/RegexPanel';
 import { extMode } from '../ext/state';
 import { t } from '../i18n/i18n';
 import { ctx, currentCharacter, type Any } from '../st/st';
@@ -11,7 +12,7 @@ import { thumbnailUrl } from '../tools/cards/cards';
 import { Btn } from '../ui/Btn';
 import { Empty } from '../ui/common';
 import { Fold, FoldHead } from '../ui/Fold';
-import { editRegex } from '../ui/pages/GlobalPage';
+import { editRegex, openRegexManager } from '../ui/pages/GlobalPage';
 import { Sheet } from '../ui/Sheet';
 
 const at = signal<number | null>(null);
@@ -65,7 +66,7 @@ function Step({ step, twin }: { step: TraceStep<RxScope>; twin?: TraceStep<RxSco
     editRegex(scope, String(script.id));
   };
   return (
-    <div class="rbt-side-card fold">
+    <div class="rbt-side-card rbt-side-fold">
       <FoldHead level="card" title={nameOf(script)} open={open} onToggle={() => setOpen(!open)}
         sub={<><Source scope={scope} /> · {t('改了 {n} 处', { n: hits.length })}{twin && <span class="rbt-mrx-twin">{t('和前面的「{name}」相同，又改了一遍', { name: nameOf(twin.script) })}</span>}</>} />
       {open && <div class="rbt-side-foldbody rbt-mrx-b">
@@ -121,6 +122,7 @@ function MesRegex({ id }: { id: number }) {
             <ul class="rbt-mrx-idle">{idle.map((s) => <li key={`${s.scope}:${s.script.id}`}><b>{nameOf(s.script)}</b><small><Source scope={s.scope} /> · {WHY[s.why!]()}</small></li>)}</ul>
           </Fold>}
         </>}
+        <Btn class="rbt-mrx-go" onClick={() => { at.value = null; showEnabled(); openRegexManager(); }}>{t('打开正则面板')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>
       </div>
     </Sheet>
   );

@@ -120,7 +120,7 @@ export function PresetPage({ name, phone, embedded, onMoved, onGone }: {
   ];
   const at = tabs.some(([x]) => x === tab) ? tab : tabs[0][0];
   return (
-    <div class={`rbt-ps ${phone ? 'phone' : ''} ${embedded ? 'embedded' : ''}`} data-lint-spacing="ok">
+    <div class={`rbt-ps ${phone ? 'rbt-phone' : ''} ${embedded ? 'embedded' : ''}`} data-lint-spacing="ok">
       <Head name={name} live={live} dirty={dirty} using={using} locked={managing} embedded={embedded} onCards={() => setTab('more')} onMoved={onMoved} onGone={onGone} />
       {!using && (
         <div class="rbt-ps-note">
@@ -462,7 +462,7 @@ function Switcher({ name, dirty, onMoved }: { name: string; dirty: boolean; onMo
   return (
     <Popup folders="preset" title={t('切换预设')} placeholder={t('搜索预设')} open={open} onClose={close} cls="rbt-wi-bookpop rbt-wi-switchpop" search options={open ? options() : []}
       tools={(n) => (
-        <div class={`rbt-side-tools ${isPhone() ? 'phone' : ''}`}>
+        <div class={`rbt-side-tools ${isPhone() ? 'rbt-phone' : ''}`}>
           <SideFilter value={filter} onChange={setFilter} options={[{ value: 'all', label: t('全部') }, { value: 'linked', label: t('已绑定角色') }, { value: 'free', label: t('未绑定角色') }]} />
           <SideBar count={t('{n} 个预设', { n })}>
             <Btn onClick={async () => {

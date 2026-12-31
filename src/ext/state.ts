@@ -18,6 +18,10 @@ export const extDetail = signal(false);
 /** 在别的页面上打开一条正则的编辑（盖在上面，关掉回到原处） */
 export const rxSheet = signal<{ scope: RxScope; id: string; owner: string } | null>(null);
 
+/** 「全部」里展开着的来源。默认都收起来：先看到分成哪几份，再点开要找的那份。只是看的方式，不存 */
+export const openScopes = signal<ReadonlySet<RxScope>>(new Set());
+export const setScope = (x: RxScope, on: boolean): void => { const s = new Set(openScopes.value); if (on) s.add(x); else s.delete(x); openScopes.value = s; };
+
 let shellOn: () => boolean = () => false;
 export function setShellCheck(f: () => boolean): void { shellOn = f; }
 /** 红鸟版的扩展·正则面板是不是在用：三栏界面开着，而且没换成原版界面 */
@@ -25,6 +29,7 @@ export const ownPanel = (): boolean => shellOn() && extMode.value === 'red';
 
 export function showRegexPanel(scope?: RxScope): void {
   extTab.value = 'regex';
+  if (scope) setScope(scope, true);
   const first = scope && scriptsOf(scope)[0];
   if (scope && first) rxSel.value = { scope, id: String(first.id) };
   rxDetail.value = false;

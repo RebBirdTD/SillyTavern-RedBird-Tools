@@ -63,7 +63,7 @@ export const Bird = ({ class: cls, face }: { class: string; face?: 'home' | 'los
 
 /** 列表是空的、搜不到、还在读：都用这一个，上面有只灰色小鸟。busy = 还在读，不放小鸟；role 有值（进行中、出错）也不放。note = 详情页里的一段说明，靠左排 */
 export function Empty({ children, note, busy, class: cls, role }: { children: ComponentChildren; note?: boolean; busy?: boolean; class?: string; role?: 'status' | 'alert' }) {
-  return <div class={`rbt-empty${note ? ' note' : ''}${cls ? ` ${cls}` : ''}`} role={role}>{!note && !busy && !role && <Bird class="rbt-empty-bird" face="lost" />}{children}</div>;
+  return <div class={`rbt-empty${note ? ' rbt-empty-note' : ''}${cls ? ` ${cls}` : ''}`} role={role}>{!note && !busy && !role && <Bird class="rbt-empty-bird" face="lost" />}{children}</div>;
 }
 
 export function Toggle({ checked, onChange, title, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; title?: string; /** 读屏念的名字 */ label?: string; disabled?: boolean }) {

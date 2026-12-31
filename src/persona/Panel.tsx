@@ -14,7 +14,7 @@ import { personaLabel,
   personaName, personaPlace, personaThumb, personaTitle, pickAvatar, renamePersona, setPersonaAvatar, setPersonaDesc, setPersonaPlace, setPersonaTitle,
 } from '../st/personas';
 import { CheckRow, Empty, ManageBar, ManageBtn, NowTag, GlobalTag, Tag, pickState, useBatch, useTokenCount } from '../ui/common';
-import { countAll, ListBar, SideRow } from '../ui/SidePanel';
+import { countAll, ListBar, SideGrip, SideRow } from '../ui/SidePanel';
 import { isPhone, MoreMenu } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { Sheet } from '../ui/Sheet';
@@ -102,12 +102,13 @@ export function PersonaPanel({ embedded, onCard }: { key?: string; embedded?: bo
   useLayoutEffect(() => { const s = embedded ? mainRef.current : scroller(); if (s) s.scrollTop = showDetail ? 0 : listAt.top; }, [id, showDetail]);
   if (phone) {
     return phoneDetail.value && id
-      ? <div class="rbt-pe phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
-      : <div class="rbt-pe phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} stay={stayPick} /></div>;
+      ? <div class="rbt-pe rbt-phone"><button type="button" class="rbt-pe-back" onClick={() => { phoneDetail.value = false; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{t('所有人设')}</button><PersonaEditor key={id} id={id} onOpen={select} onGone={(next) => { if (gone(id, next)) phoneDetail.value = false; }} /></div>
+      : <div class="rbt-pe rbt-phone"><PersonaList ids={ids} onPick={select} nav keep={listAt} stay={stayPick} /></div>;
   }
   return (
     <div class={`rbt-pe ${embedded ? 'embedded' : ''}`}>
       <div class="rbt-pe-side"><PersonaList ids={ids} cur={id} onPick={select} keep={listAt} stay={stayPick} /></div>
+      <SideGrip />
       <div class="rbt-pe-main" ref={mainRef}>{id ? <PersonaEditor key={id} id={id} onCard={onCard} onOpen={select} onGone={(next) => { gone(id, next); }} /> : <Empty>{t('暂无人设。点左边「新建」添加。')}</Empty>}</div>
     </div>
   );

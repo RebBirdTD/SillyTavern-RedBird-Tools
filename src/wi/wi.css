@@ -367,10 +367,10 @@ button.rbt-wi-nobook-all { margin-top: 10px; }
 .rbt-wi.narrow .rbt-wi-row { grid-template-columns: 40px minmax(0, 1fr) 28px 14px; min-height: 56px; }
 .rbt-wi.narrow button.rbt-wi-row.pick { grid-template-columns: 40px minmax(0, 1fr) auto; }
 /* 没有这些列就没有表头，只留「全部收起」 */
-.rbt-wi:is(.narrow, .phone) .rbt-wi-colhead { display: block; }
-.rbt-wi:is(.narrow, .phone) .rbt-wi-colhead:not(:has(.rbt-wi-collapse)) { display: none; }
-.rbt-wi:is(.narrow, .phone) .rbt-wi-colhead > span { display: none; }
-.rbt-wi:is(.narrow, .phone) .rbt-wi-colhead > .rbt-wi-colname { display: flex; justify-content: flex-end; font-size: 0; }
+.rbt-wi:is(.narrow, .rbt-phone) .rbt-wi-colhead { display: block; }
+.rbt-wi:is(.narrow, .rbt-phone) .rbt-wi-colhead:not(:has(.rbt-wi-collapse)) { display: none; }
+.rbt-wi:is(.narrow, .rbt-phone) .rbt-wi-colhead > span { display: none; }
+.rbt-wi:is(.narrow, .rbt-phone) .rbt-wi-colhead > .rbt-wi-colname { display: flex; justify-content: flex-end; font-size: 0; }
 .rbt-wi.narrow .rbt-wi-row > :is(.rbt-wi-trigcell, .rbt-wi-trig, .rbt-wi-pos, .rbt-wi-order) { display: none; }
 .rbt-wi.narrow .rbt-wi-sub { display: flex; }
 .rbt-wi.narrow .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); }

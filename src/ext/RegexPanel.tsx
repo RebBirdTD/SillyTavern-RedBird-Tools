@@ -1,6 +1,6 @@
 /** 正则：左边栏的列表和右边的编辑。左栏「扩展·正则」面板、全局工具箱「正则」用的是同一套。 */
 import { signal } from '@preact/signals';
-import { Fold } from '../ui/Fold';
+import { Fold, FoldHead } from '../ui/Fold';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { previewRegex } from '../core/regexList';
@@ -8,12 +8,12 @@ import { checkRegex } from '../core/regexText';
 import type { RegexOwner } from '../core/cards';
 import { quoteNames, t } from '../i18n/i18n';
 import { saveFiles } from '../st/saveFile';
-import { confirmText, ctx, toast, type Any } from '../st/st';
+import { confirmText, ctx, currentCharacter, toast, type Any } from '../st/st';
 import { currentApi, readRegex, type RegexPlace } from '../st/regexStore';
 import { allCharacters, archiveVersion, moveRegex, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { heldByCard } from '../tools/env/setup';
 import { trash } from '../tools/trash';
-import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle } from '../ui/common';
+import { CheckRow, Empty, ManageBar, ManageBtn, ManageSeg, NowTag, pickState, Pills, Toggle } from '../ui/common';
 import { openImport } from '../ui/ImportDialog';
 import { MoreMenu, type MoreItem } from '../ui/Menu';
 import { Popup, Select, type Opt } from '../ui/pages/setupParts';
@@ -22,12 +22,12 @@ import { countAll, ListBar, SideHead, SidePanel, SideRow } from '../ui/SidePanel
 import { GroupPicker, GroupPop } from '../ui/GroupRows';
 import { addGroup, GroupedRegex, moveTo, searchRx, toNewGroup } from './RegexGroups';
 import { canStep, copyScript, groupsOf, createScript, findScript, hasOwner, isAllowed, isOn, moveToGlobal, ownerName, ownerOf, patchScript, PLACE, placeOf, removeScripts, reorder, RX_SCOPES, rxTick, scriptsOf, setAllowed, setOn, type RxScope } from './regex';
-import { rxDetail, rxSel, rxSheet } from './state';
+import { openScopes, setScope, rxDetail, rxSel, rxSheet } from './state';
 import { LongField } from '../ui/LongField';
 import { Btn, btnClass } from '../ui/Btn';
 import { TextInput } from '../ui/Field';
 
-type Filter = 'all' | RxScope | 'off';
+type Filter = 'all' | RxScope | 'off' | 'on';
 const q = signal('');
 const filter = signal<Filter>('all');
 const managing = signal(false);
@@ -58,6 +58,9 @@ const SCOPE_NAME: Record<RxScope, string> = { global: t('全局'), preset: t('�
 function scopeLine(scope: RxScope): string {
   return scope === 'global' ? t('全局 · 对所有聊天生效') : scope === 'preset' ? t('预设「{name}」自带 · 用这个预设时生效', { name: ownerName(scope) }) : t('角色卡「{name}」自带 · 和这张卡聊天时生效', { name: ownerName(scope) });
 }
+
+/** 从「正则改动」进来：先只看会运行的 */
+export function showEnabled(): void { q.value = ''; filter.value = 'on'; }
 
 export function RegexPanel({ phone, tabs, extra }: { phone: boolean; /** 面板里：最上面的「正则｜扩展」 */ tabs?: ComponentChildren; /** 全局工具箱里：别的预设、角色卡带的正则 */ extra?: (scope: 'preset' | 'card') => ComponentChildren }) {
   void rxTick.value;
@@ -97,10 +100,25 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const f = filter.value;
   // 顺序就是运行的先后，停用的留在原位，不挪到最后
   const hits = RX_SCOPES.flatMap((scope) => searchRx(placeOf(scope), scriptsOf(scope), q.value, nameOf).map((s) => ({ scope, s, k: keyOf(scope, String(s.id)) })));
-  const shown = hits.filter(({ scope, s }) => f === 'all' || (f === 'off' ? !(isAllowed(scope) && isOn(scope, s)) : f === scope));
+  const shown = hits.filter(({ scope, s }) => f === 'all' || (f === 'off' || f === 'on' ? (f === 'on') === (isAllowed(scope) && isOn(scope, s)) : f === scope));
   const seen = shown.map((x) => x.k);
+  // 全局工具箱里（extra）这两项还列出别的预设、别的卡，不能叫「当前」
+  const avatar = hasOwner('card') ? String(currentCharacter()?.avatar ?? '') : '';
+  const cardImg = avatar ? thumbnailUrl(avatar) : undefined;
   /** 有正则、还没允许运行的预设或角色卡：提醒一次；单看这一组时换成一个总开关，允许过的也能关 */
-  const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || ((f === 'all' || f === 'off') && !isAllowed(x))));
+  const gates = (['preset', 'card'] as const).filter((x) => scriptsOf(x).length && (f === x || ((f === 'all' || f === 'off' || f === 'on') && !isAllowed(x))));
+  const gate = (x: RxScope) => x !== 'global' && !on && gates.includes(x) && (
+    <div class={`rbt-side-gate ${isAllowed(x) ? '' : 'off'}`}>
+      {x === 'card' ? cardImg && <img src={cardImg} alt="" /> : <i class="fa-solid fa-sliders" aria-hidden="true" />}
+      <span><b><span>{ownerName(x)}</span><NowTag /></b><small>{isAllowed(x) ? (x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')) : (x === 'preset' ? t('这个预设的正则未允许运行') : t('这张角色卡的正则未允许运行'))}</small></span>
+      <Toggle checked={isAllowed(x)} onChange={(v) => setAllowed(x, v)} title={x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')} />
+    </div>
+  );
+  const many = f === 'all' || f === 'on' || f === 'off';
+  /** 不是单看一个来源时，每个来源一段。搜索、筛选、管理时都展开，不会有选中了却看不见的 */
+  const parts = RX_SCOPES.map((scope) => ({ scope, list: shown.filter((x) => x.scope === scope).map((x) => x.s) }))
+    .filter(({ scope, list }) => (many ? list.length || (scope !== 'global' && gates.includes(scope)) : f === scope));
+  const canFold = f === 'all' && !q.value.trim() && !on && parts.length > 1;
   const chosen = picked.filter((k) => seen.includes(k));
   const byScope = (scope: RxScope) => chosen.filter((k) => k.startsWith(`${scope}:`)).map((k) => k.slice(scope.length + 1));
   const run = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } finally { setBusy(false); } };
@@ -123,12 +141,13 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   const move = (job: (at: RegexPlace | null, ids: string[]) => Promise<boolean>) => { const s = from[0]; void run(async () => { if (await job(places[s], byScope(s))) setPicked([]); }); };
   /** 新建分组放在哪：正在看的那个来源，看全部时是全局 */
   const groupIn: RxScope = f === 'preset' || f === 'card' ? f : 'global';
-  const newGroup = () => { void addGroup(places[groupIn], t('更多 › 移到分组')).then((ok) => { if (ok) { q.value = ''; if (f === 'off') filter.value = 'all'; managing.value = true; } }); };
+  const newGroup = () => { void addGroup(places[groupIn], t('更多 › 移到分组')).then((ok) => { if (ok) { q.value = ''; if (f === 'off' || f === 'on') filter.value = 'all'; managing.value = true; } }); };
   const add = async (scope: RxScope) => {
     q.value = ''; filter.value = 'all';
     const id = await createScript(scope);
     if (!id) return;
     fresh.value = id;
+    setScope(scope, true);
     onPick(scope, id);
   };
   const news: MoreItem[] = [
@@ -143,32 +162,33 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
       <ListBar side phone={phone} q={q.value} setQ={(v) => { q.value = v; }} placeholder={t('搜索正则')} managing={on} onManage={() => { managing.value = !on; }}
         add={<MoreMenu title={t('新建正则')} items={news}><span class={btnClass()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建')}</span></MoreMenu>}
         filter={f} onFilter={(v) => { filter.value = v; }}
-        filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: SCOPE_NAME.preset }, { value: 'card', label: SCOPE_NAME.card }, { value: 'off', label: t('已停用') }]} />
+        filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'global', label: SCOPE_NAME.global }, { value: 'preset', label: extra ? SCOPE_NAME.preset : t('当前预设') }, { value: 'card', label: extra ? SCOPE_NAME.card : t('当前角色卡'), img: extra ? undefined : cardImg }, { value: 'on', label: t('已启用') }, { value: 'off', label: t('已停用') }]} />
       <RxOff />
-      {!on && gates.map((x) => (
-        <div key={x} class={`rbt-side-gate ${isAllowed(x) ? '' : 'off'}`}>
-          <span><b>{x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')}</b><small>{isAllowed(x) ? ownerName(x) : t('现在不运行 · {name}', { name: ownerName(x) })}</small></span>
-          <Toggle checked={isAllowed(x)} onChange={(v) => setAllowed(x, v)} title={x === 'preset' ? t('允许这个预设的正则运行') : t('允许这张卡的正则运行')} />
-        </div>
-      ))}
-      {RX_SCOPES.filter((x) => f === 'all' || f === 'off' || f === x).map((scope) => {
+      {parts.map(({ scope, list }) => {
         const ok = isAllowed(scope);
-        const lead = f === scope ? undefined : SCOPE_NAME[scope];
+        const show = !canFold || openScopes.value.has(scope);
         return (
-          <GroupedRegex key={scope + ownerOf(scope)} side scope={scope} at={places[scope]} shown={shown.filter((x) => x.scope === scope).map((x) => x.s)} narrow={!!q.value.trim() || f === 'off'} managing={on}
-            live={(s) => isOn(scope, s)} allowed={ok} words={[t('已启用'), t('已停用')]} lead={lead} nameOf={nameOf} code={(s) => <RxCode s={s} lead={lead} />}
+          <section key={scope + ownerOf(scope)} class="rbt-rx-part">
+          {many && <FoldHead class="rbt-rx-parth" fixed={!canFold} open={show} onToggle={() => setScope(scope, !show)}
+            lead={scope === 'card' && cardImg ? <img src={cardImg} alt="" /> : <i class={`fa-solid ${scope === 'global' ? 'fa-globe' : scope === 'preset' ? 'fa-sliders' : 'fa-address-card'}`} aria-hidden="true" />}
+            title={scope === 'global' ? t('全局') : scope === 'preset' ? t('当前预设') : t('当前角色卡')} sub={scope === 'global' ? t('所有角色卡都用') : ownerName(scope)}
+            value={f === 'all' && !q.value.trim() ? t('已启用 {on}/{n}', { on: list.filter((s) => ok && isOn(scope, s)).length, n: list.length }) : t('{n} 条', { n: list.length })} />}
+          {gate(scope)}
+          {show && <GroupedRegex side scope={scope} at={places[scope]} shown={list} narrow={!!q.value.trim() || f === 'off' || f === 'on'} managing={on}
+            live={(s) => isOn(scope, s)} allowed={ok} words={[t('已启用'), t('已停用')]} nameOf={nameOf} code={(s) => <RxCode s={s} />}
             picked={byScope(scope)} onPick={(ids) => { const ks = ids.map((x) => keyOf(scope, x)); setPicked((c) => (ks.every((k) => c.includes(k)) ? c.filter((k) => !ks.includes(k)) : [...new Set([...c, ...ks])])); }}
             row={(s) => {
               const id = String(s.id); const live = ok && isOn(scope, s);
               return (
-                <SideRow key={id} id={keyOf(scope, id)} name={nameOf(s)} sub={<RxCode s={s} lead={lead} />} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
+                <SideRow key={id} id={keyOf(scope, id)} name={nameOf(s)} sub={<RxCode s={s} />} off={!live} selected={!phone && cur?.scope === scope && cur.id === id} nav={phone}
                   lead={<Toggle checked={live} disabled={!ok} onChange={(v) => { void setOn(scope, [id], v); }} title={ok ? t('启用或停用「{name}」', { name: nameOf(s) }) : t('先允许运行')} />}
                   onClick={() => onPick(scope, id)} />
               );
-            }} />
+            }} />}
+          </section>
         );
       })}
-      {total > 0 && !shown.length && <Empty>{q.value ? t('没有符合的正则') : f === 'preset' ? t('当前预设没有带正则') : f === 'card' ? t('正在聊的卡没有带正则') : f === 'off' ? t('没有停用的正则') : t('暂无全局正则')}</Empty>}
+      {total > 0 && !shown.length && <Empty>{q.value ? t('没有符合的正则') : f === 'preset' ? t('当前预设没有带正则') : f === 'card' ? (hasOwner('card') ? t('当前角色卡没有带正则') : t('当前没有打开角色卡')) : f === 'off' ? t('没有停用的正则') : f === 'on' ? t('没有启用的正则') : t('暂无全局正则')}</Empty>}
       {!on && !q.value && (f === 'preset' || f === 'card') && extra?.(f)}
       {!total && phone && <Empty>{t('暂无正则。点「新建」添加，或导入正则文件。')}</Empty>}
       {on && (
@@ -328,7 +348,7 @@ function Area({ field, placeholder, label, name, code }: { field: ReturnType<typ
 
 /** 一张能展开的卡片 */
 const FoldCard = ({ title, sub, children }: { title: string; sub: string; children: ComponentChildren }) => (
-  <Fold box="rbt-side-card fold" level="card" title={title} sub={sub}><div class="rbt-side-foldbody">{children}</div></Fold>
+  <Fold box="rbt-side-card rbt-side-fold" level="card" title={title} sub={sub}><div class="rbt-side-foldbody">{children}</div></Fold>
 );
 
 const depth = (v: string): number | null => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
