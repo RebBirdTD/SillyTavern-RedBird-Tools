@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.35",
+  "version": "0.7.36",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "「红鸟适配美化」的浅色和护眼换了更浅的底色，深色的分组和卡片也更容易分清。手机上总是误触重roll的话，可以在「扩展 › 红鸟工具箱 › 防误触」里关闭滑动切换回复。",
-  "rbt_whats_new_en": "RedBird's Light and Warm themes now use a lighter background, and groups and cards are easier to tell apart in Dark. If you keep rerolling by accident on your phone, turn off swiping between replies under Extensions › RedBird Toolbox › Accidental touches."
+  "rbt_whats_new": "「扩展·正则」里的正则按全局、当前预设、当前角色卡分成三段，可以分段收起。三栏界面左栏的宽度可以拖动，双击恢复默认。还修复了部分角色卡或扩展的样式让聊天工具箱标题叠在一起的问题。",
+  "rbt_whats_new_en": "The Regex panel now groups regexes by global, current preset and current card, and you can collapse each group. In the three-column layout, drag the edge of the left column to resize it, or double-click to reset. Styles from some cards or extensions no longer make Chat Toolbox titles overlap."
 }
