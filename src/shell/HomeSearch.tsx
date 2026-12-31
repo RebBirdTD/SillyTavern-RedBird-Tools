@@ -56,6 +56,7 @@ function near(text: string, q: string): string {
 }
 
 function Row({ kind, x, q }: { kind: FindKind; x: Found; q: string }) {
+  const cover = kind === 'looks' && stThemes.value.length > 0;
   const tags = x.now || x.global ? <>{x.now && <NowTag />}{x.global && <GlobalTag />}</> : undefined;
   // 名字和第二行里都没有搜的字（按扩展的英文名、存档的文件名搜到的）：把搜到的那个写出来，不然看不出为什么会列在这里
   const shown = [x.name, x.save, x.sub].some((s) => s && hitRange(s, q));
@@ -63,14 +64,14 @@ function Row({ kind, x, q }: { kind: FindKind; x: Found; q: string }) {
   const sub: ComponentChildren = line && <>{x.subImg && <img class="rbt-hs-face" src={x.subImg} alt="" loading="lazy" />}<Hit text={near(line, q)} q={q} /></>;
   return (
     <NavRow onClick={x.open} tags={tags} sub={sub} hint={x.save ? `${x.name} · ${x.save}` : x.name} img={x.img}
-      icon={x.img || kind === 'looks' ? undefined : GLOBAL_TAB_ICONS[kind as Exclude<FindKind, 'chats'>]}
-      art={kind === 'looks' ? <ThemeArt name={x.name} th={stThemes.value.find((s) => s.name === x.name)} size="sm" /> : undefined}
+      icon={x.img || cover ? undefined : GLOBAL_TAB_ICONS[kind as Exclude<FindKind, 'chats'>]}
+      art={cover ? <ThemeArt name={x.name} th={stThemes.value.find((s) => s.name === x.name)} size="sm" /> : undefined}
       title={<><Hit text={x.name} q={q} />{x.save && <span class="rbt-hs-save"><Hit text={x.save} q={q} /></span>}</>}
       trailing={x.end && <small>{x.end}</small>} />
   );
 }
 
-/** 美化的封面要读全部美化的内容，列出美化时才读 */
+/** 画封面要读美化的内容，而酒馆只能连同全部预设一次读出来（预设多时几十 MB）：点了「美化」这一类才读。没读过时行首用图标 */
 function LoadLooks() { useThemes(); return null; }
 
 export function MoreLink({ text, onClick }: { text: string; onClick: () => void }) {
@@ -89,7 +90,7 @@ export function FoundRows({ kind, found, q, box, onKind }: { kind: 'all' | FindK
   const kinds = kind === 'all' ? FIND_KINDS.filter((k) => found[k].length) : [kind];
   return (
     <div class="rbt-scope rbt-hs">
-      {kinds.includes('looks') && <LoadLooks />}
+      {kind === 'looks' && <LoadLooks />}
       {kind !== 'all' ? <Whole key={`${kind}:${q}`} kind={kind} list={found[kind]} q={q} box={box} /> : kinds.map((k) => (
         <section key={k}>
           <KindHead label={FIND_LABELS[k]} n={found[k].length} />
