@@ -43,11 +43,13 @@ export function putBack<T extends RegexLike>(list: T[], gone: { s: T; index: num
 
 const escaped = (s: string): string => s.replace(/[\n\r\t\v\f\0.^$*+?{}[\]\\/|()]/g, (c) => ({ '\n': '\\n', '\r': '\\r', '\t': '\\t', '\v': '\\v', '\f': '\\f', '\0': '\\0' })[c] ?? `\\${c}`);
 
+export interface RegexHit { /** 在原文里的位置 */ at: number; from: string; to: string }
+
 /**
  * 试一试：和酒馆 runRegexScript 一样地替换，但宏只换 {{user}} 和 {{char}}，别的原样留着。
  * 酒馆的宏里有会改聊天变量的（{{setvar}}），不能为了看一眼结果就真的运行。
  */
-export function previewRegex(script: RegexLike, text: string, names: { user: string; char: string }): string {
+export function previewRegex(script: RegexLike, text: string, names: { user: string; char: string }, hits?: RegexHit[]): string {
   const fill = (s: string, f: (v: string) => string = (v) => v): string => s.replace(/{{(user|char)}}/gi, (_, k: string) => f(k.toLowerCase() === 'user' ? names.user : names.char));
   const src = String(script.findRegex ?? '');
   const mode = Number(script.substituteRegex ?? 0);
@@ -60,6 +62,9 @@ export function previewRegex(script: RegexLike, text: string, names: { user: str
       const hit = num ? args[Number(num)] : groups && typeof groups === 'object' ? (groups as Record<string, unknown>)[name ?? ''] : '';
       return typeof hit === 'string' ? trims.reduce((s, x) => s.replaceAll(x, ''), hit) : '';
     });
-    return fill(out);
+    const to = fill(out);
+    // 参数是：整段、各个括号、位置、原文，有名字的括号时最后再多一个对象
+    hits?.push({ at: Number(args[args.length - (typeof groups === 'object' ? 3 : 2)]), from: String(args[0]), to });
+    return to;
   });
 }

@@ -9,12 +9,13 @@ import { closeFloatMenu, floatMenuOpen, openFloatMenu, type FloatMenuItem } from
 import { wandView } from '../core/wand';
 import { buttonSource, tokens } from '../tools/buttonSource';
 import { layoutOf, menuEditing, menuOn, type EditableMenu, type MenuEntry } from './menuLayout';
+import { canSeeRegex, openMesRegex } from './MesRegex';
 import { compact, shellOn } from './Shell';
 import { addRedSwitch, canPickSwipe, loadSwipePicker, openSwipes, ownSwipes } from './swipeData';
 
 /** 酒馆自己的按钮，按默认的顺序。一行可以有两个按钮（隐藏和取消隐藏），同时只有一个用得了 */
 interface Row { key: string; rare?: boolean; buttons: [cls: string, label: () => string, icon: string][]; sub?: () => string }
-const SWIPES = 'mes_swipe_picker';
+const SWIPES = 'mes_swipe_picker', REGEX = 'rbt_mes_regex';
 const ROWS: Row[] = [
   { key: 'mes_edit', buttons: [['mes_edit', () => t('编辑'), 'fa-pencil']] },
   { key: 'mes_copy', buttons: [['mes_copy', () => t('复制@@文字'), 'fa-copy']] },
@@ -28,6 +29,7 @@ const ROWS: Row[] = [
   { key: 'mes_embed', rare: true, buttons: [['mes_embed', () => t('添加附件'), 'fa-paperclip']] },
   { key: 'mes_prompt', rare: true, buttons: [['mes_prompt', () => t('查看提示词'), 'fa-square-poll-horizontal']] },
   { key: 'mes_media', rare: true, buttons: [['mes_media_gallery', () => t('图片改成全部列出'), 'fa-table-cells-large'], ['mes_media_list', () => t('图片改成一张张看'), 'fa-photo-film']] },
+  { key: REGEX, rare: true, buttons: [[REGEX, () => t('查看正则改动'), 'fa-code']] },
 ];
 const NATIVE = new Set(ROWS.flatMap((r) => r.buttons.map((b) => b[0])));
 
@@ -94,6 +96,10 @@ export function openMesMenu(anchor: HTMLElement, mes: HTMLElement): void {
   for (const { key, buttons, sub } of ROWS) {
     if (key === SWIPES) {
       if (canPickSwipe(id)) rows.set(key, { label: buttons[0][1](), icon: buttons[0][2], count: m.swipes.length, run: () => { if (same() && canPickSwipe(id)) openSwipes(id); } });
+      continue;
+    }
+    if (key === REGEX) {
+      if (canSeeRegex(m)) rows.set(key, { label: buttons[0][1](), icon: buttons[0][2], run: () => { if (same()) openMesRegex(id); } });
       continue;
     }
     for (const [cls, label, icon] of buttons) {

@@ -239,3 +239,23 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side-tools.rbt-side-rows .rbt-side-row { padding: 0 10px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-bar > span { font-size: 13px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).phone .rbt-side-filter { gap: 6px; }
+
+/* 消息菜单 › 查看正则改动 */
+.rbt-mrx { display: flex; flex-direction: column; gap: 8px; }
+.rbt-mrx > .rbt-vseg { align-self: flex-start; margin-bottom: 4px; }
+.rbt-mrx > .rbt-side-card { margin: 0; }
+.rbt-mrx small > i { font-size: 11px; }
+.rbt-mrx-av { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; vertical-align: -3px; }
+.rbt-mrx-twin { display: block; color: var(--rbd-warn); }
+.rbt-mrx-b { display: flex; flex-direction: column; gap: 12px; }
+.rbt-mrx-c > small { display: block; margin: 0 0 4px; font-size: 12px; color: var(--t2); }
+.rbt-mrx-c > pre + small { margin-top: 8px; }
+.rbt-mrx-t { margin: 0; max-height: 180px; overflow: auto; padding: 8px 10px; border-radius: var(--rbd-r-s); background: var(--rbd-read); box-shadow: inset 0 0 0 1px var(--rbd-read-line); color: var(--t1); font: 12px/1.6 var(--monoFontFamily, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rbt-mrx-t > mark { border-radius: var(--rbd-r-xs); background: var(--rbd-accent-soft); color: inherit; }
+.rbt-mrx-t > mark.was { background: var(--rbd-warn-soft); }
+.rbt-mrx-note { margin: 0; font-size: 12px; color: var(--t2); }
+.rbt-mrx-f { display: flex; flex-wrap: wrap; gap: 8px; }
+.rbt-mrx-idle { margin: 0; padding: 0; list-style: none; }
+.rbt-mrx-idle > li { padding: 6px 0; }
+.rbt-mrx-idle b { display: block; font-size: 13px; font-weight: 400; color: var(--t1); overflow-wrap: anywhere; }
+.rbt-mrx-idle small { font-size: 12px; color: var(--t2); }
