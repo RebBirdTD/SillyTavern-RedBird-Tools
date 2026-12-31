@@ -36,6 +36,7 @@ input.rbt-wi-num::placeholder { color: var(--t3); }
 button.rbt-wi-chip.add { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px; border-radius: 13px; cursor: pointer; color: var(--accent-ink); background: var(--accent-soft); font-size: 12px; }
 button.rbt-wi-chip.add[disabled] { opacity: 0.45; cursor: default; }
 .rbt-wi-keys { min-height: 38px; padding: 5px 6px; border-radius: var(--rbd-r-s); background: var(--rbd-field); cursor: text; }
+.rbt-wi-keys:has(> input:focus) { box-shadow: 0 0 0 1px var(--accent); }
 .rbt-wi-keys > .rbt-wi-chip { background: var(--g2h); }
 input.rbt-wi-keyin { all: unset; flex: 1 1 80px; min-width: 80px; min-height: 26px; font-size: 13px; color: var(--t1); padding: 0 4px; }
 input.rbt-wi-keyin::placeholder { color: var(--t3); }
@@ -246,7 +247,7 @@ button.rbt-ruler-val > small { font-weight: 400; font-size: 11px; color: var(--t
 button.rbt-ruler-val.none { color: var(--t2); }
 button.rbt-ruler-val:hover { background: var(--g2h); }
 button.rbt-ruler-val:focus-visible { outline: 2px solid var(--accent); }
-input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 76px !important; margin: 0 !important; padding: 0 8px !important; min-height: 0 !important; text-align: right; font-size: 13px; font-weight: 600; border-radius: 6px !important; box-shadow: 0 0 0 2px var(--accent) !important; background: var(--accent-soft) !important; }
+input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 76px !important; margin: 0 !important; padding: 0 8px !important; min-height: 0 !important; text-align: right; font-size: 13px; font-weight: 600; border-radius: 6px !important; box-shadow: 0 0 0 1px var(--accent) !important; background: var(--accent-soft) !important; }
 
 @media (max-width: 1000px) {
   /* 手机：名字自己占满一行，按钮换到下一行，不抢名字的宽度；名字短时还是同一行 */

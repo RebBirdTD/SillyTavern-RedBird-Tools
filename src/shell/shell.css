@@ -1970,6 +1970,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp-rows { display: flex; flex-direction: column; gap: 8px; }
 .rbt-swp-jump { position: sticky; top: -12px; z-index: 1; display: flex; align-items: center; gap: 6px; margin-top: -12px; padding: 8px 2px; background: var(--rbd-bg1); color: var(--rbd-text2); font-size: 13px; }
 .rbt-swp .rbt-swp-jump input { width: 52px; height: 30px; box-sizing: border-box; margin: 0; padding: 0 6px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--rbd-text1) 9%, transparent); color: var(--rbd-text1); font: inherit; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.rbt-swp .rbt-swp-jump input:focus { outline: none; box-shadow: 0 0 0 1px var(--rbd-accent); }
 .rbt-swp .rbt-swp-jump input::-webkit-inner-spin-button { display: none; }
 .rbt-swp-facts { color: var(--rbd-text3); font-size: 12px; opacity: 1; }
 .rbt-swp-why { flex: none; padding: 10px 16px 0; color: var(--rbd-text2); font-size: 12px; opacity: 1; }
