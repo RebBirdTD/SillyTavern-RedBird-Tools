@@ -44,7 +44,10 @@
   --rbd-group: color-mix(in srgb, var(--SmartThemeBodyColor) 3%, transparent);
   --rbd-group-head: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent);
   --rbd-item: var(--rbd-bg2); /* 分组里的卡片 */
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent); /* 没有底板的行，鼠标移上去 */
   --rbd-menu: var(--rbd-bg1);
+  --rbd-menu-hover: color-mix(in srgb, var(--rbd-text1) 8%, var(--rbd-menu));
   /* 唯一强调色：当前 / 焦点 / 可操作。脚本会把它写在 <html> 上 */
   --rbd-accent: #0a84ff;
   --rbd-accent-soft: color-mix(in srgb, var(--rbd-accent) 18%, transparent);
@@ -78,9 +81,10 @@
   --rbd-img-star: #ffd45e;
   /* 你的消息的底色：中性的一点点，只用来分清轮次。不用强调色——强调色只表示「当前 / 可以点」 */
   --rbd-user-tint: color-mix(in srgb, var(--SmartThemeBodyColor) 2.5%, transparent);
-  /* 圆角只有这一套：小标记 4 / 按钮、输入框、列表行 8 / 卡片、消息、提示 12 / 弹窗、大面板、输入栏 16 / 首页角色卡 20。
+  /* 圆角只有这一套：小标记 4 / 框里面的小块 6 / 按钮、输入框、列表行 8 / 卡片、消息、提示 12 / 弹窗、大面板、输入栏 16 / 首页角色卡 20。
      嵌套时里面一层 = 外层 − 间距（同心），比如分段标签：外框 8、内边距 2、按钮 6。 */
   --rbd-r-xs: 4px;
+  --rbd-r-in: 6px;
   --rbd-r-s: 8px;
   --rbd-r-m: 12px;
   --rbd-r-l: 16px;
@@ -140,7 +144,10 @@ html.rbt-look {
   --rbd-group: #27272a;
   --rbd-group-head: #27272a;
   --rbd-item: var(--rbd-bg2);
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-menu: #38383d;       /* 菜单比卡片亮一级，浮在上面 */
+  --rbd-menu-hover: color-mix(in srgb, var(--rbd-text1) 8%, var(--rbd-menu));
   --rbd-user-tint: rgba(255, 255, 255, 0.022);
   /* 正文里的斜体（动作、旁白）浅一级，引号里的话（对白）用正文色。
      聊天内容区全是中性色：强调色只用在工具栏、面板这些「可以点」的地方 */
@@ -179,7 +186,10 @@ html.rbt-look.rbt-look-light {
   --rbd-group: #eceae5;
   --rbd-group-head: #eceae5;
   --rbd-item: #faf9f6;
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-menu: #ffffff;
+  --rbd-menu-hover: color-mix(in srgb, var(--rbd-text1) 8%, var(--rbd-menu));
   --rbd-user-tint: rgba(0, 0, 0, 0.02);
   --rbd-em: #6e6e73;
   --rbd-quote: #1d1d1f;
@@ -222,8 +232,11 @@ html.rbt-look.rbt-look-warm {
   --rbd-group: #ebe0c8;
   --rbd-group-head: #ebe0c8;
   --rbd-item: #f7efdd;
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-seg-on: #faf4e4;
   --rbd-menu: #fdf8ec;
+  --rbd-menu-hover: color-mix(in srgb, var(--rbd-text1) 8%, var(--rbd-menu));
   --rbd-user-tint: rgba(91, 70, 40, 0.04);
   --rbd-em: #7a6a55;
   --rbd-quote: #3b2f22;
@@ -298,6 +311,8 @@ html.rbt-look.rbt-has-bg :is(#chat, #sheld > .rbt-gen) {
   --rbd-group: rgba(255, 255, 255, 0.05);
   --rbd-group-head: rgba(255, 255, 255, 0.1);
   --rbd-item: var(--rbd-bg2);
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-hairline: rgba(255, 255, 255, 0.07);
@@ -488,7 +503,7 @@ html.rbt-look #chat .mes[is_user="true"] { background-color: var(--rbd-user-tint
 html.rbt-look #chat .mes { max-width: var(--rbd-read-w); margin-left: auto; margin-right: auto; }
 html.rbt-look #chat .mes .mes_block { min-width: 0; }
 html.rbt-look #chat .mes .name_text {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--rbd-text1);
 }
@@ -496,7 +511,7 @@ html.rbt-look #chat .mes .timestamp,
 html.rbt-look #chat .mes .mesIDDisplay,
 html.rbt-look #chat .mes .tokenCounterDisplay,
 html.rbt-look #chat .mes .mes_timer {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--rbd-text3);
 }
 /* 电脑上楼层号、用时、token 数排在头像下面：和头像隔开一点，不贴着 */
@@ -549,6 +564,8 @@ html.rbt-look.rbt-has-bg body.rbt-shell:not(.rbt-home) .rbt-nav {
   --rbd-group: rgba(255, 255, 255, 0.05);
   --rbd-group-head: rgba(255, 255, 255, 0.1);
   --rbd-item: var(--rbd-bg2);
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --rbd-bg2: rgba(255, 255, 255, 0.08);
@@ -583,6 +600,8 @@ html.rbt-look.rbt-has-bg #send_form {
   --rbd-group: rgba(255, 255, 255, 0.05);
   --rbd-group-head: rgba(255, 255, 255, 0.1);
   --rbd-item: var(--rbd-bg2);
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-text2: rgba(235, 235, 245, 0.86);
   --rbd-text3: rgba(235, 235, 245, 0.74);
   --SmartThemeBodyColor: #ececf1 !important;
@@ -620,6 +639,8 @@ html.rbt-look.rbt-has-bg.rbt-bg-light body.rbt-shell:not(.rbt-home) .rbt-nav {
   --rbd-group: rgba(0, 0, 0, 0.04);
   --rbd-group-head: rgba(0, 0, 0, 0.07);
   --rbd-item: var(--rbd-bg2);
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-text2: rgba(40, 40, 46, 0.88);
   --rbd-text3: rgba(40, 40, 46, 0.76);
   --rbd-hairline: rgba(0, 0, 0, 0.09);
@@ -709,7 +730,7 @@ html.rbt-look #toast-container > div {
   position: relative;
   padding: 12px 38px 12px 46px;
   border: 1px solid var(--rbd-line);
-  border-radius: 14px;
+  border-radius: var(--rbd-r-m);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   opacity: 1;
   font-family: var(--rbd-font);
@@ -717,7 +738,7 @@ html.rbt-look #toast-container > div {
   line-height: 1.5;
 }
 html.rbt-look #toast-container > div:hover { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
-html.rbt-look #toast-container .toast-title { margin-bottom: 2px; font-size: 13.5px; font-weight: 600; }
+html.rbt-look #toast-container .toast-title { margin-bottom: 2px; font-size: 14px; font-weight: 600; }
 html.rbt-look #toast-container > div::before {
   position: absolute; left: 16px; top: 13px;
   font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 17px; line-height: 1;
@@ -729,7 +750,7 @@ html.rbt-look #toast-container > .toast-error::before { content: "\f057"; color:
 html.rbt-look #toast-container .toast-close-button {
   position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; margin: 0; padding: 0;
   border-radius: 50%; background: none; color: var(--rbd-text3); text-shadow: none; opacity: 1;
-  font-size: 18px; font-weight: 400; line-height: 22px; text-align: center;
+  font-size: 17px; font-weight: 400; line-height: 22px; text-align: center;
 }
 html.rbt-look #toast-container .toast-close-button:hover { background: var(--rbd-bg2-hover); color: var(--rbd-text1); }
 
@@ -880,6 +901,8 @@ body.rbt-ink-light :is(.rbt-left, .rbt-nav, .rbt-panel, .rbt-scope) { --rbt-ink:
   --rbd-group: rgba(var(--rbt-ink), 0.03);
   --rbd-group-head: rgba(var(--rbt-ink), 0.08);
   --rbd-item: var(--rbd-bg2);
+  --rbd-item-hover: color-mix(in srgb, var(--rbd-text1) 4%, var(--rbd-item));
+  --rbd-hover: color-mix(in srgb, var(--rbd-text1) 5%, transparent);
   --rbd-text2: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t2, 66%), transparent);
   --rbd-text3: color-mix(in srgb, rgb(var(--rbt-ink)) var(--rbt-t3, 45%), transparent);
   --rbd-hairline: rgba(var(--rbt-ink), 0.08);

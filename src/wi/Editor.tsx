@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, loaded, toast, type Any, saveSettings, settings } from '../st/st';
-import { Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
+import { Bird, Empty, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount, CheckRow } from '../ui/common';
 import { isPhone, ActionRow, MoreMenu, type MoreItem } from '../ui/Menu';
 import { ListBar, SideBar, SideFilter } from '../ui/SidePanel';
 import { DragGrip } from '../ui/GroupRows';
@@ -66,14 +66,14 @@ function NoBook() {
   // 先说要做什么（标题），再一句为什么空着（灰字），然后主按钮；「只是编辑」放在按钮下面一行小字，读到按钮时正好看到
   return (
     <div class="rbt-wi-nobook">
-      <i class="fa-solid fa-book-atlas rbt-wi-nobook-ic" aria-hidden="true" />
+      <Bird class="rbt-empty-bird" face="lost" />
       <h3>{t('选一本世界书来编辑')}</h3>
       <p>{home ? t('现在在首页。进入角色的聊天后，这里会直接打开那张卡的世界书。') : t('这个聊天的角色卡和存档都没有绑定世界书。')}</p>
       <BookPicker book="" cta />
       <small class="rbt-wi-nobook-note">{t('在这里打开只是编辑，不会改变哪些聊天用它。')}</small>
       <div class="rbt-wi-nobook-acts">
-        <button type="button" class="rbt-home-btn" onClick={() => bookActions.create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建世界书')}</button>
-        <button type="button" class="rbt-home-btn" onClick={() => bookActions.import()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('导入世界书')}</button>
+        <Btn onClick={() => bookActions.create()}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('新建世界书')}</Btn>
+        <Btn onClick={() => bookActions.import()}><i class="fa-solid fa-file-import" aria-hidden="true" /> {t('导入世界书')}</Btn>
       </div>
       {total > 0 && <LinkBtn class="rbt-wi-nobook-all" onClick={() => openGlobal('worlds')}>{t('查看全部 {n} 本世界书（全局工具箱）', { n: total })}<i class="fa-solid fa-chevron-right" aria-hidden="true" /></LinkBtn>}
     </div>
@@ -598,7 +598,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
         </div>
       )}
       options={show ? bookOptions(book, filter, (name) => { close(); openBook(name); }) : []}>
-      <button type="button" class={cta ? 'rbt-home-btn accent rbt-wi-pickcta' : btnClass({ on: open, class: 'rbt-wi-switch' })} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" class={cta ? btnClass({ kind: 'primary', large: true }) : btnClass({ on: open, class: 'rbt-wi-switch' })} disabled={disabled} aria-haspopup="listbox" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         {book ? t('切换') : t('选择世界书')} <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'}`} aria-hidden="true" />
       </button>
     </Popup>

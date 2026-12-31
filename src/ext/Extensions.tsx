@@ -150,6 +150,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
         add={<Btn onClick={() => setAdding(true)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('安装')}</Btn>}
         filter={filter.value} onFilter={(v) => { filter.value = v; }}
         filters={[{ value: 'all', label: countAll(hits.length) }, { value: 'own', label: t('自己装的') }, { value: 'st', label: t('酒馆自带@@筛选') }, { value: 'off', label: t('已停用') }]} />
+      <div class="rbt-side-cards">
       {shown.map((x) => (
         <SideRow key={x.key} id={x.key} name={x.name} pin={pinned().includes(x.key)} sub={subOf(x)} off={!isOn(x)} selected={!phone && x.key === cur} nav={phone}
           lead={isBlock(x) ? <span class="rbt-side-nolead" /> : <Toggle checked={isOn(x)} onChange={(v) => setWant([x.key], v)} title={t('启用或停用「{name}」', { name: x.name })} />}
@@ -157,6 +158,7 @@ function ExtensionList({ phone, items, cur, onPick }: { phone: boolean; items: E
           pick={on && !isBlock(x) ? { on: picked.includes(x.key), toggle: () => setPicked((c) => (c.includes(x.key) ? c.filter((k) => k !== x.key) : [...c, x.key])) } : undefined}
           onClick={() => onPick(x.key)} />
       ))}
+      </div>
       {!shown.length && <Empty>{filter.value === 'off' && !q.value ? t('没有停用的扩展') : t('没有符合的扩展')}</Empty>}
       {on && (
         <ManageBar label={t('对选中的扩展')} count={t('全选@@短')}

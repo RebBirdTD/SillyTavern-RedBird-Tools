@@ -303,7 +303,7 @@ function FolderList({ kind, names: allNames, title, search, hint, back, sub, art
         {/* 管理时藏起和多选无关的（新建文件夹：底部「移动」里也能新建） */}
         {!managing && <Btn onClick={() => { void newFolder(); }}><i class="fa-solid fa-folder-plus" /> {t('新建文件夹')}</Btn>}
         {/* 「管理」点了变成「退出管理」，在同一个位置；管理时这一行钉在顶上 */}
-        <Btn on={managing} onClick={managing ? done : org.start}><i class={`fa-solid ${managing ? 'fa-xmark' : 'fa-list-check'}`} /> {managing ? t('退出管理') : t('管理')}</Btn>
+        <Btn on={managing} onClick={managing ? done : org.start}>{managing ? t('退出管理') : t('管理')}</Btn>
       </>
     }>
       {!news && <ListSearch q={q} setQ={setQ} count={allNames.length} placeholder={search} />}

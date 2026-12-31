@@ -6,21 +6,21 @@
  */
 import { describe, expect, it } from 'vitest';
 
-const FONT = new Set([10, 11, 12, 13, 14, 15, 17, 20]);
+/** 10–15 正文和小字，16 只给手机输入框（小于 16 时 iPhone 会放大页面），17 起是标题 */
+const FONT = new Set([10, 11, 12, 13, 14, 15, 16, 17, 20, 22, 28, 36]);
 const SPACE = new Set([0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32]);
 
 /** [字号, 圆角, 间距] 各有几处不在规定的几档里 */
 const KNOWN: Record<string, [number, number, number]> = {
-  'look/look.css': [4, 1, 6],
-  'orbs/orbs.css': [0, 7, 3],
-  'persona/persona.css': [4, 6, 6],
-  'preset/preset.css': [0, 3, 4],
-  'shell/shell.css': [29, 23, 53],
-  'style.css': [27, 38, 70],
-  'ui/field.css': [1, 0, 0], // 手机上要 16px，不然 iPhone 点进去会放大页面
+  'look/look.css': [0, 0, 6],
+  'orbs/orbs.css': [0, 0, 3],
+  'persona/persona.css': [0, 0, 6],
+  'preset/preset.css': [0, 0, 4],
+  'shell/shell.css': [0, 0, 50],
+  'style.css': [1, 0, 66], // 字号那处是当小圆点用的图标
   'ui/listRow.css': [0, 0, 1],
-  'ui/side.css': [7, 10, 19],
-  'wi/wi.css': [11, 21, 19],
+  'ui/side.css': [0, 0, 19],
+  'wi/wi.css': [0, 0, 13],
 };
 
 export function count(css: string): [number, number, number] {
@@ -28,7 +28,7 @@ export function count(css: string): [number, number, number] {
   for (const [, k, v] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)) {
     const px = [...v.matchAll(/(?<![\w.#])-?(\d*\.?\d+)px/g)].map((m) => Number(m[1]));
     if (k === 'font-size') font += px.filter((n) => !FONT.has(n)).length;
-    else if (/^border-.*radius$/.test(k)) radius += px.filter((n) => n !== 999).length;
+    else if (/^border-.*radius$/.test(k)) radius += px.filter((n) => n > 3 && n !== 999).length // 3 以下是细条的圆头;
     else if (/^(padding|margin|gap|row-gap|column-gap)/.test(k)) space += px.filter((n) => !SPACE.has(n)).length;
   }
   return [font, radius, space];

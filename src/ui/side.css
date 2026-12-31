@@ -25,7 +25,7 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-side-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: none; margin-bottom: 4px; }
 .rbt-side-filter > button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: 28px; font-size: 12px; white-space: nowrap; color: var(--t2); cursor: pointer; }
 /* 没选中的只有字，选中的蓝底：和旁边的按钮不会看混 */
-.rbt-side-filter > .rbt-side-pill { padding: 0 10px; border-radius: 14px; font-variant-numeric: tabular-nums; }
+.rbt-side-filter > .rbt-side-pill { padding: 0 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .rbt-side-filter > .rbt-side-pill.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .rbt-side-pill > img { width: 18px; height: 18px; margin-left: -4px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
 .rbt-side-filter > button:hover { color: var(--t1); }
@@ -54,7 +54,8 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-lb.line > div { display: contents; }
 .rbt-lb.line .rbt-search { flex: 0 1 300px; }
 .rbt-lb.line .rbt-side-filter { order: 1; }
-.rbt-lb.line .rbt-btn { order: 2; }
+.rbt-lb.line .rbt-lb-top > .rbt-btn { order: 2; }
+.rbt-lb.line .rbt-lb-top > .rbt-more, .rbt-lb.line .rbt-lb-top > .rbt-btn ~ .rbt-btn { order: 3; }
 /* 管理时停在标题栏下面，不盖住标题和 ✕ */
 .rbt-lb.managing { position: sticky; top: 60px; z-index: 4; padding: 8px 0; background: var(--rbd-bg1); }
 @media (max-width: 1000px) { .rbt-lb.managing { top: 56px; } }
@@ -75,7 +76,7 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-btn.rbt-side-up { flex: none; }
 .rbt-side-st { flex: none; font-size: 12px; color: var(--t3); }
 .rbt-side-nolead { flex: none; width: 36px; }
-.rbt-side-gate { display: flex; align-items: center; gap: 12px; flex: none; margin: 4px 0; padding: 9px 10px; border-radius: 10px; }
+.rbt-side-gate { display: flex; align-items: center; gap: 12px; flex: none; margin: 4px 0; padding: 9px 10px; border-radius: var(--rbd-r-m); }
 .rbt-side-gate.off { background: var(--rbd-warn-soft); }
 .rbt-side-gate > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rbt-side-gate b { font-size: 14px; font-weight: 600; color: var(--t1); }
@@ -85,12 +86,12 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-side-gh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 10px 10px 2px; font-size: 12px; font-weight: 600; color: var(--t3); }
 .rbt-side-r .rbt-side-note, .insheet .rbt-side-note { padding: 0 0 10px; color: var(--t2); }
 
-.rbt-side-row { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 0 10px; box-sizing: border-box; border-radius: 9px; cursor: pointer; }
+.rbt-side-row { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 0 10px; box-sizing: border-box; border-radius: var(--rbd-r-s); cursor: pointer; }
 .rbt-side-row:hover { background: var(--g2h); }
 .rbt-side-row.on { background: var(--rbd-fill); }
 .rbt-side-row.on .rbt-side-rt > small { color: var(--t2); }
 .rbt-side-main { all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.rbt-side-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.rbt-side-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--rbd-r-in); }
 .rbt-side-rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rbt-side-rt b { min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 名字太长时标签换到下一行，不挤名字 */
@@ -101,15 +102,21 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-side-row.off .rbt-side-rt b { color: var(--t3); }
 .rbt-side-go { flex: none; font-size: 11px; color: var(--t3); }
 label.rbt-side-row.on { background: var(--accent-soft); }
+/* 一行行直接铺在面板上时，每行一块底板；选中的那块再亮一档 */
+.rbt-side-cards { display: flex; flex-direction: column; gap: 6px; }
+.rbt-side-cards.rbt-side-cards.rbt-side-cards > .rbt-side-row { padding: 0 12px; border-radius: var(--rbd-r-m); }
+.rbt-side-cards > .rbt-side-row:not(.on) { background: var(--rbd-bg2); }
+.rbt-side-cards > .rbt-side-row:not(.on):hover { background: var(--rbd-bg2-hover); }
+:is(.rbt-side-cards, .rbt-rg.side .rbt-ps-ones, .rbt-rg.side .rbt-ps-inner) > div.rbt-side-row.on { background: var(--rbd-raise); }
 /* 勾选框靠左；它换掉的是开关（36 宽）时，右边补齐，名字不会左右跳 */
 label.rbt-side-row:has(> .rbt-side-st) > input { margin-right: 16px !important; }
 .rbt-side-l > .rbt-mbar, .rbt-side-l > .rbt-side-reload { margin-top: auto; }
 .rbt-side-l > .rbt-mbar { bottom: 0; }
 .rbt-mbar .rbt-more-trigger { width: auto; margin: 0; padding: 0; }
-.rbt-side-bulk { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--rbd-fill); color: var(--t1); font-size: 13px; }
+.rbt-side-bulk { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: var(--rbd-r-s); background: var(--rbd-fill); color: var(--t1); font-size: 13px; }
 .rbt-side-bulk { white-space: nowrap; }
 @media (min-width: 1001px) and (max-width: 1120px) { .rbt-side-l > .rbt-mbar :is(.rbt-mbar-btn, .rbt-side-bulk) { padding-inline: 8px; } }
-.rbt-side-bulk > i { font-size: 9px; }
+.rbt-side-bulk > i { font-size: 10px; }
 /* 检查更新：钉在列表最下面，左右铺满（--upd-x、--upd-b 是外面那层两边和下面的留白，sticky 从留白里面算起） */
 .rbt-side-upd {
   --upd-x: 12px; --upd-b: 14px;
@@ -122,7 +129,7 @@ label.rbt-side-row:has(> .rbt-side-st) > input { margin-right: 16px !important; 
 .rbt-side-upd > .rbt-side-upd-err { padding: 0 0 8px 10px; font-size: 12px; line-height: 1.45; color: var(--t1); }
 .rbt-side-upd-err > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rbt-side-upd-ok { color: var(--rbd-ok); }
-.rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--rbd-menu); font-size: 12.5px; color: var(--t1); }
+.rbt-side-reload { position: sticky; bottom: 0; z-index: 5; flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border-radius: var(--rbd-r-m); background: var(--rbd-menu); font-size: 13px; color: var(--t1); }
 .rbt-side-reload > div { display: flex; justify-content: flex-end; gap: 8px; }
 
 img.rbt-side-av { flex: none; width: 40px; height: 40px; margin-right: 4px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
@@ -130,12 +137,12 @@ img.rbt-side-av { flex: none; width: 40px; height: 40px; margin-right: 4px; bord
 /* ---- 右边：详情 ---- */
 .rbt-side-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
 .rbt-side-ht { flex: 1; min-width: 0; }
-.rbt-side-ht > h2 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--t1); overflow-wrap: anywhere; }
+.rbt-side-ht > h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; color: var(--t1); overflow-wrap: anywhere; }
 .rbt-side-hs { margin-top: 3px; font-size: 13px; color: var(--t2); overflow-wrap: anywhere; }
 .rbt-side-acts { flex: none; display: flex; align-items: center; gap: 12px; min-height: 34px; }
 .rbt-side-card { padding: 2px var(--rbd-card); }
 .rbt-side-card.rbt-side-fold { margin-top: 10px; }
-button.rbt-side-navbtn { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 12px; cursor: pointer; }
+button.rbt-side-navbtn { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: var(--rbd-r-m); cursor: pointer; }
 button.rbt-side-navbtn.rbt-side-card { background: var(--g2); }
 button.rbt-side-navbtn:hover { background: var(--g2h); }
 button.rbt-side-navbtn:focus-visible { outline: 2px solid var(--accent); }
@@ -151,13 +158,13 @@ button.rbt-side-navbtn:focus-visible { outline: 2px solid var(--accent); }
 /* 正则 */
 .rbt-rx-code { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rbt-rx-code > span { flex: none; }
-.rbt-rx-code.rbt-rx-code.rbt-rx-code > code { min-width: 0; padding: 0; background: none; border: 0; color: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-rx-code > i { flex: none; font-size: 9px; }
+.rbt-rx-code.rbt-rx-code.rbt-rx-code > code { min-width: 0; padding: 0; background: none; border: 0; color: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbt-rx-code > i { flex: none; font-size: 10px; }
 .rbt-rx-f { margin: 0 0 20px; }
-.rbt-rx-f > span, .rbt-rx-f .rbt-long-label > span { font-size: 12.5px; color: var(--t2); }
+.rbt-rx-f > span, .rbt-rx-f .rbt-long-label > span { font-size: 12px; color: var(--t2); }
 .rbt-rx-f > small { font-size: 12px; color: var(--t3); opacity: 1; }
 .rbt-rx-f > small.rbt-rx-bad { color: var(--bad); }
-textarea.text_pole.rbt-rx-area { width: 100%; margin: 0; padding: 9px 11px; box-sizing: border-box; resize: vertical; font-size: 13.5px; line-height: 1.5; min-height: 40px; }
+textarea.text_pole.rbt-rx-area { width: 100%; margin: 0; padding: 9px 11px; box-sizing: border-box; resize: vertical; font-size: 13px; line-height: 1.5; min-height: 40px; }
 textarea.text_pole.rbt-rx-area.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; word-break: break-all; }
 .rbt-rx-range { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .rbt-rx-range > input.text_pole { width: 88px; }
@@ -166,7 +173,7 @@ textarea.text_pole.rbt-rx-area.code { font-family: ui-monospace, SFMono-Regular,
 .rbt-rx-allow > .rbt-btn { flex: none; }
 .rbt-rx-out { margin-top: 10px; }
 .rbt-rx-out > small { font-size: 12px; color: var(--t3); }
-.rbt-rx-out > pre { margin: 4px 0 0; padding: 9px 11px; border-radius: 8px; background: var(--g2); color: var(--t1); font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; }
+.rbt-rx-out > pre { margin: 4px 0 0; padding: 9px 11px; border-radius: var(--rbd-r-s); background: var(--g2); color: var(--t1); font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; }
 
 /* 扩展 */
 /* 标签、内容的第一行、按钮对齐；内容多高，上下都留一样多。内容最多两行，多的截断 */
@@ -185,7 +192,7 @@ h3.rbt-ext-h { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var
 .rbt-ext-openown { margin-top: 12px; }
 .rbt-ext-go { align-self: flex-start; margin-bottom: 18px; }
 /* 借来的设置：只显示这一个扩展的；排版是扩展作者的事，不改；输入框和下拉框的底色跟工具箱一样 */
-.rbt-ext-host { border-radius: 12px; background: var(--g2); padding: 10px 14px; font-size: var(--mainFontSize, 15px); line-height: normal; }
+.rbt-ext-host { border-radius: var(--rbd-r-m); background: var(--g2); padding: 10px 14px; font-size: var(--mainFontSize, 15px); line-height: normal; }
 /* 红鸟自己的设置本来就分了几张卡：外面不再套一张。版本在上面已经有了 */
 .rbt-ext-host:has(#rbt_settings.rbt-ext-show) { margin-top: 24px; padding: 0; background: none; }
 .rbt-ext-host #rbt_settings .rbt-set { padding: 0; }
@@ -211,7 +218,7 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-side-back > i { font-size: 13px; }
 .rbt-side.rbt-phone .rbt-side-tabs > button { height: 36px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).rbt-phone .rbt-side-filter > button { height: 36px; font-size: 13px; }
-:is(.rbt-side, .rbt-side-tools, .rbt-lb).rbt-phone .rbt-side-filter > .rbt-side-pill { padding: 0 13px; border-radius: 18px; }
+:is(.rbt-side, .rbt-side-tools, .rbt-lb).rbt-phone .rbt-side-filter > .rbt-side-pill { padding: 0 13px; border-radius: 999px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).rbt-phone .rbt-side-row { min-height: 58px; padding: 0 4px; }
 :is(.rbt-side, .rbt-side-tools, .rbt-lb).rbt-phone .rbt-side-main { min-height: 58px; }
 .rbt-side.rbt-phone .rbt-side-gh { padding-left: 4px; padding-right: 4px; }

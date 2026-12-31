@@ -10,7 +10,7 @@ const KNOWN: Record<string, number> = {
   'look/look.css': 20,
   'orbs/orbs.css': 3,
   'shell/shell.css': 1,
-  'style.css': 4,
+  'style.css': 3,
   'wi/wi.css': 3,
 };
 
@@ -22,6 +22,20 @@ export function raw(css: string): number {
   let n = 0;
   for (const [, k, v] of strip(css).matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)) {
     if (!k.startsWith('--') && !k.includes('mask')) n += (v.match(COLOR) ?? []).length;
+  }
+  return n;
+}
+
+/**
+ * 底色按用途选变量（面板 bg1、卡片 bg2、分组 group、组里的卡片 item、小块 bg3、鼠标移上去 hover……），
+ * 不自己用文字色混一个：自己混的不在分层里，换一套外观就可能和上下两层分不开。
+ * 剩下的是图表、进度条、拖动柄这些不是底板的，记在这里，只许减少。
+ */
+const MIXED: Record<string, number> = { 'shell/shell.css': 1, 'style.css': 9, 'wi/wi.css': 2 };
+export function mixed(css: string): number {
+  let n = 0;
+  for (const [, k, v] of strip(css).matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)) {
+    if (/^background(-color)?$|^--rbt-ps-item/.test(k) && /color-mix\(in srgb, (var\(--(t1|rbd-text1|SmartThemeBodyColor)\)|currentColor)/.test(v)) n++;
   }
   return n;
 }
@@ -41,6 +55,10 @@ describe('颜色', () => {
     expect(raw(files[f])).toBe(KNOWN[f.slice(2)] ?? 0);
   });
 
+  it.each(Object.keys(files).filter((f) => f !== './look/look.css'))('%s 没有多出自己混的底色', (f) => {
+    expect(mixed(files[f])).toBe(MIXED[f.slice(2)] ?? 0);
+  });
+
   it.each(Object.keys({ ...files, ...code }))('%s 里的 --rbd-* 不写备用值', (f) => {
     // 这些变量一直有值，备用值永远用不到，只会让人以为那才是实际的颜色
     const used = [...strip((files[f] ?? code[f])).matchAll(/var\((--rbd-[\w-]+)\s*,/g)].map((m) => m[1]);
@@ -49,7 +67,7 @@ describe('颜色', () => {
 
   it('换正文色的地方，状态色、输入框和底板的颜色也一起换', () => {
     const missing = [...look.matchAll(/([^{}]+)\{([^{}]*--rbd-text1:[^{}]*)\}/g)]
-      .filter(([, , body]) => !['ok', 'ok-soft', 'warn', 'bad', 'gold', 'gold-soft', 'well', 'field', 'page-field', 'read', 'group', 'group-head', 'item'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
+      .filter(([, , body]) => !['ok', 'ok-soft', 'warn', 'bad', 'gold', 'gold-soft', 'well', 'field', 'page-field', 'read', 'group', 'group-head', 'item', 'item-hover', 'hover'].every((k) => body.includes(`--rbd-${k}:`))).map(([, sel]) => sel.trim());
     expect(missing).toEqual([]);
   });
 

@@ -157,9 +157,9 @@ function NewMenu({ all, folderOnly, onFolder }: { all: CharItem[]; folderOnly?: 
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
   return (
     <div class="rbt-home-new" ref={ref}>
-      <button type="button" class={'rbt-home-btn' + (open ? ' active' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Btn on={open} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
         <i class="fa-solid fa-plus" /> {folderOnly ? t('新建文件夹') : <>{t('新建')} <i class="fa-solid fa-chevron-down rbt-home-new-chev" /></>}
-      </button>
+      </Btn>
       {open && folder && (
         <Menu title={t('新建文件夹')} cls="rbt-tag-menu below" menuRef={menuRef} onClose={() => setOpen(false)}>
           <NewFolder all={all} onDone={(id, empty) => { setOpen(false); onFolder(id, empty); }} />
@@ -518,7 +518,7 @@ export function HomeGallery() {
             <Btn onClick={() => pickInto(folder.id)}><i class="fa-solid fa-plus" aria-hidden="true" /> {t('放入角色')}</Btn>
             <FolderMenu f={folder} onGone={() => go(place.up)} />
           </> : <>
-          {!listing && <button type="button" class="rbt-home-btn accent rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</button>}
+          {!listing && <Btn kind="primary" class="rbt-home-import" onClick={() => { void openImport(); }}><i class="fa-solid fa-file-import" /> {t('导入文件')}</Btn>}
           <NewMenu key={String(listing)} all={all} folderOnly={listing} onFolder={made} />
           </>}
         </div>}
