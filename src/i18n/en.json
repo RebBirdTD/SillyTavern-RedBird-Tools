@@ -2506,6 +2506,5 @@
   "没有搜到「{q}」": "No results for “{q}”",
   "显示全部 {n} 条": "Show all {n}",
   "显示全部 {n} 张": "Show all {n}",
-  "在预设「{name}」里": "In preset “{name}”",
-  "当前角色卡「{name}」": "Current card “{name}”"
+  "在预设「{name}」里": "In preset “{name}”"
 }

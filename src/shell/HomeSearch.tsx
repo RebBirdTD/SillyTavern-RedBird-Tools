@@ -3,7 +3,9 @@ import type { RefObject, ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { findIn, hitRange } from '../core/homeSearch';
-import { stThemes } from '../look/look';
+import { matchSearch } from '../core/text';
+import { lookOn, stThemes, themeTick } from '../look/look';
+import { psTick } from '../preset/bridge';
 import { rxTick } from '../ext/regex';
 import { rxSheet } from '../ext/state';
 import { archiveVersion } from '../tools/cards/cards';
@@ -27,7 +29,7 @@ export type Results = Record<FindKind, Found[]>;
 /** 搜到的各类。清单在开始搜时整理一次，之后打字只比名字；从工具箱、面板回来时重新整理（可能改过名、删过） */
 export function useFound(q: string, on: boolean): Results | null {
   useEffect(() => { if (on) firstRecentLoad(); }, [on]);
-  const index = useMemo(() => (on ? findIndex() : null), [on, charsTick.value, recentChats.value, archiveVersion.value, rxTick.value, thTick.value, sheetOpen.value, rxSheet.value, openDrawers.value]);
+  const index = useMemo(() => (on ? findIndex() : null), [on, charsTick.value, recentChats.value, archiveVersion.value, rxTick.value, thTick.value, psTick.value, lookOn.value, themeTick.value, sheetOpen.value, rxSheet.value, openDrawers.value]);
   return useMemo(() => index && Object.fromEntries(FIND_KINDS.map((k) => [k, findIn(index[k], q)])) as Results, [index, q]);
 }
 
@@ -52,15 +54,15 @@ function Hit({ text, q }: { text: string; q: string }) {
 /** 名字长的第二行（存档的最后一句）里，搜到的字可能在看不见的后半截：从它前面几个字开始显示 */
 function near(text: string, q: string): string {
   const at = hitRange(text, q)?.[0] ?? 0;
-  return at > 24 ? `…${text.slice(at - 8)}` : text;
+  return at > 24 ? `…${text.slice(at - 8, at + 200)}` : text;
 }
 
 function Row({ kind, x, q }: { kind: FindKind; x: Found; q: string }) {
   const cover = kind === 'looks' && stThemes.value.length > 0;
   const tags = x.now || x.global ? <>{x.now && <NowTag />}{x.global && <GlobalTag />}</> : undefined;
   // 名字和第二行里都没有搜的字（按扩展的英文名、存档的文件名搜到的）：把搜到的那个写出来，不然看不出为什么会列在这里
-  const shown = [x.name, x.save, x.sub].some((s) => s && hitRange(s, q));
-  const line = [!shown && x.also?.find((s) => s && hitRange(s, q)), x.sub].filter(Boolean).join(' · ');
+  const shown = matchSearch(q, x.name, x.save, x.sub);
+  const line = [!shown && x.also?.find((s) => matchSearch(q, s)), x.sub].filter(Boolean).join(' · ');
   const sub: ComponentChildren = line && <>{x.subImg && <img class="rbt-hs-face" src={x.subImg} alt="" loading="lazy" />}<Hit text={near(line, q)} q={q} /></>;
   return (
     <NavRow onClick={x.open} tags={tags} sub={sub} hint={x.save ? `${x.name} · ${x.save}` : x.name} img={x.img}

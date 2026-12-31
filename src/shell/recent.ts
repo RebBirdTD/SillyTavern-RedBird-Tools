@@ -23,7 +23,10 @@ export interface RecentChat {
   chatId: string;
   name: string;
   thumb: string;
+  /** 最后一条消息的开头，列表里显示用 */
   preview: string;
+  /** 最后一条消息的全文，搜索用 */
+  last: string;
   time: number;
   pinned: boolean;
   messages: number;
@@ -60,11 +63,13 @@ export function togglePinnedChat(r: RecentChat): void {
   recentChats.value = out;
 }
 
+const lastOf = (mes: unknown): { preview: string; last: string } => { const last = cleanText(String(mes ?? '')); return { preview: clip(last), last }; };
+
 const byPinThenTime = (a: RecentChat, b: RecentChat) => Number(b.pinned) - Number(a.pinned) || b.time - a.time;
 
 /** Strip markup so the preview is the actual last line of story text. */
-export function cleanPreview(text: string): string {
-  const t = String(text ?? '')
+function cleanText(text: string): string {
+  return String(text ?? '')
     .replace(/<(thinking|think|reasoning|status_[a-z_]*|UpdateVariable|StatusPlaceHolderImpl)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]{1,200}>/g, ' ')
     .replace(/^:::.*$/gm, ' ')
@@ -72,8 +77,9 @@ export function cleanPreview(text: string): string {
     .replace(/[*_#>`~|]+/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  return t.length > 120 ? `${t.slice(0, 120)}…` : t;
 }
+const clip = (t: string): string => (t.length > 120 ? `${t.slice(0, 120)}…` : t);
+export const cleanPreview = (text: string): string => clip(cleanText(text));
 
 
 let running = false;
@@ -143,7 +149,7 @@ async function fetchRecentChats(): Promise<void> {
         chatId: fileName.replace(/\.jsonl$/, ''),
         name: character?.name ?? group?.name ?? '',
         thumb: character ? c.getThumbnailUrl('avatar', character.avatar) : 'img/five.png',
-        preview: cleanPreview(r.mes ?? ''),
+        ...lastOf(r.mes),
         time: parseTime(r.last_mes),
         pinned: pinKey(r) in pins,
         messages: Number(r.chat_items ?? 0),
@@ -155,7 +161,7 @@ async function fetchRecentChats(): Promise<void> {
       if (!s || s.at < began) continue;
       r.messages = s.messages;
       const old = shown.get(r.key);
-      if (old && old.time > r.time) { r.time = old.time; r.preview = old.preview; }
+      if (old && old.time > r.time) { r.time = old.time; r.preview = old.preview; r.last = old.last; }
     }
     out.sort(byPinThenTime);
     recentChats.value = out;
@@ -195,7 +201,7 @@ function patchCurrentRow(was: string): void {
   if (i < 0) { refreshRecentSoon(1500); return; }
   const chat: Any[] = ctx().chat ?? [];
   const last = [...chat].reverse().find((m) => !m?.is_system);
-  const row: RecentChat = { ...list[i], preview: cleanPreview(last?.mes ?? ''), time: Date.now(), messages: chat.length };
+  const row: RecentChat = { ...list[i], ...lastOf(last?.mes), time: Date.now(), messages: chat.length };
   const rest = list.filter((_, j) => j !== i);
   const out = [row, ...rest];
   out.sort(byPinThenTime);

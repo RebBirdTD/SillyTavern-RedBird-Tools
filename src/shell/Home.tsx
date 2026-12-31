@@ -4,7 +4,7 @@
  */
 import { sharpImage, sharpNow, sharpRev } from './sharpImg';
 import { t } from '../i18n/i18n';
-import { matchSearch } from '../core/text';
+import { matchSearch, searchKey } from '../core/text';
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openCardUpdate, openImport } from '../ui/ImportDialog';
@@ -422,7 +422,7 @@ export function HomeGallery() {
   // 最外面：「只在文件夹里显示」的卡先不列；搜索、筛选时照样找得到。管理时刚放进去的还勾着，先留在原处
   const outer = !folder && !aim && !query && filter === 'all';
   // 在最外面搜：不只搜角色，别的也搜（见 HomeSearch）。文件夹里、管理时只找卡
-  const wide = !!query && !folder && !aim && !listing && !managing;
+  const wide = !!searchKey(q) && !folder && !aim && !listing && !managing;
   const found = useFound(q, wide);
   const [chosenKind, setKind] = useState<HomeKind>('all');
   const hidden = outer ? hiddenInFolders(folders) : null;
@@ -435,7 +435,8 @@ export function HomeGallery() {
   const gridRef = useRef<HTMLDivElement>(null);
   const few = useFewCards(gridRef, view === 'list', compact.value, kind === 'all' && shown.length > 0);
   const nothing = !!found && kind === 'all' && !hits.length && FIND_KINDS.every((k) => !found[k].length);
-  const pickKind = (k: HomeKind) => { setKind(k); setN(HOME_STEP); if (mainRef.current) mainRef.current.scrollTop = 0; };
+  // 「全部」里看不到筛选按钮，就不能还筛着；从那里点「显示全部 N 张」也要真的有 N 张
+  const pickKind = (k: HomeKind) => { setKind(k); if (k === 'all' || kind === 'all') setFilter('all'); setN(HOME_STEP); if (mainRef.current) mainRef.current.scrollTop = 0; };
   const search = (v: string) => {
     // 筛着看（比如「有问题」）、正在管理时开始搜：是在这些卡里找，先看角色这一类
     if (!query && v.trim()) setKind(filter !== 'all' || managing ? 'cards' : 'all');

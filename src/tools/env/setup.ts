@@ -650,19 +650,26 @@ export function ownBooks(avatar: string): Set<string> {
 }
 
 /** 书名 → 用它的别的卡的名字（自带或附加；不含这张卡）。 */
-export function bookOwners(avatar: string): Map<string, string> {
-  const out = new Map<string, string>();
+export const bookOwners = (avatar: string): Map<string, string> => new Map([...bookOwnerCards(avatar)].map(([book, ch]) => [book, ch.name]));
+
+/** 同上，给的是那张卡：同名的卡要靠它分清头像 */
+export function bookOwnerCards(avatar: string): Map<string, Any> {
+  const out = new Map<string, Any>();
   const chars: Any[] = ctx().characters ?? [];
   for (const ch of chars) {
     if (ch.avatar === avatar) continue;
     const w = ch.data?.extensions?.world;
-    if (w && !out.has(w)) out.set(w, ch.name);
+    if (w && !out.has(w)) out.set(w, ch);
   }
-  for (const e of loaded.worldInfo?.world_info?.charLore ?? []) {
+  const lore: Any[] = loaded.worldInfo?.world_info?.charLore ?? [];
+  // 先按文件名排好再查：卡和附加记录都有几千条时，一条条找要大半秒
+  const byFile = new Map<string, Any>();
+  if (lore.length) for (const c of chars) { const f = charaFileName(c.avatar); if (!byFile.has(f)) byFile.set(f, c); }
+  for (const e of lore) {
     if (e.name === charaFileName(avatar)) continue;
-    const ch = chars.find((c) => charaFileName(c.avatar) === e.name);
+    const ch = byFile.get(e.name);
     if (!ch) continue;
-    for (const b of e.extraBooks ?? []) if (!out.has(b)) out.set(b, ch.name);
+    for (const b of e.extraBooks ?? []) if (!out.has(b)) out.set(b, ch);
   }
   return out;
 }

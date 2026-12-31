@@ -33,15 +33,16 @@ export function fmtTokens(n: number): string {
  */
 export function useBatch(scroller: RefObject<HTMLElement>, total: number, step: number, start = step): [number, (n: number) => void, ComponentChildren] {
   const [n, setN] = useState(start);
-  const end = useRef<HTMLDivElement>(null);
+  // 记的是标记本身：列表换了一类（标记先没有、后来才画出来）时，个数没变也要重新看
+  const [end, setEnd] = useState<HTMLDivElement | null>(null);
   // 每加一批重新看一次：加完标记还在屏幕附近（屏幕很高、一批填不满）就接着加
   useEffect(() => {
-    if (!end.current) return;
+    if (!end) return;
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setN((v) => v + step); }, { root: scroller.current, rootMargin: '800px 0px' });
-    io.observe(end.current);
+    io.observe(end);
     return () => io.disconnect();
-  }, [n, total]);
-  return [n, setN, n < total ? <div ref={end} class="rbt-batch-end" aria-hidden="true" /> : null];
+  }, [n, total, end]);
+  return [n, setN, n < total ? <div ref={setEnd} class="rbt-batch-end" aria-hidden="true" /> : null];
 }
 
 /**
