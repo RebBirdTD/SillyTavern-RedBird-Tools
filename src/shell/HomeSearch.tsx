@@ -1,6 +1,6 @@
 /** 首页搜索的结果：分类、角色以外的各类。角色卡仍然由首页自己画（Home.tsx），这里只管别的 */
 import type { RefObject, ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/i18n';
 import { findIn, hitRange } from '../core/homeSearch';
 import { matchSearch } from '../core/text';
@@ -29,7 +29,10 @@ export type Results = Record<FindKind, Found[]>;
 /** 搜到的各类。清单在开始搜时整理一次，之后打字只比名字；从工具箱、面板回来时重新整理（可能改过名、删过） */
 export function useFound(q: string, on: boolean): Results | null {
   useEffect(() => { if (on) firstRecentLoad(); }, [on]);
-  const index = useMemo(() => (on ? findIndex() : null), [on, charsTick.value, recentChats.value, archiveVersion.value, rxTick.value, thTick.value, psTick.value, lookOn.value, themeTick.value, sheetOpen.value, rxSheet.value, openDrawers.value]);
+  // 上面开着工具箱或面板时先用原来的：在那里打字、拖滑块，每一下都会让下面的依赖变。关上时再整理
+  const covered = sheetOpen.value || !!rxSheet.value || openDrawers.value.length > 0;
+  const kept = useRef<Results | null>(null);
+  const index = useMemo(() => (kept.current = on ? (covered && kept.current) || findIndex() : null), [on, charsTick.value, recentChats.value, archiveVersion.value, rxTick.value, thTick.value, psTick.value, lookOn.value, themeTick.value, sheetOpen.value, rxSheet.value, openDrawers.value]);
   return useMemo(() => index && Object.fromEntries(FIND_KINDS.map((k) => [k, findIn(index[k], q)])) as Results, [index, q]);
 }
 

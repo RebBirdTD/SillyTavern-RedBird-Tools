@@ -418,11 +418,11 @@ export function HomeGallery() {
   const tags = useMemo(() => allTags(base), [base]);
   // 记住的筛选已经没有卡了（问题修好了、取消了置顶、删了标签）：菜单里也没有这一项了，当成「全部」
   const filter: Filter = base.some((it) => inFilter(chosenFilter, it)) ? chosenFilter : 'all';
-  const query = q.trim().toLowerCase();
+  const query = searchKey(q); // 只打了空格、分隔号的不算在搜
   // 最外面：「只在文件夹里显示」的卡先不列；搜索、筛选时照样找得到。管理时刚放进去的还勾着，先留在原处
   const outer = !folder && !aim && !query && filter === 'all';
   // 在最外面搜：不只搜角色，别的也搜（见 HomeSearch）。文件夹里、管理时只找卡
-  const wide = !!searchKey(q) && !folder && !aim && !listing && !managing;
+  const wide = !!query && !folder && !aim && !listing && !managing;
   const found = useFound(q, wide);
   const [chosenKind, setKind] = useState<HomeKind>('all');
   const hidden = outer ? hiddenInFolders(folders) : null;
@@ -439,7 +439,7 @@ export function HomeGallery() {
   const pickKind = (k: HomeKind) => { setKind(k); if (k === 'all' || kind === 'all') setFilter('all'); setN(HOME_STEP); if (mainRef.current) mainRef.current.scrollTop = 0; };
   const search = (v: string) => {
     // 筛着看（比如「有问题」）、正在管理时开始搜：是在这些卡里找，先看角色这一类
-    if (!query && v.trim()) setKind(filter !== 'all' || managing ? 'cards' : 'all');
+    if (!query && searchKey(v)) setKind(filter !== 'all' || managing ? 'cards' : 'all');
     setQ(v); setN(HOME_STEP);
   };
   // 换了搜索词、筛选或排序：从头画起

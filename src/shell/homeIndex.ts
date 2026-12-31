@@ -71,12 +71,12 @@ const inPreset = (name: string): string => t('在预设「{name}」里', { name 
 
 function regexes(): Found[] {
   const now = currentPresetName();
+  const api = currentApi();
   const row = (s: Any, key: string, sub: string, on: boolean, open: () => void): Found => ({ key: `${key}:${s.id}`, name: String(s.scriptName || t('（没有名字）')), sub: join(sub, !on && t('已停用')), open });
   const mine = (['global', 'preset'] as const).flatMap((scope) => scriptsOf(scope).map((s) => row(s, scope, scope === 'global' ? t('全局') : inPreset(now), isOn(scope, s), () => {
-    // 搜着的时候预设可能被别的扩展换掉：不能打开新预设里碰巧同一个 id 的
-    if (scope === 'preset' && currentPresetName() !== now) detail('presets', { kind: 'preset', name: now }, 'tab:regex')(); else editRegex(scope, String(s.id));
+    // 搜着的时候预设、API 可能被别的扩展换掉：不能打开新预设里碰巧同一个 id 的
+    if (scope === 'preset' && (currentPresetName() !== now || currentApi() !== api)) detail('presets', { kind: 'preset', name: now }, 'tab:regex')(); else editRegex(scope, String(s.id));
   })));
-  const api = currentApi();
   const others = presetNames().filter((n) => n !== now).flatMap((name) => {
     const list = storedPreset(api, name)?.extensions?.regex_scripts;
     return (Array.isArray(list) ? list.filter((s) => s && typeof s === 'object') : []).map((s: Any, i: number) => ({ ...row(s, `p:${name}`, inPreset(name), !s.disabled, detail('presets', { kind: 'preset', name }, 'tab:regex')), key: `p:${name}:${i}` }));
@@ -88,11 +88,11 @@ function scripts(): Found[] {
   if (!thInstalled()) return [];
   const now = currentGroups().filter((g) => g.kind !== 'character');
   const nowPreset = now.find((g) => g.kind === 'preset')?.key;
-  const groups: ThGroup[] = [...now, ...presetsWithScripts().filter((p) => p.name !== nowPreset).map((p) => presetGroup(p.name))];
+  // 酒馆助手的预设脚本只属于聊天补全的预设。现在用别的 API 时打不开没在用的那些，就不列
+  const groups: ThGroup[] = [...now, ...(isChatApi() ? presetsWithScripts() : []).filter((p) => p.name !== nowPreset).map((p) => presetGroup(p.name))];
   return groups.flatMap((g) => g.nodes.flatMap((n) => (n.type === 'folder' ? n.scripts.map((s) => ({ s, on: g.allowed && n.enabled && s.enabled })) : [{ s: n, on: g.allowed && n.enabled }])).map(({ s, on }, i): Found => ({
     key: `${g.kind}:${g.key}:${i}`, name: s.name,
     sub: join(g.kind === 'global' ? t('全局') : inPreset(g.label), !on && t('已停用')),
-    // 酒馆助手的预设脚本只属于聊天补全的预设：现在用别的 API 时，预设页列的是那个 API 的预设，就去脚本页
     open: g.kind === 'preset' && isChatApi() ? detail('presets', { kind: 'preset', name: g.key }, 'tab:scripts') : () => { showSeg('scripts', g.kind === 'global' ? 'now' : 'presets'); openGlobal('scripts'); },
   })));
 }

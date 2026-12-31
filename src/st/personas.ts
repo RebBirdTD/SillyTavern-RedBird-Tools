@@ -11,7 +11,7 @@ import { restoreSource, setSeries, sourceFor, takeSource } from '../tools/source
 
 const pu = (): Any => ctx().powerUserSettings ?? {};
 export const currentPersona = (): string => String(loaded.personas?.user_avatar ?? '');
-export const personaName = (id: string): string => pu().personas?.[id] || id;
+export const personaName = (id: string): string => String(pu().personas?.[id] || id);
 /** 用户设定名称（酒馆人设的 title，选填，只用来区分同名人设）。 */
 export const personaTitle = (id: string): string => String(pu().persona_descriptions?.[id]?.title ?? '').trim();
 /** 只能写一行的地方：「名字 · 用户设定名称」 */
