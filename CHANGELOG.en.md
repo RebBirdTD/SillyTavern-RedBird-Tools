@@ -9,6 +9,15 @@ What's new, changed and fixed in each version, newest first. English entries sta
 - You can now open and edit every regex listed under “Regexes that changed nothing here”. Before, you could see that a regex was off but couldn't open it, and “Open the Regex panel” showed only the enabled ones first, so it was missing there too.
 - The note “Same as “…” above, and changed the text again” is now grey instead of orange. It tells you what happened; it doesn't mean something is wrong.
 
+**Global Toolbox › Characters**
+
+- Fixed: the line under the Model column now shows the model that characters without their own settings really use. When the global preset has its own model, it says “Global preset: X”. Before, it always showed the global model, even when the preset's model was the one in use.
+
+**Chat Toolbox › Profile**
+
+- Next to “Global” in Lorebooks and Regexes, “Shared by all characters” is now “Switches affect this character only”. Before, it looked as if turning one off would turn it off for every character.
+- Next to “Global” in Scripts, it now says “Switches affect all characters”, because turning off a global script turns it off for everyone.
+
 ## 0.7.38 — 2026-12-31
 
 **Menus**

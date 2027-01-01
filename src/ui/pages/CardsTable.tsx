@@ -45,24 +45,35 @@ interface Row {
   presetOtherApi: boolean;
   /** 记的美化已经删掉了 */
   themeMissing: boolean;
-  /** 没设专用模型、选了专用预设时，从这个预设继承的模型（预设专用模型） */
-  inherited?: ModelChoice;
+  /** 没设专用模型、选了专用预设时，这张卡会用的模型：预设绑定的；预设没绑定、表头写的又是全局预设绑定的时，是全局模型 */
+  inherited?: { model: string; from: string };
   personas: { id: string; name: string }[];
   has: boolean;
   /** 上次聊天的时间（排序「最近聊过」用） */
   lastChat: number;
 }
 
+/** 没有自己的预设和模型的卡会用的模型：全局预设绑定的优先，没绑定才是全局模型（和 modelFor 一致）。 */
+const globalPresetModel = () => (modelsApply() ? presetModel(String(globalValue('preset') ?? '')) : null);
+
 function buildRows(): Row[] {
   const presets = new Set(presetNames());
   const api = presetApi();
   const cur = currentCharacter()?.avatar;
   const themes = new Set(stThemes.value.map((t) => t.name));
+  const global = (globalValue('model') as ModelChoice | null)?.model;
+  const headIsPreset = !!globalPresetModel();
+  const inherit = (name: string): Row['inherited'] => {
+    const m = presetModel(name)?.model;
+    if (m) return { model: m, from: t('预设绑定的模型') };
+    return headIsPreset && global ? { model: global, from: t('全局模型') } : undefined;
+  };
   return allCharacters().map((ch: Any) => {
     const avatar = String(ch.avatar);
     const p = profileOf(avatar);
     const personas = boundPersonas(avatar).map((id) => ({ id, name: personaLabel(id) }));
     const rec = p?.preset;
+    const usable = !!rec && rec.api === api && presets.has(rec.name);
     return {
       avatar,
       name: String(ch.name ?? ''),
@@ -71,7 +82,7 @@ function buildRows(): Row[] {
       presetMissing: !!rec && rec.api === api && !presets.has(rec.name),
       presetOtherApi: !!rec && rec.api !== api,
       themeMissing: !!p?.theme && !p.theme.startsWith(RBT_LOOK) && themes.size > 0 && !themes.has(p.theme),
-      inherited: !p?.model && rec ? presetModel(rec.name) ?? undefined : undefined,
+      inherited: !p?.model && usable ? inherit(rec.name) : undefined,
       personas,
       has: !!p || personas.length > 0,
       lastChat: Number(ch.date_last_chat) || 0,
@@ -235,7 +246,7 @@ function ModelCell({ r }: { r: Row }) {
   if (r.profile?.model) return <Pill text={r.profile.model.model} full={modelLabel(r.profile.model)} onRemove={() => unbindModel(r)} />;
   const add = modelsApply() ? <AddPick r={r} k="model" /> : null;
   // 继承来的模型在上，「＋ 选模型」固定在下一行（并排时有的放得下、有的被挤下去，参差不齐）
-  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model} sub={t('预设绑定的模型')} />{add}</span>;
+  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model} sub={r.inherited.from} />{add}</span>;
   return add ?? <Dash />;
 }
 
@@ -351,9 +362,11 @@ function useEdges(): [preact.RefObject<HTMLDivElement>, string, () => void] {
   return [ref, edge, measure];
 }
 
-/** 表头：列名，下面一行小字写全局用的是什么（没设专用的卡就用它），不在每一行重复。 */
+/** 表头：列名，下面一行小字写没设专用的卡用的是什么，不在每一行重复。 */
 function Head({ k, g }: { k: PickKey; g: string }) {
-  return <th>{COL[k]}{g && <small class="rbt-ct-th-g" title={t('全局：{v}', { v: g })}>{t('全局：{v}', { v: g })}</small>}</th>;
+  const bound = k === 'model' ? globalPresetModel()?.model : undefined;
+  const text = bound ? t('全局预设绑定：{v}', { v: bound }) : g && t('全局：{v}', { v: g });
+  return <th>{COL[k]}{text && <small class="rbt-ct-th-g" title={text}>{text}</small>}</th>;
 }
 
 function globals(): Record<PickKey, string> {

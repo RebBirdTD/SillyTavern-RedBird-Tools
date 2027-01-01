@@ -614,7 +614,7 @@ export function WorldSetupSection({ info, openWorld, cardBook }: { info: CardInf
         {attached.map((w) => <UseRow key={`x${w}`} name={w} on={exists(w)} sub={exists(w) ? entriesText(w) : t('这本已经不在了')} action={{ label: t('移除'), onClick: () => detach(w) }} onEdit={exists(w) ? () => openWorld(w) : undefined} />)}
       </div>}
       {globals.length > 0 && <div class="rbt-use-group">
-        <GroupHead title={t('全局')} count={t('{n} 本', { n: globals.length })} note={t('所有卡共用')} />
+        <GroupHead title={t('全局')} count={t('{n} 本', { n: globals.length })} note={t('开关只影响这张卡')} />
         {globals.map((w) => {
           const key = `w:${w}`;
           const on = !!cardUses(avatar, key);
@@ -738,7 +738,7 @@ export function RegexSetupSection({ info, openScoped }: { info: CardInfo; openSc
           )} />
         </div>}
         {globRows.length > 0 && <div class="rbt-use-group">
-          <GroupHead title={t('全局')} count={t('{n} 条@@正则', { n: globRows.length })} note={t('所有卡共用')} />
+          <GroupHead title={t('全局')} count={t('{n} 条@@正则', { n: globRows.length })} note={t('开关只影响这张卡')} />
           <RxRows at={{ kind: 'global' }} rows={globRows} q={q} onGroup={(g, v) => setCardGroup(avatar, info.name, g, globRows.filter((r) => g.items.includes(r.key)).map((r) => r.key), v)} row={(r, nested) => (
             <UseRow key={`g${r.key}`} nested={nested} lead={<OwnerIcon kind="global" />} name={r.name} on={r.on} sub={r.sub} onEdit={() => editRegex('global', r.key)}
               onToggle={(v) => { void setCardUse(avatar, info.name, `r:${r.key}`, v); }} />

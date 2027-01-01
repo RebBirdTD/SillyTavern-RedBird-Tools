@@ -167,7 +167,7 @@ function ScriptsSetupSection({ info }: { info: CardInfo }) {
           const count = t('{n} 个@@脚本', { n: countScripts(x.nodes) });
           return (
             <div key={x.kind} class="rbt-use-group">
-              {x.kind === 'global' ? <GroupHead title={t('全局')} count={count} note={t('所有卡共用')} /> : <GroupHead title={t('预设「{name}」里的', { name: x.label })} count={count} note={t('改了会存进预设')} />}
+              {x.kind === 'global' ? <GroupHead title={t('全局')} count={count} note={t('开关影响所有卡')} /> : <GroupHead title={t('预设「{name}」里的', { name: x.label })} count={count} note={t('改了会存进预设')} />}
               {!x.allowed && <GroupIssue text={t('没允许运行')} button={t('允许运行')} label={x.kind === 'global' ? t('允许全局脚本运行') : t('允许这个预设的脚本运行')} onClick={() => { void setGroupAllowed(x, true); }} />}
               <NodeRows g={x} />
             </div>
