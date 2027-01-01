@@ -43,6 +43,8 @@ const PLACES: [string, string][] = [
 ];
 /** 替换成一大段网页的（美化卡片、状态栏）：只写「网页代码」，那一段看不出什么 */
 const isPage = (v: string) => v.length > 60 && /<(?:!doctype|html|div|style|details|table|section|script)\b/i.test(v);
+/** 替换成空的：按实际效果写。只有两个都没勾的才会改存档里的原文，那才叫删除 */
+const emptied = (s: Any) => (s.markdownOnly && s.promptOnly ? t('不显示，也不发给 AI') : s.markdownOnly ? t('不显示') : s.promptOnly ? t('不发给 AI') : t('删除'));
 /** 名字下面那行小字：查找 → 替换。一眼看出这一条是正则，也看得出它干什么 */
 export function RxCode({ s, lead }: { s: Any; lead?: string }) {
   const find = String(s.findRegex ?? '').slice(0, 160); const repl = String(s.replaceString ?? '');
@@ -50,7 +52,7 @@ export function RxCode({ s, lead }: { s: Any; lead?: string }) {
     <span class="rbt-rx-code">
       {lead && <span>{lead} · </span>}
       <code>{find || t('（空）')}</code><i class="fa-solid fa-arrow-right" aria-label={t('替换成')} />
-      {!repl ? <span>{t('删除')}</span> : isPage(repl) ? <span>{t('网页代码')}</span> : <code>{repl.slice(0, 160)}</code>}
+      {!repl ? <span>{emptied(s)}</span> : isPage(repl) ? <span>{t('网页代码')}</span> : <code>{repl.slice(0, 160)}</code>}
     </span>
   );
 }

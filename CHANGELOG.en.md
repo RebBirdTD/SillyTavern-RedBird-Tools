@@ -13,6 +13,19 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 - Fixed: the line under the Model column now shows the model that characters without their own settings really use. When the global preset has its own model, it says “Global preset: X”. Before, it always showed the global model, even when the preset's model was the one in use.
 
+**Preset › Prompts**
+
+- A group that is turned off now shows “0/26” and “2 back on when enabled”, so the groups add up to the “On” count at the top. Before, it still said “2/26”, as if it hadn't been turned off.
+- When you edit a preset with no chat open, the bar at the bottom says “Applies when you chat”. Before, it said “Active in chat” there too.
+
+**Extensions · Regex**
+
+- For regexes with an empty replacement, the list now says what happens: “Hidden” or “Not sent to the AI”. Only the ones that change the saved text say “Delete”. Before, all of them said “Delete”, as if the original text was gone.
+
+**Global Toolbox on phones**
+
+- When the selected tab is at the edge of the row, part of the next tab stays visible, so you can see there are more.
+
 **Chat Toolbox › Profile**
 
 - Next to “Global” in Lorebooks and Regexes, “Shared by all characters” is now “Switches affect this character only”. Before, it looked as if turning one off would turn it off for every character.

@@ -436,7 +436,7 @@ function SaveBar({ name, n }: { name: string; n: number }) {
   const [busy, setBusy] = useState(false);
   return (
     <div class="rbt-ps-dirty" role="status">
-      <span><b>{t('{n} 处改动', { n })}</b><small>{t('聊天中已生效')}</small></span>
+      <span><b>{t('{n} 处改动', { n })}</b><small>{ctx().getCurrentChatId?.() ? t('聊天中已生效') : t('下次聊天时生效')}</small></span>
       <Btn disabled={busy} onClick={async () => {
         if (!(await confirmText(t('还原「{name}」？', { name }), t('上次保存以后的改动都会丢掉，包括参数、提示词和分组。'), t('还原')))) return;
         setBusy(true); try { await revert(); } finally { setBusy(false); bump(); }
@@ -502,16 +502,16 @@ function GroupMenu({ g }: { g: Group }) {
     onDissolve={() => { writeGroups((x) => { x.groups = x.groups.filter((y) => y.id !== g.id); for (const [k, m] of Object.entries(x.prompts)) if (m.groupId === g.id) delete x.prompts[k]; }); changed(); }} />;
 }
 
-/** u：筛选后的；full：整组。开着几条、共几条按整组算 */
+/** u：筛选后的；full：整组。开着几条、共几条按整组算；整组关着时一条也不发，写 0，和顶上「已开启」的总数对得上 */
 function GroupRow({ u, full, open, onFold }: { u: GroupUnit; full: GroupUnit; open: boolean; onFold?: () => void }) {
   const g = u.g;
   const on = full.items.filter((i) => i.on);
   const off = g.enabled === false;
   const diff = useContext(Diff);
   const names = on.slice(0, 3).map((i) => nameOf(i.p)).join(t('、'));
-  return <GroupHead name={g.name} on={on.length} total={full.items.length} off={off} open={open} onFold={onFold} onToggle={groupsLive() ? (v) => toggleGroup(g, v) : undefined}
+  return <GroupHead name={g.name} on={off ? 0 : on.length} total={full.items.length} off={off} open={open} onFold={onFold} onToggle={groupsLive() ? (v) => toggleGroup(g, v) : undefined}
     changed={diff.groups.has(g.id) || (!open && full.items.some((i) => diff.ids.has(i.p.identifier)))}
-    sub={!open && !off && on.length > 0 && (on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names }))} />;
+    sub={!open && on.length > 0 && (off ? t('开启后恢复 {n} 条', { n: on.length }) : on.length > 3 ? t('已开：{names}等 {n} 条', { names, n: on.length }) : t('已开：{names}', { names }))} />;
 }
 
 /** 和预设文件比，改了哪些：改过的条目、分组名字后面有个蓝点 */
