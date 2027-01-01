@@ -2,7 +2,7 @@
 
 What's new, changed and fixed in each version, newest first. English entries start at 0.7.36. For earlier versions, see the [Chinese changelog](CHANGELOG.md). For the main features, see [README.en.md](README.en.md).
 
-## 0.7.39 — Unreleased
+## 0.7.39 — 2027-01-01
 
 **Message menu › View regex changes**
 

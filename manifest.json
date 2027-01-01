@@ -7,9 +7,9 @@
   "css": "dist/style.css",
   "generate_interceptor": "rbtThinkInterceptor",
   "author": "RedBird",
-  "version": "0.7.38",
+  "version": "0.7.39",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "修复了深色的红鸟适配美化里，鼠标移到菜单项上看不出指着哪一项的问题。扩展列表每一行加了底板，更容易分清。各个面板的字号、圆角和底色也统一了。",
-  "rbt_whats_new_en": "Fixed: in the dark RedBird theme, you couldn't tell which menu item you were pointing at. Each row in the extension list now has its own background, so rows are easier to tell apart. Text sizes, corners and backgrounds now match across panels."
+  "rbt_whats_new": "界面上几处容易看错的地方写清楚了：角色列表显示每张卡真正会用的模型，角色档案里的全局开关写明影响谁，预设里关掉的分组写 0 条。「查看正则改动」里，没有改动消息的正则也能点开修改。",
+  "rbt_whats_new_en": "Several easily misread spots are clearer: the character list shows the model each character will really use, global switches in a character's profile say who they affect, and a preset group that is off counts as 0. In View regex changes, you can now open and edit regexes that changed nothing."
 }
