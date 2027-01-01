@@ -15,8 +15,11 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
   body.rbt-shell #rm_extensions_block.rbt-ext-own { overflow: hidden !important; padding-bottom: 0 !important; }
   body.rbt-shell #rm_extensions_block.rbt-ext-own > #rbt-ext-root { position: absolute; left: 0; right: 0; bottom: 0; top: var(--rbt-ext-head, 58px); }
 }
-/* 全局工具箱里：占满右边 */
-.rbt-sheet-body:has(> .rbt-side:not(.rbt-phone)) { padding: 0; overflow: hidden; }
+/* 滚动条的位置一直留着：切筛选时列表有长有短，滚动条时有时无，上面的搜索框和按钮不会跟着左右挪 */
+:is(.rbt-side-l, .rbt-pe-side > .rbt-pe-list, .rbt-sheet-body, body.rbt-shell #left-nav-panel.rbt-ps-own, body.rbt-shell #WorldInfo.rbt-wi-own) { scrollbar-gutter: stable; }
+@media (max-width: 1000px) { body.rbt-shell :is(#rm_extensions_block.rbt-ext-own, #persona-management-block:has(#rbt-pe-root)) { scrollbar-gutter: stable; } }
+/* 全局工具箱里：占满右边。里面的两栏自己滚，这一层不留滚动条的位置 */
+.rbt-sheet-body:has(> .rbt-side:not(.rbt-phone)) { padding: 0; overflow: hidden; scrollbar-gutter: auto; }
 
 /* ---- 左边栏 ---- */
 /* 扩展 / 正则：通用的分段切换（.rbt-vseg），这里只管铺满一行 */
@@ -27,6 +30,9 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 /* 没选中的只有字，选中的蓝底：和旁边的按钮不会看混 */
 .rbt-side-filter > .rbt-side-pill { padding: 0 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .rbt-side-filter > .rbt-side-pill.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+/* 选中时字变粗：先按粗体留好宽度，后面的筛选不会跟着挪（英文里明显） */
+.rbt-pill-t { display: inline-grid; }
+.rbt-pill-t::after { content: attr(data-t); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .rbt-side-pill > img { width: 18px; height: 18px; margin-left: -4px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
 .rbt-side-filter > button:hover { color: var(--t1); }
 .rbt-side-filter > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -41,6 +47,11 @@ body { --rbt-side-w: clamp(320px, 29vw, 360px); }
 .rbt-lb-top > .rbt-btn { flex: none; }
 .rbt-lb-top .rbt-more, .rbt-lb-top .rbt-more-trigger { flex: none; width: auto; margin: 0; padding: 0; }
 .rbt-lb.side { flex: none; margin-bottom: 6px; }
+/* 电脑的窄栏里放不下就换行，不左右滑：每个筛选都看得到，点了也不会整行挪 */
+@media (min-width: 1001px) {
+  .rbt-lb.side .rbt-side-filter > .rbt-side-pill { padding: 0 8px; }
+  .rbt-lb.side .rbt-lb-row > .rbt-side-filter { flex-wrap: wrap; gap: 2px; overflow: visible; }
+}
 .rbt-lb-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rbt-lb-row > .rbt-pick { flex: none; width: auto; }
 .rbt-lb-row .rbt-home-picker > .fa-fw { display: none; }

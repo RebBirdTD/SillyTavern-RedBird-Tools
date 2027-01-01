@@ -14,7 +14,7 @@ body.rbt-shell #PersonaManagement.rbt-pe-own > :not(.rbt-sheet-head):not(#rbt-pe
 .rbt-pe-side > .rbt-pe-list { position: sticky; top: 77px; z-index: 1; } /* sticky 自成一层：不抬高的话，「新建」弹出的菜单会被右边的大图盖住 */
 .rbt-pe-main { min-width: 0; padding-left: 20px; }
 /* 全局工具箱里：占满右边，两栏各滚各的 */
-.rbt-sheet-body:has(> .rbt-pe.embedded) { padding: 0; overflow: hidden; }
+.rbt-sheet-body:has(> .rbt-pe.embedded) { padding: 0; overflow: hidden; scrollbar-gutter: auto; }
 .rbt-pe.embedded { height: 100%; min-height: 0; grid-template-columns: var(--rbt-side-w) minmax(0, 1fr); }
 .rbt-pe.embedded > .rbt-pe-side { min-height: 0; padding: 14px 12px 0; }
 .rbt-pe.embedded > .rbt-pe-side > .rbt-pe-list { position: static; height: 100%; max-height: none; }

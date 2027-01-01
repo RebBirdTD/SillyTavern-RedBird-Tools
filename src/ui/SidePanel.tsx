@@ -94,7 +94,7 @@ export function SideFilter<T extends string>({ value, options, onChange }: { val
   }, [value, options.map((o) => o.label).join()]);
   return (
     <div class="rbt-side-filter" ref={ref} role="group" aria-label={t('筛选')}>
-      {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.dot && <span class={`rbt-wi-dot ${o.dot}`} aria-hidden="true" />}{o.img && <img src={o.img} alt="" />}{o.label}</button>)}
+      {options.map((o) => <button key={o.value} type="button" class={`rbt-side-pill ${o.value === value ? 'on' : ''}`} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.dot && <span class={`rbt-wi-dot ${o.dot}`} aria-hidden="true" />}{o.img && <img src={o.img} alt="" />}<span class="rbt-pill-t" data-t={o.label}>{o.label}</span></button>)}
     </div>
   );
 }

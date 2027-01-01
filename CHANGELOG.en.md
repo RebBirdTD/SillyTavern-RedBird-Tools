@@ -2,6 +2,13 @@
 
 What's new, changed and fixed in each version, newest first. English entries start at 0.7.36. For earlier versions, see the [Chinese changelog](CHANGELOG.md). For the main features, see [README.en.md](README.en.md).
 
+## 0.7.40 (unreleased)
+
+**Regex, Extensions, Presets, Lorebooks, Personas, and the lists in the Global Toolbox**
+
+- Fixed: the search box, buttons and filters at the top now stay in place when you switch filters, such as “Global”, “Current preset” and “Current card”. Before, they moved sideways a little when the list became longer or shorter.
+- In narrow columns on desktop, filters that don't fit now wrap to a second line, so you can see all of them without scrolling sideways.
+
 ## 0.7.39 — 2027-01-01
 
 **Message menu › View regex changes**
