@@ -2597,5 +2597,11 @@
   "连接后，聊天会改用新填的这个。": "After connecting, chats will use this one.",
   "更新配置「{name}」": "Update profile \"{name}\"",
   "先保存当前连接": "Save current connection first",
-  "已连接@@API": "Connected"
+  "已连接@@API": "Connected",
+  "配置「{name}」里存的密钥已删除，当前连接不受影响。点「更新配置」，改存当前的连接。": "The key saved in profile \"{name}\" has been deleted. Your current connection isn't affected. Press Update profile to save the current connection instead.",
+  "配置「{name}」存的是{saved}，当前是{now}": "Profile \"{name}\" has {saved} saved. You're using {now}",
+  "配置「{name}」存的是 {saved}，当前是 {now}": "Profile \"{name}\" has {saved} saved. You're using {now}",
+  "「{type}」的 {source}": "{source} ({type})",
+  "重新载入「{name}」？": "Reload \"{name}\"?",
+  "选中的配置：{name}": "Selected profile: {name}"
 }

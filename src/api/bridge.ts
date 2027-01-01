@@ -118,9 +118,12 @@ export function liveConn(): LiveConn {
 }
 export const sourceLabel = (source: string): string => opts('chat_completion_source').find((o) => o.value === source)?.label ?? source;
 
+/** API 类型的名字：「聊天补全」「文本补全」…，和酒馆下拉框里的一样 */
+export const typeLabel = (main: string): string => opts('main_api').find((o) => o.value === main)?.label ?? main;
+
 // -------------------------------------------------------- 连接配置 ---
 
-export interface Profile { id: string; name: string; conn: SavedConn; /** 小字里的地址或来源 */ where: string; gone: boolean; preset?: string; raw: Any }
+export interface Profile { id: string; name: string; conn: SavedConn; /** 小字里的地址或来源 */ where: string; /** API 类型（main_api 的值）和来源的名字，说明「差在哪」时用 */ type: string; label: string; gone: boolean; preset?: string; raw: Any }
 const store = (): Any => ctx().extensionSettings?.connectionManager;
 /** 酒馆的连接配置能不能用（那个自带扩展可以被停用） */
 export const profilesOn = (): boolean => Array.isArray(store()?.profiles) && !!$id('connection_profiles');
@@ -130,7 +133,11 @@ export function profiles(): Profile[] {
   return store().profiles.map((p: Any) => {
     const conn = savedConn(p, map);
     const url = conn.url ?? proxyUrl(conn.proxy);
-    return { id: String(p.id), name: String(p.name ?? ''), conn, where: url && (conn.source === 'custom' || !conn.source || proxyUrl(conn.proxy)) ? hostOf(url) : conn.source ? sourceLabel(conn.source) : String(p.api ?? ''),
+    const entry = map?.[String(p.api ?? '')];
+    const type = conn.source ? 'openai' : String(entry?.selected ?? '');
+    const label = conn.source ? sourceLabel(conn.source) : opts('textgen_type').find((o) => o.value === entry?.type)?.label ?? (type && type !== 'textgenerationwebui' ? typeLabel(type) : String(p.api ?? ''));
+    const apart = !conn.source && type === 'textgenerationwebui' ? `${typeLabel(type)} · ` : '';
+    return { id: String(p.id), name: String(p.name ?? ''), conn, type, label, where: apart + (url && (conn.source === 'custom' || !conn.source || proxyUrl(conn.proxy)) ? hostOf(url) : label),
       gone: keyGone(conn, secrets()), preset: p.preset || undefined, raw: p };
   });
 }
@@ -189,6 +196,9 @@ export async function useProfile(id: string): Promise<boolean> {
 }
 /** 点酒馆连接配置那一排按钮：新建、更新、编辑、重新载入、删除 */
 export function profileAct(act: 'create' | 'update' | 'edit' | 'reload' | 'delete'): void {
+  // 当前连接不用密钥时，酒馆更新配置会留着原来那把（已经删掉的）密钥的编号，提示就一直在
+  const sel = act === 'update' ? selectedProfile() : null;
+  if (sel?.p.gone && ctx().mainApi === 'openai' && !liveConn().key) delete sel.p.raw['secret-id'];
   $id(`${act}_connection_profile`)?.click();
   if (act === 'create') void suggestName();
 }
