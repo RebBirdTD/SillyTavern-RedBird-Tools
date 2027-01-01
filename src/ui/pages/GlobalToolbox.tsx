@@ -38,7 +38,7 @@ import { countAll, ListBar, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
 import { ApiPage } from '../../api/Panel';
-import { apiModelOpts } from '../../api/pick';
+import { useModelMenu } from './modelMenu';
 import { CardPage } from './CardPage';
 import { GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
@@ -1259,17 +1259,16 @@ function PresetModelSection({ name }: { name: string }) {
   void archiveVersion.value;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (!modelsApply()) return null;
   const saved = presetConnection(name);
   const value = saved?.model ? saved : null;
   const set = async (m: ModelChoice | null) => { setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
+  const menu = useModelMenu({ open, close: () => setOpen(false), value, pick: (m) => { void set(m); },
+    top: <MenuOpt title={t('不指定')} sub={t('换到这个预设时不换 API 和模型')} selected={!value} onPick={() => { void set(null); }} /> });
+  if (!modelsApply()) return null;
   return (
     <Section title={t('预设绑定的 API 和模型')} hint={presetBindsConnection() ? t('换到此预设时，自动切换。') : t('酒馆关着「将预设与 API 配置绑定」，换预设时不换 API 和模型，这里的设置不生效。')}>
-      <PickRow k={t('模型')} title={t('API 和模型')} placeholder={t('搜索 API 或模型')} value={value ? value.model : t('不指定')} sub={value ? modelSub(value) : undefined}
-        disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
-        top={<MenuOpt title={t('不指定')} sub={t('换到这个预设时不换 API 和模型')} selected={!value} onPick={() => { void set(null); }} />}
-        options={apiModelOpts(value, (m) => { void set(m); })}
-        bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? undefined} onUse={(m) => { void set(m); }} /></>} />
+      <PickRow k={t('模型')} value={value ? value.model : t('不指定')} sub={value ? modelSub(value) : undefined}
+        disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)} {...menu} />
     </Section>
   );
 }

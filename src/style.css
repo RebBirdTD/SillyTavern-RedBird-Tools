@@ -1545,6 +1545,7 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 .rbt-menu-row > .rbt-menu-opt { flex: 1; min-width: 0; width: auto; }
 .rbt-menu-row > .rbt-ib.rbt-ib { margin-right: 8px; }
 .rbt-menu-all .rbt-menu-tick { color: var(--t2); }
+.rbt-menu-note { padding: 6px 12px 6px 32px; font-size: 12px; line-height: 17px; color: var(--t3); }
 .rbt-menu-foot { padding: 6px 8px 4px; }
 .rbt-menu-foot .rbt-btn { width: 100%; justify-content: center; }
 .rbt-menu-foot + .rbt-menu-foot { padding-top: 0; }

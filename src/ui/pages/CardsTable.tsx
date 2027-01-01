@@ -28,7 +28,7 @@ import { Empty, Tag, useBatch } from '../common';
 import { MoreMenu } from '../Menu';
 import { GLOBAL_TAB_LABELS, openDetail } from '../views';
 import { bindPersona, boundPersonas, personaTick, unbindPersona, unlinkCardPersonas, watchPersonas } from './parts';
-import { apiOpts } from '../../api/pick';
+import { useModelMenu } from './modelMenu';
 import { MenuHead, ModelForm, Popup, type Opt } from './setupParts';
 import { IconPicker } from '../../shell/Home';
 import { t } from '../../i18n/i18n';
@@ -179,9 +179,8 @@ async function bindItem(r: Row, k: PickKey, value: string | ModelChoice, label: 
   toast('success', PICK_DONE[k]({ name: r.name, label, next: now ? t('现在已经换上。') : t('下次进这张卡时换上。') }), APP_NAME);
 }
 
-function pickOptions(k: PickKey, source: string, pick: (v: string | ModelChoice, label: string) => void): Opt[] {
+function pickOptions(k: PickKey, pick: (v: string | ModelChoice, label: string) => void): Opt[] {
   if (k === 'preset') return presetNames().map((n) => ({ key: n, title: n, onPick: () => pick(n, n) }));
-  if (k === 'model') return [...apiOpts(null, (m) => pick(m, modelLabel(m))).map((o) => ({ ...o, group: 'API' })), ...stModelList(source).map((o) => ({ key: o.id, title: o.label, group: t('当前 API 的模型'), onPick: () => pick(pickedModel(source, o.id), o.id) }))];
   if (k === 'persona') return personaIds().map((id) => ({ key: id, title: personaName(id), sub: personaTitle(id) || undefined, lead: personaThumb(id), onPick: () => pick(id, personaName(id)) }));
   return [
     ...LOOKS.map((l) => ({ key: `${RBT_LOOK}${l.id}`, title: `${LOOK_NAME} · ${l.label}`, sub: l.desc, onPick: () => pick(`${RBT_LOOK}${l.id}`, `${LOOK_NAME} · ${l.label}`) })),
@@ -194,10 +193,9 @@ function AddPick({ r, k }: { r: Row; k: PickKey }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const pick = (value: string | ModelChoice, label: string) => { close(); void bindItem(r, k, value, label); };
-  const source = currentModel()?.source ?? String(ctx().chatCompletionSettings?.chat_completion_source ?? '');
+  const menu = useModelMenu({ open: open && k === 'model', close, value: null, pick: (m) => pick(m, modelLabel(m)) });
   return (
-    <Popup title={PICK_TITLE[k]({ name: r.name })} open={open} onClose={close} options={open ? pickOptions(k, source, pick) : []} folders={k === 'preset' || k === 'persona' ? k : undefined} fixed cls="rbt-ct-addpick"
-      bottom={k === 'model' ? <><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={{ source, model: '' }} onUse={(m) => pick(m, m.model)} /></> : undefined}>
+    <Popup title={PICK_TITLE[k]({ name: r.name })} open={open} onClose={close} {...(k === 'model' ? menu : { options: open ? pickOptions(k, pick) : [] })} folders={k === 'preset' || k === 'persona' ? k : undefined} fixed cls="rbt-ct-addpick">
       <button type="button" class="rbt-ct-add" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(!open)}>
         <i class="fa-solid fa-plus" aria-hidden="true" /> {PICK_LABEL[k]}
       </button>

@@ -11,7 +11,7 @@ import { isPhone } from '../Menu';
 import { APP_NAME, chatId, ctx, loaded, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { apiLabel as modelApi, currentModel, modelLabel, modelsApply, pickedModel, sameModel, modelSub, SOURCE_LABEL, type ModelChoice } from '../../tools/model';
-import { apiModelOpts } from '../../api/pick';
+import { useModelMenu } from './modelMenu';
 import { profiles } from '../../api/bridge';
 import { setCardPreset } from '../../preset/leave';
 import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardRegex, setCardUse, worldFacts } from '../../tools/env/setup';
@@ -58,17 +58,17 @@ export interface Opt { key: string; title: string; sub?: string; /** 选项右�
  * 电脑上盖在下面的内容上；手机上从底部弹出（点外面关掉）。选项多（超过 8 个）时上面有搜索框。
  * 选择框里：top（「全局」和「让所有卡都用」，都是关于全局的，放最上面不用往下翻）→ head（「卡名专用」小标题）+ options → bottom（去面板的按钮）。
  */
-export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, disabled, busy, open, onToggle, onClose, top, head, options, bottom, folders, cls }: {
+export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, disabled, busy, open, onToggle, onClose, top, head, options, bottom, folders, page, cls }: {
   /** 见 Popup */ folders?: SourceKind;
   k: string; title?: string; placeholder?: string; value: ComponentChildren; sub?: string; lead?: string; pill?: ComponentChildren; thumb?: string; disabled?: boolean;
   /** 正在换：箭头换成转圈，框不变淡（变淡 + 还是旧的值，看着像卡住了） */
   busy?: boolean;
   open: boolean; onToggle: () => void; onClose: () => void;
-  top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren;
+  top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren; page?: string;
   cls?: string;
 }) {
   return (
-    <Popup title={title ?? k} placeholder={placeholder} open={open} onClose={onClose} top={top} head={head} options={options} bottom={bottom} folders={folders} cls={cls}>
+    <Popup title={title ?? k} placeholder={placeholder} open={open} onClose={onClose} top={top} head={head} options={options} bottom={bottom} folders={folders} page={page} cls={cls}>
       <div class="rbt-pick-row">
         <span class="rbt-pick-k">{k}</span>
         <button type="button" class={`rbt-pick-box ${open ? 'open' : ''}`} disabled={disabled || busy} aria-busy={busy || undefined} aria-expanded={open} aria-haspopup="listbox" onClick={onToggle}>
@@ -118,8 +118,10 @@ function MenuOpts({ list, scroller, lineFirst, groupLines }: { list: Opt[]; scro
 }
 
 /** 点一个按钮（children）弹出的选择框，PickRow、「＋ 附加世界书」、首页的排序和筛选共用。 */
-export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, folders, children }: {
+export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, folders, page, children }: {
   title: string; placeholder?: string; open: boolean; onClose: () => void;
+  /** 菜单里分几页时，现在是哪一页：换页时清空搜索、回到最上面 */
+  page?: string;
   top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren;
   /** 一直显示搜索框（选项被外面筛过、可能很少时用） */
   search?: boolean;
@@ -157,6 +159,15 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
     document.addEventListener('keydown', esc, true);
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); window.removeEventListener('scroll', scroll, true); };
   }, [open]);
+  const was = useRef(page);
+  useLayoutEffect(() => {
+    if (was.current === page) return;
+    was.current = page;
+    setQ('');
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    // 刚点的那一行已经不在了，焦点留在菜单里
+    if (open) sheetRef.current?.focus({ preventScroll: true });
+  }, [page]);
   // 手机上选择框盖住整页：键盘焦点也移进去，不然按 Tab 会走到后面看不见的按钮上。关掉时还回来
   useLayoutEffect(() => {
     if (!open || !isPhone()) return;
@@ -178,7 +189,7 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
     const r = m.getBoundingClientRect();
     m.style.top = `${top + (top - r.top)}px`;
     m.style.left = `${left + (left - r.left)}px`;
-  }, [open]);
+  }, [open, page]);
   // 往哪边展开写在各处的样式里。按钮离面板边太近、那一边放不下时，换成和按钮的另一边对齐，不然会被面板裁掉
   useLayoutEffect(() => {
     if (!open || fixed || isPhone()) return;
@@ -392,6 +403,11 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
   // 以前绑定的只记了模型：写明 API 还没选
   const noApi = p?.model && !modelApi(p.model) && !p.model.at ? p.model : null;
 
+  const modelMenu = useModelMenu({ open: open === 'model', close, value: p?.model, pick: (m) => void pickModel(m), top: <>
+      <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
+      {live && p?.model && sameModel(p.model, currentModel()) && <MenuAll name={modelLabel(p.model)} onPick={() => { close(); allCards(info, 'model', modelLabel(p.model!)); }} />}
+  </> });
+
   return (
     <FoldSection title={t('预设和模型')} summary={preset || t('没有预设')} defaultOpen action={<>
       <PanelBtn label={t('预设设置')} onClick={() => openDrawer('preset')} />
@@ -414,18 +430,9 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
 
       {modelsApply() && (
         <PickRow k={t('模型')} value={pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')}
-          title={t('API 和模型')} placeholder={t('搜索 API 或模型')} sub={pending?.k === 'model' ? pending.sub : noApi ? t('未指定 API（来源：{name}）', { name: modelSub(noApi) }) : model ? modelSub(model) : undefined}
+          sub={pending?.k === 'model' ? pending.sub : noApi ? t('未指定 API（来源：{name}）', { name: modelSub(noApi) }) : model ? modelSub(model) : undefined}
           pill={model ? <Pill kind={modelKind} img={cardImg} /> : undefined} disabled={busy || (live && !model)} busy={modelBusy} open={open === 'model'} onToggle={() => toggle('model')} onClose={close}
-          top={<>
-            <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
-            {live && p?.model && sameModel(p.model, currentModel()) && <MenuAll name={modelLabel(p.model)} onPick={() => { close(); allCards(info, 'model', modelLabel(p.model!)); }} />}
-          </>}
-          options={apiModelOpts(p?.model ?? model, pickModel, ({ at, ...m }) => { void at; void pickModel(m.profile ? m : pickedModel(m.source, m.model)); }).map((o) => ({ ...o, selected: !!p?.model && o.selected }))}
-          bottom={<>
-            <MenuHead>{t('列表里没有，手动填写')}</MenuHead>
-            <ModelForm initial={p?.model ?? model ?? undefined} onUse={pickModel} />
-            <MenuFoot label={t('API 设置')} onClick={() => { close(); openDrawer('api'); }} />
-          </>} />
+          {...modelMenu} />
       )}
       {modelsApply() && live && !model && <div class="rbt-pick-hint">{t('连上以后才能选模型。点右上角「API 设置」。')}</div>}
     </FoldSection>
