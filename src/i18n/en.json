@@ -2614,5 +2614,6 @@
   "换到这个预设时不换 API 和模型": "Switching to this preset keeps the API and model",
   "API·模型@@标签": "API",
   "还没验证": "Not verified yet",
-  "没有读到模型列表。发送测试消息可以验证地址和密钥，会产生一次请求，可能收费。": "Couldn't load the model list. Send a test message to verify the URL and key. It makes one request, which may cost money."
+  "没有读到模型列表。发送测试消息可以验证地址和密钥，会产生一次请求，可能收费。": "Couldn't load the model list. Send a test message to verify the URL and key. It makes one request, which may cost money.",
+  "当前位置": "Current location"
 }

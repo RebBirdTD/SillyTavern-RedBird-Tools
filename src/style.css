@@ -574,9 +574,9 @@ label.rbt-navrow.on { background: var(--accent-soft); }
 }
 .rbt-back:hover { background: var(--g3); }
 .rbt-back i { font-size: 13px; }
-/* 角色档案：滚下去以后，返回和角色名停在最上面 */
-.rbt-card-mark { display: block; height: 1px; margin-bottom: -1px; }
-.rbt-card-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; min-width: 0; margin-bottom: 12px; background: var(--rbd-bg1); }
+/* 角色档案的面包屑：一直停在最上面 */
+.rbt-card-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 4px; min-width: 0; margin-bottom: 12px; background: var(--rbd-bg1); }
+.rbt-card-bar-s { flex: none; margin-right: 8px; color: var(--t3); }
 .rbt-sheet-body > :is(.rbt-detail-body, * > .rbt-detail-body) > .rbt-card-bar { top: calc(-1 * var(--rbd-s-4)); padding-top: 4px; }
 .rbt-card-bar > .rbt-back { flex: none; margin-bottom: 0; }
 .rbt-card-bar-n { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; }

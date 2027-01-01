@@ -27,7 +27,7 @@ import { BookFaces, bookOwner, groupBooks, WiEditor, WorldSettingsButton } from 
 import { bookActions, wiTick } from '../../wi/bridge';
 import { attachBook, detachBook, globalValue, presetModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { modelLabel, modelsApply, modelSub, presetBindsConnection, presetConnection, type ModelChoice } from '../../tools/model';
-import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type Detail, type GlobalTab, shellActive, replaceDetail, globalScroller } from '../views';
+import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail, globalScroller } from '../views';
 import { isChatApi, presetActs, psTick, unsaved } from '../../preset/bridge';
 import { setCardPreset } from '../../preset/leave';
 import { PresetPage } from '../../preset/Panel';
@@ -1046,30 +1046,16 @@ function ThemeDetail({ name }: { name: string }) {
 /** 从列表点进来的，返回写「所有××」，和正则、扩展一样；从另一样东西点进来的，写那样东西的名字 */
 const backText = (back: string): string => (back === GLOBAL_TAB_LABELS.presets ? t('所有预设') : back === GLOBAL_TAB_LABELS.worlds ? t('所有世界书') : back === GLOBAL_TAB_LABELS.looks ? t('所有美化') : back);
 
-/** 角色档案很长，滚下去以后头像和名字停在最上面，不然看不出是哪张卡。还没滚动时下面就是大标题，这里不重复写 */
+/** 面包屑：从哪个标签来的 / 哪张卡。角色档案很长，它一直停在最上面，滚到哪都看得出是谁的、能回到哪 */
 function CardBar({ back, avatar }: { back: string; avatar: string }) {
-  const mark = useRef<HTMLSpanElement>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    if (!mark.current) return;
-    const io = new IntersectionObserver(([x]) => setStuck(!x.isIntersecting));
-    io.observe(mark.current);
-    return () => io.disconnect();
-  }, []);
   const name = allCharacters().find((c) => c.avatar === avatar)?.name;
   return (
-    <>
-      <span ref={mark} class="rbt-card-mark" aria-hidden="true" />
-      <div class={`rbt-card-bar ${stuck ? 'stuck' : ''}`}>
-        <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" /> {back}</button>
-        {stuck && name && <span class="rbt-card-bar-n"><img src={thumbnailUrl(avatar)} alt="" /><b>{name}</b></span>}
-      </div>
-    </>
+    <nav class="rbt-card-bar" aria-label={t('当前位置')}>
+      <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" aria-hidden="true" /> {back}</button>
+      {name && <><span class="rbt-card-bar-s" aria-hidden="true">/</span><span class="rbt-card-bar-n" aria-current="page"><img src={thumbnailUrl(avatar)} alt="" /><b>{name}</b></span></>}
+    </nav>
   );
 }
-
-/** 亮哪个标签：看着详情时亮它那一类。从「API·模型」点进一张角色卡，看的是角色，不是 API */
-const KIND_TAB: Record<Detail['kind'], GlobalTab> = { card: 'cards', preset: 'presets', world: 'worlds', theme: 'looks', fonts: 'looks', persona: 'personas', 'persona-new': 'personas' };
 
 function DetailBody() {
   const e = currentDetail()!;
@@ -1108,8 +1094,8 @@ export function GlobalTabs({ vertical }: { vertical?: boolean } = {}) {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
-  const d = currentDetail();
-  const at = d ? KIND_TAB[d.d.kind] : globalTab.value;
+  // 点进详情后还亮着进来的那个标签：它是上一级，「‹ 返回」也回到它
+  const at = globalTab.value;
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     measure();

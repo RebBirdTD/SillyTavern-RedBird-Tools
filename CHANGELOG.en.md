@@ -15,7 +15,7 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 **Global Toolbox › Character page**
 
-- The character's avatar and name stay at the top as you scroll, so you can always see which card you're editing. When you open a character from another tab, such as API or Personas, the **Characters** tab is highlighted.
+- The top line shows where you came from and which card you're viewing, such as “API / Luna”. It stays in place as you scroll; select the first part to go back.
 
 **Global Toolbox on phones**
 
