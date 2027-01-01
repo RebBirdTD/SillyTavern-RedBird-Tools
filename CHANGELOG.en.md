@@ -2,6 +2,13 @@
 
 What's new, changed and fixed in each version, newest first. English entries start at 0.7.36. For earlier versions, see the [Chinese changelog](CHANGELOG.md). For the main features, see [README.en.md](README.en.md).
 
+## 0.7.39 — Unreleased
+
+**Message menu › View regex changes**
+
+- You can now open and edit every regex listed under “Regexes that changed nothing here”. Before, you could see that a regex was off but couldn't open it, and “Open the regex panel” showed only the enabled ones first, so it was missing there too.
+- The note “Same as “…” above, and changed the text again” is now grey instead of orange. It tells you what happened; it doesn't mean something is wrong.
+
 ## 0.7.38 — 2026-12-31
 
 **Menus**

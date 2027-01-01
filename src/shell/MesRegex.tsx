@@ -12,6 +12,7 @@ import { thumbnailUrl } from '../tools/cards/cards';
 import { Btn } from '../ui/Btn';
 import { Empty } from '../ui/common';
 import { Fold, FoldHead } from '../ui/Fold';
+import { ListRow } from '../ui/ListRow';
 import { editRegex, openRegexManager } from '../ui/pages/GlobalPage';
 import { Sheet } from '../ui/Sheet';
 
@@ -62,15 +63,17 @@ function Change({ hit, before }: { hit: RegexHit; before: string }) {
   );
 }
 
+/** 打开这条正则的编辑页，叠在这个窗口上面；关掉后回来，结果已经重算 */
+function edit({ scope, script }: TraceStep<RxScope>): void {
+  // 酒馆自己的编辑界面可能开在这个窗口下面：先关掉
+  if (extMode.peek() !== 'red') at.value = null;
+  editRegex(scope, String(script.id));
+}
+
 function Step({ step, twin }: { step: TraceStep<RxScope>; twin?: TraceStep<RxScope> }) {
   const [open, setOpen] = useState(false);
   const [upTo, setUpTo] = useState(FEW);
   const { hits, script, scope } = step;
-  const edit = () => {
-    // 酒馆自己的编辑界面可能开在这个窗口下面：先关掉
-    if (extMode.peek() !== 'red') at.value = null;
-    editRegex(scope, String(script.id));
-  };
   return (
     <div class="rbt-side-card rbt-side-fold">
       <FoldHead level="card" title={nameOf(script)} open={open} onToggle={() => setOpen(!open)}
@@ -80,7 +83,7 @@ function Step({ step, twin }: { step: TraceStep<RxScope>; twin?: TraceStep<RxSco
         {step.macros && <small class="rbt-mrx-note">{t('这里只替换 {{user}} 和 {{char}}，其他宏原样显示。')}</small>}
         <div class="rbt-mrx-f">
           {hits.length > upTo && <Btn small onClick={() => setUpTo(upTo + 100)}>{t('显示另外 {n} 处', { n: Math.min(hits.length - upTo, 100) })}</Btn>}
-          <Btn small onClick={edit}>{t('编辑这条正则')}</Btn>
+          <Btn small onClick={() => edit(step)}>{t('编辑这条正则')}</Btn>
         </div>
       </div>}
     </div>
@@ -128,7 +131,8 @@ function MesRegex({ id }: { id: number }) {
           {direct > 0 && <p class="rbt-mrx-note">{t('另有 {n} 条正则会直接改写存档原文，这里看不出它们是否改过这条消息。', { n: direct })}</p>}
           {mode === 'send' && !!ctx().groupId && <p class="rbt-mrx-note">{t('群聊中，成员角色卡自带的正则不在这里列出，用到 {{char}} 的结果也可能不同。')}</p>}
           {idle.length > 0 && <Fold key={mode} level="note" title={t('没有改动这条消息的正则 · {n}', { n: idle.length })}>
-            <ul class="rbt-mrx-idle">{idle.map((s) => <li key={`${s.scope}:${s.script.id}`}><b>{nameOf(s.script)}</b><small><Source scope={s.scope} /> · {WHY[s.why!]()}{s.macros && <> · {t('用了其他宏，结果可能和酒馆不同')}</>}</small></li>)}</ul>
+            <div>{idle.map((s) => <ListRow key={`${s.scope}:${s.script.id}`} name={nameOf(s.script)} onClick={() => edit(s)}
+              sub={<><Source scope={s.scope} /> · {WHY[s.why!]()}{s.macros && <> · {t('用了其他宏，结果可能和酒馆不同')}</>}</>} />)}</div>
           </Fold>}
         </>}
         <Btn class="rbt-mrx-go" onClick={() => { at.value = null; showEnabled(); openRegexManager(); }}>{t('打开正则面板')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn>

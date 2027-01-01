@@ -256,7 +256,7 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-mrx > .rbt-side-card { margin: 0; }
 .rbt-mrx small > i { font-size: 11px; }
 .rbt-mrx-av { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; vertical-align: -3px; }
-.rbt-mrx-twin { display: block; color: var(--rbd-warn); }
+.rbt-mrx-twin { display: block; } /* 只说事实，不用提醒色：相同不等于有问题 */
 .rbt-mrx-b { display: flex; flex-direction: column; gap: 12px; }
 .rbt-mrx-c > small { display: block; margin: 0 0 4px; font-size: 12px; color: var(--t2); }
 .rbt-mrx-c > pre + small { margin-top: 8px; }
@@ -265,10 +265,6 @@ button.rbt-side-back { all: unset; box-sizing: border-box; display: none; }
 .rbt-mrx-t > mark.was { background: var(--rbd-warn-soft); }
 .rbt-mrx-note { margin: 0; font-size: 12px; color: var(--t2); }
 .rbt-mrx-f { display: flex; flex-wrap: wrap; gap: 8px; }
-.rbt-mrx-idle { margin: 0; padding: 0; list-style: none; }
-.rbt-mrx-idle > li { padding: 6px 0; }
-.rbt-mrx-idle b { display: block; font-size: 13px; font-weight: 400; color: var(--t1); overflow-wrap: anywhere; }
-.rbt-mrx-idle small { font-size: 12px; color: var(--t2); }
 .rbt-btn.rbt-mrx-go { align-self: flex-start; }
 .rbt-mrx-go > i { font-size: 11px; }
 /* 正则「全部」里的一段：全局、当前预设、当前角色卡。标题直接写在面板上，没有卡片底，和下面一条条正则分得开；段之间一条线 */
