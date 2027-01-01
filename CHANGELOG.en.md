@@ -4,6 +4,14 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 ## 0.7.40 (unreleased)
 
+**Left column › API**
+
+- New: RedBird's API panel. The connection your chats use is at the top, with its status and a model picker. Your other saved profiles are below; press **Use** to switch. It uses SillyTavern's own Connection Profiles, so everything you saved before is there.
+- The first time, choose a source, enter the address and key, and press **Connect** to start chatting. Official addresses for OpenAI, Claude, Google AI Studio and others are already filled in, and you can change them.
+- After you change the model, address or key, the panel says how it differs from the saved profile. You can update the profile or go back to it.
+- When you change to a different address, you choose its key again. The old key isn't sent there.
+- To use SillyTavern's own panel, press **Classic UI** in the title bar.
+
 **Regex, Extensions, Presets, Lorebooks, Personas, and the lists in the Global Toolbox**
 
 - Fixed: the search box, buttons and filters at the top now stay in place when you switch filters, such as “Global”, “Current preset” and “Current card”. Before, they moved sideways a little when the list became longer or shorter.

@@ -56,6 +56,16 @@ export function apiConnected(): boolean {
   return !!st && st !== 'no_connection';
 }
 
+/** 酒馆没有真的验证过连接时写的几句状态（绕过了状态检查、端点地址不对、密钥只是存下了） */
+const UNCHECKED = ['Not checked; use Test Message', 'Status check bypassed', 'Invalid endpoint URL. Requests may fail.', 'Invalid Azure endpoint URL. Requests may fail.', 'Key saved; press "Test Message" to verify.'];
+/** 连接状态。unchecked：酒馆只说能用、没有验证过，界面照它的原话（status）写，不说「已连接」 */
+export function connState(): { on: boolean; unchecked: boolean; status: string } {
+  const on = apiConnected();
+  const status = String(ctx().onlineStatus ?? '');
+  const said = (s: string) => { try { return String(ctx().translate?.(s) ?? s); } catch { return s; } };
+  return { on, unchecked: on && UNCHECKED.some((s) => s === status || said(s) === status), status };
+}
+
 /** Chat Completion is the only API where this applies. */
 export function modelsApply(): boolean {
   return ctx().mainApi === 'openai' && !!oai();

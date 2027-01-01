@@ -4,6 +4,7 @@
  * 整理都写在 CSS 里，跟着 body 上的 rbt-tidy-<面板> 走；这里只管这个 class、按钮和记住选择。
  * 选择记在工具箱设置里（panelTidy），每个面板各记各的，默认红鸟版。
  */
+import { signal } from '@preact/signals';
 import { h, render } from 'preact';
 import { saveSettings, settings } from '../st/st';
 import { ModeBtn } from '../ui/TitleBtn';
@@ -17,6 +18,9 @@ const PANELS: { key: Key; id: string }[] = [
 ];
 type Store = { panelTidy?: Partial<Record<Key, 'red' | 'st'>> };
 
+/** 各个面板现在是不是红鸟版，给界面跟着变用 */
+export const tidyRed = signal<Partial<Record<Key, boolean>>>({});
+
 export function tidyOn(key: Key): boolean {
   return (settings() as Store).panelTidy?.[key] !== 'st';
 }
@@ -24,6 +28,7 @@ export function tidyOn(key: Key): boolean {
 function draw(key: Key, slot: HTMLElement): void {
   const red = tidyOn(key);
   document.body.classList.toggle(`rbt-tidy-${key}`, red);
+  tidyRed.value = { ...tidyRed.peek(), [key]: red };
   render(h(ModeBtn, { red, title: red ? t('酒馆原来的样子') : t('换回红鸟版界面'), onClick: () => {
     const s = settings() as Store;
     s.panelTidy = { ...s.panelTidy, [key]: red ? 'st' : 'red' };
@@ -36,7 +41,7 @@ export function installTidy(): void {
   for (const { key, id } of PANELS) {
     const head = document.querySelector<HTMLElement>(`#${id} > .rbt-sheet-head`);
     const title = head?.querySelector('.rbt-titlebar-title');
-    if (!head || !title || head.querySelector(':scope > .rbt-titlebar-left')) { document.body.classList.toggle(`rbt-tidy-${key}`, tidyOn(key)); continue; }
+    if (!head || !title || head.querySelector(':scope > .rbt-titlebar-left')) { document.body.classList.toggle(`rbt-tidy-${key}`, tidyOn(key)); tidyRed.value = { ...tidyRed.peek(), [key]: tidyOn(key) }; continue; }
     const slot = document.createElement('span');
     slot.className = 'rbt-titlebar-left rbt-scope';
     title.after(slot);

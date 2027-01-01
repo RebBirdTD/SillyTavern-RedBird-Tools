@@ -33,6 +33,7 @@ import './look/look.css';
 import { installErrorLog } from './st/errorLog';
 import './wi/wi.css';
 import './persona/persona.css';
+import './api/api.css';
 import './ui/side.css';
 import './preset/preset.css';
 import './orbs/orbs.css';
@@ -54,7 +55,7 @@ import { installThinkFold, refreshThinkFold, thinkFoldSupported, thinkTags } fro
 import { installPersonaFolders } from './st/personas';
 import { installStore } from './st/store';
 import { checkForUpdate, newVersion, updateNow, installedVersion, installUpdateCheck } from './tools/update';
-import { activeConnection, apiConnected, installModelGuard } from './tools/model';
+import { activeConnection, connState, installModelGuard } from './tools/model';
 import { installCharactersWatch } from './shell/characters';
 import { closeDrawer, drawerNote, installDrawers, openDrawers, openExt } from './shell/drawers';
 import { installTidy, tidyOn } from './shell/tidy';
@@ -62,6 +63,7 @@ import { installWorldNote } from './shell/worldNote';
 import { installTTBackdrop } from './shell/ttBackdrop';
 import { installWorldEditor } from './wi/mount';
 import { installPersonaPanel } from './persona/mount';
+import { installApiPanel } from './api/mount';
 import { installExtPanel } from './ext/mount';
 import { installPresetPanel } from './preset/mount';
 import { installMesActions } from './shell/mesActions';
@@ -397,16 +399,11 @@ async function init(): Promise<void> {
 
   // One focus at a time: an ST panel opening closes our overlay.
   // API 面板的标题栏：连没连上、连的是什么。面板里这句状态在最底下，要滚到底才看得到
-  const UNCHECKED = ['Not checked; use Test Message', 'Status check bypassed', 'Invalid endpoint URL. Requests may fail.', 'Invalid Azure endpoint URL. Requests may fail.'];
   const apiNote = () => {
     const note = drawerNote('api');
     if (!note || !openDrawers.value.includes('api')) return;
-    const on = apiConnected();
+    const { on, unchecked, status } = connState();
     const { api, model } = activeConnection();
-    // 酒馆没有验证过连接时写的几句状态（绕过了状态检查、端点地址不对）：照它的原话写，不说「已连上」
-    const status = String(ctx().onlineStatus ?? '');
-    const said = (s: string) => { try { return String(ctx().translate?.(s) ?? s); } catch { return s; } };
-    const unchecked = on && UNCHECKED.some((s) => s === status || said(s) === status);
     const text = !on ? t('没连上') : [unchecked ? status : t('已连上'), api, model].filter(Boolean).join(' · ');
     if (note.dataset.rbtApi === text) return;
     note.dataset.rbtApi = text;
@@ -535,6 +532,7 @@ async function init(): Promise<void> {
   installWorldEditor();
   // 红鸟版人设面板（三栏界面里，可以一键切回酒馆原版）
   installPersonaPanel();
+  installApiPanel();
   installExtPanel();
   installPresetPanel();
   // 手机上每条消息的「‹ 2/5 › ✎ ⋯」挪到消息最下面一行

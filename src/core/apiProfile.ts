@@ -1,0 +1,86 @@
+/**
+ * API 面板里和界面无关的判断：一份连接配置（酒馆的 Connection Profile）连的是哪里、用什么模型，
+ * 和现在用的差在哪，存的密钥还在不在。只读酒馆已经存着的数据，不另外记东西。
+ */
+type Any = any;
+
+/** 官方来源的地址。酒馆里写死在服务器上，页面上不显示；和酒馆 src/endpoints/backends/chat-completions.js 里的一致 */
+export const OFFICIAL_URL: Record<string, string> = {
+  openai: 'https://api.openai.com/v1', claude: 'https://api.anthropic.com/v1', makersuite: 'https://generativelanguage.googleapis.com',
+  openrouter: 'https://openrouter.ai/api/v1', deepseek: 'https://api.deepseek.com/beta', mistralai: 'https://api.mistral.ai/v1', xai: 'https://api.x.ai/v1',
+  moonshot: 'https://api.moonshot.ai/v1', groq: 'https://api.groq.com/openai/v1', cohere: 'https://api.cohere.ai/v2', perplexity: 'https://api.perplexity.ai',
+  ai21: 'https://api.ai21.com/studio/v1', chutes: 'https://llm.chutes.ai/v1', electronhub: 'https://api.electronhub.ai/v1', nanogpt: 'https://nano-gpt.com/api/v1',
+  aimlapi: 'https://api.aimlapi.com/v1', fireworks: 'https://api.fireworks.ai/inference/v1',
+};
+/** 官方来源里，酒馆允许换地址的（酒馆叫「反向代理」）。换了地址，用的是填在代理里的密钥，不是存着的官方密钥 */
+export const PROXY_SOURCES = ['openai', 'claude', 'makersuite', 'deepseek', 'mistralai', 'xai', 'moonshot'];
+
+export const cleanUrl = (u: string): string => u.trim().replace(/\/+$/, '');
+
+/** 地址里给人看的那一段：api.example.com、192.168.1.20:5001。不是地址就原样返回 */
+export function hostOf(url: string | undefined): string {
+  const u = String(url ?? '').trim();
+  try { return new URL(u).host || u; } catch { return u; }
+}
+/** 两个地址是不是同一台服务器。填错、填空的不算同一台 */
+export function sameHost(a: string, b: string): boolean {
+  try { return new URL(a.trim()).origin === new URL(b.trim()).origin; } catch { return false; }
+}
+export const validUrl = (u: string): boolean => { try { return /^https?:$/.test(new URL(u.trim()).protocol); } catch { return false; } };
+/** 自己电脑、家里网络里的地址：多半不用密钥 */
+export function isLocal(url: string): boolean {
+  let h = '';
+  try { h = new URL(url.trim()).hostname; } catch { return false; }
+  return h === 'localhost' || h === '[::1]' || h.endsWith('.local') || (/^\d+(\.\d+){3}$/.test(h) && /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h));
+}
+
+export interface SavedConn { /** 聊天补全的来源；别的 API 类型是空的 */ source: string; url?: string; model?: string; key?: string; proxy?: string }
+
+/** 一份配置里存的连接。没存的、玩家选了不存的，都是 undefined */
+export function savedConn(p: Any, apiMap: Any): SavedConn {
+  const snap = p?.['custom-connection'];
+  const api = String(p?.api ?? '');
+  const entry = apiMap?.[api];
+  const source = p?.mode === 'tc' ? '' : String(entry?.source ?? (entry && entry.selected !== 'openai' ? '' : api));
+  const set = snap?.settings;
+  const key = snap?.credential?.id ?? p?.['secret-id'];
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+  return { source, url: str(set?.custom_url) ?? str(p?.['api-url']), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
+}
+
+export interface LiveConn { source: string; url: string; model: string; key: string; proxy: string }
+export type Diff = 'source' | 'url' | 'model' | 'key';
+
+/** 现在用的和配置里存的哪里不一样。配置里没存的不比 */
+export function connDiff(s: SavedConn, now: LiveConn): Diff[] {
+  if (!s.source) return [];
+  if (s.source !== now.source) return ['source'];
+  const out: Diff[] = [];
+  if (s.source === 'custom' && s.url !== undefined && cleanUrl(s.url) !== cleanUrl(now.url)) out.push('url');
+  else if (PROXY_SOURCES.includes(s.source) && s.proxy !== undefined && s.proxy !== now.proxy) out.push('url');
+  if (s.model !== undefined && s.model !== now.model) out.push('model');
+  // 用代理时酒馆不看存着的密钥
+  if (s.key !== undefined && s.key !== now.key && !(PROXY_SOURCES.includes(s.source) && now.proxy && now.proxy !== 'None')) out.push('key');
+  return out;
+}
+
+/** 配置里存的密钥已经被删掉了。secrets 是酒馆的密钥列表（没读到就不判断） */
+export function keyGone(s: SavedConn, secrets: Any): boolean {
+  if (!s.key || !secrets || typeof secrets !== 'object' || !Object.keys(secrets).length) return false;
+  return !Object.values(secrets).some((list) => Array.isArray(list) && list.some((x: Any) => x?.id === s.key));
+}
+
+export interface ProxyPreset { name: string; url: string; password: string }
+/**
+ * 改过的官方地址要存成酒馆的「代理预设」，不然连接配置记不住它。一样的已经有了就用那个；
+ * 名字用地址，重名就加 (2)：不能改已有的那个，别的配置可能在用。
+ */
+export function proxyFor(url: string, password: string, have: ProxyPreset[]): { name: string; exists: boolean } {
+  const u = cleanUrl(url);
+  const same = have.find((p) => p.name !== 'None' && cleanUrl(p.url ?? '') === u && (p.password ?? '') === password);
+  if (same) return { name: same.name, exists: true };
+  const base = hostOf(u) || u;
+  let name = base;
+  for (let i = 2; have.some((p) => p.name === name); i++) name = `${base} (${i})`;
+  return { name, exists: false };
+}

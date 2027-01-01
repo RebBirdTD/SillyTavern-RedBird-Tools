@@ -160,7 +160,8 @@ In the Three-column layout, the shortcuts in the left column open RedBird versio
 - **Extensions**: two tabs, **Extensions** and **Regex**. Turn extensions on or off, update them, open their settings, and keep notes. Regexes are listed in three sections: global, current preset and current card. For each one, choose where it applies, try it on sample text, and move it between global, a preset and a character card. To see which regexes changed a message, open the message's **⋯ › More › View regex changes**.
 - **Lorebook**: opens the current character's lorebook the first time you open the panel in a chat. Search, sort and filter entries, change an entry's trigger from the list, and edit several entries at once with **Manage**. With **Custom** sort, **Manage** also lets you drag entries into the order SillyTavern's own editor shows. **Global settings** covers scan depth, budget and recursion for every chat.
 - **Persona**: your personas on the left, the selected one on the right. Group personas in folders with **New › New folder**. Edit the name and description in place, then choose where it is used: locked to this chat, linked to characters, or global. When more than one applies, the order is chat, then character, then global.
-- **API**, **Settings** and **Background** keep SillyTavern's own controls, arranged in blocks. The API title bar shows whether you are connected.
+- **API**: the connection your chats use is at the top, with its status and model. Your other saved profiles are below; press **Use** to switch. They are SillyTavern's own Connection Profiles. Official addresses are filled in for OpenAI, Claude, Google AI Studio and others, and you can change them. When you change to a different address, you choose its key again, so the old key isn't sent there.
+- **Settings** and **Background** keep SillyTavern's own controls, arranged in blocks.
 
 ## Themes
 
