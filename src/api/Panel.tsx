@@ -159,7 +159,7 @@ function Current() {
         {chat && (on || live.model) && <Row k={t('模型')}><ModelPick /></Row>}
         {!chat && active.model && <Row k={t('模型')}><span class="rbt-api-text">{active.model}</span></Row>}
         {sel && <DiffBar p={sel.p} diff={sel.diff} />}
-        {!sel && profilesOn() && on && <div class="rbt-api-bar"><span>{t('可以直接聊天。保存为配置后，换到别的站还能换回来。')}</span><div class="rbt-api-acts"><Btn kind="primary" onClick={() => profileAct('create')}>{t('保存为配置')}</Btn></div></div>}
+        {!sel && profilesOn() && on && <div class="rbt-api-bar"><span>{t('可以直接聊天。保存为配置后，换了连接也能再换回来。')}</span><div class="rbt-api-acts"><Btn kind="primary" onClick={() => profileAct('create')}>{t('保存为配置')}</Btn></div></div>}
       </div>
     </section>
   );
@@ -234,7 +234,7 @@ function Form({ fresh }: { fresh: boolean }) {
   };
   const go = async () => {
     if (canEditUrl(source) && !validUrl(url) && (source === 'custom' || url.trim())) { setErr(t('请填写完整的地址，以 https:// 或 http:// 开头')); return; }
-    if (proxied ? !newKey.trim() && !sameProxy(url) && !isLocal(url) : !newKey.trim() && !chosen && (source === 'custom' ? keys.length > 0 : source !== 'pollinations')) { setErr(keys.length && !proxied ? t('请选择这个站的密钥，或者填一把新的') : t('请填写密钥')); return; }
+    if (proxied ? !newKey.trim() && !sameProxy(url) && !isLocal(url) : !newKey.trim() && !chosen && (source === 'custom' ? keys.length > 0 : source !== 'pollinations')) { setErr(keys.length && !proxied ? t('请选择这个地址的密钥，或者填一把新的') : t('请填写密钥')); return; }
     setErr(''); setSending(true);
     const d: Draft = { source, url, keyId: chosen?.id ?? '', newKey, fresh, model: source === 'custom' && model.trim() ? model : undefined };
     try { await connect(d); apiView.value = 'home'; } catch (e) { console.warn('[RedBird] could not connect', e); setErr(nativeError() || t('没有连接：密钥没有设置成功。请再试一次。')); } finally { setSending(false); }
@@ -242,8 +242,8 @@ function Form({ fresh }: { fresh: boolean }) {
 
   return (
     <div class="rbt-api-card">
-      <Row k={t('来源')}><Select title={t('来源')} value={source} onChange={changeSource} options={sourceOptions().map((o) => ({ ...o, sub: o.value === 'custom' ? t('中转站、自己电脑上的模型一般选这个') : undefined }))} />
-        {source === 'custom' && <small class="rbt-api-note">{t('中转站、自己电脑上的模型一般选这个')}</small>}</Row>
+      <Row k={t('来源')}><Select title={t('来源')} value={source} onChange={changeSource} options={sourceOptions().map((o) => ({ ...o, sub: o.value === 'custom' ? t('中转 API、自己电脑上的模型，一般选这个') : undefined }))} />
+        {source === 'custom' && <small class="rbt-api-note">{t('中转 API、自己电脑上的模型，一般选这个')}</small>}</Row>
       {own ? <p class="rbt-api-none">{t('在下面填写')}</p> : <>
         <Row k={t('地址')}>
           {sitesOf(source) ? <Select title={t('地址')} value={url} onChange={setUrl} options={Object.values(sitesOf(source).urls).map((u) => ({ value: u, label: u }))} />
@@ -253,7 +253,7 @@ function Form({ fresh }: { fresh: boolean }) {
         <Row k={t('密钥')} end={keys.length && !proxied ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
           {keys.length && !proxied ? <KeyPick keys={keys} keyId={keyId} newKey={newKey} onPick={(id) => { setErr(''); setKeyId(id); setNewKey(''); }} onNew={(v) => { setErr(''); setNewKey(v); setKeyId(''); }} />
             : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={proxied && sameProxy(url) ? t('已填写，留空则不变') : t('粘贴密钥')} onInput={(e) => { setErr(''); setNewKey(e.currentTarget.value); }} />}
-          {moved && !fresh && !proxied && keys.length > 0 && !chosen && !newKey && <small class="rbt-api-note">{t('地址换了，请选择这个站的密钥')}</small>}
+          {moved && !fresh && !proxied && keys.length > 0 && !chosen && !newKey && <small class="rbt-api-note">{t('地址换了，请选择对应的密钥')}</small>}
         </Row>
         {dirty ? source === 'custom' && <Row k={t('模型')}><TextInput autocomplete="off" spellcheck={false} aria-label={t('模型')} value={model} placeholder={t('连接后可以选，也可以直接填写')} onInput={(e) => setModelName(e.currentTarget.value)} /></Row>
           : <Row k={t('模型')}><ModelPick /></Row>}
@@ -295,7 +295,7 @@ function Advanced() {
       {chat && post && <>
         <FoldHead level="row" title={t('提示词后处理')} value={post.selectedOptions[0]?.textContent?.trim()} open={open} onToggle={() => setOpen(!open)} />
         {open && <div class="rbt-api-in"><Select title={t('提示词后处理')} value={post.value} options={[...post.options].map((o) => ({ value: o.value, label: o.textContent?.trim() ?? o.value }))}
-          onChange={(v) => { window.jQuery?.(post).val(v).trigger('change'); bump(); }} /><small class="rbt-api-note">{t('发送前把消息整理成对方接受的格式。站子报消息格式错误时再改。')}</small></div>}
+          onChange={(v) => { window.jQuery?.(post).val(v).trigger('change'); bump(); }} /><small class="rbt-api-note">{t('发送前把消息整理成 API 接受的格式。API 报消息格式错误时再改。')}</small></div>}
       </>}
       {chat && extra && usable(extra) && <button type="button" class="rbt-api-go" onClick={() => extra.click()}><span>{t('附加参数')}</span><small>{n ? t('{n} 项', { n }) : t('无')}</small><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
       {bind && ctx().mainApi === 'openai' && <CheckRow label={t('换预设时，API 和模型也跟着换')} detail={t('关闭后，换预设不会改变这里的连接')} checked={bind.checked} onChange={() => click(bind)} />}
