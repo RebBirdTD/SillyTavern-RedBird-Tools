@@ -110,7 +110,7 @@ function applyBodyClasses(): void {
   b.toggle('rbt-nav-open', navOpen.value);
   b.toggle('rbt-shell-lcollapsed', leftCollapsed.value && !compact.value);
   const c = ctx();
-  const home = (c.characterId === undefined || c.characterId === null) && !c.groupId && !inTempChat;
+  const home = (c.characterId === undefined || c.characterId === null) && !c.groupId && !inTempChat.value;
   b.toggle('rbt-home', home);
   homeActive.value = home;
   shellActive.value = shellOn.value;
@@ -637,7 +637,7 @@ function NavBar() {
         </button>
         <div class="rbt-nav-title">
           {open ? <OpeningWho w={open} /> : home ? (
-            <span class="rbt-nav-name">{inTempChat ? t('临时聊天') : t('首页')}</span>
+            <span class="rbt-nav-name">{inTempChat.value ? t('临时聊天') : t('首页')}</span>
           ) : (
             /* 点头像和名字：和多数聊天软件一样，打开这个角色（编辑角色）。名字下面一行灰字是现在的存档 */
             <button type="button" class="rbt-nav-who" title={t('编辑角色「{name}」', { name })} {...drawerButtonHandlers('characters')}>
@@ -675,7 +675,7 @@ function NavBar() {
       )}
       <div class="rbt-nav-title">
         {open ? <OpeningWho w={open} /> : home ? (
-          <span class="rbt-nav-name">{inTempChat ? t('临时聊天') : t('首页')}</span>
+          <span class="rbt-nav-name">{inTempChat.value ? t('临时聊天') : t('首页')}</span>
         ) : (
           <>
             {/* 点头像和名字：打开编辑角色（和手机一样） */}

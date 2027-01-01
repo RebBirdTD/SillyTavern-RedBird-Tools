@@ -20,7 +20,7 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 **Preset › Prompts**
 
-- A group that is turned off now shows “0/26” and “2 back on when enabled”, so the groups add up to the “On” count at the top. Before, it still said “2/26”, as if it hadn't been turned off.
+- A group that is turned off now shows “0/26” and “Restores 2”, so the groups add up to the “On” count at the top. Before, it still said “2/26”, as if it hadn't been turned off.
 - When you edit a preset with no chat open, the bar at the bottom says “Applies when you chat”. Before, it said “Active in chat” there too.
 
 **Extensions · Regex**

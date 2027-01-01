@@ -2423,7 +2423,7 @@
   "{n} 处改动": "{n} {n|change|changes}",
   "聊天中已生效": "Active in chat",
   "下次聊天时生效": "Applies when you chat",
-  "开启后恢复 {n} 条": "{n} back on when enabled",
+  "开启后恢复 {n} 条": "Restores {n}",
   "不显示，也不发给 AI": "Hidden and not sent to the AI",
   "不显示": "Hidden",
   "保存到预设": "Save to preset",
