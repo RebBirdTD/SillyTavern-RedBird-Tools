@@ -91,17 +91,19 @@ function OwnModel({ value, onUse }: { value: string; onUse: (m: string) => void 
 
 /** 「文本补全」的 OpenRouter：同名的来源靠类型分开 */
 const kind = (type: string, label: string): string => (typeLabel(type) === label ? `「${label}」` : t('「{type}」的 {source}', { type: typeLabel(type), source: label }));
+/** 更新配置的后果，写在按钮旁边：原来存的没有了，连预设一起 */
+const overwrites = (p: Profile): string => (p.preset && !(p.raw.exclude ?? []).includes('preset') ? t('更新配置会用当前的连接和预设，覆盖它原来存的') : t('更新配置会用当前的连接，覆盖它原来存的'));
 /** 存的密钥已经删除了：换过去多半连不上，先问 */
-const askGone = async (p: Profile, title: string, ok: string): Promise<boolean> => !p.gone || await confirmBox(title, t('它存的密钥已经删除了。'), t('换过去以后，请在「设置」里重新选择密钥。'), ok);
-const reload = async (p: Profile): Promise<void> => { if (await askGone(p, t('重新载入「{name}」？', { name: p.name }), t('重新载入'))) await useProfile(p.id); };
+const askGone = async (p: Profile, title: string, ok: string): Promise<boolean> => !p.gone || await confirmBox(title, t('它存的密钥已删除。'), t('换过去后可能连不上，需要在「设置」里重新选择密钥。'), ok);
+const reload = async (p: Profile): Promise<void> => { if (await askGone(p, t('换回「{name}」里存的设置？', { name: p.name }), t('换回配置'))) await useProfile(p.id); };
 
 /** 现在用的和选着的配置不一样：写清楚差在哪，给两个方向 */
 function DiffBar({ p, diff }: { p: Profile; diff: string[] }) {
   if (connecting.value || switching.value) return null;
-  const withPreset = p.preset && !(p.raw.exclude ?? []).includes('preset') && <small>{t('更新时，当前的预设也会存进去')}</small>;
+  const withPreset = <small>{overwrites(p)}</small>;
   // 现在的连接好好的，只是存着的那份缺了密钥：不是报错，更新一下就好
   if (p.gone && apiConnected()) return (
-    <div class="rbt-api-bar"><span>{t('配置「{name}」里存的密钥已删除，当前连接不受影响。点「更新配置」，改存当前的连接。', { name: p.name })}{withPreset}</span>
+    <div class="rbt-api-bar"><span>{t('配置「{name}」里存的密钥已删除，当前连接不受影响。', { name: p.name })}{withPreset}</span>
       <div class="rbt-api-acts"><Btn onClick={() => profileAct('update')}>{t('更新配置')}</Btn></div></div>
   );
   if (!diff.length) return null;
@@ -112,7 +114,7 @@ function DiffBar({ p, diff }: { p: Profile; diff: string[] }) {
     : t('{what}和「{name}」里存的不一样', { name: p.name, what: diff.map((d) => ({ source: t('来源'), url: t('地址'), key: t('密钥'), model: t('模型') }[d])).join(t('、')) });
   return (
     <div class="rbt-api-bar"><span>{text}{withPreset}</span>
-      <div class="rbt-api-acts"><Btn onClick={() => profileAct('update')}>{t('更新配置')}</Btn><Btn onClick={() => void reload(p)}>{t('重新载入')}</Btn></div></div>
+      <div class="rbt-api-acts"><Btn onClick={() => profileAct('update')}>{t('更新配置')}</Btn><Btn onClick={() => void reload(p)}>{t('换回配置')}</Btn></div></div>
   );
 }
 
@@ -139,8 +141,8 @@ function Current() {
           <Btn onClick={() => { apiView.value = 'settings'; }}>{t('设置')}</Btn>
           {sel && <MoreMenu title={sel.p.name} disabled={busy} items={[
             { icon: 'fa-floppy-disk', text: t('更新配置'), sub: t('把当前的设置存进「{name}」', { name: sel.p.name }), onClick: () => profileAct('update') },
-            { icon: 'fa-rotate-right', text: t('重新载入'), sub: t('换回「{name}」里存的设置', { name: sel.p.name }), onClick: () => void reload(sel.p) },
-            { icon: 'fa-pen', text: t('改名字和存哪些内容'), next: true, onClick: () => profileAct('edit') },
+            { icon: 'fa-rotate-right', text: t('换回配置'), sub: t('放弃当前的改动，换回「{name}」里存的设置', { name: sel.p.name }), onClick: () => void reload(sel.p) },
+            { icon: 'fa-pen', text: t('重命名，选择保存哪些内容'), next: true, onClick: () => profileAct('edit') },
             { icon: 'fa-copy', text: t('另存为新配置'), next: true, onClick: () => profileAct('create') },
             { icon: 'fa-link-slash', text: t('不使用配置'), sub: t('当前的设置不变'), onClick: () => void useProfile('') },
             { icon: 'fa-trash-can', text: t('删除配置'), danger: true, next: true, onClick: () => profileAct('delete') },
@@ -153,7 +155,7 @@ function Current() {
           {lastFailed.value && <Btn onClick={() => { apiView.value = 'settings'; }}>{t('检查设置')}</Btn>}
         </div>}
         {on && !busy && chat && connState().unchecked && <div class="rbt-api-acts"><Btn onClick={testMessage}>{t('发送测试消息')}</Btn><small class="rbt-api-note">{t('会产生一次请求，可能收费')}</small></div>}
-        {sel?.p.gone && !on && !busy && <p class="rbt-api-st bad"><i class="fa-solid fa-circle-exclamation" aria-hidden="true" />{t('「{name}」里存的密钥已经删除了，请在「设置」里重新选择', { name: sel.p.name })}</p>}
+        {sel?.p.gone && !on && !busy && <p class="rbt-api-st bad"><i class="fa-solid fa-circle-exclamation" aria-hidden="true" />{t('「{name}」里存的密钥已删除，请在「设置」里重新选择', { name: sel.p.name })}</p>}
         {chat && (on || live.model) && <Row k={t('模型')}><ModelPick /></Row>}
         {!chat && active.model && <Row k={t('模型')}><span class="rbt-api-text">{active.model}</span></Row>}
         {sel && <DiffBar p={sel.p} diff={sel.diff} />}
@@ -167,7 +169,7 @@ async function pickProfile(p: Profile): Promise<void> {
   if (!await askGone(p, t('使用「{name}」？', { name: p.name }), t('使用'))) return;
   const sel = selectedProfile();
   // 选着的配置存的是别的站，等于现在这个没有保存
-  if (!p.gone && (!sel || sel.diff.includes('source') || sel.diff.includes('url')) && apiConnected() && !await confirmBox(t('使用「{name}」？', { name: p.name }), t('当前连接还没有保存为配置。'), t('换过去以后要回来，需要重新填写地址和选择模型。'), t('使用'))) return;
+  if (!p.gone && (!sel || sel.diff.includes('source') || sel.diff.includes('url')) && apiConnected() && !await confirmBox(t('使用「{name}」？', { name: p.name }), t('当前连接还没有保存为配置。'), t('换走后想换回来，要重新填写地址、选择模型。'), t('使用'))) return;
   await useProfile(p.id);
 }
 
@@ -269,7 +271,7 @@ function Form({ fresh }: { fresh: boolean }) {
 function KeyPick({ keys, keyId, newKey, onPick, onNew }: { keys: ReturnType<typeof keysOf>; keyId: string; newKey: string; onPick: (id: string) => void; onNew: (v: string) => void }) {
   const [typing, setTyping] = useState(false);
   if (typing) return <div class="rbt-api-typed"><TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={t('粘贴密钥')} onInput={(e) => onNew(e.currentTarget.value)} />
-    <Btn onClick={() => { setTyping(false); onPick(''); }}>{t('选已保存的')}</Btn></div>;
+    <Btn onClick={() => { setTyping(false); onPick(''); }}>{t('选择已保存的密钥')}</Btn></div>;
   return <Select title={t('密钥')} value={keyId} placeholder={t('选择密钥')} onChange={(v) => { if (v === '+') { setTyping(true); onNew(''); } else onPick(v); }}
     options={[...keys.map((k) => ({ value: k.id, label: `${k.label || t('未命名')}${k.tail ? ` · ${t('尾号 {tail}', { tail: k.tail })}` : ''}` })), { value: '+', label: t('填一把新的密钥') }]} />;
 }
@@ -307,14 +309,13 @@ function SavedCard() {
   followSt();
   const sel = selectedProfile();
   if (!profilesOn()) return null;
-  const skip = (sel?.p.raw.exclude ?? []) as string[];
   return (
     <div class="rbt-api-card">
       <h3>{sel ? t('配置「{name}」', { name: sel.p.name }) : t('配置')}</h3>
       {!!sel?.diff.length && <small class="rbt-api-note">{t('上面的设置和存着的不一样。')}</small>}
-      <small class="rbt-api-note">{!sel ? t('存下来，以后可以直接换回来。') : skip.includes('preset') || !sel.p.preset ? t('更新后，下次使用它就是现在这样。') : t('更新时，当前的预设也会存进去')}</small>
+      <small class="rbt-api-note">{!sel ? t('存下来，以后可以直接换回来。') : overwrites(sel.p)}</small>
       <div class="rbt-api-acts">
-        {sel && <><Btn onClick={() => profileAct('update')}>{t('更新配置')}</Btn><Btn onClick={() => void reload(sel.p)}>{t('重新载入')}</Btn></>}
+        {sel && <><Btn onClick={() => profileAct('update')}>{t('更新配置')}</Btn><Btn onClick={() => void reload(sel.p)}>{t('换回配置')}</Btn></>}
         <Btn onClick={() => profileAct('create')}>{sel ? t('另存为新配置') : t('保存为配置')}</Btn>
       </div>
     </div>
@@ -333,8 +334,8 @@ export function ApiPage() {
     <div class="rbt-api">
       {!(first && v === 'home') && <Btn kind="quiet" class="rbt-api-back" onClick={() => { apiView.value = 'home'; }}><i class="fa-solid fa-chevron-left" aria-hidden="true" /> API</Btn>}
       <div class="rbt-api-head"><h2>{first ? t('连接一个 AI 模型') : v === 'new' ? t('新建连接') : t('连接设置')}</h2>
-        <p>{first ? t('酒馆自己不带模型，连接以后才能聊天。') : v !== 'new' ? t('改好以后点「连接」，聊天就会用它。')
-          : unsaved ? t('连接后，聊天会改用新填的这个。当前连接还没有保存，换掉以后要重新填写。') : sel ? t('连接后，聊天会改用新填的这个。「{name}」已经存好，随时可以换回去。', { name: sel.p.name }) : t('连接后，聊天会改用新填的这个。')}</p>
+        <p>{first ? t('酒馆自己不带模型，连接以后才能聊天。') : v !== 'new' ? t('修改来源、地址或密钥后，点「连接」才会生效。')
+          : unsaved ? t('连接后，聊天会使用这个新连接。当前连接还没有保存，想换回来要重新填写。') : sel ? t('连接后，聊天会使用这个新连接。「{name}」已保存，随时可以换回。', { name: sel.p.name }) : t('连接后，聊天会使用这个新连接。')}</p>
         {unsaved && <div class="rbt-api-acts"><Btn onClick={() => profileAct(sel ? 'update' : 'create')}>{sel ? t('更新配置「{name}」', { name: sel.p.name }) : t('先保存当前连接')}</Btn></div>}
       </div>
       <Form key={v + String(first)} fresh={fresh} />
