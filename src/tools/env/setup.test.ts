@@ -160,6 +160,13 @@ describe('在角色档案里改回全局', () => {
     expect(Object.keys((h.store.baseline as { items: object }).items)).toEqual(['preset']);
   });
 
+  it('同上，全局模型是空的：不换，原来的记录留着', async () => {
+    Object.assign(h.live, { preset: 'A', model: A1 });
+    h.store.baseline = { avatar: 'a.png', items: { preset: { before: 'G', after: 'A' }, model: { before: null, after: A1 } } };
+    await setCardItem('a.png', 'A卡', 'preset', 'B');
+    expect(Object.keys((h.store.baseline as { items: object }).items)).toEqual(['preset', 'model']);
+  });
+
   it('同上，模型没换回去：原来的全局模型还记着', async () => {
     Object.assign(h.live, { preset: 'A', model: A1, failModel: true });
     h.store.baseline = { avatar: 'a.png', items: { preset: { before: 'G', after: 'A' }, model: { before: G, after: A1 } } };

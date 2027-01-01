@@ -44,14 +44,17 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
             const run = shown.slice(i, end < 0 ? undefined : end) as OneUnit[];
             return <div key={u.item.p.identifier} class="rbt-ps-ones" role="presentation">{run.map((x) => row(x.item))}</div>;
           }
+          // 条数按整组算，搜索、筛选时也不变（和编辑页一样）
+          const all = units.flatMap((x) => (x.kind === 'group' && x.g.id === u.g.id ? x.items : []));
+          const nOnes = all.filter((x) => x.on).length;
           const id = `g:${u.g.id}`; const yes = searching || open.has(id);
           return (
             <div key={id} class="rbt-ps-wrap" role="presentation">
               <div class={`rbt-ps-group ${yes ? 'open' : ''} ${u.g.enabled === false ? 'off' : ''}`} role="listitem">
                 <button type="button" class="rbt-ps-fold" disabled={searching} aria-expanded={yes} onClick={() => flip(id)}>
                   <span class="rbt-ps-gname">{u.g.name || t('（没有名字）')}</span>
-                  <span class="rbt-ps-n">{u.g.enabled === false ? 0 : u.items.filter((x) => x.on).length}/{u.items.length}</span>
-                  {u.g.enabled === false && u.items.some((x) => x.on) && <span class="rbt-ps-sub">{t('开启后恢复 {n} 条', { n: u.items.filter((x) => x.on).length })}</span>}
+                  <span class="rbt-ps-n">{u.g.enabled === false ? 0 : nOnes}/{all.length}</span>
+                  {u.g.enabled === false && nOnes > 0 && <span class="rbt-ps-sub">{t('开启后恢复 {n} 条', { n: nOnes })}</span>}
                 </button>
                 <Chev open={yes} disabled={searching} onClick={() => flip(id)} />
               </div>

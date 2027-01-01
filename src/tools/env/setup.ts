@@ -376,7 +376,8 @@ async function applyCardItem(avatar: string, key: string, value: unknown): Promi
   const m = key === 'preset' ? modelFor(avatar, String(value)) : undefined;
   if (m) changes.model = m;
   // 这个预设没绑定模型：换回全局模型，不然上一个预设绑定的会留着，酒馆也可能按预设里存的换
-  const back = key === 'preset' && !m && modelsApply();
+  // 全局模型是空的（自定义 API 没填模型名）：没有可换回的，原来的记录留着
+  const back = key === 'preset' && !m && modelsApply() && globalValue('model') != null;
   if (back) changes.model = globalValue('model');
   await wear(avatar, changes, { quiet: true });
   if (back) dropPaid(['model']);
