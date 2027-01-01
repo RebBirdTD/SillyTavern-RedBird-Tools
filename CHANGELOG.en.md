@@ -13,6 +13,10 @@ What's new, changed and fixed in each version, newest first. English entries sta
 - When you change to a different server's URL, you choose its key again. The old key isn't sent there.
 - To use SillyTavern's own panel, press **Classic UI** in the title bar.
 
+**Global Toolbox › Character page**
+
+- The character's avatar and name stay at the top as you scroll, so you can always see which card you're editing. When you open a character from another tab, such as API or Personas, the **Characters** tab is highlighted.
+
 **Global Toolbox on phones**
 
 - An arrow at the right of the tab bar shows all tabs at once, so you don't need to scroll sideways.
