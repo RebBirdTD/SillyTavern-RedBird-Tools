@@ -46,7 +46,7 @@ const MODEL_FIELD: Record<string, string> = { makersuite: 'google_model' };
  * 现在选的模型名。依次试：酒馆的读取函数 → 设置里对应的字段 → API 面板上显示的值。
  * 有用户反馈 API 连着却显示「没选模型」：只靠一种读法时，读不到就是空的。
  */
-function modelName(s: Any): string {
+export function modelName(s: Any): string {
   const tries: (() => unknown)[] = [
     () => loaded.openai?.getChatCompletionModel?.(s),
     () => ctx().getChatCompletionModel?.(),
@@ -236,6 +236,8 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
   // exact model is in the list. Model lists load asynchronously after an API change: try a few times.
   for (let i = 0; providerOk && i < 8; i++) {
     if (hasModelOption(m)) {
+      // 换 API 时已经带着对的模型：不用再选。「没选模型」的 OpenRouter 再选一次会选不上，又被当成没换成
+      if (sameModel(currentModel(), m)) return true;
       await runSlash(`/model quiet=true ${slashQuote(m.model)}`);
       if (sameModel(currentModel(), m)) return true;
       break;
@@ -313,7 +315,27 @@ export function installModelGuard(): void {
       const now = currentModel();
       // 这个预设绑定了某个 API：酒馆只换来源和模型，地址和密钥在这里接着换
       const own = presetBindsConnection() ? presetConnection(String(c.getPresetManager?.('openai')?.getSelectedPresetName?.() ?? '')) : null;
-      if (own?.profile && !sameModel(own, now)) { void withoutModelGuard(() => setModel(own)); return; }
+      const s = settings();
+      if (own?.profile) {
+        // 连着换几个有绑定的预设时，记着的还是最开始那个
+        const kept = s.beforePresetApi;
+        s.beforePresetApi = { was: kept && sameModel(kept.own, prev) ? kept.was : prev, own };
+        c.saveSettingsDebounced();
+        if (!sameModel(own, now)) void withoutModelGuard(() => setModel(own));
+        return;
+      }
+      const back = s.beforePresetApi;
+      if (back) {
+        s.beforePresetApi = null;
+        c.saveSettingsDebounced();
+        // 这个预设没写用什么 API，换以前用的还是上一个预设绑定的：换回原来的。中途玩家自己换过 API 的，不动
+        if (!own?.source && sameModel(back.own, prev)) {
+          void withoutModelGuard(() => setModel(back.was)).then((ok) => {
+            if (!ok) toast('error', t('没能换回 {model}。请在「API 设置」里选一个模型。', { model: modelLabel(back.was) }), t('模型'));
+          });
+          return;
+        }
+      }
       if (sameModel(prev, now)) return;
       // 预设里没存模型 → 模型被清空，没法聊天，没人想要这个结果：直接换回原来的，说一声
       if (!now?.model) {

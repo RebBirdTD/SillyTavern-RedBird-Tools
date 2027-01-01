@@ -318,6 +318,8 @@ export interface RbtSettings {
   autoImportWorld: boolean;
   /** Author + links per preset name. */
   presetInfo: Record<string, SourceRecord>;
+  /** 换到绑定了 API 的预设以前用的 API；换到没绑定的预设时换回它。own = 那个预设绑定的 */
+  beforePresetApi?: { was: ModelChoice; own: ModelChoice } | null;
   /** Author + links per plugin folder name (on top of what its manifest says). */
   pluginInfo: Record<string, SourceRecord>;
   /** Author + links + series per worldbook name. */

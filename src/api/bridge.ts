@@ -6,7 +6,7 @@ import { signal } from '@preact/signals';
 import type { ModelChoice } from '../core/cards';
 import { cleanUrl, connDiff, freeName, hostOf, keyGone, OFFICIAL_URL, PROXY_SOURCES, proxyFor, sameConn, savedConn, type LiveConn, type SavedConn } from '../core/apiProfile';
 import { ctx, loaded, runSlash, saveSettings, slashQuote, stModule, type Any } from '../st/st';
-import { apiConnected, currentModel, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
+import { apiConnected, modelName, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
 
 /** 酒馆那边有变化就加一，界面跟着重画 */
 export const apiTick = signal(0);
@@ -116,7 +116,8 @@ export function urlNow(source: string): string {
   if (site) return site.urls[String(oai()[site.field])] ?? Object.values(site.urls)[0];
   return (PROXY_SOURCES.includes(source) && oai().reverse_proxy) || OFFICIAL_URL[source] || '';
 }
-const modelNow = (): string => { try { return String(loaded.openai?.getChatCompletionModel?.(oai()) ?? '') || (currentModel()?.model ?? ''); } catch { return ''; } };
+/** 不能用 currentModel()：它会回头问「现在是哪个 API」，两边互相调用，网页就卡死了（OpenRouter 没选模型时，酒馆的读取函数返回空的） */
+const modelNow = (): string => modelName(oai());
 export function liveConn(): LiveConn {
   const source = String(oai().chat_completion_source ?? '');
   return { source, url: urlNow(source), model: modelNow(), key: keyNow(source), proxy: proxyNow() };
@@ -431,10 +432,15 @@ export async function tryConnect(d: Draft): Promise<{ ok: boolean; back: string;
   why ||= nativeError();
   tried = { key, ids: d.newKey.trim() ? keysOf(d.source).filter((k) => !had.has(k.id)).map((k) => k.id) : [], proxies: (loaded.openai?.proxies ?? []).map((x: Any) => String(x.name)).filter((n: string) => !hadProxy.has(n)) };
   if (!was.on) { lastFailed.value = true; return { ok, back: '', why }; }
-  try { await backTo(was); await settled(); } catch (e) { console.warn('[RedBird] could not go back to the previous API', e); }
+  try {
+    await backTo(was);
+    await settled();
+    // 换回去的来源用不到代理时，刚填的假地址还选着：也选回原来的。这时来源已经换回来了，不会拿密钥去连错的地址
+    if (was.conn.proxy && proxyNow() !== was.conn.proxy) { put('#openai_proxy_preset', was.conn.proxy, 'change'); await settled(); }
+  } catch (e) { console.warn('[RedBird] could not go back to the previous API', e); }
   await dropTried();
   bump();
-  return { ok, back: apiConnected() ? rawOf(was.id)?.name ?? (was.main === 'openai' ? hostOf(was.conn.url) || sourceLabel(was.conn.source) : typeLabel(was.main)) : '', why };
+  return { ok, back: apiConnected() ? rawOf(was.id)?.name ?? (was.main === 'openai' ? (was.conn.source === 'custom' || usesProxy(was.conn) ? hostOf(was.conn.url) : '') || sourceLabel(was.conn.source) : typeLabel(was.main)) : '', why };
 }
 
 // -------------------------------------------------- 绑定：哪个 API ---
