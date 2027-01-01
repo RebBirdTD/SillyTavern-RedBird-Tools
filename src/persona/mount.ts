@@ -47,7 +47,7 @@ function slot(cls: string, place: (head: HTMLElement, el: HTMLElement) => void):
 
 function ModeSwitch() {
   const red = peMode.value === 'red';
-  return h(ModeBtn, { red, title: red ? t('酒馆原来的人设面板。别的扩展对人设面板的改动在这里') : t('换回红鸟版人设面板'), onClick: () => setPeMode(red ? 'st' : 'red') });
+  return h(ModeBtn, { red, title: red ? t('酒馆原来的人设面板。别的插件对人设面板的改动在这里') : t('换回红鸟版人设面板'), onClick: () => setPeMode(red ? 'st' : 'red') });
 }
 
 function Root() {

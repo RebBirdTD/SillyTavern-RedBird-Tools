@@ -33,7 +33,7 @@ export const DRAWERS: DrawerDef[] = [
   { key: 'preset', id: 'left-nav-panel', holder: 'ai-config-button', label: t('预设'), icon: 'fa-sliders', size: 'wide' },
   { key: 'api', id: 'rm_api_block', holder: 'sys-settings-button', label: 'API', icon: 'fa-plug', size: 'form' },
   { key: 'persona', id: 'PersonaManagement', holder: 'persona-management-button', label: t('人设'), icon: 'fa-face-smile', size: 'wide' },
-  { key: 'extensions', id: 'rm_extensions_block', holder: 'extensions-settings-button', label: t('扩展·正则'), icon: 'fa-cubes', size: 'wide' },
+  { key: 'extensions', id: 'rm_extensions_block', holder: 'extensions-settings-button', label: t('插件·正则'), icon: 'fa-cubes', size: 'wide' },
   { key: 'settings', id: 'user-settings-block', holder: 'user-settings-button', label: t('设置'), icon: 'fa-user-cog', size: 'wide' },
   { key: 'backgrounds', id: 'Backgrounds', holder: 'backgrounds-button', label: t('背景'), icon: 'fa-panorama', size: 'wide' },
   { key: 'formatting', id: 'AdvancedFormatting', holder: 'advanced-formatting-button', label: t('格式化'), icon: 'fa-font', size: 'wide' },
@@ -350,7 +350,7 @@ function describe(holder: HTMLElement, toggle: HTMLElement): { label: string; ic
   const iconEl = toggle.querySelector<HTMLElement>('[class*="fa-"]') ?? (toggle.className.includes('fa-') ? toggle : null);
   const icon = iconEl ? [...iconEl.classList].find((c) => c.startsWith('fa-') && !FA_SKIP.test(c)) ?? 'fa-puzzle-piece' : 'fa-puzzle-piece';
   const img = toggle.querySelector('img')?.getAttribute('src') ?? undefined;
-  const raw = iconEl?.getAttribute('title') || toggle.getAttribute('title') || iconEl?.getAttribute('aria-label') || toggle.textContent?.trim() || holder.id || t('扩展@@类型');
+  const raw = iconEl?.getAttribute('title') || toggle.getAttribute('title') || iconEl?.getAttribute('aria-label') || toggle.textContent?.trim() || holder.id || t('插件@@类型');
   return { label: raw.trim().slice(0, 12), icon, img };
 }
 

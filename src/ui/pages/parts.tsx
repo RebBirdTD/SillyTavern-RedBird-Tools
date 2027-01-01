@@ -172,7 +172,7 @@ function NotesForm({ kind, id, sub, startEditing, onDone }: NotesProps) {
         <div class="rbt-notes-edit">
           <label class="rbt-field">
             <span class="rbt-field-label">{t('作者')}</span>
-            <TextInput  placeholder={v.autoAuthor ? t('{name}（扩展自带，可改）', { name: v.autoAuthor }) : t('作者名字')} value={author} onInput={(e) => setAuthor((e.currentTarget as HTMLInputElement).value)} />
+            <TextInput  placeholder={v.autoAuthor ? t('{name}（插件自带，可改）', { name: v.autoAuthor }) : t('作者名字')} value={author} onInput={(e) => setAuthor((e.currentTarget as HTMLInputElement).value)} />
           </label>
           <div class="rbt-field">
             <LongField title={t('备注')} head={<span class="rbt-field-label">{t('备注')}</span>} rows={5} placeholder={t('链接、这一版改了什么、怎么用……想记什么都行')} value={notes} onInput={setNotes} />
@@ -474,7 +474,7 @@ export function ExtSection({ info, bare }: { info: CardInfo; bare?: boolean }) {
   };
   // 角色档案的「插件」一块（收起 / 展开）里只要内容；全局工具箱的卡详情还是一整块
   const Wrap = ({ children }: { children: ComponentChildren }) => (bare ? <div class="rbt-fold-list">{children}</div>
-    : <Section title={t('需要的扩展')} actions={<OpenBtn label={t('扩展设置')} title={t('打开酒馆的扩展面板，安装和设置扩展')} onClick={() => openDrawer('extensions')} />}>{children}</Section>);
+    : <Section title={t('需要的插件')} actions={<OpenBtn label={t('插件设置')} title={t('打开酒馆的插件面板，安装和设置插件')} onClick={() => openDrawer('extensions')} />}>{children}</Section>);
   return (
     <Wrap>
       {list.map((l, i) => {
@@ -494,13 +494,13 @@ export function ExtSection({ info, bare }: { info: CardInfo; bare?: boolean }) {
         );
       })}
       <div class="rbt-form-row">
-        <Select title={t('添加需要的扩展')} value={pick} placeholder={t('添加需要的扩展')} onChange={setPick}
-          options={[...installed.filter((e) => !listed.has(e.id)).map((e) => ({ value: e.id, label: e.enabled ? e.name : t('{name}（未启用）', { name: e.name }) })), { value: '__other', label: t('没装的扩展（手动填写）') }]} />
+        <Select title={t('添加需要的插件')} value={pick} placeholder={t('添加需要的插件')} onChange={setPick}
+          options={[...installed.filter((e) => !listed.has(e.id)).map((e) => ({ value: e.id, label: e.enabled ? e.name : t('{name}（未启用）', { name: e.name }) })), { value: '__other', label: t('没装的插件（手动填写）') }]} />
         {pick && pick !== '__other' && <Btn onClick={add}>{t('添加')}</Btn>}
       </div>
       {pick === '__other' && (
         <div class="rbt-form-row">
-          <TextInput class="rbt-w-label" placeholder={t('扩展名')} value={name} onInput={(e) => setName(inputValue(e))} />
+          <TextInput class="rbt-w-label" placeholder={t('插件名')} value={name} onInput={(e) => setName(inputValue(e))} />
           <TextInput  placeholder={t('安装地址（选填）')} value={url} onInput={(e) => setUrl(inputValue(e))} />
           <Btn disabled={!name.trim()} onClick={add}>{t('添加')}</Btn>
         </div>

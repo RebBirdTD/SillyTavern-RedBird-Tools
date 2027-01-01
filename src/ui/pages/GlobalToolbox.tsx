@@ -856,7 +856,7 @@ function BackupPage() {
     <div class="rbt-page">
       <div class="rbt-page-cols">
         <div class="rbt-page-group">
-          <Section title={t('导出和导入')} hint={t('把角色档案，以及预设、世界书和扩展的备注存成文件，用于备份或换电脑。合并时保留较新的记录。')}>
+          <Section title={t('导出和导入')} hint={t('把角色档案，以及预设、世界书和插件的备注存成文件，用于备份或换电脑。合并时保留较新的记录。')}>
             <div class="rbt-row">
               <Btn kind="primary" onClick={() => exportArchive()}>{t('导出')}</Btn>
               <Btn onClick={() => pickFile('merge')}>{t('导入并合并')}</Btn>

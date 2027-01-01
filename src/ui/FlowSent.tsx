@@ -28,7 +28,7 @@ import { openExtensionBox, openScriptManager } from './pages/GlobalPage';
 import { tok } from './FlowRound';
 
 export const PART_NAME: Record<Part, string> = {
-  chat: t('聊天记录'), preset: t('预设'), character: t('角色卡'), persona: t('用户人设'), wi: t('世界书'), extension: t('扩展插入'), other: t('其他'),
+  chat: t('聊天记录'), preset: t('预设'), character: t('角色卡'), persona: t('用户人设'), wi: t('世界书'), extension: t('插件插入'), other: t('其他'),
 };
 
 const PLACE: Record<number, string> = {
@@ -107,7 +107,7 @@ function face(items: SentItem[], { cap, who }: Round): { name: string; kind: str
       if (!s) return { name: src && label.includes(src) ? src : label, kind: PART_NAME.extension, icon };
       if (s.kind === 'st') return { name: s.name, kind: t('酒馆自带'), icon: s.icon };
       if (s.kind === 'none') return { name: s.name, kind: t('未识别来源'), icon: PART_ICON.other };
-      return { name: s.name, kind: s.kind === 'ext' ? t('扩展@@类型') : t('脚本@@类型'), icon: s.kind === 'ext' ? icon : 'fa-scroll' };
+      return { name: s.name, kind: s.kind === 'ext' ? t('插件@@类型') : t('脚本@@类型'), icon: s.kind === 'ext' ? icon : 'fa-scroll' };
     }
     default: return { name: label, kind: label === t('未识别') ? '' : t('未识别来源'), icon };
   }
@@ -122,7 +122,7 @@ function linkOf(it: SentItem, { cap, who }: Round, whole = false): { text: strin
   }
   const s = it.src ? who.get(it.src) : undefined;
   if (s?.kind === 'st') return { text: t('设置'), go: () => (s.box === '#option_toggle_AN' ? document.querySelector<HTMLElement>(s.box)?.click() : openExtensionBox(s.box)) };
-  if (s?.kind === 'ext') return { text: t('查看扩展'), go: () => (ownPanel() ? showExtension(`third-party/${s.ext}`) : openDrawer('extensions')) };
+  if (s?.kind === 'ext') return { text: t('查看插件'), go: () => (ownPanel() ? showExtension(`third-party/${s.ext}`) : openDrawer('extensions')) };
   if (s?.kind === 'script') return { text: t('脚本面板'), go: openScriptManager };
   return null;
 }

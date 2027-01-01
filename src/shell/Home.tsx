@@ -530,7 +530,7 @@ export function HomeGallery() {
         <div class="rbt-home-note rbt-home-api"><span>{t('还没连上 API，AI 不能回复。')}</span><Btn onClick={() => openDrawer('api')}>{t('API 设置')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div>
       )}
       {filter === 'problem' && (!kind || kind === 'cards') && (
-        <div class="rbt-home-note">{t('这些卡缺扩展或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
+        <div class="rbt-home-note">{t('这些卡缺插件或世界书文件，打开卡也补不上。点进去，在「聊天工具箱 › 角色档案」里看缺什么。')}</div>
       )}
       {outer && !listing && !managing && folders.length > 0 && <FolderStrip folders={folders} box={mainRef} onOpen={(id) => go(id)} onAll={() => go(ALL_FOLDERS)} />}
       {listing ? <FolderGrid folders={folders.filter((f) => matchSearch(q, f.name))} onOpen={(id) => go(id, ALL_FOLDERS)} /> : <>

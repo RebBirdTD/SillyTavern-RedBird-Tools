@@ -28,7 +28,7 @@ const inCodeOf = (code: Code) => (n: string) => code.some(([, w]) => w.has(n));
 const pathLater = async (el: Element) => pathOf(el, inCodeOf(await readCode([labelsOf(el)])));
 
 function kindOf(s: Source): { icon: string; text: string } {
-  if (s.kind === 'ext') return { icon: 'fa-puzzle-piece', text: t('扩展@@类型') };
+  if (s.kind === 'ext') return { icon: 'fa-puzzle-piece', text: t('插件@@类型') };
   const where = { global: t('全局'), preset: t('预设'), character: t('角色卡'), card: t('角色卡') }[s.kind === 'script' ? s.group.kind : s.scope];
   return s.kind === 'script' ? { icon: 'fa-scroll', text: `${t('脚本@@类型')} · ${where}` } : { icon: 'fa-asterisk', text: `${t('正则')} · ${where}` };
 }
@@ -42,7 +42,7 @@ function openSettings(s: Source): void {
 
 async function turnOff(s: Source): Promise<void> {
   if (s.kind === 'ext') {
-    if (await confirmText(t('停用「{name}」？', { name: s.name }), t('这个扩展的所有功能都会关闭，页面会刷新。可以在扩展面板里重新启用。'), t('停用'))) await loaded.extensions.disableExtension(s.key);
+    if (await confirmText(t('停用「{name}」？', { name: s.name }), t('这个插件的所有功能都会关闭，页面会刷新。可以在插件面板里重新启用。'), t('停用'))) await loaded.extensions.disableExtension(s.key);
     return;
   }
   if (s.kind === 'script') await setNodeEnabled(s.group, s.id, false);
@@ -55,7 +55,7 @@ async function turnOff(s: Source): Promise<void> {
   toast('success', t('已停用「{name}」。如果悬浮球还在，请刷新页面。', { name: s.name }), t('悬浮球收纳'));
 }
 
-const offLabel = { ext: t('停用这个扩展'), script: t('停用这个脚本'), regex: t('停用这条正则') };
+const offLabel = { ext: t('停用这个插件'), script: t('停用这个脚本'), regex: t('停用这条正则') };
 
 /** 屏幕上的 + 藏着的 + 点出来的，去掉重复的 */
 async function collect(): Promise<Orb[]> {

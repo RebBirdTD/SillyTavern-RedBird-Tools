@@ -40,13 +40,13 @@ function slot(): HTMLElement | null {
 
 function ModeSwitch() {
   const red = extMode.value === 'red';
-  return h(ModeBtn, { red, title: red ? t('酒馆原来的扩展面板') : t('换回红鸟版扩展面板'), onClick: () => setExtMode(red ? 'st' : 'red') });
+  return h(ModeBtn, { red, title: red ? t('酒馆原来的插件面板') : t('换回红鸟版插件面板'), onClick: () => setExtMode(red ? 'st' : 'red') });
 }
 
 function Tabs() {
   return h('div', { class: 'rbt-vseg rbt-side-tabs', role: 'tablist' }, (['ext', 'regex'] as const).map((k) => h('button', {
     key: k, type: 'button', role: 'tab', 'aria-selected': extTab.value === k, class: extTab.value === k ? 'on' : '', onClick: () => { extTab.value = k; },
-  }, k === 'regex' ? t('正则') : t('扩展'))));
+  }, k === 'regex' ? t('正则') : t('插件'))));
 }
 
 function Body() {
@@ -100,7 +100,7 @@ export function installExtPanel(): void {
   // 标题的链接跟着标签走：看正则时打开正则的说明
   effect(() => {
     const regex = extMode.value === 'red' && extTab.value === 'regex';
-    setGuide('extensions', regex ? 'extensions/regex/' : 'extensions/', regex ? t('正则') : t('扩展'));
+    setGuide('extensions', regex ? 'extensions/regex/' : 'extensions/', regex ? t('正则') : t('插件'));
   });
   let shellWas = shellOn.peek();
   effect(() => { const on = shellOn.value; if (shellWas && !on) redrawStRegex(); shellWas = on; });

@@ -23,7 +23,7 @@ import { SearchBox } from '../Field';
 import { Btn, IconBtn } from '../Btn';
 
 const KIND_LABEL: Record<EnvItem['kind'], string> = {
-  worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('扩展@@类型'), preset: t('预设'),
+  worldbook: t('世界书'), regex: t('正则'), script: t('脚本@@类型'), extension: t('插件@@类型'), preset: t('预设'),
 };
 
 /** Where to edit what a row shows: one regex → its editor; a group of regex → that list; scripts → 酒馆助手. */

@@ -96,7 +96,7 @@ export async function updateExtension(id: string): Promise<{ ok: true; upToDate:
     if (!res.ok) {
       const body = (await res.text().catch(() => '')).trim();
       // 1.20 起，仓库地址不允许访问时也回 403，正文写着原因：只有真的是没权限才说管理员的事
-      if (res.status === 403 && (!body || /^Forbidden: No permission/i.test(body))) return { ok: false, denied: true, why: t('仅管理员可更新为所有用户安装的扩展。') };
+      if (res.status === 403 && (!body || /^Forbidden: No permission/i.test(body))) return { ok: false, denied: true, why: t('仅管理员可更新为所有用户安装的插件。') };
       return { ok: false, denied: res.status === 403, why: body.slice(0, 160) || t('错误 {status}', { status: res.status }) };
     }
     const data = await res.json().catch(() => ({}));
@@ -146,7 +146,7 @@ const extBusy = (): boolean => deletingPlugins.value || updating || Object.value
 /** 一键更新工具箱自己。更新完问要不要刷新页面；失败时说清原因，并给出手动更新的入口。 */
 export async function updateNow(): Promise<void> {
   if (updating) return;
-  if (extBusy()) { toast('info', t('正在更新或删除扩展，完成后再试'), APP_NAME); return; }
+  if (extBusy()) { toast('info', t('正在更新或删除插件，完成后再试'), APP_NAME); return; }
   const id = installedId();
   if (!id) { openManager(); return; }
   updating = true;
@@ -215,7 +215,7 @@ export async function checkPluginUpdates(ids: string[], manual = false): Promise
 
 /** 更新这些插件（一个接一个），全部做完后问一次要不要刷新。 */
 export async function updatePlugins(list: { id: string; name: string }[]): Promise<void> {
-  if (extBusy()) { toast('info', t('正在更新或删除扩展，完成后再试'), APP_NAME); return; }
+  if (extBusy()) { toast('info', t('正在更新或删除插件，完成后再试'), APP_NAME); return; }
   const set = (id: string, st: PluginState | undefined) => {
     const next = { ...pluginStates.value };
     if (st) next[id] = st; else delete next[id];
@@ -255,11 +255,11 @@ export async function deletePlugin(id: string, name: string, before?: () => Prom
   const ext = loaded.extensions;
   if (!ext?.deleteExtension) { openManager(); return; }
   if (isGlobal(id) && (await stModule('/scripts/user.js'))?.isAdmin?.() === false) {
-    toast('error', t('没能删除「{name}」。仅管理员可删除为所有用户安装的扩展。', { name }), APP_NAME, { timeOut: 10000 });
+    toast('error', t('没能删除「{name}」。仅管理员可删除为所有用户安装的插件。', { name }), APP_NAME, { timeOut: 10000 });
     return;
   }
-  if (!(await confirmText(t('删除扩展「{name}」？', { name }), t('将删除扩展文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
-  if (extBusy()) { if (!deletingPlugins.value) toast('info', t('正在更新或删除扩展，完成后再试'), APP_NAME); return; }
+  if (!(await confirmText(t('删除插件「{name}」？', { name }), t('将删除插件文件，无法撤销。删除后页面会刷新。'), t('删除')))) return;
+  if (extBusy()) { if (!deletingPlugins.value) toast('info', t('正在更新或删除插件，完成后再试'), APP_NAME); return; }
   deletingPlugins.value = true;
   try { await before?.(); await ext.deleteExtension(`/${id}`); } finally { setTimeout(() => { deletingPlugins.value = false; }, 1500); } // 酒馆删完 1 秒后刷新页面
 }
@@ -275,12 +275,12 @@ export async function deletePlugins(list: { id: string; name: string }[], after?
   const admin = (await stModule('/scripts/user.js'))?.isAdmin?.() !== false;
   const can = list.filter((x) => admin || !isGlobal(x.id));
   const kept = list.length - can.length;
-  if (!can.length) { toast('error', t('没能删除。仅管理员可删除为所有用户安装的扩展。'), APP_NAME, { timeOut: 10000 }); return; }
+  if (!can.length) { toast('error', t('没能删除。仅管理员可删除为所有用户安装的插件。'), APP_NAME, { timeOut: 10000 }); return; }
   const names = can.map((x) => `「${x.name}」`).join('');
   const shared = can.filter((x) => isGlobal(x.id)).length;
   const note = shared ? t('其中 {n} 个是为所有用户安装的，删除后其他用户也不能用。', { n: shared }) : kept ? t('另外 {n} 个是为所有用户安装的，仅管理员可删除。', { n: kept }) : '';
-  if (!(await confirmText(t('删除 {n} 个扩展？', { n: can.length }), `${names}　${t('将删除扩展文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
-  if (extBusy()) { if (!deletingPlugins.value) toast('info', t('正在更新或删除扩展，完成后再试'), APP_NAME); return; }
+  if (!(await confirmText(t('删除 {n} 个插件？', { n: can.length }), `${names}　${t('将删除插件文件，无法撤销。删除后页面会刷新。')}${note}`, t('删除')))) return;
+  if (extBusy()) { if (!deletingPlugins.value) toast('info', t('正在更新或删除插件，完成后再试'), APP_NAME); return; }
   deletingPlugins.value = true;
   const hook = async (id: string): Promise<void> => {
     try {

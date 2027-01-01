@@ -607,7 +607,7 @@ function BookPicker({ book, disabled, cta }: { book: string; disabled?: boolean;
 /** 标题栏里「世界书」右边一个小按钮：换到另一个编辑器。 */
 export function ModeSwitch({ mode }: { mode: 'red' | 'st' }) {
   const red = mode === 'red';
-  return <ModeBtn red={red} title={red ? t('酒馆原来的世界书编辑器。别的扩展对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')} onClick={() => setWiMode(red ? 'st' : 'red')} />;
+  return <ModeBtn red={red} title={red ? t('酒馆原来的世界书编辑器。别的插件对编辑器的改动在这里') : t('换回红鸟版世界书编辑器')} onClick={() => setWiMode(red ? 'st' : 'red')} />;
 }
 
 const STRATEGIES = [

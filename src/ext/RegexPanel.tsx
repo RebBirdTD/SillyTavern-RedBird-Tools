@@ -221,7 +221,7 @@ function RegexList({ phone, cur, onPick, extra }: { extra?: (scope: 'preset' | '
   );
 }
 
-const RxOff = () => ((ctx().extensionSettings?.disabledExtensions ?? []).includes('regex') ? <div class="rbt-warn">{t('酒馆自带的「正则」扩展停用了，下面的正则都不会运行。在「扩展」里启用它。')}</div> : null);
+const RxOff = () => ((ctx().extensionSettings?.disabledExtensions ?? []).includes('regex') ? <div class="rbt-warn">{t('酒馆自带的「正则」插件停用了，下面的正则都不会运行。在「插件」里启用它。')}</div> : null);
 
 /** 一个预设自带的正则，不管是不是正在用 */
 export const presetRegexList = (name: string): Any[] => readRegex({ kind: 'preset', key: name, api: currentApi() }) ?? [];

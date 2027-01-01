@@ -149,7 +149,7 @@ export function extensionPromptLabel(key: string): { category: Category; label: 
   if (key === 'PERSONA_DESCRIPTION') return { category: 'persona', label: L('用户人设（按深度）') };
   if (key.startsWith('customDepthWI')) return { category: 'wi_other', label: L('世界书 @深度') };
   if (/vector/i.test(key)) return { category: 'extension', label: L('向量 · {key}', { key }) };
-  return { category: 'extension', label: L('扩展 · {key}', { key }) };
+  return { category: 'extension', label: L('插件 · {key}', { key }) };
 }
 
 // ------------------------------------------------------------ painting ---

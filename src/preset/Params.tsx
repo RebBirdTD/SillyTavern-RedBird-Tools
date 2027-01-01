@@ -182,7 +182,7 @@ export function Params() {
             </div>
             <ExtraParams />
             <Pick id="openai_logit_bias_preset" label={t('Logit 偏置')} />
-            <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { psMode.value = 'st'; openDrawer('preset'); }}><span><b>{t('Logit 偏置的词、别的扩展加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
+            <div class="rbt-ps-text"><button type="button" class="rbt-ps-textbtn" onClick={() => { psMode.value = 'st'; openDrawer('preset'); }}><span><b>{t('Logit 偏置的词、别的插件加的设置')}</b><small>{t('在原版界面里改')}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button></div>
           </div></section>
         </div>
       </div>

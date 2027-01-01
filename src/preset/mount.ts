@@ -36,7 +36,7 @@ function slot(): HTMLElement | null {
 
 function ModeSwitch() {
   const red = psMode.value === 'red';
-  return h(ModeBtn, { red, title: red ? t('酒馆原来的预设面板。别的扩展对预设面板的改动在这里') : t('换回红鸟版预设面板'), onClick: () => { psMode.value = red ? 'st' : 'red'; } });
+  return h(ModeBtn, { red, title: red ? t('酒馆原来的预设面板。别的插件对预设面板的改动在这里') : t('换回红鸟版预设面板'), onClick: () => { psMode.value = red ? 'st' : 'red'; } });
 }
 
 function Root() {
