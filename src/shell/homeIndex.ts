@@ -12,6 +12,9 @@ import { currentApi, storedPreset } from '../st/regexStore';
 import { currentPresetName, presetNames, thumbnailUrl, worldNames } from '../tools/cards/cards';
 import { bookOwnerCards, trueGlobalWorlds } from '../tools/env/setup';
 import { currentGroups, presetGroup, presetsWithScripts, thInstalled, type ThGroup } from '../tools/scripts/th';
+import { globalApi } from '../api/actions';
+import { liveId, profiles } from '../api/bridge';
+import { openApi } from '../api/Panel';
 import { extensionItems } from '../ext/blocks';
 import { ownPanel, showExtension } from '../ext/state';
 import { isOn, scriptsOf } from '../ext/regex';
@@ -21,8 +24,8 @@ import { GLOBAL_TAB_LABELS, openDetail, openGlobal, type Detail, type GlobalTab 
 import { openDrawer } from './drawers';
 import { openRecentChat, recentChats, shortSaveName, shortTime } from './recent';
 
-export type FindKind = 'chats' | 'worlds' | 'presets' | 'regex' | 'scripts' | 'personas' | 'looks' | 'plugins';
-export const FIND_KINDS: FindKind[] = ['chats', 'worlds', 'presets', 'regex', 'scripts', 'personas', 'looks', 'plugins'];
+export type FindKind = 'chats' | 'worlds' | 'presets' | 'models' | 'regex' | 'scripts' | 'personas' | 'looks' | 'plugins';
+export const FIND_KINDS: FindKind[] = ['chats', 'worlds', 'presets', 'models', 'regex', 'scripts', 'personas', 'looks', 'plugins'];
 export const FIND_LABELS: Record<FindKind, string> = { chats: t('存档@@标签'), ...GLOBAL_TAB_LABELS };
 
 export interface Found extends Findable {
@@ -65,6 +68,12 @@ function worlds(): Found[] {
 function presets(): Found[] {
   const now = currentPresetName();
   return presetNames().map((name) => ({ key: name, name, now: name === now, open: detail('presets', { kind: 'preset', name }) }));
+}
+
+/** API：只搜名字、地址和模型，不碰密钥 */
+function apis(): Found[] {
+  const now = liveId(), glob = globalApi();
+  return profiles().map((p) => ({ key: p.id, name: p.name, also: [p.where, p.label, p.conn.model ?? ''], sub: join(p.where, p.conn.model), now: p.id === now, global: p.id === glob, open: () => { openApi(p.id); openGlobal('models'); } }));
 }
 
 const inPreset = (name: string): string => t('在预设「{name}」里', { name });
@@ -116,5 +125,5 @@ function plugins(): Found[] {
 }
 
 export const findIndex = (): Record<FindKind, Found[]> => ({
-  chats: safe(chats), worlds: safe(worlds), presets: safe(presets), regex: safe(regexes), scripts: safe(scripts), personas: safe(personas), looks: safe(looks), plugins: safe(plugins),
+  chats: safe(chats), worlds: safe(worlds), presets: safe(presets), models: safe(apis), regex: safe(regexes), scripts: safe(scripts), personas: safe(personas), looks: safe(looks), plugins: safe(plugins),
 });

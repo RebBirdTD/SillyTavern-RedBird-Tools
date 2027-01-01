@@ -23,6 +23,10 @@ export interface ModelChoice {
   source: string; model: string;
   /** 只有「自定义」有：别的扩展注册的服务商（酒馆 1.20 起），null = 手动填的那套。没写 = 不知道（旧记录、旧版酒馆），用时不动它 */
   provider?: string | null;
+  /** 用哪个 API：酒馆连接配置的编号。null = 当时用的 API 没有保存。没写 = 不知道（旧记录），只换来源和模型，不猜是哪个 API */
+  profile?: string | null;
+  /** 只在「离开这张卡后换回什么」里有：没保存的 API 用的地址和密钥编号（不是密钥本身）。绑定里不写，免得跟着备份文件出去 */
+  at?: { url: string; key: string };
 }
 
 /** Author and links for a preset or a plugin (tutorials, release posts…). */
@@ -37,6 +41,8 @@ export interface SourceRecord {
   notes?: string;
   /** Presets: the model to use with it. */
   model?: ModelChoice;
+  /** 预设绑定的 API（酒馆连接配置的编号）。来源和模型写在预设文件里；文件里的模型变了（酒馆存预设时会改），这一条就不算数 */
+  api?: { profile: string; source: string; model: string };
   /** Looks: a screenshot the player uploaded (path under user/files). */
   preview?: string;
   updatedAt: string;

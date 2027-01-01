@@ -7,7 +7,7 @@
  */
 import { t } from '../i18n/i18n';
 import type { ModelChoice } from '../core/cards';
-import { ctx, loaded, runSlash, slashQuote, toast, type Any } from '../st/st';
+import { ctx, loaded, runSlash, settings, slashQuote, toast, type Any } from '../st/st';
 import { track } from '../st/busy';
 import { regexJob } from '../st/regexStore';
 
@@ -20,6 +20,19 @@ export const SOURCE_LABEL: Record<string, string> = {
   pollinations: 'Pollinations', moonshot: 'Moonshot', fireworks: 'Fireworks', cometapi: 'CometAPI', azure_openai: 'Azure OpenAI',
   zai: 'Z.AI', siliconflow: 'SiliconFlow', workers_ai: 'Workers AI', minimax: 'MiniMax',
 };
+
+/**
+ * 「哪个 API」由 api/bridge.ts 管（它认识酒馆的连接配置），装好以后登记在这里。没登记时和以前一样，只看来源和模型。
+ * now：现在用的是哪个；same：两条记录是不是同一个 API（说不准的算同一个）；go：换过去，已经在用的不动。
+ */
+export interface ApiLink {
+  now: () => Pick<ModelChoice, 'profile' | 'at'>;
+  same: (a: ModelChoice, b: ModelChoice) => boolean;
+  go: (m: ModelChoice) => Promise<boolean>;
+  name: (id: string) => string;
+}
+let link: ApiLink | null = null;
+export function setApiLink(l: ApiLink): void { link = l; }
 
 function oai(): Any | null {
   // 读酒馆模块失败时（比如酒馆不是装在网站根目录），退回酒馆公开给插件的同一份设置
@@ -75,7 +88,7 @@ export function currentModel(): ModelChoice | null {
   const s = oai();
   if (!s) return null;
   const model = modelName(s);
-  return model ? { source: String(s.chat_completion_source), model, ...providerNow(String(s.chat_completion_source)) } : null;
+  return model ? { source: String(s.chat_completion_source), model, ...providerNow(String(s.chat_completion_source)), ...link?.now() } : null;
 }
 
 /** 「自定义」现在用的是哪个服务商（酒馆 1.20 起）；旧版酒馆、别的来源不写这一项 */
@@ -87,7 +100,9 @@ function providerNow(source: string): { provider?: string | null } {
 
 /** 玩家在列表里选、自己填的模型。「自定义」的列表来自现在这个服务商，一起记下来 */
 export function pickedModel(source: string, model: string): ModelChoice {
-  return { source, model, ...(oai()?.chat_completion_source === source ? providerNow(source) : {}) };
+  if (oai()?.chat_completion_source !== source) return { source, model };
+  const id = link?.now().profile;
+  return { source, model, ...providerNow(source), ...(id ? { profile: id } : {}) };
 }
 
 /** 换「自定义」的服务商。选好以后再触发一次来源下拉框，酒馆会按它的设置重新连接 */
@@ -101,13 +116,20 @@ async function useProvider(id: string | null): Promise<boolean> {
 }
 
 export function sameModel(a: ModelChoice | null | undefined, b: ModelChoice | null | undefined): boolean {
-  return !!a && !!b && a.source === b.source && a.model === b.model
-    && (a.provider === undefined || b.provider === undefined || a.provider === b.provider);
+  // 存 API 时没选模型的（model 是空的）：只看是不是同一个 API
+  return !!a && !!b && a.source === b.source && (a.model === b.model || (!!a.profile && !a.model) || (!!b.profile && !b.model))
+    && (a.provider === undefined || b.provider === undefined || a.provider === b.provider)
+    && (!link || link.same(a, b));
 }
+
+/** 记着的 API 的名字；没记、已经删掉的是空的 */
+export const apiLabel = (m: ModelChoice): string => (m.profile ? link?.name(m.profile) ?? '' : '');
+/** 模型下面的小字：API 的名字，没有就写来源 */
+export const modelSub = (m: ModelChoice): string => apiLabel(m) || (SOURCE_LABEL[m.source] ?? m.source);
 
 export function modelLabel(m: ModelChoice): string {
   const named = m.provider ? ctx().customProviders?.get?.(m.provider)?.label : '';
-  return `${named || (SOURCE_LABEL[m.source] ?? m.source)} · ${m.model}`;
+  return `${apiLabel(m) || named || (SOURCE_LABEL[m.source] ?? m.source)} · ${m.model}`;
 }
 
 /**
@@ -127,7 +149,10 @@ export function presetConnection(name: string): ModelChoice | null {
     const p = ctx().getPresetManager()?.getCompletionPresetByName?.(name);
     if (!p?.chat_completion_source) return null;
     const model = loaded.openai?.getChatCompletionModel?.(p);
-    return model ? { source: String(p.chat_completion_source), model: String(model) } : { source: String(p.chat_completion_source), model: '' };
+    const source = String(p.chat_completion_source);
+    const api = settings().presetInfo?.[name]?.api;
+    const own = api && api.source === source && api.model === model && link?.name(api.profile) ? { profile: api.profile } : {};
+    return model ? { source, model: String(model), ...own } : { source: String(p.chat_completion_source), model: '' };
   } catch {
     return null;
   }
@@ -198,12 +223,15 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
   if (!modelsApply()) return false;
   const $ = window.jQuery;
   const before = currentModel();
-  if (before?.source !== m.source && $) {
+  // 先换到那个 API（地址和密钥一起），再选模型
+  const apiOk = !link || await link.go(m);
+  if (apiOk && m.profile && !m.model) return true;
+  if (apiOk && currentModel()?.source !== m.source && $) {
     $('#chat_completion_source').val(m.source).trigger('change');
     await wait(600);
   }
   // 服务商换不过去（那个扩展删了）就不换模型：同名的模型发到别的服务商不是玩家要的
-  const providerOk = m.source !== 'custom' || m.provider === undefined || await useProvider(m.provider);
+  const providerOk = apiOk && (m.source !== 'custom' || m.provider === undefined || await useProvider(m.provider));
   // /model picks the closest-named model when there is no exact one, so only run it once the
   // exact model is in the list. Model lists load asynchronously after an API change: try a few times.
   for (let i = 0; providerOk && i < 8; i++) {
@@ -216,6 +244,7 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
   }
   // Not available (or a different one got picked): put back what was there.
   if (before && !sameModel(currentModel(), before) && $) {
+    await link?.go(before);
     if (currentModel()?.source !== before.source) { $('#chat_completion_source').val(before.source).trigger('change'); await wait(600); }
     if (before.source === 'custom' && before.provider !== undefined) await useProvider(before.provider);
     if (hasModelOption(before)) await runSlash(`/model quiet=true ${slashQuote(before.model)}`);
@@ -282,6 +311,9 @@ export function installModelGuard(): void {
     setTimeout(() => {
       if (quiet > 0) return;
       const now = currentModel();
+      // 这个预设绑定了某个 API：酒馆只换来源和模型，地址和密钥在这里接着换
+      const own = presetBindsConnection() ? presetConnection(String(c.getPresetManager?.('openai')?.getSelectedPresetName?.() ?? '')) : null;
+      if (own?.profile && !sameModel(own, now)) { void withoutModelGuard(() => setModel(own)); return; }
       if (sameModel(prev, now)) return;
       // 预设里没存模型 → 模型被清空，没法聊天，没人想要这个结果：直接换回原来的，说一声
       if (!now?.model) {

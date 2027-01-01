@@ -8,9 +8,11 @@ import { matchSearch } from '../../core/text';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { isPhone } from '../Menu';
-import { APP_NAME, chatId, ctx, loaded, settings, toast, type Any } from '../../st/st';
+import { APP_NAME, chatId, ctx, loaded, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
-import { currentModel, modelLabel, modelsApply, pickedModel, sameModel, SOURCE_LABEL, stModelList, type ModelChoice } from '../../tools/model';
+import { currentModel, modelLabel, modelsApply, pickedModel, sameModel, modelSub, SOURCE_LABEL, type ModelChoice } from '../../tools/model';
+import { apiOpts, modelOpts } from '../../api/pick';
+import { profiles } from '../../api/bridge';
 import { setCardPreset } from '../../preset/leave';
 import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardRegex, setCardUse, worldFacts } from '../../tools/env/setup';
 import { buildEnvReport } from '../../tools/env/env';
@@ -378,7 +380,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
   const globalPreset = String(globalValue('preset') ?? '');
   const run = async (next: NonNullable<typeof pending>, f: () => Promise<void>) => { close(); setPending(next); try { await f(); } finally { setPending(null); } };
   const setPreset = async (name: string | null) => { await setCardPreset(info.avatar, info.name, name); };
-  const pickModel = (m: ModelChoice) => run({ k: 'model', value: m.model, sub: SOURCE_LABEL[m.source] ?? m.source }, () => setCardItem(info.avatar, info.name, 'model', m));
+  const pickModel = (m: ModelChoice) => run({ k: 'model', value: m.model, sub: modelSub(m) }, () => setCardItem(info.avatar, info.name, 'model', m));
 
   // 模型：本卡专用 > 预设专用模型 > 全局
   // 本卡预设已经删掉的，进卡时用的是全局预设（和 planFor、角色列表一致）
@@ -408,17 +410,24 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
       {p?.preset && p.preset.api === api && !names.includes(p.preset.name) && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」已经删掉了，现在用全局的。', { name: p.preset.name })}</div>}
       {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」是「{api}」的预设，当前 API 是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
 
+      {modelsApply() && profiles().length > 0 && (
+        <PickRow k="API" value={pending?.k === 'model' ? pending.sub : model ? modelSub(model) : t('API 没连上')} pill={model ? <Pill kind={modelKind} img={cardImg} /> : undefined}
+          disabled={busy} busy={modelBusy} open={open === 'api'} onToggle={() => toggle('api')} onClose={close}
+          top={<MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelSub(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />}
+          head={t('绑定到「{name}」', { name: info.name })}
+          options={apiOpts(p?.model, pickModel)}
+          bottom={<MenuFoot label={t('API 设置')} onClick={() => { close(); openDrawer('api'); }} />} />
+      )}
       {modelsApply() && (
         <PickRow k={t('模型')} value={pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')}
-          sub={pending?.k === 'model' ? pending.sub : model ? (SOURCE_LABEL[model.source] ?? model.source) : undefined}
+          sub={profiles().length ? undefined : pending?.k === 'model' ? pending.sub : model ? modelSub(model) : undefined}
           pill={model ? <Pill kind={modelKind} img={cardImg} /> : undefined} disabled={busy || (live && !model)} busy={modelBusy} open={open === 'model'} onToggle={() => toggle('model')} onClose={close}
           top={<>
-            <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? SOURCE_LABEL[globalModel.source] ?? globalModel.source : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
+            <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
             {live && p?.model && sameModel(p.model, currentModel()) && <MenuAll name={modelLabel(p.model)} onPick={() => { close(); allCards(info, 'model', modelLabel(p.model!)); }} />}
           </>}
           head={t('绑定到「{name}」', { name: info.name })}
-          options={stModelList(model?.source ?? '').map((o) => ({ key: o.id, title: o.label, selected: !!p?.model && p.model.source === model?.source && p.model.model === o.id,
-            onPick: () => pickModel(pickedModel(model!.source, o.id)) }))}
+          options={model ? modelOpts(model, ({ at, ...m }) => { void at; void pickModel(m.profile ? m : pickedModel(m.source, m.model)); }).map((o) => ({ ...o, selected: !!p?.model && o.selected })) : []}
           bottom={<>
             <MenuHead>{t('列表里没有，手动填写')}</MenuHead>
             <ModelForm initial={p?.model ?? model ?? undefined} onUse={pickModel} />
@@ -437,7 +446,7 @@ export function ModelForm({ initial, onUse }: { initial?: ModelChoice; onUse: (m
   const sources = Object.keys(SOURCE_LABEL);
   const ok = name.trim().length > 0;
   // 只改模型名：服务商还是原来存的那个，不能变成现在连着的
-  const picked = (): ModelChoice => (initial?.source === source && initial.provider !== undefined ? { ...initial, model: name.trim() } : pickedModel(source, name.trim()));
+  const picked = (): ModelChoice => (initial?.source === source && (initial.provider !== undefined || initial.profile) ? { source, model: name.trim(), ...(initial.provider !== undefined ? { provider: initial.provider } : {}), ...(initial.profile ? { profile: initial.profile } : {}) } : pickedModel(source, name.trim()));
   return (
     <div class="rbt-menu-form">
       <Select title={t('API')} value={source} onChange={setSource}

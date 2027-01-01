@@ -29,12 +29,16 @@ function draw(key: Key, slot: HTMLElement): void {
   const red = tidyOn(key);
   document.body.classList.toggle(`rbt-tidy-${key}`, red);
   tidyRed.value = { ...tidyRed.peek(), [key]: red };
-  render(h(ModeBtn, { red, title: red ? t('酒馆原来的样子') : t('换回红鸟版界面'), onClick: () => {
-    const s = settings() as Store;
-    s.panelTidy = { ...s.panelTidy, [key]: red ? 'st' : 'red' };
-    saveSettings();
-    draw(key, slot);
-  } }), slot);
+  render(h(ModeBtn, { red, title: red ? t('酒馆原来的样子') : t('换回红鸟版界面'), onClick: () => setTidy(key, !red) }), slot);
+}
+
+/** 换成红鸟版（true）或原版界面 */
+export function setTidy(key: Key, red: boolean): void {
+  const s = settings() as Store;
+  s.panelTidy = { ...s.panelTidy, [key]: red ? 'red' : 'st' };
+  saveSettings();
+  const slot = document.querySelector<HTMLElement>(`#${PANELS.find((p) => p.key === key)!.id} > .rbt-sheet-head > .rbt-titlebar-left`);
+  if (slot) draw(key, slot);
 }
 
 export function installTidy(): void {

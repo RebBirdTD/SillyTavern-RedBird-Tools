@@ -10,7 +10,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { APP_NAME, askText, chatId, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast, type Any } from '../../st/st';
+import { APP_NAME, askText, chatId, confirmText, ctx, currentCharacter, loaded, saveSettings, settings, toast } from '../../st/st';
 import { type ListAt, PersonaEditor, PersonaList, PersonaPanel } from '../../persona/Panel';
 import { chatHasPersona, createPersona, lockChatPersona, personaIds, personaName, pickAvatar, type PickedAvatar } from '../../st/personas';
 import { allCharacters, archiveVersion, buildOverview, cardInfo, cardsMissingWorld, currentPresetName, dropRecord, exportArchive, findChar, importAllMissingWorlds, importArchive, presetApi, presetNames, presetRegexCount, relink, setCardTheme, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
@@ -25,9 +25,9 @@ import { openBookInEditor } from '../../shell/worldNote';
 import { Empty, NavRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tip, pickState } from '../common';
 import { BookFaces, bookOwner, groupBooks, WiEditor, WorldSettingsButton } from '../../wi/Editor';
 import { bookActions, wiTick } from '../../wi/bridge';
-import { attachBook, detachBook, globalValue, heldByCard, keptForCard, modelHolder, presetModel, setCardItem, setGlobalModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
-import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, SOURCE_LABEL, pickedModel, stModelList, type ModelChoice } from '../../tools/model';
-import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail, globalScroller } from '../views';
+import { attachBook, detachBook, globalValue, presetModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
+import { modelLabel, modelsApply, modelSub, presetBindsConnection, presetConnection, type ModelChoice } from '../../tools/model';
+import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type Detail, type GlobalTab, shellActive, replaceDetail, globalScroller } from '../views';
 import { isChatApi, presetActs, psTick, unsaved } from '../../preset/bridge';
 import { setCardPreset } from '../../preset/leave';
 import { PresetPage } from '../../preset/Panel';
@@ -37,6 +37,8 @@ import { RegexPanel } from '../../ext/RegexPanel';
 import { countAll, ListBar, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
+import { ApiPage } from '../../api/Panel';
+import { apiOpts, modelOpts } from '../../api/pick';
 import { CardPage } from './CardPage';
 import { GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
@@ -501,54 +503,10 @@ function ModelTag({ m }: { m: ModelChoice }) {
   return <span class="rbt-tag rbt-tag-model" title={t('绑定的模型：{name}', { name: modelLabel(m) })}><i class="fa-solid fa-link" /><i class="fa-solid fa-plug" /><span>{m.model}</span></span>;
 }
 
-type ModelFilter = 'all' | 'presets' | 'cards';
-/** 模型页的专用模型列表筛到哪一类。记着：点进详情再返回还是原来那类 */
-const modelFilter = signal<ModelFilter>('all');
-
-/**
- * 模型：一页。上面是全局模型，下面一份专用模型列表（预设的、角色卡的），可以筛。最上面一行写优先顺序。
- * 换卡时的顺序：角色卡专用模型 > 预设专用模型 > 全局模型（见 setup.ts modelFor）。点一行打开那张卡或那个预设。
- */
+/** API·模型：和左栏「API」是同一页（src/api/Panel.tsx） */
 function ModelsPage() {
-  void archiveVersion.value;
-  void envReport.value; // 在酒馆里换了模型时重画
-  if (!modelsApply()) return <div class="rbt-page"><Empty>{t('当前 API 不是聊天补全，工具箱不换模型。')}</Empty></div>;
-  const back = GLOBAL_TAB_LABELS.models;
-  // 只列现在还在的卡（删掉的卡，记录可能还留着）
-  const profiles = settings().profiles;
-  const cards: { avatar: string; name: string; model: ModelChoice }[] = (ctx().characters ?? []).filter((ch: Any) => profiles[ch.avatar]?.model).map((ch: Any) => ({ avatar: String(ch.avatar), name: String(ch.name), model: profiles[ch.avatar]!.model! }));
-  const presets = presetNames().map((n) => ({ name: n, m: presetModel(n) })).filter((p) => p.m);
-  const f = modelFilter.value;
-  const filters: [ModelFilter, string, number][] = [['all', t('全部'), presets.length + cards.length], ['presets', t('预设'), presets.length], ['cards', t('角色卡'), cards.length]];
-  const sub = (m: ModelChoice) => <><ModelTag m={m} />{SOURCE_LABEL[m.source] ?? m.source}</>;
-  // 现在的模型是哪一行给的：先看角色卡，再看预设（和换卡时的顺序一样）。在别处另选了模型时，哪行都不标
-  const cur = currentModel();
-  const isNow = (m: ModelChoice | null) => !!cur && !!m && sameModel(cur, m);
-  const nowCard = cards.find((c) => c.avatar === currentCharacter()?.avatar && isNow(c.model));
-  const nowPreset = nowCard || !presetBindsConnection() ? undefined : presets.find((p) => p.name === currentPresetName() && isNow(p.m));
-  const presetRows = (list: typeof presets) => (f === 'cards' ? [] : list.map((p) => <NavRow key={`p:${p.name}`} tags={p === nowPreset ? <NowTag /> : undefined} icon={GLOBAL_TAB_ICONS.presets} title={p.name} sub={sub(p.m!)} onClick={() => openDetail({ kind: 'preset', name: p.name }, back)} />));
-  const cardRows = (list: typeof cards) => (f === 'presets' ? [] : list.map((c) => <NavRow key={`c:${c.avatar}`} tags={c === nowCard ? <NowTag /> : undefined} img={thumbnailUrl(c.avatar)} title={c.name} sub={sub(c.model)} onClick={() => openDetail({ kind: 'card', avatar: c.avatar }, back)} />));
-  // 当前的那一行提到整个列表最前面
-  const rows = [...presetRows(presets.filter((p) => p === nowPreset)), ...cardRows(cards.filter((c) => c === nowCard)), ...presetRows(presets.filter((p) => p !== nowPreset)), ...cardRows(cards.filter((c) => c !== nowCard))];
-  return (
-    <div class="rbt-page">
-      <p class="rbt-page-lead">{t('模型优先级：角色卡绑定 > 预设绑定 > 全局设置')}</p>
-      <div class="rbt-page-cols">
-        <div class="rbt-page-group"><GlobalModelSection /></div>
-        <div class="rbt-page-group">
-          <Section title={t('绑定的模型')} hint={f !== 'cards' && !presetBindsConnection() ? t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型。') : t('换到下面的预设、进下面的角色卡时，换成它绑定的模型')}>
-            <div class="rbt-vseg rbt-list-filter" role="tablist">
-              {filters.map(([id, label, n]) => <button key={id} type="button" role="tab" aria-selected={f === id} class={f === id ? 'active' : ''} onClick={() => { modelFilter.value = id; }}>{label} {n}</button>)}
-            </div>
-            {rows}
-            {!rows.length && f === 'all' && <Empty>{t('暂无绑定的模型。可在预设详情、角色档案或「角色」标签中设置。')}</Empty>}
-            {!rows.length && f === 'cards' && <Empty>{t('暂无绑定模型的角色卡。可在角色档案或「角色」标签中设置。')}</Empty>}
-            {!rows.length && f === 'presets' && presetBindsConnection() && <Empty>{t('暂无绑定模型的预设。可在预设详情中设置。')}</Empty>}
-          </Section>
-        </div>
-      </div>
-    </div>
-  );
+  void compact.value;
+  return <ApiPage phone={narrow()} onCard={(avatar) => openDetail({ kind: 'card', avatar }, GLOBAL_TAB_LABELS.models)} />;
 }
 
 // ----------------------------------------------------------- personas ---
@@ -1088,12 +1046,37 @@ function ThemeDetail({ name }: { name: string }) {
 /** 从列表点进来的，返回写「所有××」，和正则、扩展一样；从另一样东西点进来的，写那样东西的名字 */
 const backText = (back: string): string => (back === GLOBAL_TAB_LABELS.presets ? t('所有预设') : back === GLOBAL_TAB_LABELS.worlds ? t('所有世界书') : back === GLOBAL_TAB_LABELS.looks ? t('所有美化') : back);
 
+/** 角色档案很长，滚下去以后头像和名字停在最上面，不然看不出是哪张卡。还没滚动时下面就是大标题，这里不重复写 */
+function CardBar({ back, avatar }: { back: string; avatar: string }) {
+  const mark = useRef<HTMLSpanElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!mark.current) return;
+    const io = new IntersectionObserver(([x]) => setStuck(!x.isIntersecting));
+    io.observe(mark.current);
+    return () => io.disconnect();
+  }, []);
+  const name = allCharacters().find((c) => c.avatar === avatar)?.name;
+  return (
+    <>
+      <span ref={mark} class="rbt-card-mark" aria-hidden="true" />
+      <div class={`rbt-card-bar ${stuck ? 'stuck' : ''}`}>
+        <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" /> {back}</button>
+        {stuck && name && <span class="rbt-card-bar-n"><img src={thumbnailUrl(avatar)} alt="" /><b>{name}</b></span>}
+      </div>
+    </>
+  );
+}
+
+/** 亮哪个标签：看着详情时亮它那一类。从「API·模型」点进一张角色卡，看的是角色，不是 API */
+const KIND_TAB: Record<Detail['kind'], GlobalTab> = { card: 'cards', preset: 'presets', world: 'worlds', theme: 'looks', fonts: 'looks', persona: 'personas', 'persona-new': 'personas' };
+
 function DetailBody() {
   const e = currentDetail()!;
   // data-rbt-detail：从别处点进来要滚到的那一块，只在这里面找（见 useFocusSection）
   return (
     <div class="rbt-detail-body" data-rbt-detail>
-      <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" /> {backText(e.back)}</button>
+      {e.d.kind === 'card' ? <CardBar back={backText(e.back)} avatar={e.d.avatar} /> : <button type="button" class="rbt-back" onClick={goBack}><i class="fa-solid fa-chevron-left" /> {backText(e.back)}</button>}
       {e.d.kind === 'card' && <CardPage avatar={e.d.avatar} embedded />}
       {e.d.kind === 'preset' && <PresetDetail name={e.d.name} />}
       {e.d.kind === 'world' && <WorldDetail name={e.d.name} />}
@@ -1107,11 +1090,12 @@ function DetailBody() {
 
 /**
  * 标签一行放不下时（窄手机）可以左右滑：哪边还有没露出来的标签，那边就淡出一截，提示能滑；
- * 选中的标签自动滚到看得见的地方。
+ * 选中的标签自动滚到看得见的地方。也可以点右边的箭头，全部排开，选了就收起。
  */
 export function GlobalTabs({ vertical }: { vertical?: boolean } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState('');
+  const [open, setOpen] = useState(false);
   const measure = () => {
     const el = ref.current;
     if (!el) return;
@@ -1124,17 +1108,26 @@ export function GlobalTabs({ vertical }: { vertical?: boolean } = {}) {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
+  const d = currentDetail();
+  const at = d ? KIND_TAB[d.d.kind] : globalTab.value;
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     measure();
-  }, [globalTab.value]);
-  return (
-    <div ref={ref} class={vertical ? 'rbt-sheet-rail' : `rbt-sheet-tabs${edge}`} role="tablist" aria-orientation={vertical ? 'vertical' : undefined} onScroll={measure}>
-      {GLOBAL_TABS.map((t) => (
-        <button key={t} type="button" role="tab" aria-selected={globalTab.value === t} class={globalTab.value === t ? 'active' : ''} onClick={() => setGlobalTab(t)}>
-          {vertical && <i class={`fa-solid ${GLOBAL_TAB_ICONS[t]} fa-fw`} aria-hidden="true" />}{GLOBAL_TAB_LABELS[t]}
+  }, [at, open]);
+  const tabs = (
+    <div ref={ref} class={vertical ? 'rbt-sheet-rail' : `rbt-sheet-tabs${open ? ' open' : edge}`} role="tablist" aria-orientation={vertical ? 'vertical' : undefined} onScroll={measure}>
+      {GLOBAL_TABS.map((x) => (
+        <button key={x} type="button" role="tab" aria-selected={at === x} class={at === x ? 'active' : ''} onClick={() => { setOpen(false); setGlobalTab(x); }}>
+          {vertical && <i class={`fa-solid ${GLOBAL_TAB_ICONS[x]} fa-fw`} aria-hidden="true" />}{GLOBAL_TAB_LABELS[x]}
         </button>
       ))}
+    </div>
+  );
+  if (vertical) return tabs;
+  return (
+    <div class="rbt-tabs-wrap">
+      {tabs}
+      {(open || edge) && <button type="button" class="rbt-tabs-more" aria-expanded={open} aria-label={open ? t('收起标签') : t('展开所有标签')} title={open ? t('收起标签') : t('展开所有标签')} onClick={() => setOpen(!open)}><i class={`fa-solid ${foldIcon(open)}`} aria-hidden="true" /></button>}
     </div>
   );
 }
@@ -1273,57 +1266,27 @@ export function DropHint({ count = 0, full }: { count?: number; full?: boolean }
 }
 
 /**
- * 全局模型 = API 面板里的模型（和全局预设一样，不另外存）。
- * 正在聊的卡用自己的模型时，换了先不生效，离开这张卡后换上。
- */
-function GlobalModelSection() {
-  void archiveVersion.value;
-  void sourcesTick.value;
-  void envReport.value; // 在酒馆里换了模型时重画
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  if (!modelsApply()) return null;
-  const value = globalValue('model') as ModelChoice | null;
-  const cur = currentModel();
-  const held = heldByCard('model');
-  const kept = keptForCard('model');
-  // 列表按全局模型的 API 列（正在聊的卡可能用着别的 API）
-  const src = value?.source ?? cur?.source;
-  const set = async (m: ModelChoice) => { setOpen(false); setBusy(true); try { await setGlobalModel(m); } finally { setBusy(false); } };
-  return (
-    <Section title={t('全局模型')} hint={t('默认应用于所有角色卡，角色卡或预设绑定的模型优先。')}>
-      <PickRow cls="rbt-gpickrow" k={t('模型')} value={value?.model || t('没选模型')} sub={value?.model ? SOURCE_LABEL[value.source] ?? value.source : undefined}
-        disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
-        head={src ? t('{api} 的模型', { api: SOURCE_LABEL[src] ?? src }) : undefined}
-        options={src ? stModelList(src).map((o) => ({ key: o.id, title: o.label, selected: !!value && value.source === src && value.model === o.id, onPick: () => { void set(pickedModel(src, o.id)); } })) : []}
-        bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? cur ?? undefined} onUse={(m) => { void set(m); }} /></>} />
-      {held !== null && cur && <small class="rbt-muted">{modelHolder() === 'card' ? t('「{held}」用自己的「{model}」。在这里换的全局模型，离开这张卡后生效。', { held, model: cur.model }) : t('「{held}」用预设绑定的模型「{model}」。在这里换的全局模型，离开这张卡后生效。', { held, model: cur.model })}</small>}
-      {kept !== null && cur && value && !sameModel(cur, value) && <small class="rbt-muted">{t('「API 设置」里现在是「{model}」，是上次聊「{kept}」时换上的。打开别的角色卡时，换回上面这个模型。', { model: cur.model, kept })}</small>}
-    </Section>
-  );
-}
-
-/**
  * 预设专用模型：预设文件里存的 API 和模型（酒馆保存预设时也会存进去）。在这里改直接写进预设文件，只改这两项。
  * 选择框和角色档案里选模型一样：列出现在连着的 API 的模型，列表里没有的手动填写。
  */
 function PresetModelSection({ name }: { name: string }) {
   void archiveVersion.value;
   const [open, setOpen] = useState(false);
+  const [apiOpen, setApiOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!modelsApply()) return null;
   const saved = presetConnection(name);
   const value = saved?.model ? saved : null;
-  const cur = currentModel();
-  const set = async (m: ModelChoice | null) => { setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
+  const set = async (m: ModelChoice | null) => { setOpen(false); setApiOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
   return (
-    <Section title={t('预设绑定的模型')} hint={presetBindsConnection() ? t('换到此预设时，自动切换至此模型。') : t('酒馆关着「将预设与 API 配置绑定」，换预设时不换模型，这里的模型不生效。')}>
-      <PickRow k={t('模型')} value={value ? value.model : t('不指定')} sub={value ? SOURCE_LABEL[value.source] ?? value.source : undefined}
-        disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
-        top={<MenuOpt title={t('不指定')} sub={t('换到这个预设时不换模型')} selected={!value} onPick={() => { void set(null); }} />}
-        head={cur ? t('{api} 的模型', { api: SOURCE_LABEL[cur.source] ?? cur.source }) : undefined}
-        options={cur ? stModelList(cur.source).map((o) => ({ key: o.id, title: o.label, selected: !!value && value.source === cur.source && value.model === o.id, onPick: () => { void set(pickedModel(cur.source, o.id)); } })) : []}
-        bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? cur ?? undefined} onUse={(m) => { void set(m); }} /></>} />
+    <Section title={t('预设绑定的 API 和模型')} hint={presetBindsConnection() ? t('换到此预设时，自动切换。') : t('酒馆关着「将预设与 API 配置绑定」，换预设时不换 API 和模型，这里的设置不生效。')}>
+      <PickRow k="API" value={value ? modelSub(value) : t('不指定')}
+        disabled={busy} busy={busy} open={apiOpen} onToggle={() => setApiOpen(!apiOpen)} onClose={() => setApiOpen(false)}
+        top={<MenuOpt title={t('不指定')} sub={t('换到这个预设时不换 API 和模型')} selected={!value} onPick={() => { void set(null); }} />}
+        options={apiOpts(value, (m) => { void set(m); })} />
+      {value && <PickRow k={t('模型')} value={value.model} disabled={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
+        options={modelOpts(value, (m) => { void set(m); })}
+        bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value} onUse={(m) => { void set(m); }} /></>} />}
     </Section>
   );
 }

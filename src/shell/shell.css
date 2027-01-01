@@ -1216,14 +1216,15 @@ body.rbt-shell #top-settings-holder .menu_button { white-space: nowrap; }
   }
   .rbt-sheet-bar { flex-wrap: wrap; row-gap: var(--rbd-s-2); padding: var(--rbd-s-2) var(--rbd-s-2) var(--rbd-s-3) var(--rbd-inset); }
   .rbt-sheet-bar .rbt-sheet-title { flex: 1; }
-  .rbt-sheet-tabs { order: 3; display: flex; width: calc(100% - 8px); margin: 0; overflow-x: auto; scrollbar-width: none; }
+  .rbt-sheet-bar > .rbt-tabs-wrap { order: 3; width: 100%; }
+  .rbt-sheet-tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
   .rbt-sheet-tabs::-webkit-scrollbar { display: none; }
   /* 放不下时：还有标签的那一边淡出，提示可以滑 */
   .rbt-sheet-tabs.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
   .rbt-sheet-tabs.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
   .rbt-sheet-tabs.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
   /* 滚到选中的标签时，旁边那个也露出一截，看得出还能滑 */
-  .rbt-sheet-tabs button { flex: 1 0 auto; scroll-margin-inline: 64px; }
+  .rbt-sheet-tabs button { scroll-margin-inline: 64px; }
   /* 标签在标题栏第二行：下内边距 0，选中的蓝线落在标题栏的分隔线上 */
   .rbt-sheet-bar:has(.rbt-sheet-tabs) { padding-bottom: 0; }
   .rbt-sheet-body { padding: var(--rbd-s-3) var(--rbd-inset) var(--rbd-s-6); }

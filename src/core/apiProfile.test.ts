@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connDiff, hostOf, isLocal, keyGone, proxyFor, sameHost, savedConn, validUrl } from './apiProfile';
+import { connDiff, freeName, hostOf, isLocal, keyGone, orderApis, proxyFor, sameConn, sameHost, savedConn, validUrl } from './apiProfile';
 
 const map = { custom: { selected: 'openai', source: 'custom' }, google: { selected: 'openai', source: 'makersuite' }, koboldcpp: { selected: 'textgenerationwebui', type: 'koboldcpp' } };
 const now = { source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1', proxy: 'None' };
@@ -44,5 +44,27 @@ describe('连接配置', () => {
     const have = [{ name: 'None', url: '', password: '' }, { name: 'r.example', url: 'https://r.example/v1', password: 'p1' }];
     expect(proxyFor('https://r.example/v1/', 'p1', have)).toEqual({ name: 'r.example', exists: true });
     expect(proxyFor('https://r.example/v1', 'p2', have)).toEqual({ name: 'r.example (2)', exists: false });
+  });
+});
+
+describe('是不是同一个 API、列表顺序、不重名', () => {
+  it('来源、地址、密钥都一样才算；有一边没记的不比', () => {
+    const a = { source: 'custom', url: 'https://a.example/v1', key: 'k1' };
+    expect(sameConn(a, { ...a, url: 'https://a.example/v1/' })).toBe(true);
+    expect(sameConn(a, { ...a, key: 'k2' })).toBe(false);
+    expect(sameConn(a, { ...a, url: 'https://b.example/v1' })).toBe(false);
+    expect(sameConn(a, { source: 'openai', url: a.url, key: 'k1' })).toBe(false);
+    expect(sameConn(a, { source: 'custom' })).toBe(true);
+  });
+  it('当前的在最前，然后全局的，其余照原来的顺序；没有的编号不影响', () => {
+    const l = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+    const ids = (now: string, g: string) => orderApis(l, now, g).map((x) => x.id).join('');
+    expect(ids('c', 'b')).toBe('cbad');
+    expect(ids('c', 'c')).toBe('cabd');
+    expect(ids('', 'x')).toBe('abcd');
+  });
+  it('重名加 (2)、(3)', () => {
+    expect(freeName('甲', [])).toBe('甲');
+    expect(freeName('甲', ['甲', '甲 (2)'])).toBe('甲 (3)');
   });
 });

@@ -1,30 +1,45 @@
-/* 红鸟版 API 面板（src/api）。酒馆自己的内容只是藏起来 */
+/* 红鸟版 API 页面（src/api）。酒馆自己的内容只是藏起来 */
 #rbt-api-root { display: none; }
 body.rbt-shell #rm_api_block.rbt-api-own > #rbt-api-root { display: block; }
-body.rbt-shell #rm_api_block.rbt-api-own:not(.rbt-api-native) > :not(#rbt-api-root, .rbt-sheet-head) { display: none !important; }
-/* 接在下面的酒馆表单：连接配置那一排上面已经有了 */
-body.rbt-shell #rm_api_block.rbt-api-native > :is(#title_api, .wide100p:has(> .flex-container > #connection_profiles)) { display: none !important; }
-body.rbt-shell #top-settings-holder #rm_api_block.rbt-api-own { --rbt-sheet-w: min(760px, calc(100dvw - 64px)); overflow-y: auto; }
+body.rbt-shell #rm_api_block.rbt-api-own > :not(#rbt-api-root, .rbt-sheet-head) { display: none !important; }
+body.rbt-shell #top-settings-holder #rm_api_block.rbt-api-own { --rbt-sheet-w: min(1320px, calc(100dvw - 64px)); }
 /* 连没连上写在页面里了 */
 body.rbt-shell #rm_api_block.rbt-api-own > .rbt-sheet-head > .rbt-sheet-note { display: none !important; }
 body.rbt-shell #rm_api_block.rbt-api-own > .rbt-sheet-head > .rbt-titlebar-left { margin-right: auto; }
+@media (min-width: 1001px) {
+  body.rbt-shell #top-settings-holder #rm_api_block.rbt-api-own { height: min(90dvh, 1040px) !important; overflow: hidden !important; padding-bottom: 0 !important; }
+  body.rbt-shell #rm_api_block.rbt-api-own > #rbt-api-root { position: absolute; left: 0; right: 0; bottom: 0; top: var(--rbt-ext-head, 58px); }
+}
+/* 第一次用：还没有列表，只有右边这一页 */
+.rbt-api-first { box-sizing: border-box; max-width: 640px; height: 100%; margin: 0 auto; padding: 24px 16px; overflow-y: auto; }
+@media (max-width: 1000px) { .rbt-api-first { height: auto; padding: 8px 0 24px; } }
 
-.rbt-api { display: flex; flex-direction: column; gap: 24px; padding: 16px 0 24px; }
-.rbt-scope .rbt-api :is(h2, h3, p) { margin: 0; }
-.rbt-api > .rbt-api-back { align-self: flex-start; margin: 0 0 -16px -10px; }
-.rbt-api-head { display: flex; flex-direction: column; gap: 4px; }
-.rbt-scope .rbt-api-head h2 { font-size: 22px; line-height: 30px; font-weight: 700; color: var(--t1); }
+.rbt-api-glob { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.rbt-api-glob > div { display: flex; flex-direction: column; gap: 6px; }
+.rbt-api-glob > div > span { font-size: 13px; color: var(--t2); }
+.rbt-api-glob .rbt-pick { width: 100%; }
+.rbt-api-glob + small { display: block; margin-top: 8px; }
+.rbt-api-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: 4px; border-radius: 50%; background: var(--g3); color: var(--t2); font-size: 14px; }
+.rbt-api-d { display: flex; flex-direction: column; gap: 16px; }
+.rbt-scope .rbt-api-d :is(h2, h3, h4, p) { margin: 0; }
+.rbt-scope .rbt-api-d .rbt-pe-card > h4 { font-size: 15px; line-height: 22px; font-weight: 700; color: var(--t1); }
+.rbt-api-form { display: flex; flex-direction: column; gap: 12px; }
+.rbt-api-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rbt-api-tags:empty { display: none; }
+.rbt-api-loose { display: flex; flex-direction: column; margin-top: 8px; }
+.rbt-api-kinds { display: flex; flex-direction: column; margin-top: 8px; }
+.rbt-api-kinds > .rbt-pick { width: 100%; }
+.rbt-api-own-note { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 20px; color: var(--t2); }
+.rbt-api-err { display: flex; gap: 10px; font-size: 14px; line-height: 20px; color: var(--bad); }
+.rbt-api-err > i { margin-top: 2px; }
+.rbt-api-err > div { display: flex; flex-direction: column; gap: 2px; }
+.rbt-api-err b { font-weight: 600; }
+.rbt-api-err :is(span, small) { font-size: 13px; color: var(--t2); overflow-wrap: anywhere; }
+.rbt-pe-chip-t > small { flex: none; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--t3); }
+.rbt-api-d > .rbt-api-back { align-self: flex-start; margin: 0 0 -8px -10px; }
+.rbt-api-head { display: flex; flex-direction: column; gap: 8px; }
+.rbt-scope .rbt-api-head h2 { font-size: 22px; line-height: 30px; font-weight: 700; color: var(--t1); overflow-wrap: anywhere; }
 .rbt-api-head p { font-size: 13px; line-height: 20px; color: var(--t2); }
-.rbt-api-head .rbt-api-acts { margin-top: 8px; }
-.rbt-api-sec { display: flex; flex-direction: column; gap: 8px; }
-.rbt-api-sh { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-.rbt-scope .rbt-api h3 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--t1); }
-.rbt-api-sh h3 { flex: 1; }
-.rbt-api-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--rbd-r-m); background: var(--g2); }
-.rbt-api-name { display: flex; align-items: flex-start; gap: 8px; }
-.rbt-api-name > div:first-child { flex: 1; min-width: 0; }
-.rbt-api-name b { display: block; font-size: 20px; line-height: 26px; font-weight: 700; color: var(--t1); overflow-wrap: anywhere; }
-.rbt-api-name small { display: block; margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--t3); overflow-wrap: anywhere; }
 .rbt-api-st { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: var(--ok); }
 .rbt-api-st.wait { color: var(--t2); }
 .rbt-api-st.bad { color: var(--bad); }
@@ -33,7 +48,7 @@ body.rbt-shell #rm_api_block.rbt-api-own > .rbt-sheet-head > .rbt-titlebar-left 
 .rbt-api-acts > .rbt-api-note:first-child { flex: 1 0 100%; }
 .rbt-api-none { font-size: 13px; line-height: 20px; color: var(--t3); }
 .rbt-api-text { font-size: 14px; color: var(--t1); overflow-wrap: anywhere; }
-.rbt-api-kv { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
+.rbt-api-kv { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; }
 .rbt-api-kv > span { padding-top: 6px; font-size: 13px; line-height: 20px; color: var(--t2); }
 .rbt-api-kv > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .rbt-api-kv > div:last-child { grid-column: 2 / -1; }
@@ -43,14 +58,8 @@ body.rbt-shell #rm_api_block.rbt-api-own > .rbt-sheet-head > .rbt-titlebar-left 
 .rbt-api-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 12px; line-height: 18px; color: var(--t2); }
 .rbt-api-bar > span { flex: 1 1 200px; }
 .rbt-api-bar small { display: block; font-size: 12px; color: var(--t3); }
-.rbt-api-rows { display: flex; flex-direction: column; gap: 6px; }
-.rbt-api-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--rbd-r-m); background: var(--rbd-item); }
-.rbt-api-row > span { flex: 1; min-width: 0; }
-.rbt-api-row b, .rbt-api-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rbt-api-row b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--t1); }
-.rbt-api-row small { font-size: 12px; line-height: 18px; color: var(--t3); }
-.rbt-api-adv { gap: 4px; }
-.rbt-api-in { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; }
+.rbt-api-adv { display: flex; flex-direction: column; gap: 4px; padding-block: 8px; }
+.rbt-api-adv .rbt-api-kv { padding: 8px 0; }
 button.rbt-api-go { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; font-size: 13px; color: var(--t1); cursor: pointer; }
 button.rbt-api-go > span { flex: 1; }
 button.rbt-api-go > small { font-size: 12px; color: var(--t3); }

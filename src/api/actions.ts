@@ -1,0 +1,120 @@
+/**
+ * API 页面上的几个动作：哪个是全局、换全局、绑定角色卡和预设、删除。
+ * 「绑定」还是工具箱原来那一份（角色档案里的模型、预设文件里的模型），只是多记了用哪个 API。
+ */
+import { signal } from '@preact/signals';
+import { savedConn } from '../core/apiProfile';
+import type { ModelChoice } from '../core/cards';
+import { t } from '../i18n/i18n';
+import { APP_NAME, confirmBox, ctx, escHtml, settings, toast, type Any } from '../st/st';
+import { openDrawer } from '../shell/drawers';
+import { setTidy } from '../shell/tidy';
+import { presetNames } from '../tools/cards/cards';
+import { globalValue, heldByCard, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
+import { apiConnected, modelsApply } from '../tools/model';
+import { bump, deleteSaved, liveId, type Profile, profiles, profilesOn, saveLive, saveModel, settled, useProfile } from './bridge';
+
+/** 正在改、但现在的连接和它存着的还对不上的那一个（密钥删掉了，换过去也连不上）：照样当成「现在这个」让玩家改 */
+export const editing = signal('');
+
+/** 全局用的是哪一个。'' = 现在用的、没有保存过的 */
+export function globalApi(): string {
+  const m = modelsApply() ? globalValue('model') as ModelChoice | null : null;
+  return m ? (profiles().some((p) => p.id === m.profile) ? String(m.profile) : '') : liveId();
+}
+/** 全局用的没保存过，而且现在连着的是别的（正在聊的卡用自己的） */
+export const globalModel = (): ModelChoice | null => (modelsApply() ? globalValue('model') as ModelChoice | null : null);
+
+/** 绑定时记下来的：这个 API 和它的默认模型 */
+export const choiceOf = (p: Profile, model = p.conn.model ?? ''): ModelChoice => ({ source: p.conn.source, model, profile: p.id });
+
+export interface BoundCard { avatar: string; name: string; model: ModelChoice }
+export const boundCards = (): BoundCard[] => {
+  const all = settings().profiles;
+  return (ctx().characters ?? []).filter((c: Any) => all[c.avatar]?.model).map((c: Any) => ({ avatar: String(c.avatar), name: String(c.name), model: all[c.avatar]!.model! }));
+};
+export const boundPresets = (): { name: string; model: ModelChoice }[] => presetNames().flatMap((name) => { const model = presetModel(name); return model ? [{ name, model }] : []; });
+
+/**
+ * 换走以前：现在连着的没有保存过，问要不要先保存。返回能不能接着换。
+ */
+export async function leaveUnsaved(): Promise<boolean> {
+  if (!profilesOn() || liveId() || !apiConnected()) return true;
+  const r = await ctx().Popup?.show?.confirm?.(escHtml(t('先保存当前的 API 吗？')), escHtml(t('保存后，以后可以直接换回来。不保存，想换回来要重新填写地址和密钥。')),
+    { okButton: t('保存并切换'), cancelButton: t('取消'), customButtons: [t('直接切换')] });
+  // 酒馆的弹窗：确定是 1，取消是 0 或 null，第一个自定义按钮是 2
+  if (r === 1 || r === true) { if (await saveLive('')) return true; toast('error', t('没能保存当前的 API，所以没有切换。请再试一次。'), APP_NAME); return false; }
+  return r === 2;
+}
+
+/**
+ * 换成全局 API。正在聊的卡用自己的 API 时，离开这张卡后才换。
+ * 没连上就换回原来的；stay = 留在新的上面（要去改它的地址、密钥时）。返回换成没有。
+ */
+export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<boolean> {
+  const held = heldByCard('model') !== null;
+  if (!held && !await leaveUnsaved()) return false;
+  const was = globalModel();
+  const wasId = liveId();
+  if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
+  if (held) return true;
+  // 另一种 API 类型、和原来连的是同一处的副本：上面不会换，直接选它
+  if (liveId() !== p.id) await useProfile(p.id, { apiOnly: true });
+  const ok = await settled();
+  if (ok || stay) return ok;
+  if (was?.profile || was?.at) await setGlobal('model', was);
+  if (wasId && liveId() !== wasId) await useProfile(wasId, { apiOnly: true });
+  await settled();
+  toast('error', t('没有连上「{name}」，已换回原来的 API。', { name: p.name }), APP_NAME);
+  return false;
+}
+
+/** 换默认模型：存进这个 API；它是全局的，全局也跟着换 */
+export async function setDefaultModel(id: string, model: string): Promise<void> {
+  const g = globalApi();
+  const now = globalModel();
+  if (id) saveModel(id, model);
+  if (now && (id ? g === id : !g)) await setGlobal('model', { ...now, model });
+  bump();
+}
+
+export async function bindCard(p: Profile, c: { avatar: string; name: string }): Promise<void> { await setCardItem(c.avatar, c.name, 'model', choiceOf(p)); bump(); }
+export async function unbindCard(c: { avatar: string; name: string }): Promise<void> { await setCardItem(c.avatar, c.name, 'model', null); bump(); }
+export async function bindPreset(p: Profile, name: string): Promise<void> { await setPresetModel(name, choiceOf(p)); bump(); }
+export async function unbindPreset(name: string): Promise<void> { await setPresetModel(name, null); bump(); }
+
+/** 删除几个 API：先列出会受影响的角色卡和预设。返回删了没有 */
+export async function removeApis(ids: string[]): Promise<boolean> {
+  const list = profiles().filter((p) => ids.includes(p.id));
+  if (!list.length) return false;
+  const cards = boundCards().filter((c) => ids.includes(String(c.model.profile)));
+  const pres = boundPresets().filter((x) => ids.includes(String(x.model.profile)));
+  const names = [...cards.map((c) => c.name), ...pres.map((x) => x.name)];
+  const title = list.length === 1 ? t('删除「{name}」？', { name: list[0].name }) : t('删除 {n} 个 API？', { n: list.length });
+  const shown = names.slice(0, 5).join(t('、')) + (names.length > 5 ? t(' 等 {n} 个', { n: names.length }) : '');
+  const text = names.length ? t('{names} 绑定了它。删除后，它们改用全局 API。', { names: shown }) : t('保存的地址和模型会一起删除。');
+  const note = [ids.includes(liveId()) ? t('当前聊天会继续使用它，直到你换成别的 API。') : '', t('密钥不会删除，仍在酒馆的密钥管理里。')].filter(Boolean).join(' ');
+  if (!await confirmBox(title, text, note, t('删除'))) return false;
+  // 先解除绑定再删：解除时正在聊的卡要换回全局，全局可能就是要删的这个
+  for (const c of cards) await unbindCard(c);
+  for (const x of pres) await unbindPreset(x.name);
+  deleteSaved(ids);
+  return true;
+}
+
+/** 打开酒馆原来的 API 界面。没在用的要先换过去：酒馆那一页只能改现在连着的 */
+export async function openNative(p?: Profile): Promise<void> {
+  if (p && p.id !== liveId() && p.id !== editing.peek()) {
+    if (heldByCard('model') !== null) { toast('info', holdNote(), APP_NAME); return; }
+    if (!await confirmBox(t('切换并打开原版界面？'), t('酒馆只能编辑当前的 API。继续会把全局 API 换成「{name}」。', { name: p.name }), null, t('切换并打开'))) return;
+    if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id) return;
+  }
+  setTidy('api', false);
+  openDrawer('api');
+}
+/** 正在聊的卡用自己的 API 时，别的 API 换不过去，也就不能改 */
+export const holdNote = (): string => t('「{name}」正在使用它绑定的 API。回到首页后，可以编辑别的 API。', { name: heldByCard('model') ?? '' });
+
+/** 绑定里只有模型、没有写是哪个 API 的（旧记录，或者那个 API 已经删掉） */
+export const looseCards = (): BoundCard[] => { const have = new Set(profiles().map((p) => p.id)); return boundCards().filter((c) => !have.has(String(c.model.profile))); };
+export const connOf = (raw: Any) => savedConn(raw, ctx().CONNECT_API_MAP);

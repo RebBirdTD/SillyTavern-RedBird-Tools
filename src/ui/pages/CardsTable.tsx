@@ -28,6 +28,7 @@ import { Empty, Tag, useBatch } from '../common';
 import { MoreMenu } from '../Menu';
 import { GLOBAL_TAB_LABELS, openDetail } from '../views';
 import { bindPersona, boundPersonas, personaTick, unbindPersona, unlinkCardPersonas, watchPersonas } from './parts';
+import { apiOpts } from '../../api/pick';
 import { MenuHead, ModelForm, Popup, type Opt } from './setupParts';
 import { IconPicker } from '../../shell/Home';
 import { t } from '../../i18n/i18n';
@@ -180,7 +181,7 @@ async function bindItem(r: Row, k: PickKey, value: string | ModelChoice, label: 
 
 function pickOptions(k: PickKey, source: string, pick: (v: string | ModelChoice, label: string) => void): Opt[] {
   if (k === 'preset') return presetNames().map((n) => ({ key: n, title: n, onPick: () => pick(n, n) }));
-  if (k === 'model') return stModelList(source).map((o) => ({ key: o.id, title: o.label, onPick: () => pick(pickedModel(source, o.id), o.id) }));
+  if (k === 'model') return [...apiOpts(null, (m) => pick(m, modelLabel(m))).map((o) => ({ ...o, group: 'API' })), ...stModelList(source).map((o) => ({ key: o.id, title: o.label, group: t('当前 API 的模型'), onPick: () => pick(pickedModel(source, o.id), o.id) }))];
   if (k === 'persona') return personaIds().map((id) => ({ key: id, title: personaName(id), sub: personaTitle(id) || undefined, lead: personaThumb(id), onPick: () => pick(id, personaName(id)) }));
   return [
     ...LOOKS.map((l) => ({ key: `${RBT_LOOK}${l.id}`, title: `${LOOK_NAME} · ${l.label}`, sub: l.desc, onPick: () => pick(`${RBT_LOOK}${l.id}`, `${LOOK_NAME} · ${l.label}`) })),

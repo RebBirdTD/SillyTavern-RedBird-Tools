@@ -4,13 +4,18 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 ## 0.7.40 (unreleased)
 
-**Left column › API**
+**Left column › API, and Global Toolbox › API**
 
-- New: RedBird's API panel. The connection your chats use is at the top, with its status and a model picker. Your other saved profiles are below; press **Use** to switch. It uses SillyTavern's own Connection Profiles, so everything you saved before is there.
-- The first time, choose a source, enter the address and key, and press **Connect** to start chatting. Official addresses for OpenAI, Claude, Google AI Studio and others are already filled in, and you can change them.
-- After you change the model, address or key, the panel says how it differs from the saved profile. You can update the profile or go back to it.
-- When you change to a different address, you choose its key again. The old key isn't sent there.
+- New: RedBird's API page, the same page from both places. Save several APIs, name them, and press **Set as global API** to switch. It uses SillyTavern's own Connection Profiles, so everything you saved before is there.
+- Characters and presets can now be linked to an API. The API and model switch together when you open the character or choose the preset, and the global API returns when you leave. Models you linked before keep working.
+- The first time, choose which kind of API you have, then enter the URL and key. Once connected, you can chat. Official URLs for OpenAI, Claude, Gemini and others are already filled in, and you can change them.
+- If a new API doesn't connect, your chat keeps using the previous one. What you entered stays, so you can correct it.
+- When you change to a different server's URL, you choose its key again. The old key isn't sent there.
 - To use SillyTavern's own panel, press **Classic UI** in the title bar.
+
+**Global Toolbox on phones**
+
+- An arrow at the right of the tab bar shows all tabs at once, so you don't need to scroll sideways.
 
 **Regex, Extensions, Presets, Lorebooks, Personas, and the lists in the Global Toolbox**
 

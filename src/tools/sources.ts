@@ -70,7 +70,7 @@ export function updateSource(kind: SourceKind, key: string, patch: Partial<Omit<
   const all = store(kind);
   const cur = all[key] ?? { author: '', links: [], updatedAt: '' };
   const next = { ...cur, ...patch, updatedAt: new Date().toISOString() };
-  if (!next.author.trim() && !next.links.length && !next.series?.trim() && !next.version?.trim() && !next.notes?.trim() && !next.model && !next.preview) { delete all[key]; markDeleted(SECTION[kind], key); }
+  if (!next.author.trim() && !next.links.length && !next.series?.trim() && !next.version?.trim() && !next.notes?.trim() && !next.model && !next.api && !next.preview) { delete all[key]; markDeleted(SECTION[kind], key); }
   else all[key] = next;
   saveSettings();
   sourcesTick.value++;

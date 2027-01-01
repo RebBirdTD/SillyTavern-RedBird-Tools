@@ -84,3 +84,26 @@ export function proxyFor(url: string, password: string, have: ProxyPreset[]): { 
   for (let i = 2; have.some((p) => p.name === name); i++) name = `${base} (${i})`;
   return { name, exists: false };
 }
+
+/**
+ * 两处连的是不是同一个 API：来源、地址、密钥都一样。有一边没记的项不比。
+ * 官方来源换了地址的（酒馆叫代理），url 是换过的地址，密钥在代理里，不比密钥。
+ */
+export function sameConn(a: { source: string; url?: string; key?: string }, b: { source: string; url?: string; key?: string }): boolean {
+  if (a.source !== b.source) return false;
+  if (a.url !== undefined && b.url !== undefined && cleanUrl(a.url) !== cleanUrl(b.url)) return false;
+  return !a.key || !b.key || a.key === b.key;
+}
+
+/** 列表的顺序：当前的、全局的排最前，其余照酒馆存的顺序 */
+export function orderApis<T extends { id: string }>(list: T[], now: string, global: string): T[] {
+  const first = [now, global].filter((id, i, a) => id && a.indexOf(id) === i).flatMap((id) => list.filter((x) => x.id === id));
+  return [...first, ...list.filter((x) => !first.includes(x))];
+}
+
+/** 不重名的名字：已经有了就加 (2) */
+export function freeName(base: string, have: string[]): string {
+  let out = base;
+  for (let i = 2; have.includes(out); i++) out = `${base} (${i})`;
+  return out;
+}
