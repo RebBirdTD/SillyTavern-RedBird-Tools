@@ -180,7 +180,8 @@ function Loose({ onCard }: { onCard: (avatar: string) => void }) {
   if (!list.length || !profilesOn()) return null;
   return (
     <div class="rbt-card-section">
-      <Fold level="card" title={t('只绑定了模型的角色卡')} value={String(list.length)} sub={t('会换模型，不会换 API。点进去可以选择 API。')}>
+      <Fold level="card" title={t('未指定 API 的角色卡')} value={String(list.length)}>
+        <div class="rbt-pe-hint">{t('已绑定模型，但没指定 API。当前 API 没有这个模型时，会无法使用。点角色卡，为它选择 API。')}</div>
         <div class="rbt-api-loose">{list.map((c) => <NavRow key={c.avatar} img={thumbnailUrl(c.avatar)} title={c.name} sub={modelLabel(c.model)} onClick={() => onCard(c.avatar)} />)}</div>
       </Fold>
     </div>
@@ -279,7 +280,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
         </Row>
       </>}
       {err && <div class="rbt-api-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true" /><div><b>{err.title}</b>{err.text && <span>{err.text}</span>}{err.chat && <small>{err.chat}</small>}</div></div>}
-      {!own && fresh && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void go(true)}>{busy ? t('正在连接') : canSave ? t('连接并保存') : t('连接')}</Btn><small class="rbt-api-note">{t('连接成功后，当前聊天会使用它，模型可以再选')}</small></div>}
+      {!own && fresh && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void go(true)}>{busy ? t('正在连接') : canSave ? t('连接并保存') : t('连接')}</Btn><small class="rbt-api-note">{heldByCard('model') === null ? t('连接成功后会设为全局 API，模型可以再选') : t('连接成功后，当前聊天会使用它，模型可以再选')}</small></div>}
       {!own && !fresh && changed > 0 && (
         <div class="rbt-api-bar"><span>{t('{n} 处改动', { n: changed })}<small>{t('还没生效')}</small></span>
           <div class="rbt-api-acts"><Btn kind="quiet" disabled={busy} onClick={reset}>{t('取消')}</Btn>{!p && canSave && <Btn disabled={busy} onClick={() => void go(false)}>{t('只连接')}</Btn>}
@@ -322,7 +323,7 @@ function Saved({ p }: { p: Profile }) {
         {err && <small class="rbt-danger">{err}</small>}</Row>
       {ro(t('来源'), p.conn.source === 'custom' ? t('自定义@@来源') : p.label)}
       {ro(t('地址'), p.conn.url ?? (p.where !== p.label ? p.where : OFFICIAL_URL[p.conn.source]) ?? '—')}
-      {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('密钥已删除')}</span> : key ? keyText(key) : t('没有单独保存密钥'))}
+      {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('密钥已删除')}</span> : key ? keyText(key) : t('未指定密钥'))}
       <div class="rbt-api-acts"><Btn disabled={busy || held || !!switching.value} onClick={() => void edit()}>{busy ? t('正在连接') : t('切换并编辑')}</Btn>
         <small class="rbt-api-note">{held ? holdNote() : t('会先把全局 API 换成「{name}」。', { name: p.name })}</small></div>
     </section>
