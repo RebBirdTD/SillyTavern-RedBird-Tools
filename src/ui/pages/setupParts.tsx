@@ -381,7 +381,8 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
   const pickModel = (m: ModelChoice) => run({ k: 'model', value: m.model, sub: SOURCE_LABEL[m.source] ?? m.source }, () => setCardItem(info.avatar, info.name, 'model', m));
 
   // 模型：本卡专用 > 预设专用模型 > 全局
-  const fromPreset = presetModel(preset) ?? undefined;
+  // 本卡预设已经删掉的，进卡时用的是全局预设（和 planFor、角色列表一致）
+  const fromPreset = presetModel(names.includes(preset) ? preset : globalPreset) ?? undefined;
   const model: ModelChoice | null = live ? currentModel() : p?.model ?? fromPreset ?? (globalValue('model') as ModelChoice | null);
   const modelKind: PillKind = p?.model ? 'card' : fromPreset && sameModel(fromPreset, model) ? 'preset' : 'global';
   const globalModel = globalValue('model') as ModelChoice | null;

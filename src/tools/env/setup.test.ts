@@ -150,6 +150,24 @@ describe('在角色档案里改回全局', () => {
     expect(h.store.baseline).toBeUndefined();
   });
 
+  it('从绑定了模型的预设换到没绑定的：模型换回全局，不再算这张卡的', async () => {
+    h.store.profiles = { 'a.png': { cardName: 'A卡', preset: { api: 'openai', name: 'A' } } };
+    Object.assign(h.live, { preset: 'A', model: A1 });
+    h.store.baseline = { avatar: 'a.png', items: { preset: { before: 'G', after: 'A' }, model: { before: G, after: A1 } } };
+    await setCardItem('a.png', 'A卡', 'preset', 'B');
+    expect(h.live.preset).toBe('B');
+    expect(h.live.model).toEqual(G);
+    expect(Object.keys((h.store.baseline as { items: object }).items)).toEqual(['preset']);
+  });
+
+  it('同上，模型没换回去：原来的全局模型还记着', async () => {
+    Object.assign(h.live, { preset: 'A', model: A1, failModel: true });
+    h.store.baseline = { avatar: 'a.png', items: { preset: { before: 'G', after: 'A' }, model: { before: G, after: A1 } } };
+    await setCardItem('a.png', 'A卡', 'preset', 'B');
+    expect(globalValue('model')).toEqual(G);
+    expect(h.toasts.length).toBe(1);
+  });
+
   it('这一项改回全局，没换成：原来的全局值还记着，离卡时再换', async () => {
     onA();
     h.live.failPreset = true;

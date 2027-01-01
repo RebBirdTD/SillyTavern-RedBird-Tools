@@ -50,7 +50,8 @@ export function ViewPrompts({ units, phone }: { units: Unit[]; phone: boolean })
               <div class={`rbt-ps-group ${yes ? 'open' : ''} ${u.g.enabled === false ? 'off' : ''}`} role="listitem">
                 <button type="button" class="rbt-ps-fold" disabled={searching} aria-expanded={yes} onClick={() => flip(id)}>
                   <span class="rbt-ps-gname">{u.g.name || t('（没有名字）')}</span>
-                  <span class="rbt-ps-n">{u.items.filter((x) => x.on).length}/{u.items.length}{u.g.enabled === false && ` · ${t('整组已关闭')}`}</span>
+                  <span class="rbt-ps-n">{u.g.enabled === false ? 0 : u.items.filter((x) => x.on).length}/{u.items.length}</span>
+                  {u.g.enabled === false && u.items.some((x) => x.on) && <span class="rbt-ps-sub">{t('开启后恢复 {n} 条', { n: u.items.filter((x) => x.on).length })}</span>}
                 </button>
                 <Chev open={yes} disabled={searching} onClick={() => flip(id)} />
               </div>

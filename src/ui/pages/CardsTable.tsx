@@ -46,7 +46,7 @@ interface Row {
   /** 记的美化已经删掉了 */
   themeMissing: boolean;
   /** 没设专用模型、选了专用预设时，这张卡会用的模型：预设绑定的；预设没绑定、表头写的又是全局预设绑定的时，是全局模型 */
-  inherited?: { model: string; from: string };
+  inherited?: { model: ModelChoice; from: string };
   personas: { id: string; name: string }[];
   has: boolean;
   /** 上次聊天的时间（排序「最近聊过」用） */
@@ -61,10 +61,11 @@ function buildRows(): Row[] {
   const api = presetApi();
   const cur = currentCharacter()?.avatar;
   const themes = new Set(stThemes.value.map((t) => t.name));
-  const global = (globalValue('model') as ModelChoice | null)?.model;
+  const global = globalValue('model') as ModelChoice | null;
   const headIsPreset = !!globalPresetModel();
   const inherit = (name: string): Row['inherited'] => {
-    const m = presetModel(name)?.model;
+    if (!modelsApply()) return undefined;
+    const m = presetModel(name);
     if (m) return { model: m, from: t('预设绑定的模型') };
     return headIsPreset && global ? { model: global, from: t('全局模型') } : undefined;
   };
@@ -218,7 +219,7 @@ function Pill({ text, onRemove, tone, sub, full }: { text: string; onRemove?: ()
 }
 
 const Dash = () => <span class="rbt-ct-none">—</span>;
-const Soft = ({ text, sub }: { text: string; sub: string }) => <span class="rbt-ct-soft">{text}<small>{sub}</small></span>;
+const Soft = ({ text, full, sub }: { text: string; full?: string; sub: string }) => <span class="rbt-ct-soft" title={full}>{text}<small>{sub}</small></span>;
 
 function ListCell({ r, k }: { r: Row; k: ListKey }) {
   const [all, setAll] = useState(false);
@@ -246,7 +247,7 @@ function ModelCell({ r }: { r: Row }) {
   if (r.profile?.model) return <Pill text={r.profile.model.model} full={modelLabel(r.profile.model)} onRemove={() => unbindModel(r)} />;
   const add = modelsApply() ? <AddPick r={r} k="model" /> : null;
   // 继承来的模型在上，「＋ 选模型」固定在下一行（并排时有的放得下、有的被挤下去，参差不齐）
-  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model} sub={r.inherited.from} />{add}</span>;
+  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model.model} full={modelLabel(r.inherited.model)} sub={r.inherited.from} />{add}</span>;
   return add ?? <Dash />;
 }
 
@@ -371,7 +372,8 @@ function Head({ k, g }: { k: PickKey; g: string }) {
 
 function globals(): Record<PickKey, string> {
   const def = String(ctx().powerUserSettings?.default_persona ?? '');
-  const model = globalValue('model') as ModelChoice | null;
+  // 文本补全时不写：酒馆里还留着聊天补全的模型，但现在用不到
+  const model = modelsApply() ? globalValue('model') as ModelChoice | null : null;
   return {
     preset: String(globalValue('preset') ?? ''),
     model: model?.model ?? '',

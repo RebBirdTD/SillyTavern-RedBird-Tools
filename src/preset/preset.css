@@ -91,6 +91,8 @@ button.rbt-ps-fold:focus-visible { outline: 2px solid var(--accent); outline-off
 .rbt-ps-gname { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.rbt-ps-fold > .rbt-ps-n { flex: none; }
 button.rbt-ps-fold > .rbt-ps-sub { flex: 1 1 0; margin-left: 8px; }
+/* 关掉的组：先截短组名，「开启后恢复几条」要看得全 */
+.rbt-ps-group.off > button.rbt-ps-fold > .rbt-ps-sub { flex: none; }
 .rbt-ps-gicon { flex: none; width: 18px; text-align: center; font-size: 13px; color: var(--t2); }
 .rbt-ps-wrap > :is(.rbt-ps-group, .rbt-ps-pick):not(:last-child) { border-radius: var(--rbd-r-m) var(--rbd-r-m) 0 0; }
 .rbt-ps-wrap > .rbt-ps-group.open { position: sticky; top: 60px; z-index: 3; }

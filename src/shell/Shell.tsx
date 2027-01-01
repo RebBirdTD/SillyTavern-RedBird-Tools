@@ -89,10 +89,10 @@ export function connectingApi(): string | null {
 }
 
 /** ST's temporary assistant chat has no character and fires no CHAT_CHANGED; we know it only because we opened it. */
-let inTempChat = false;
+const inTempChat = signal(false);
 /** 正在临时聊天：没有角色卡和存档，但不是首页 */
 export const isTempChat = (): boolean => {
-  if (inTempChat) return true;
+  if (inTempChat.value) return true;
   // 从酒馆欢迎页开的：按酒馆自己的办法认（没有卡、没有群，对方叫 Assistant）
   const c = ctx();
   return (c.characterId ?? null) === null && !c.groupId && c.name2 === 'Assistant' && (c.chat?.length ?? 0) > 0;
@@ -156,7 +156,7 @@ function inSavedChat(): boolean {
 }
 
 function inChat(): boolean {
-  return inSavedChat() || inTempChat;
+  return inSavedChat() || inTempChat.value;
 }
 
 function goHome(): void {
@@ -418,7 +418,7 @@ function CharList({ q, by }: { q: string; by: 'chars' | 'added' }) {
 function openTemporaryChat(): void {
   const click = () => {
     trigger('.openTemporaryChat');
-    inTempChat = true;
+    inTempChat.value = true;
     applyBodyClasses();
   };
   if (!inChat()) { click(); return; }
@@ -785,7 +785,7 @@ export function initShellState(): void {
   setTimeout(() => document.body.classList.add('rbt-shell-ready'), 800);
   const c = ctx();
   const bump = () => {
-    inTempChat = false;
+    inTempChat.value = false;
     chatTick.value++;
     applyBodyClasses();
     if (shellActive.value && document.body.classList.contains('rbt-home')) panelOpen.value = false;

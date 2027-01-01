@@ -13,6 +13,11 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 - Fixed: the line under the Model column now shows the model that characters without their own settings really use. When the global preset has its own model, it says “Global preset: X”. Before, it always showed the global model, even when the preset's model was the one in use.
 
+**Chat Toolbox › Character profile (changing presets)**
+
+- Fixed: when you give the character you're chatting with a preset that has no linked model, the global model comes back. Before, the previous preset's model stayed in use.
+- Fixed: when a character's linked preset has been deleted, the model shown here is the one the chat will really use.
+
 **Preset › Prompts**
 
 - A group that is turned off now shows “0/26” and “2 back on when enabled”, so the groups add up to the “On” count at the top. Before, it still said “2/26”, as if it hadn't been turned off.

@@ -10,6 +10,6 @@
   "version": "0.7.39",
   "auto_update": true,
   "homePage": "https://github.com/RebBirdTD/SillyTavern-RedBird-Tools",
-  "rbt_whats_new": "界面上几处容易看错的地方写清楚了：角色列表显示每张卡真正会用的模型，角色档案里的全局开关写明影响谁，预设里关掉的分组写 0 条。「查看正则改动」里，没有改动消息的正则也能点开修改。",
-  "rbt_whats_new_en": "Several easily misread spots are clearer: the character list shows the model each character will really use, global switches in a character's profile say who they affect, and a preset group that is off counts as 0. In View regex changes, you can now open and edit regexes that changed nothing."
+  "rbt_whats_new": "修复了聊天中给角色换预设后，还在用上一个预设绑定的模型的问题。角色列表现在显示每张卡真正会用的模型，角色档案里的全局开关写明影响谁。「查看正则改动」里，没有改动消息的正则也能点开修改。",
+  "rbt_whats_new_en": "Fixed: after you changed a character's preset in a chat, the previous preset's model could stay in use. The character list now shows the model each character will really use, and global switches in a character's profile say who they affect. In View regex changes, you can also open and edit regexes that changed nothing."
 }

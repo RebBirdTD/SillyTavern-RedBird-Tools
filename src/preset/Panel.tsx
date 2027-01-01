@@ -10,6 +10,7 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { FoldHead } from '../ui/Fold';
+import { isTempChat } from '../shell/Shell';
 import { t } from '../i18n/i18n';
 import { askText, confirmText, ctx, toast } from '../st/st';
 import { CheckRow, Empty, NowTag, GlobalTag, ManageBar, ManageBtn, ManageSeg, pickState, Pills, Toggle, useBatch, useTokenCount } from '../ui/common';
@@ -436,7 +437,7 @@ function SaveBar({ name, n }: { name: string; n: number }) {
   const [busy, setBusy] = useState(false);
   return (
     <div class="rbt-ps-dirty" role="status">
-      <span><b>{t('{n} 处改动', { n })}</b><small>{ctx().getCurrentChatId?.() ? t('聊天中已生效') : t('下次聊天时生效')}</small></span>
+      <span><b>{t('{n} 处改动', { n })}</b><small>{ctx().getCurrentChatId?.() || isTempChat() ? t('聊天中已生效') : t('下次聊天时生效')}</small></span>
       <Btn disabled={busy} onClick={async () => {
         if (!(await confirmText(t('还原「{name}」？', { name }), t('上次保存以后的改动都会丢掉，包括参数、提示词和分组。'), t('还原')))) return;
         setBusy(true); try { await revert(); } finally { setBusy(false); bump(); }
