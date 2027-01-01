@@ -280,7 +280,7 @@ export function GlobalLook({ list }: { list: StTheme[] }) {
         <FoldHead class="rbt-look-fold" title={t('自定义')} value={open ? undefined : look ? t('颜色、背景图、字体、头像') : t('字号、头像')} tone="dim" open={open} onToggle={() => { customOpen.value = !open; }} />
         {open && <>
           {look ? <>
-            <LookRow k={t('强调色')}>
+            <LookRow k={t('界面强调色')}>
               <div class="rbt-look-dots">{ACCENTS.map((a) => <Dot key={a.id} c={a.color} label={a.label} on={accentId.value === a.id} onClick={() => setAccent(a.id)} />)}
                 <AnyDot value={isCustomColor(accentId.value) ? accentId.value : accentColor()} shown={accentColor()} on={isCustomColor(accentId.value)} onPick={setAccent} /></div>
             </LookRow>
