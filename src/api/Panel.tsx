@@ -1,5 +1,5 @@
 /**
- * 红鸟版 API 页面：左栏「API」和全局工具箱「API·模型」是同一页，排法和人设一样。
+ * 红鸟版 API 页面：左栏「API」和全局工具箱「API」是同一页，排法和人设一样。
  * 左边：全局 API、API 连接库（酒馆的连接配置）。右边：选中那个的详情。手机上先列表，点进去是详情。
  * 正在连着的那个可以直接改，填好点「连接并保存」才生效；别的要先换过去（酒馆一次只连一个）。
  * 酒馆自己的表单不搬进来：少用的选项在「打开原版界面」里，一项都不少。
@@ -76,10 +76,10 @@ function ModelSelect({ value, list, disabled, onPick }: { value: string; list: {
   const close = () => setOpen(false);
   const pick = async (m: string) => { close(); if (!m || m === value) return; setBusy(m); try { await onPick(m); } finally { setBusy(''); bump(); } };
   return (
-    <Popup title={t('默认模型')} placeholder={t('搜索模型')} open={open} onClose={close} cls="rbt-select"
+    <Popup title={t('使用的模型')} placeholder={t('搜索模型')} open={open} onClose={close} cls="rbt-select"
       options={list.map((o) => ({ key: o.id, title: o.label, selected: o.id === value, onPick: () => void pick(o.id) }))}
       bottom={<><MenuHead>{list.length ? t('列表里没有，手动填写') : t('手动填写')}</MenuHead><OwnModel value={value} onUse={(m) => void pick(m)} /></>}>
-      <button type="button" class={`rbt-pick-box sm ${open ? 'open' : ''}`} disabled={disabled || !!busy} aria-busy={!!busy || undefined} aria-haspopup="listbox" aria-expanded={open} aria-label={t('默认模型')} onClick={() => setOpen(!open)}>
+      <button type="button" class={`rbt-pick-box sm ${open ? 'open' : ''}`} disabled={disabled || !!busy} aria-busy={!!busy || undefined} aria-haspopup="listbox" aria-expanded={open} aria-label={t('使用的模型')} onClick={() => setOpen(!open)}>
         <span class={`rbt-pick-v ${value || busy ? '' : 'rbt-muted'}`}>{busy || value || t('选择模型')}</span>
         {busy ? <span class="rbt-spin rbt-pick-ar" role="status" aria-label={t('正在换')} /> : <i class={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} rbt-pick-ar`} aria-hidden="true" />}
       </button>
@@ -114,7 +114,7 @@ function GlobalCard() {
     <Section title={t('全局 API')} hint={t('默认应用于所有角色卡，单独绑定的 API 优先。')}>
       <div class="rbt-api-glob">
         <div><span>API</span><Select title={t('全局 API')} value={id} disabled={busy || !!switching.value || !list.length} onChange={(v) => void pick(v)} options={options} /></div>
-        {(g || modelsApply()) && <div><span>{t('默认模型')}</span><ModelSelect value={g?.model ?? ''} list={modelsFor(g?.source ?? liveConn().source, live)} disabled={busy || !!switching.value} onPick={(m) => setDefaultModel(id, m)} /></div>}
+        {(g || modelsApply()) && <div><span>{t('使用的模型')}</span><ModelSelect value={g?.model ?? ''} list={modelsFor(g?.source ?? liveConn().source, live)} disabled={busy || !!switching.value} onPick={(m) => setDefaultModel(id, m)} /></div>}
       </div>
       {held !== null && cur && <small class="rbt-muted">{modelHolder() === 'card' ? t('「{name}」用的是它绑定的「{api}」。离开这张卡后，换回全局 API。', { name: held, api: now })
         : t('「{name}」用的是当前预设绑定的「{api}」。离开这张卡后，换回全局 API。', { name: held, api: now })}</small>}
@@ -464,7 +464,7 @@ function Detail({ id, onCard, onGone }: { id: string; onCard: (avatar: string) =
       {!profilesOn() && <p class="rbt-api-none">{t('酒馆自带的「连接配置」插件已停用，API 不能保存。')}</p>}
       {live ? <Form key={`${id}:${rev}`} p={p} fresh={false} onDone={done} /> : p && <Saved key={p.id} p={p} />}
       {chat && !ownForm(source) && <section class="rbt-pe-card rbt-api-form"><h4>{t('模型')}</h4>
-        <Row k={t('默认模型')}><ModelSelect value={model} list={modelsFor(source, live && now === (p?.id ?? ''))} disabled={wait} onPick={(m) => setDefaultModel(p?.id ?? '', m)} /></Row></section>}
+        <Row k={t('使用的模型')}><ModelSelect value={model} list={modelsFor(source, live && now === (p?.id ?? ''))} disabled={wait} onPick={(m) => setDefaultModel(p?.id ?? '', m)} /></Row></section>}
       {p ? <Scope p={p} onCard={onCard} /> : profilesOn() && <section class="rbt-pe-card"><h4>{t('使用范围')}</h4><div class="rbt-pe-hint">{t('保存后，可以绑定角色卡和预设。')}</div></section>}
       <Advanced p={p} live={live} />
       {p && <div class="rbt-api-acts"><Btn kind="danger" disabled={wait} onClick={() => void run(async () => { if (await removeApis([p.id])) onGone(''); })}><i class="fa-solid fa-trash-can" aria-hidden="true" /> {t('删除这个 API')}</Btn></div>}

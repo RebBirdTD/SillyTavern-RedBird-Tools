@@ -38,7 +38,7 @@ import { countAll, ListBar, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
 import { ApiPage } from '../../api/Panel';
-import { apiOpts, modelOpts } from '../../api/pick';
+import { apiModelOpts } from '../../api/pick';
 import { CardPage } from './CardPage';
 import { GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
@@ -503,7 +503,7 @@ function ModelTag({ m }: { m: ModelChoice }) {
   return <span class="rbt-tag rbt-tag-model" title={t('绑定的模型：{name}', { name: modelLabel(m) })}><i class="fa-solid fa-link" /><i class="fa-solid fa-plug" /><span>{m.model}</span></span>;
 }
 
-/** API·模型：和左栏「API」是同一页（src/api/Panel.tsx） */
+/** API：和左栏「API」是同一页（src/api/Panel.tsx） */
 function ModelsPage() {
   void compact.value;
   return <ApiPage phone={narrow()} onCard={(avatar) => openDetail({ kind: 'card', avatar }, GLOBAL_TAB_LABELS.models)} />;
@@ -1258,21 +1258,18 @@ export function DropHint({ count = 0, full }: { count?: number; full?: boolean }
 function PresetModelSection({ name }: { name: string }) {
   void archiveVersion.value;
   const [open, setOpen] = useState(false);
-  const [apiOpen, setApiOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!modelsApply()) return null;
   const saved = presetConnection(name);
   const value = saved?.model ? saved : null;
-  const set = async (m: ModelChoice | null) => { setOpen(false); setApiOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
+  const set = async (m: ModelChoice | null) => { setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
   return (
     <Section title={t('预设绑定的 API 和模型')} hint={presetBindsConnection() ? t('换到此预设时，自动切换。') : t('酒馆关着「将预设与 API 配置绑定」，换预设时不换 API 和模型，这里的设置不生效。')}>
-      <PickRow k="API" value={value ? modelSub(value) : t('不指定')}
-        disabled={busy} busy={busy} open={apiOpen} onToggle={() => setApiOpen(!apiOpen)} onClose={() => setApiOpen(false)}
+      <PickRow k={t('模型')} title={t('API 和模型')} placeholder={t('搜索 API 或模型')} value={value ? value.model : t('不指定')} sub={value ? modelSub(value) : undefined}
+        disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
         top={<MenuOpt title={t('不指定')} sub={t('换到这个预设时不换 API 和模型')} selected={!value} onPick={() => { void set(null); }} />}
-        options={apiOpts(value, (m) => { void set(m); })} />
-      {value && <PickRow k={t('模型')} value={value.model} disabled={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)}
-        options={modelOpts(value, (m) => { void set(m); })}
-        bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value} onUse={(m) => { void set(m); }} /></>} />}
+        options={apiModelOpts(value, (m) => { void set(m); })}
+        bottom={<><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? undefined} onUse={(m) => { void set(m); }} /></>} />
     </Section>
   );
 }

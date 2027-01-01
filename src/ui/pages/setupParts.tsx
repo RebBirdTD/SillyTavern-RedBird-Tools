@@ -11,7 +11,7 @@ import { isPhone } from '../Menu';
 import { APP_NAME, chatId, ctx, loaded, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
 import { apiLabel as modelApi, currentModel, modelLabel, modelsApply, pickedModel, sameModel, modelSub, SOURCE_LABEL, type ModelChoice } from '../../tools/model';
-import { apiOpts, modelOpts } from '../../api/pick';
+import { apiModelOpts } from '../../api/pick';
 import { profiles } from '../../api/bridge';
 import { setCardPreset } from '../../preset/leave';
 import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardRegex, setCardUse, worldFacts } from '../../tools/env/setup';
@@ -389,7 +389,7 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
   const modelKind: PillKind = p?.model ? 'card' : fromPreset && sameModel(fromPreset, model) ? 'preset' : 'global';
   const globalModel = globalValue('model') as ModelChoice | null;
   const cardImg = thumbnailUrl(info.avatar);
-  // 以前绑定的只记了模型：写明 API 还没选，不然看着像已经选好了
+  // 以前绑定的只记了模型：写明 API 还没选
   const noApi = p?.model && !modelApi(p.model) && !p.model.at ? p.model : null;
 
   return (
@@ -412,24 +412,15 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
       {p?.preset && p.preset.api === api && !names.includes(p.preset.name) && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」已经删掉了，现在用全局的。', { name: p.preset.name })}</div>}
       {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」是「{api}」的预设，当前 API 是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
 
-      {modelsApply() && profiles().length > 0 && (
-        <PickRow k="API" value={pending?.k === 'model' ? pending.sub : noApi ? t('未指定（来源：{name}）', { name: modelSub(noApi) }) : model ? modelSub(model) : t('API 没连上')} pill={model && !noApi ? <Pill kind={modelKind} img={cardImg} /> : undefined}
-          disabled={busy} busy={modelBusy} open={open === 'api'} onToggle={() => toggle('api')} onClose={close}
-          top={<MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelSub(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />}
-          head={t('绑定到「{name}」', { name: info.name })}
-          options={apiOpts(p?.model, pickModel)}
-          bottom={<MenuFoot label={t('API 设置')} onClick={() => { close(); openDrawer('api'); }} />} />
-      )}
       {modelsApply() && (
         <PickRow k={t('模型')} value={pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')}
-          sub={profiles().length ? undefined : pending?.k === 'model' ? pending.sub : model ? modelSub(model) : undefined}
+          title={t('API 和模型')} placeholder={t('搜索 API 或模型')} sub={pending?.k === 'model' ? pending.sub : noApi ? t('未指定 API（来源：{name}）', { name: modelSub(noApi) }) : model ? modelSub(model) : undefined}
           pill={model ? <Pill kind={modelKind} img={cardImg} /> : undefined} disabled={busy || (live && !model)} busy={modelBusy} open={open === 'model'} onToggle={() => toggle('model')} onClose={close}
           top={<>
             <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
             {live && p?.model && sameModel(p.model, currentModel()) && <MenuAll name={modelLabel(p.model)} onPick={() => { close(); allCards(info, 'model', modelLabel(p.model!)); }} />}
           </>}
-          head={t('绑定到「{name}」', { name: info.name })}
-          options={model ? modelOpts(model, ({ at, ...m }) => { void at; void pickModel(m.profile ? m : pickedModel(m.source, m.model)); }).map((o) => ({ ...o, selected: !!p?.model && o.selected })) : []}
+          options={apiModelOpts(p?.model ?? model, pickModel, ({ at, ...m }) => { void at; void pickModel(m.profile ? m : pickedModel(m.source, m.model)); }).map((o) => ({ ...o, selected: !!p?.model && o.selected }))}
           bottom={<>
             <MenuHead>{t('列表里没有，手动填写')}</MenuHead>
             <ModelForm initial={p?.model ?? model ?? undefined} onUse={pickModel} />
