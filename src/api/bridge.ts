@@ -856,8 +856,8 @@ async function goTo(m: ModelChoice): Promise<boolean> {
  */
 /** 这一份自己存着的附加参数。没存的是 undefined */
 function savedExtras(p: Any, w: Where): Record<string, string> | undefined {
-  // 代理已经删掉，只能换到官方：给那台服务器的请求头不能带过去
-  if (w.proxy && w.proxy !== 'None' && !w.url) return undefined;
+  // 代理已经删掉、或者没记走不走代理，只能换到官方：给那台服务器的请求头不能带过去
+  if (canProxy(w.source) && !w.url) return undefined;
   const set = p['custom-connection']?.settings;
   if (set) return Object.fromEntries(EXTRAS.map((k) => [k, String(set[k] ?? '')]));
   // 别的来源的附加参数，酒馆存成一段 JSON
@@ -1004,7 +1004,7 @@ export async function installApiBridge(): Promise<void> {
     new MutationObserver(look).observe(btn, { attributes: true, attributeFilter: ['class'] });
   }
   setApiLink({
-    now: () => { const id = liveId(); if (id) return { profile: id }; const c = liveConn(); return { profile: null, at: { url: c.url, key: viaProxy(c) ? '' : c.key, ...(canProxy(c.source) ? { proxy: c.proxy } : {}) } }; },
+    now: () => { const id = liveId(); if (id) return { profile: id }; const c = liveConn(); return { profile: null, at: { url: c.url, key: viaProxy(c) || keyStray(c.source) ? '' : c.key, ...(canProxy(c.source) ? { proxy: c.proxy } : {}) } }; },
     same: (a, b) => !lost(a) && !lost(b) && sameConn(whereOf(a), whereOf(b)),
     extra: (source) => { const x = extras(source); return Object.values(x).some(Boolean) ? x : undefined; },
     go: goTo,
