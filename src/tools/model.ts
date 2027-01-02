@@ -31,6 +31,17 @@ export interface ApiLink {
   same: (a: ModelChoice, b: ModelChoice) => boolean;
   go: (m: ModelChoice) => Promise<boolean>;
   name: (id: string) => string;
+  /** 「自定义」现在的附加参数，没有就是空的 */
+  extra?: () => Record<string, string> | undefined;
+}
+/** 角色卡那边的规矩（tools/env/setup.ts 登记）：现在的卡是不是用着自己的模型、全局是哪个、一次只做一件的那条队 */
+export interface ModelRules { cardOwn: () => boolean; global: () => ModelChoice | null; turn: <T>(job: () => Promise<T>) => Promise<T> }
+let rules: ModelRules = { cardOwn: () => false, global: () => null, turn: (job) => job() };
+export function setModelRules(r: ModelRules): void { rules = r; }
+/** 要记下来、以后换回的：没保存过的「自定义」连附加参数一起记。只记在设置里，不写进角色卡和预设 */
+export function remembered(m: ModelChoice | null): ModelChoice | null {
+  const x = m?.at && m.source === 'custom' ? link?.extra?.() : undefined;
+  return x ? { ...m!, at: { ...m!.at!, x } } : m;
 }
 let link: ApiLink | null = null;
 export function setApiLink(l: ApiLink): void { link = l; }
@@ -153,7 +164,7 @@ export function stModelList(source: string): { id: string; label: string }[] {
 /** The API + model saved inside a preset file (applied when switching to it if bound). */
 export function presetConnection(name: string): ModelChoice | null {
   try {
-    const p = ctx().getPresetManager()?.getCompletionPresetByName?.(name);
+    const p = ctx().getPresetManager('openai')?.getCompletionPresetByName?.(name);
     if (!p?.chat_completion_source) return null;
     const model = loaded.openai?.getChatCompletionModel?.(p);
     const source = String(p.chat_completion_source);
@@ -312,7 +323,7 @@ let quiet = 0;
 /** Run a switch the toolbox meant to make (e.g. a card's recommended preset + model): no warning for it. */
 export async function withoutModelGuard<T>(fn: () => Promise<T>): Promise<T> {
   quiet++;
-  try { return await fn(); } finally { setTimeout(() => { quiet--; }, 1500); }
+  try { return await fn(); } finally { quiet--; }
 }
 
 /** 没换成时说什么。确实知道是这个 API 没有它，才这么说 */
@@ -327,25 +338,38 @@ export function installModelGuard(): void {
   const et = c.eventTypes;
   if (!et?.OAI_PRESET_CHANGED_BEFORE || !et?.OAI_PRESET_CHANGED_AFTER) return;
   let before: ModelChoice | null = null;
-  c.eventSource.on(et.OAI_PRESET_CHANGED_BEFORE, () => { before = currentModel(); });
+  let global: ModelChoice | null = null;
+  let ours = false; // 工具箱自己换的预设：它会接着换模型
+  c.eventSource.on(et.OAI_PRESET_CHANGED_BEFORE, (e: Any) => {
+    before = remembered(currentModel());
+    global = rules.global();
+    ours = quiet > 0;
+    // 卡用着自己的模型，或者这个预设绑定了 API（下面接着换）：不让酒馆先换来源、地址和模型，
+    // 它不换密钥，会拿现在的密钥去连预设里写的地址。e.preset 是酒馆这一次用的副本，不会存回去
+    const own = presetBindsConnection() ? presetConnection(String(e?.presetName ?? '')) : null;
+    if (e?.preset && e.settingsToUpdate && (own?.profile || own?.follow || rules.cardOwn())) for (const [k, v] of Object.entries<Any>(e.settingsToUpdate)) if (v?.[3]) delete e.preset[k];
+  });
   c.eventSource.on(et.OAI_PRESET_CHANGED_AFTER, () => {
     const prev = before;
+    const base = global && !sameModel(global, prev) ? global : prev;
     before = null;
-    if (!prev?.model || quiet > 0) return;
+    if (!prev?.model || ours) return;
     setTimeout(() => {
       if (quiet > 0) return;
       const now = currentModel();
       // 这个预设绑定了某个 API：酒馆只换来源和模型，地址和密钥在这里接着换
       const own = presetBindsConnection() ? presetConnection(String(c.getPresetManager?.('openai')?.getSelectedPresetName?.() ?? '')) : null;
+      // 优先顺序：角色卡 > 预设
+      if (rules.cardOwn()) { if (!sameModel(prev, now)) void rules.turn(() => withoutModelGuard(() => setModel(prev))); return; }
       const s = settings();
       if (own?.profile || own?.follow) {
         // 连着换几个有绑定的预设时，记着的还是最开始那个
         const kept = s.beforePresetApi;
-        const was = kept && sameModel(kept.own, prev) ? kept.was : prev;
+        const was = kept && sameModel(kept.own, prev) ? kept.was : base!;
         const to = followed(own, was);
         s.beforePresetApi = { was, own: to };
         c.saveSettingsDebounced();
-        if (!sameModel(to, now)) void withoutModelGuard(() => setModel(to)).then((ok) => { if (!ok && to.follow) toast('warning', missedText(to), t('模型')); });
+        if (!sameModel(to, now)) void rules.turn(() => withoutModelGuard(() => setModel(to))).then((ok) => { if (!ok && to.follow) toast('warning', missedText(to), t('模型')); });
         return;
       }
       const back = s.beforePresetApi;
@@ -354,7 +378,7 @@ export function installModelGuard(): void {
         c.saveSettingsDebounced();
         // 这个预设没写用什么 API，换以前用的还是上一个预设绑定的：换回原来的。中途玩家自己换过 API 的，不动
         if (!own?.source && sameModel(back.own, prev)) {
-          void withoutModelGuard(() => setModel(back.was)).then((ok) => {
+          void rules.turn(() => withoutModelGuard(() => setModel(back.was))).then((ok) => {
             if (!ok) toast('error', t('没能换回 {model}。请在「API 设置」里选一个模型。', { model: modelLabel(back.was) }), t('模型'));
           });
           return;
@@ -363,7 +387,7 @@ export function installModelGuard(): void {
       if (sameModel(prev, now)) return;
       // 预设里没存模型 → 模型被清空，没法聊天，没人想要这个结果：直接换回原来的，说一声
       if (!now?.model) {
-        void withoutModelGuard(() => setModel(prev)).then((ok) => {
+        void rules.turn(() => withoutModelGuard(() => setModel(prev))).then((ok) => {
           if (ok) toast('info', t('已换回 {model}。这个预设里没存模型，换预设时模型被清空了。', { model: modelLabel(prev) }), t('模型'));
           else toast('warning', t('模型被清空了，没能自动换回 {model}。请在「API 设置」里选一个模型。', { model: modelLabel(prev) }), t('模型变了'), { timeOut: 15000 });
         });
@@ -373,7 +397,7 @@ export function installModelGuard(): void {
         timeOut: 15000,
         extendedTimeOut: 8000,
         onclick: () => {
-          void withoutModelGuard(() => setModel(prev)).then((ok) => {
+          void rules.turn(() => withoutModelGuard(() => setModel(prev))).then((ok) => {
             toast(ok ? 'success' : 'error', ok ? t('已换回 {model}。', { model: modelLabel(prev) }) : t('没能换回 {model}。请在「API 设置」里选一个模型。', { model: modelLabel(prev) }), t('模型'));
           });
         },

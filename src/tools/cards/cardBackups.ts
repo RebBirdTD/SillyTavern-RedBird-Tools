@@ -12,7 +12,7 @@ import { importHooks } from '../importHooks';
 import { runImport } from '../importer';
 import { archiveVersion, bytesToBase64, findChar } from './cards';
 
-export type CardBackup = { file: string; avatar: string; name: string; to: string; at: string; parts?: number };
+export type CardBackup = { file: string; avatar: string; name: string; to: string; at: string; parts?: number; /** 一共多少字节，恢复前核对有没有缺 */ size?: number };
 
 /**
  * 一个备份文件最大多少。上传要把内容变成文字放进一个请求里，几十 MB 的卡整张传，安卓 App 版酒馆（TauriTavern）
@@ -99,6 +99,8 @@ async function store(file: string, card: Blob): Promise<number | undefined> {
       const data = bytesToBase64(await bytesOf(card.slice(i * PART, (i + 1) * PART)));
       const res = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name, data }) });
       if (!res.ok) throw new Error(String(res.status));
+      // 代理、登录页也会回「成功」，但不是酒馆存好了的回答
+      if (!/json/.test(res.headers.get('content-type') ?? '') || !await res.json()) throw new Error('not saved');
     } catch (e) { await fail(e); }
   }
   return parts;
@@ -117,7 +119,7 @@ async function backupCard(avatar: string, to: string): Promise<string> {
   const at = new Date();
   const file = fileName(avatar, at);
   const parts = await store(file, png);
-  settings().cardBackups.push({ file, avatar, name: String(d.name ?? findChar(avatar)?.char?.name ?? avatar), to, at: at.toISOString(), ...(parts ? { parts } : {}) });
+  settings().cardBackups.push({ file, avatar, name: String(d.name ?? findChar(avatar)?.char?.name ?? avatar), to, at: at.toISOString(), size: png.size, ...(parts ? { parts } : {}) });
   return world;
 }
 
@@ -176,6 +178,8 @@ export async function restoreCardBackup(b: CardBackup): Promise<void> {
     }
     const file = new File(got, b.avatar, { type: 'image/png' });
     const old = await cardFromPng(file) as Any;
+    // 缺了一块、内容不对的不能用来替换现在的卡
+    if ((b.size !== undefined && b.size !== file.size) || !old) { toast('error', t('备份文件不完整，没能恢复。'), title); return; }
     // 看文件在不在，不看列表：别的标签页可能刚建了一张，坏掉的卡酒馆也不列出来
     const disk = now ? null : await readCardFile(b.avatar);
     const there = !!now || !!disk;

@@ -15,6 +15,13 @@ export const OFFICIAL_URL: Record<string, string> = {
 /** 官方来源里，酒馆允许换地址的（酒馆叫「反向代理」）。换了地址，用的是填在代理里的密钥，不是存着的官方密钥 */
 export const PROXY_SOURCES = ['openai', 'claude', 'makersuite', 'deepseek', 'mistralai', 'xai', 'moonshot'];
 
+/** 有两个官方地址可选的来源。酒馆存的是 cn、global 这种短名字，不是地址 */
+export const SITE_URLS: Record<string, Record<string, string>> = {
+  siliconflow: { cn: 'https://api.siliconflow.cn/v1', global: 'https://api.siliconflow.com/v1' },
+  minimax: { cn: 'https://api.minimaxi.com/v1', global: 'https://api.minimax.io/v1' },
+  zai: { common: 'https://api.z.ai/api/paas/v4', coding: 'https://api.z.ai/api/coding/paas/v4' },
+};
+
 export const cleanUrl = (u: string): string => u.trim().replace(/\/+$/, '');
 
 /** 地址里给人看的那一段：api.example.com、192.168.1.20:5001。不是地址就原样返回 */
@@ -45,8 +52,11 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const set = snap?.settings;
   const key = snap?.credential?.id ?? p?.['secret-id'];
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-  return { source, url: str(set?.custom_url) ?? str(p?.['api-url']), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
+  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
 }
+
+/** 走酒馆「代理」的：密钥在代理里，不看存着的密钥 */
+export const viaProxy = (s: SavedConn): boolean => PROXY_SOURCES.includes(s.source) && !!s.proxy && s.proxy !== 'None';
 
 /** 酒馆连这些来源时不读模型列表，用页面上自带的 */
 const NO_LIST = ['claude', 'ai21', 'vertexai', 'perplexity', 'zai', 'minimax', 'azure_openai', 'workers_ai'];
@@ -64,7 +74,12 @@ export function listRequest(s: SavedConn, snap: Any, proxies: ProxyPreset[]): Re
     if (snap?.version === 1 && snap.auth && snap.credential) body.custom_auth = { version: 1, auth: snap.auth, credential: snap.credential };
     return body;
   }
-  if (PROXY_SOURCES.includes(s.source) && s.proxy && s.proxy !== 'None') {
+  if (s.source === 'siliconflow') {
+    const at = Object.entries(SITE_URLS.siliconflow).find(([, u]) => u === s.url)?.[0];
+    if (!at) return null; // 没记是哪个站：两个站的密钥不通用
+    body.siliconflow_endpoint = at;
+  }
+  if (viaProxy(s)) {
     const p = proxies.find((x) => x.name === s.proxy);
     if (!p || !validUrl(p.url ?? '')) return null;
     Object.assign(body, { reverse_proxy: p.url, proxy_password: p.password ?? '', secret_id: 'none' });
@@ -88,7 +103,7 @@ export function connDiff(s: SavedConn, now: LiveConn): Diff[] {
   if (!s.source) return [];
   if (s.source !== now.source) return ['source'];
   const out: Diff[] = [];
-  if (s.source === 'custom' && s.url !== undefined && cleanUrl(s.url) !== cleanUrl(now.url)) out.push('url');
+  if ((s.source === 'custom' || SITE_URLS[s.source]) && s.url !== undefined && cleanUrl(s.url) !== cleanUrl(now.url)) out.push('url');
   else if (PROXY_SOURCES.includes(s.source) && s.proxy !== undefined && s.proxy !== now.proxy) out.push('url');
   if (s.model !== undefined && s.model !== now.model) out.push('model');
   // 用代理时酒馆不看存着的密钥
@@ -98,7 +113,7 @@ export function connDiff(s: SavedConn, now: LiveConn): Diff[] {
 
 /** 配置里存的密钥已经被删掉了。secrets 是酒馆的密钥列表（没读到就不判断） */
 export function keyGone(s: SavedConn, secrets: Any): boolean {
-  if (!s.key || !secrets || typeof secrets !== 'object' || !Object.keys(secrets).length) return false;
+  if (!s.key || viaProxy(s) || !secrets || typeof secrets !== 'object' || !Object.keys(secrets).length) return false;
   return !Object.values(secrets).some((list) => Array.isArray(list) && list.some((x: Any) => x?.id === s.key));
 }
 

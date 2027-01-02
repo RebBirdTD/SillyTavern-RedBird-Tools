@@ -59,6 +59,8 @@ vi.mock('../model', () => {
     sameModel,
     setModel: async (m: { source: string; model: string }) => { if (h.live.failModel) return false; h.live.model = m; return true; },
     withoutModelGuard: (f: () => Promise<boolean>) => f(),
+    setModelRules: () => {},
+    remembered: (m: unknown) => m,
     withoutPresetBinding: (f: () => Promise<unknown>) => f(),
     writePresetModel: async () => true,
   };

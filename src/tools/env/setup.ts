@@ -16,7 +16,7 @@ import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe,
 import { markDeleted } from '../../st/store';
 import { followed } from '../../core/cards';
 import { migrateProfile, migrateWorlds, worldDefault, type WorldFacts } from '../../core/setup';
-import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, missedText, sameModel, setModel, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
+import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, missedText, remembered, sameModel, setModel, setModelRules, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
 import { updateSource } from '../sources';
 import { openDrawer } from '../../shell/drawers';
 import { archiveVersion, currentPresetName, presetApi, presetNames, switchPreset, worldNames } from '../cards/cards';
@@ -221,7 +221,7 @@ export function recordBaseline(avatar: string, targets: Record<string, unknown>)
   if (!s.baseline || s.baseline.avatar !== avatar) s.baseline = { avatar, items: {} };
   for (const [key, after] of Object.entries(targets)) {
     const old = heldItem(key);
-    s.baseline.items[key] = { before: old ? old.before : liveValue(key), after };
+    s.baseline.items[key] = { before: old ? old.before : key === 'model' ? remembered(currentModel()) : liveValue(key), after };
   }
   saveSettings();
 }
@@ -505,6 +505,8 @@ export function modelFor(avatar: string | undefined, preset: string): ModelChoic
 }
 /** 绑定里写着「API 跟随全局」的，换成现在全局的那个 API */
 export const concrete = (m: ModelChoice): ModelChoice => (m.follow ? followed(m, globalValue('model') as ModelChoice | null) : m);
+
+setModelRules({ cardOwn: () => modelHolder() === 'card', global: () => globalValue('model') as ModelChoice | null, turn: inTurn });
 
 /** 正在聊的卡现在不用全局模型：用自己的（'card'）或预设专用模型（'preset'）。不是就 null。 */
 export function modelHolder(): 'card' | 'preset' | null {

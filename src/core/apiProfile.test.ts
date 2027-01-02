@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connDiff, freeName, hostOf, isLocal, keyGone, orderApis, proxyFor, sameConn, sameHost, savedConn, validUrl } from './apiProfile';
+import { connDiff, freeName, hostOf, isLocal, keyGone, listRequest, orderApis, proxyFor, sameConn, sameHost, savedConn, validUrl } from './apiProfile';
 
 const map = { custom: { selected: 'openai', source: 'custom' }, google: { selected: 'openai', source: 'makersuite' }, koboldcpp: { selected: 'textgenerationwebui', type: 'koboldcpp' } };
 const now = { source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1', proxy: 'None' };
@@ -39,6 +39,17 @@ describe('连接配置', () => {
     expect(sameHost('', '')).toBe(false);
     expect([validUrl('https://a.b'), validUrl('a.b/v1'), validUrl('javascript:1')]).toEqual([true, false, false]);
     expect([isLocal('http://127.0.0.1:1'), isLocal('http://172.20.0.2'), isLocal('http://172.40.0.2'), isLocal('https://10.example.com')]).toEqual([true, true, false, false]);
+  });
+  it('硅基流动这类有两个站的：存的是短名字，要换成地址来比，读模型列表也要去对的站', () => {
+    const m = { ...map, siliconflow: { selected: 'openai', source: 'siliconflow' } };
+    const cn = savedConn({ mode: 'cc', api: 'siliconflow', 'api-url': 'cn', 'secret-id': 'k1' }, m);
+    expect(cn.url).toBe('https://api.siliconflow.cn/v1');
+    expect(connDiff(cn, { ...now, source: 'siliconflow', url: 'https://api.siliconflow.com/v1' })).toEqual(['url']);
+    expect(listRequest(cn, undefined, [])).toMatchObject({ siliconflow_endpoint: 'cn', secret_id: 'k1' });
+    expect(listRequest({ source: 'siliconflow', key: 'k1' }, undefined, [])).toBeNull();
+  });
+  it('走代理的不看存着的密钥，删掉了也能用', () => {
+    expect(keyGone({ source: 'claude', key: 'k1', proxy: 'r' }, { api_key_claude: [{ id: 'k2' }] })).toBe(false);
   });
   it('代理预设：一样的直接用，重名的另起名字', () => {
     const have = [{ name: 'None', url: '', password: '' }, { name: 'r.example', url: 'https://r.example/v1', password: 'p1' }];

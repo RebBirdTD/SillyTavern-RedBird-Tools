@@ -12,6 +12,8 @@ What's new, changed and fixed in each version, newest first. English entries sta
 - The first time, choose which kind of API you have, then enter the URL and key. Once connected, you can chat. Official URLs for OpenAI, Claude, Gemini and others are already filled in, and you can change them.
 - If a new API doesn't connect, your chat keeps using the previous one. What you entered stays, so you can correct it.
 - When you change to a different server's URL, you choose its key again. The old key isn't sent there.
+- If an API's key was deleted, RedBird doesn't switch to it. Use **Switch and edit** to choose another key.
+- If no model list comes back, you're asked whether to use the API anyway: some APIs don't provide one, or the URL or key may be wrong.
 - To use SillyTavern's own panel, press **Classic UI** in the title bar.
 
 **Global Toolbox › Character page**

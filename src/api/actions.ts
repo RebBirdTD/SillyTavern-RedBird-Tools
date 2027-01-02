@@ -9,10 +9,9 @@ import { t } from '../i18n/i18n';
 import { APP_NAME, confirmBox, ctx, escHtml, settings, toast, type Any } from '../st/st';
 import { openDrawer } from '../shell/drawers';
 import { setTidy } from '../shell/tidy';
-import { presetNames } from '../tools/cards/cards';
-import { globalValue, heldByCard, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
+import { globalValue, heldByCard, inTurn, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
 import { apiConnected, modelsApply } from '../tools/model';
-import { bump, deleteSaved, liveId, type Profile, profiles, profilesOn, saveLive, saveModel, settled, useProfile } from './bridge';
+import { blocked, bump, deleteSaved, liveConn, liveId, openForEdit, type Profile, profiles, profilesOn, saveLive, saveModel, settled, useProfile } from './bridge';
 
 /** 正在改、但现在的连接和它存着的还对不上的那一个（密钥删掉了，换过去也连不上）：照样当成「现在这个」让玩家改 */
 export const editing = signal('');
@@ -28,12 +27,15 @@ export const globalModel = (): ModelChoice | null => (modelsApply() ? globalValu
 /** 绑定时记下来的：这个 API 和它的默认模型 */
 export const choiceOf = (p: Profile, model = p.conn.model ?? ''): ModelChoice => ({ source: p.conn.source, model, profile: p.id });
 
+/** 聊天补全的预设。现在用的是别的 API 类型时，酒馆默认给的是那一种的预设，名字可能一样 */
+export const ccPresets = (): string[] => { try { return ctx().getPresetManager?.('openai')?.getAllPresets?.() ?? []; } catch { return []; } };
+
 export interface BoundCard { avatar: string; name: string; model: ModelChoice }
 export const boundCards = (): BoundCard[] => {
   const all = settings().profiles;
   return (ctx().characters ?? []).filter((c: Any) => all[c.avatar]?.model).map((c: Any) => ({ avatar: String(c.avatar), name: String(c.name), model: all[c.avatar]!.model! }));
 };
-export const boundPresets = (): { name: string; model: ModelChoice }[] => presetNames().flatMap((name) => { const model = presetModel(name); return model ? [{ name, model }] : []; });
+export const boundPresets = (): { name: string; model: ModelChoice }[] => ccPresets().flatMap((name) => { const model = presetModel(name); return model ? [{ name, model }] : []; });
 
 /**
  * 换走以前：现在连着的没有保存过，问要不要先保存。返回能不能接着换。
@@ -43,7 +45,7 @@ export async function leaveUnsaved(): Promise<boolean> {
   const r = await ctx().Popup?.show?.confirm?.(escHtml(t('先保存当前的 API 吗？')), escHtml(t('保存后，以后可以直接换回来。不保存，想换回来要重新填写地址和密钥。')),
     { okButton: t('保存并切换'), cancelButton: t('取消'), customButtons: [t('直接切换')] });
   // 酒馆的弹窗：确定是 1，取消是 0 或 null，第一个自定义按钮是 2
-  if (r === 1 || r === true) { if (await saveLive('')) return true; toast('error', t('没能保存当前的 API，所以没有切换。请再试一次。'), APP_NAME); return false; }
+  if (r === 1 || r === true) { if (await inTurn(() => saveLive(''))) return true; toast('error', t('没能保存当前的 API，所以没有切换。请再试一次。'), APP_NAME); return false; }
   return r === 2;
 }
 
@@ -53,17 +55,23 @@ export async function leaveUnsaved(): Promise<boolean> {
  */
 export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<boolean> {
   const held = heldByCard('model') !== null;
+  const no = blocked(p.id);
+  if (no && !stay) {
+    toast('warning', no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
+    return false;
+  }
   if (!held && !await leaveUnsaved()) return false;
+  if (no) { await inTurn(() => openForEdit(p.id)); editing.value = p.id; return false; }
   const was = globalModel();
   const wasId = liveId();
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
   if (held) return true;
   // 另一种 API 类型、和原来连的是同一处的副本：上面不会换，直接选它
-  if (liveId() !== p.id) await useProfile(p.id, { apiOnly: true });
+  if (liveId() !== p.id) await inTurn(() => useProfile(p.id, { apiOnly: true }));
   const ok = await settled();
   if (ok || stay) return ok;
   if (was?.profile || was?.at) await setGlobal('model', was);
-  if (wasId && liveId() !== wasId) await useProfile(wasId, { apiOnly: true });
+  if (wasId && liveId() !== wasId) await inTurn(() => useProfile(wasId, { apiOnly: true }));
   await settled();
   toast('error', t('没有连上「{name}」，已换回原来的 API。', { name: p.name }), APP_NAME);
   return false;
@@ -72,7 +80,8 @@ export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<bo
 /** 换默认模型：存进这个 API；它是全局的，全局也跟着换 */
 export async function setDefaultModel(id: string, model: string): Promise<void> {
   const g = globalApi();
-  const now = globalModel();
+  // 还没有模型的（没读到列表、第一次填）：先当成「这个 API，没选模型」
+  const now = globalModel() ?? (modelsApply() ? { source: liveConn().source, model: '', ...(id ? { profile: id } : {}) } : null);
   if (id) saveModel(id, model);
   if (now && (id ? g === id : !g)) await setGlobal('model', { ...now, model });
   bump();
@@ -80,7 +89,11 @@ export async function setDefaultModel(id: string, model: string): Promise<void> 
 
 export async function bindCard(p: Profile, c: { avatar: string; name: string }): Promise<void> { await setCardItem(c.avatar, c.name, 'model', choiceOf(p)); bump(); }
 export async function unbindCard(c: { avatar: string; name: string }): Promise<void> { await setCardItem(c.avatar, c.name, 'model', null); bump(); }
-export async function bindPreset(p: Profile, name: string): Promise<void> { await setPresetModel(name, choiceOf(p)); bump(); }
+export async function bindPreset(p: Profile, name: string): Promise<void> {
+  // 预设文件里要写模型才算绑定
+  if (!p.conn.model) { toast('warning', t('请先给「{name}」选择模型，再绑定预设。', { name: p.name }), APP_NAME); return; }
+  await setPresetModel(name, choiceOf(p)); bump();
+}
 export async function unbindPreset(name: string): Promise<void> { await setPresetModel(name, null); bump(); }
 
 /** 删除几个 API：先列出会受影响的角色卡和预设。返回删了没有 */
@@ -107,7 +120,7 @@ export async function openNative(p?: Profile): Promise<void> {
   if (p && p.id !== liveId() && p.id !== editing.peek()) {
     if (heldByCard('model') !== null) { toast('info', holdNote(), APP_NAME); return; }
     if (!await confirmBox(t('切换并打开原版界面？'), t('酒馆只能编辑当前的 API。继续会把全局 API 换成「{name}」。', { name: p.name }), null, t('切换并打开'))) return;
-    if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id) return;
+    if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id && editing.peek() !== p.id) return;
   }
   setTidy('api', false);
   openDrawer('api');

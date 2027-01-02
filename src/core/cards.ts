@@ -26,7 +26,7 @@ export interface ModelChoice {
   /** 用哪个 API：酒馆连接配置的编号。null = 当时用的 API 没有保存。没写 = 不知道（旧记录），只换来源和模型，不猜是哪个 API */
   profile?: string | null;
   /** 只在「离开这张卡后换回什么」里有：没保存的 API 用的地址和密钥编号（不是密钥本身）。绑定里不写，免得跟着备份文件出去 */
-  at?: { url: string; key: string };
+  at?: { url: string; key: string; /** 「自定义」的附加参数（请求头这些），换回来时要放回去 */ x?: Record<string, string> };
   /** 只定了模型，API 跟随全局。source 只是选的时候的来源：旧版工具箱不认识这一项，会照来源和模型换 */
   follow?: true;
   /** 只在换的时候有：跟随全局的，当时的全局是什么。这个 API 没有这个模型时就用它 */

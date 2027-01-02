@@ -2618,5 +2618,16 @@
   "使用「{name}」": "Use \"{name}\"",
   "正在读取模型列表": "Loading models",
   "没有读到模型列表，可以在上面直接输入模型名。": "Couldn't load the model list. You can enter a model name above.",
-  "「{name}」绑定了模型 {model}，API 跟随全局。": "\"{name}\" is linked to the model {model}. Its API follows the global one."
+  "「{name}」绑定了模型 {model}，API 跟随全局。": "\"{name}\" is linked to the model {model}. Its API follows the global one.",
+  "连接成功后会保存。当前聊天继续使用它绑定的 API": "Saved once connected. This chat keeps using its linked API",
+  "「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。": "The key for “{name}” was deleted, so the API wasn't switched. Use “Switch and edit” to choose another key.",
+  "「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。": "No key is saved for “{name}”, so the API wasn't switched. Use “Switch and edit” to choose a key.",
+  "请先给「{name}」选择模型，再绑定预设。": "Choose a model for “{name}” before linking a preset.",
+  "不用密钥": "No key",
+  "地址换成了别的服务器，原来的附加请求头没有带过去。": "The URL now points to another server, so the extra request headers were not carried over.",
+  "没有读到模型列表": "No model list was returned",
+  "无法确认地址和密钥是否正确。仍然使用这个 API 吗？": "The URL and key couldn't be verified. Use this API anyway?",
+  "仍然使用": "Use anyway",
+  "没有读到模型列表，无法确认地址和密钥是否正确。": "No model list was returned, so the URL and key couldn't be verified.",
+  "备份文件不完整，没能恢复。": "The backup is incomplete, so it wasn't restored."
 }

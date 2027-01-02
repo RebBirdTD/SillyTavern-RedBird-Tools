@@ -11,10 +11,10 @@ import { cleanUrl, hostOf, isLocal, OFFICIAL_URL, orderApis, PROXY_SOURCES, same
 import type { ModelChoice } from '../core/cards';
 import { t } from '../i18n/i18n';
 import { APP_NAME, ctx, currentCharacter, toast, settings } from '../st/st';
-import { allCharacters, archiveVersion, presetNames, thumbnailUrl } from '../tools/cards/cards';
+import { allCharacters, archiveVersion, thumbnailUrl } from '../tools/cards/cards';
 import { envReport } from '../tools/env/env';
-import { heldByCard, modelHolder } from '../tools/env/setup';
-import { activeConnection, apiConnected, connState, modelLabel, modelsApply, presetBindsConnection, SOURCE_LABEL, stModelList } from '../tools/model';
+import { heldByCard, inTurn, modelHolder } from '../tools/env/setup';
+import { activeConnection, apiConnected, connState, currentModel, modelLabel, modelsApply, presetBindsConnection, sameModel, setModel, SOURCE_LABEL, stModelList, withoutModelGuard } from '../tools/model';
 import { Btn, LinkBtn } from '../ui/Btn';
 import { CheckRow, Empty, GlobalTag, ManageBar, ManageBtn, NavRow, NowTag, pickState, Tag } from '../ui/common';
 import { TextInput } from '../ui/Field';
@@ -23,7 +23,7 @@ import { matchText, Section } from '../ui/pages/parts';
 import { MenuHead, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { detailStack } from '../ui/views';
 import { countAll, ListBar, SidePanel, SideRow } from '../ui/SidePanel';
-import { bindCard, bindPreset, boundCards, boundPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
+import { bindCard, bindPreset, boundCards, boundPresets, ccPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
 import { apiTick, autoName, bump, canEditUrl, connecting, copySaved, type Draft, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow, usesProxy } from './bridge';
 
 /** 选中的：连接配置的编号；LIVE = 现在用的、没有保存过的；NEW = 新建 */
@@ -238,12 +238,23 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
     const d: Draft = { source, url, keyId: chosen?.id ?? '', newKey, fresh: !p };
     try {
       if (fresh && !await leaveUnsaved()) return;
-      const r = await tryConnect(d);
+      // 正在聊的卡用着自己的 API：新的只存下来，存好换回卡的
+      const mine = heldByCard('model') !== null;
+      const own = fresh && mine && canSave && save ? currentModel() : null;
+      // 连接、保存排一条队，中间不能插进换卡
+      let id = '';
+      const r = await inTurn(async () => {
+        const x = await tryConnect(d);
+        if (!x.ok || !save || !canSave) return x;
+        if (p) await updateSaved(p.id, { keepModel: mine });
+        else id = await saveLive(name);
+        if (own && id && !sameModel(currentModel(), own)) await withoutModelGuard(() => setModel(own));
+        return x;
+      });
       if (!r.ok) { setErr({ title: fresh || !p ? t('没有连上，API 还没保存') : t('没有连上，改动还没保存'), text: r.why || t('检查地址和密钥，再试一次。'), chat: r.back ? t('聊天还在使用「{name}」。', { name: r.back }) : undefined }); return; }
       editing.value = '';
       if (!save || !canSave) { onDone(LIVE); return; }
-      if (p) { await updateSaved(p.id); onDone(p.id); return; }
-      const id = await saveLive(name);
+      if (p) { onDone(p.id); return; }
       if (!id) toast('error', t('已连接，但没能保存这个 API。请再试一次。'), APP_NAME);
       onDone(id || LIVE);
     } finally { setSending(false); bump(); }
@@ -266,7 +277,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
         </Row>
       </>}
       {err && <div class="rbt-api-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true" /><div><b>{err.title}</b>{err.text && <span>{err.text}</span>}{err.chat && <small>{err.chat}</small>}</div></div>}
-      {!own && fresh && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void go(true)}>{busy ? t('正在连接') : canSave ? t('连接并保存') : t('连接')}</Btn><small class="rbt-api-note">{heldByCard('model') === null ? t('连接成功后会设为全局 API，模型可以再选') : t('连接成功后，当前聊天会使用它，模型可以再选')}</small></div>}
+      {!own && fresh && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void go(true)}>{busy ? t('正在连接') : canSave ? t('连接并保存') : t('连接')}</Btn><small class="rbt-api-note">{heldByCard('model') === null ? t('连接成功后会设为全局 API，模型可以再选') : canSave ? t('连接成功后会保存。当前聊天继续使用它绑定的 API') : t('连接成功后，当前聊天会使用它，模型可以再选')}</small></div>}
       {!own && !fresh && changed > 0 && (
         <div class="rbt-api-bar"><span>{t('{n} 处改动', { n: changed })}<small>{t('还没生效')}</small></span>
           <div class="rbt-api-acts"><Btn kind="quiet" disabled={busy} onClick={reset}>{t('取消')}</Btn>{!p && canSave && <Btn disabled={busy} onClick={() => void go(false)}>{t('只连接')}</Btn>}
@@ -274,7 +285,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       )}
       {!fresh && !p && canSave && !changed && !own && apiConnected() && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void (async () => {
         if (name.trim() && nameTaken(name.trim())) { setErr({ title: t('已有同名的 API，请换一个名字。') }); return; }
-        const id = await saveLive(name); if (id) onDone(id); else setErr({ title: t('没能保存。请再试一次。') });
+        const id = await inTurn(() => saveLive(name)); if (id) onDone(id); else setErr({ title: t('没能保存。请再试一次。') });
       })()}>{t('保存这个 API')}</Btn><small class="rbt-api-note">{t('不保存也能聊天。保存后，换成别的 API 也能再换回来。')}</small></div>}
     </section>
   );
@@ -327,7 +338,7 @@ function Scope({ p, onCard }: { p: Profile; onCard: (avatar: string) => void }) 
   const close = () => setOpen('');
   const have = new Set(cards.map((c) => c.avatar));
   const cardOpts: Opt[] = open === 'card' ? allCharacters().filter((c) => !have.has(c.avatar)).map((c) => ({ key: c.avatar, title: c.name, lead: thumbnailUrl(c.avatar), onPick: () => { close(); void bindCard(p, { avatar: c.avatar, name: c.name }); } })) : [];
-  const preOpts: Opt[] = open === 'preset' ? presetNames().filter((n) => !pres.some((x) => x.name === n)).map((n) => ({ key: n, title: n, onPick: () => { close(); void bindPreset(p, n); } })) : [];
+  const preOpts: Opt[] = open === 'preset' ? ccPresets().filter((n) => !pres.some((x) => x.name === n)).map((n) => ({ key: n, title: n, onPick: () => { close(); void bindPreset(p, n); } })) : [];
   // 绑定的模型和这个 API 的默认模型不一样时才写出来
   const other = (m: ModelChoice) => m.model && m.model !== p.conn.model && <small>{m.model}</small>;
   const off = !presetBindsConnection();
@@ -359,7 +370,7 @@ function Advanced({ p, live }: { p?: Profile; live: boolean }) {
   const n = Number(/\d+/.exec(extra?.querySelector('.additional_parameters_count')?.textContent ?? '')?.[0] ?? 0);
   const chat = live && ctx().mainApi === 'openai' && !ownForm(sourceNow());
   const usable = (el: HTMLElement | null) => !!el && el.style.display !== 'none' && !el.classList.contains('displayNone') && !el.closest('[style*="display: none"]:not(#rm_api_block)');
-  const keep = async () => { if (p && liveId() === p.id) await updateSaved(p.id); bump(); };
+  const keep = async () => { if (p && liveId() === p.id) await inTurn(() => updateSaved(p.id, { keepModel: heldByCard('model') !== null })); bump(); };
   const params = async () => {
     extra?.click();
     // 在弹窗里改完关上以后再存
