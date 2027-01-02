@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardBaseName, safeCardFile, cardFromPng, entryPrints, looksLikeCardBook, pngTextChunks, summarizeCard, worldEntryCount, worldEntryPrints } from './cardFile';
+import { cardBaseName, safeCardFile, cardFromPng, entryPrints, looksLikeCardBook, pngFileText, summarizeCard, worldEntryCount, worldEntryPrints } from './cardFile';
 
 /** A minimal PNG: signature + one tEXt chunk per entry + IEND (CRCs are not checked). */
 function png(chunks: Record<string, string>): Uint8Array {
@@ -14,32 +14,45 @@ function png(chunks: Record<string, string>): Uint8Array {
   chunk('IEND', []);
   return new Uint8Array(parts);
 }
+const file = (b: Uint8Array) => new Blob([b as BlobPart]);
 const b64 = (o: unknown) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
 
 describe('PNG cards', () => {
   const v2 = { spec: 'chara_card_v2', data: { name: '回响之城', first_mes: '你好', character_book: { name: '回响之城', entries: [{}, {}, {}] }, extensions: { regex_scripts: [{}, {}] } } };
 
-  it('reads tEXt chunks and the embedded card (with Chinese text)', () => {
+  it('reads tEXt chunks and the embedded card (with Chinese text)', async () => {
     const bytes = png({ chara: b64(v2) });
-    expect(Object.keys(pngTextChunks(bytes))).toEqual(['chara']);
-    expect(summarizeCard(cardFromPng(bytes))).toMatchObject({ name: '回响之城', bookName: '回响之城', bookEntries: 3, regexCount: 2 });
+    expect(Object.keys(await pngFileText(file(bytes)))).toEqual(['chara']);
+    expect(summarizeCard(await cardFromPng(file(bytes)))).toMatchObject({ name: '回响之城', bookName: '回响之城', bookEntries: 3, regexCount: 2 });
   });
 
-  it('prefers ccv3 over chara', () => {
+  it('prefers ccv3 over chara', async () => {
     const bytes = png({ chara: b64({ name: '旧' }), ccv3: b64({ data: { name: '新' } }) });
-    expect(summarizeCard(cardFromPng(bytes))?.name).toBe('新');
+    expect(summarizeCard(await cardFromPng(file(bytes)))?.name).toBe('新');
   });
 
-  it('reads cards SillyTavern reads: keyword in any case, URL-safe or unpadded base64', () => {
+  it('reads cards SillyTavern reads: keyword in any case, URL-safe or unpadded base64', async () => {
     const urlSafe = b64(v2).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    expect(summarizeCard(cardFromPng(png({ Chara: b64(v2) })))?.name).toBe('回响之城');
-    expect(summarizeCard(cardFromPng(png({ chara: urlSafe })))?.name).toBe('回响之城');
-    expect(summarizeCard(cardFromPng(png({ chara: b64(v2).replace(/(.{60})/g, '$1\n') })))?.name).toBe('回响之城');
+    expect(summarizeCard(await cardFromPng(file(png({ Chara: b64(v2) }))))?.name).toBe('回响之城');
+    expect(summarizeCard(await cardFromPng(file(png({ chara: urlSafe }))))?.name).toBe('回响之城');
+    expect(summarizeCard(await cardFromPng(file(png({ chara: b64(v2).replace(/(.{60})/g, '$1\n') }))))?.name).toBe('回响之城');
   });
 
-  it('returns nothing for a non-PNG or a PNG without card data', () => {
-    expect(cardFromPng(new Uint8Array([1, 2, 3]))).toBeNull();
-    expect(cardFromPng(png({ Comment: 'hi' }))).toBeNull();
+  it('returns nothing for a non-PNG or a PNG without card data', async () => {
+    expect(await cardFromPng(file(new Uint8Array([1, 2, 3])))).toBeNull();
+    expect(await cardFromPng(file(png({ Comment: 'hi' })))).toBeNull();
+  });
+
+  it('finds the card behind many megabytes of picture, wherever the pieces fall', async () => {
+    const part = (type: string, data: Uint8Array) => { const h = new Uint8Array(8); new DataView(h.buffer).setUint32(0, data.length); for (let i = 0; i < 4; i++) h[4 + i] = type.charCodeAt(i); return [h, data, new Uint8Array(4)]; };
+    const text = new TextEncoder().encode(`chara\0${btoa(JSON.stringify({ data: { name: 'Big', first_mes: 'x'.repeat(900_000) } }))}`);
+    const end = part('IEND', new Uint8Array());
+    for (const size of [8192, 1024 * 1024 - 20, 5_000_003]) {
+      const idat = Array.from({ length: Math.ceil(5_000_000 / size) }, () => part('IDAT', new Uint8Array(size))).flat();
+      const big = new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), ...idat, ...part('tEXt', text), ...end] as BlobPart[]);
+      expect(summarizeCard(await cardFromPng(big))?.name).toBe('Big');
+      expect(await cardFromPng(big.slice(0, big.size - 400_000))).toBeNull();
+    }
   });
 });
 

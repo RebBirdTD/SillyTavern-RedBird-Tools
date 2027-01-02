@@ -18,6 +18,10 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 - The top line shows where you came from and which card you're viewing, such as “API / Luna”. It stays in place as you scroll; select the first part to go back.
 
+**Updating a character card**
+
+- Updating a very large card (tens of MB) now uses about half the memory, which is safer on phones. The backup made before the update is still complete and can be restored.
+
 **Global Toolbox on phones**
 
 - An arrow at the right of the tab bar shows all tabs at once, so you don't need to scroll sideways.

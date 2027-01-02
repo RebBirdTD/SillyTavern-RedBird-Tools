@@ -128,7 +128,7 @@ export async function prepareImport(files: File[]): Promise<ImportItem[]> {
     try {
       if (it.kind === 'character') {
         const png = /.png$/i.test(file.name);
-        const data = png ? cardFromPng(new Uint8Array(await file.arrayBuffer())) : /.json$/i.test(file.name) ? JSON.parse(await file.text()) : null;
+        const data = png ? await cardFromPng(file) : /.json$/i.test(file.name) ? JSON.parse(await file.text()) : null;
         // 普通图片（没有角色卡数据）：酒馆一定导入失败，选文件时就说清楚
         if (png && data === null) { it.kind = 'unknown'; it.note = t('这张图片里没有角色卡，会跳过。'); }
         it.card = summarizeCard(data) ?? undefined;

@@ -4,26 +4,43 @@
  * 用来在导入前认出「PNG 和 JSON 是同一张卡」「这本世界书是不是卡里自带的那本」。
  */
 
-/** tEXt chunks of a PNG: keyword → text. Empty when it is not a PNG. */
-export function pngTextChunks(bytes: Uint8Array): Record<string, string> {
-  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (bytes.length < 8 || sig.some((b, i) => bytes[i] !== b)) return {};
+/** 和酒馆（Node 的 Buffer）一样宽松：认 URL 安全的 - 和 _，跳过空白和其他杂字符，缺的 = 补上。 */
+function base64Json(b64: string): unknown {
+  let s = b64.replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/]/g, '');
+  if (s.length % 4 === 1) s = s.slice(0, -1);
+  const bin = atob(s + '='.repeat((4 - (s.length % 4)) % 4));
+  // 不用 Uint8Array.from(bin, …)：它会先排出一个同样多项的数组，几十 MB 的卡要多占几百 MB
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+const bytesOf = async (b: Blob): Promise<Uint8Array> => new Uint8Array(await b.arrayBuffer());
+/** 一次读多少。图片部分读过就丢：几十 MB 的卡整张放进内存，手机上可能撑爆 */
+const WINDOW = 1024 * 1024;
+
+/** PNG 文件里的 tEXt 块：关键字 → 文字。一小段一小段地读；不是 PNG 时是空的。 */
+export async function pngFileText(file: Blob): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let p = 8;
-  while (p + 12 <= bytes.length) {
-    const len = view.getUint32(p);
-    const type = String.fromCharCode(bytes[p + 4], bytes[p + 5], bytes[p + 6], bytes[p + 7]);
+  let from = 0;
+  let buf = await bytesOf(file.slice(0, WINDOW));
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (buf.length < 8 || sig.some((b, i) => buf[i] !== b)) return out;
+  for (let p = 8; p + 12 <= file.size;) {
+    if (p + 8 > from + buf.length) { from = p; buf = await bytesOf(file.slice(p, p + WINDOW)); }
+    const at = p - from;
+    const len = new DataView(buf.buffer, buf.byteOffset + at, 4).getUint32(0);
+    const type = String.fromCharCode(...buf.subarray(at + 4, at + 8));
     const start = p + 8;
     const end = start + len;
-    if (end + 4 > bytes.length) break;
+    if (end + 4 > file.size) break;
     if (type === 'tEXt') {
-      let z = start;
-      while (z < end && bytes[z] !== 0) z++;
+      const b = end <= from + buf.length ? buf.subarray(start - from, end - from) : await bytesOf(file.slice(start, end));
+      const z = b.indexOf(0) < 0 ? b.length : b.indexOf(0);
       // 和酒馆一样：关键字不分大小写（有的工具写成 "Chara"）
-      const key = String.fromCharCode(...bytes.subarray(start, z)).toLowerCase();
+      const key = new TextDecoder('latin1').decode(b.subarray(0, z)).toLowerCase();
       // 整段一起解：几十万字的卡一个字一个字拼，会临时占掉几十 MB 内存
-      out[key] = new TextDecoder('latin1').decode(bytes.subarray(z + 1, end));
+      out[key] = new TextDecoder('latin1').decode(b.subarray(z + 1));
     }
     if (type === 'IEND') break;
     p = end + 4;
@@ -31,18 +48,9 @@ export function pngTextChunks(bytes: Uint8Array): Record<string, string> {
   return out;
 }
 
-/** 和酒馆（Node 的 Buffer）一样宽松：认 URL 安全的 - 和 _，跳过空白和其他杂字符，缺的 = 补上。 */
-function base64Json(b64: string): unknown {
-  let s = b64.replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/]/g, '');
-  if (s.length % 4 === 1) s = s.slice(0, -1);
-  const bin = atob(s + '='.repeat((4 - (s.length % 4)) % 4));
-  const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
 /** The card JSON inside a PNG card, or null. Prefers v3 ("ccv3") over v2 ("chara"). */
-export function cardFromPng(bytes: Uint8Array): unknown | null {
-  const t = pngTextChunks(bytes);
+export async function cardFromPng(file: Blob): Promise<unknown | null> {
+  const t = await pngFileText(file);
   for (const key of ['ccv3', 'chara']) {
     if (!t[key]) continue;
     try { return base64Json(t[key]); } catch { /* try the next one */ }
