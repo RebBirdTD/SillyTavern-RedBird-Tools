@@ -14,6 +14,8 @@ export const OFFICIAL_URL: Record<string, string> = {
 };
 /** 官方来源里，酒馆允许换地址的（酒馆叫「反向代理」）。换了地址，用的是填在代理里的密钥，不是存着的官方密钥 */
 export const PROXY_SOURCES = ['openai', 'claude', 'makersuite', 'deepseek', 'mistralai', 'xai', 'moonshot'];
+/** 酒馆里也能走代理、但红鸟只管直连官方的：表单里没有代理可填 */
+export const DIRECT_ONLY = ['zai', 'vertexai'];
 
 /** 有两个官方地址可选的来源。酒馆存的是 cn、global 这种短名字，不是地址 */
 export const SITE_URLS: Record<string, Record<string, string>> = {
@@ -55,7 +57,7 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥、模型还留着，酒馆不用它们
   if (snap?.excluded === true) return { source, url: undefined, model: undefined, key: undefined };
   return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
-    // 酒馆存配置时，不管什么来源都记下当时选着的代理；用不上代理的来源不能算
+    // 酒馆存配置时，不管什么来源都记下当时选着的代理；红鸟不按代理认的来源不能算
     proxy: PROXY_SOURCES.includes(source) ? str(p?.proxy) : undefined };
 }
 

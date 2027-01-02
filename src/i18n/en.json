@@ -2634,5 +2634,6 @@
   "没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。": "Couldn't connect to “{name}” or go back to the previous API. Check the connection here.",
   "保存的密钥已删除": "Saved key deleted",
   "无法确认 {name} 的附加请求头属于哪台服务器，这次没有带上。需要时请重新填写。": "Couldn't tell which server the additional headers for {name} belong to, so they weren't used. Enter them again if you need them.",
-  "保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。": "The saved key was deleted. In the Classic UI, enter the URL and key again, save them as a new connection profile, then delete this one."
+  "保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。": "The saved key was deleted. In the Classic UI, enter the URL and key again, save them as a new connection profile, then delete this one.",
+  "「{name}」要在原版界面里切换。": "Switch to “{name}” in the Classic UI."
 }

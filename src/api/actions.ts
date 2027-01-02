@@ -56,9 +56,9 @@ export async function leaveUnsaved(): Promise<boolean> {
 export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<boolean> {
   const held = heldByCard('model') !== null;
   const no = blocked(p.id);
-  if (no && (!stay || !p.conn.source)) {
+  if (no && (!stay || !p.conn.source || no === 'native')) {
     // 文本补全、没记来源的，地址和密钥只能在原版界面里填
-    toast('warning', !p.conn.source ? t('「{name}」要在原版界面里修改，没有切换。', { name: p.name }) : no === 'nourl' ? t('「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。', { name: p.name }) : no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
+    toast('warning', no === 'native' ? t('「{name}」要在原版界面里切换。', { name: p.name }) : !p.conn.source ? t('「{name}」要在原版界面里修改，没有切换。', { name: p.name }) : no === 'nourl' ? t('「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。', { name: p.name }) : no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
     return false;
   }
   if (!held && !await leaveUnsaved()) return false;
@@ -118,7 +118,7 @@ export async function removeApis(ids: string[]): Promise<boolean> {
 /** 打开酒馆原来的 API 界面。没在用的要先换过去：酒馆那一页只能改现在连着的 */
 export async function openNative(p?: Profile): Promise<void> {
   // 换不过去、也只能在原版界面里改的：直接打开，不换
-  if (p && p.id !== liveId() && p.id !== editing.peek() && (p.conn.source || !blocked(p.id))) {
+  if (p && p.id !== liveId() && p.id !== editing.peek() && (p.conn.source ? blocked(p.id) !== 'native' : !blocked(p.id))) {
     if (heldByCard('model') !== null) { toast('info', holdNote(), APP_NAME); return; }
     if (!await confirmBox(t('切换并打开原版界面？'), t('酒馆只能编辑当前的 API。继续会把全局 API 换成「{name}」。', { name: p.name }), null, t('切换并打开'))) return;
     if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id && editing.peek() !== p.id) return;

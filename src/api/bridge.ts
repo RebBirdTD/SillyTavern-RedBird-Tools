@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import type { ModelChoice } from '../core/cards';
-import { cleanUrl, connDiff, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_SOURCES, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, type LiveConn, type SavedConn } from '../core/apiProfile';
+import { cleanUrl, connDiff, DIRECT_ONLY, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_SOURCES, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, type LiveConn, type SavedConn } from '../core/apiProfile';
 import { t } from '../i18n/i18n';
 import { APP_NAME, confirmBox, ctx, loaded, runSlash, saveSettings, settings, slashQuote, stModule, toast, type Any } from '../st/st';
 import { apiConnected, connState, currentModel, modelName, sameModel, setModel, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
@@ -119,6 +119,11 @@ export function urlNow(source: string): string {
   if (site) return site.urls[String(oai()[site.field])] ?? site.urls.global ?? Object.values(site.urls)[0]; // 没填时酒馆用的也是 global
   return (PROXY_SOURCES.includes(source) && oai().reverse_proxy) || OFFICIAL_URL[source] || '';
 }
+const canProxy = (source: string): boolean => PROXY_SOURCES.includes(source) || DIRECT_ONLY.includes(source);
+/** 只管直连官方的来源的地址。Vertex AI 按地区有好几个，只用来区分「是不是官方」 */
+const directUrl = (source: string): string => (source === 'vertexai' ? 'https://aiplatform.googleapis.com' : DIRECT_ONLY.includes(source) ? urlNow(source) : '');
+/** 消息现在真正发到哪里。在原版界面里给 Z.AI、Vertex AI 填了代理时，和 urlNow 不一样 */
+const sentTo = (source: string): string => (DIRECT_ONLY.includes(source) ? String(oai().reverse_proxy || '') || directUrl(source) : urlNow(source));
 /** 不能用 currentModel()：它会回头问「现在是哪个 API」，两边互相调用，网页就卡死了（OpenRouter 没选模型时，酒馆的读取函数返回空的） */
 const modelNow = (): string => modelName(oai());
 export function liveConn(): LiveConn {
@@ -213,17 +218,17 @@ function addressNow(p: Any, c: SavedConn): string | undefined {
  * 连来源都没记、却有地址或密钥的（nosource），酒馆会把它们用在现在的来源上。
  * 几种都是地址和密钥配不成对，硬换会把密钥发给别的服务器。
  */
-export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' | 'nosource' {
+export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' | 'nosource' | 'native' {
   const p = rawOf(id);
   if (!p) return '';
   const c = savedConn(p, ctx().CONNECT_API_MAP);
+  // 走着代理，或者没记走不走、而现在正填着别的 API 的代理：说不清会发到哪里，只在原版界面里换
+  if (DIRECT_ONLY.includes(c.source) && p.proxy !== 'None' && (p.proxy || oai().reverse_proxy)) return 'native';
   if (keyGone(c, secrets())) return 'gone';
   // 请求头里可能有密钥：说不清是给哪台服务器的，不能套到现在这台上
   const headers = (() => { try { return !!JSON.parse(p['additional-parameters'] || '{}').include_headers; } catch { return false; } })();
   if (!p.api && (p['api-url'] || p['secret-id'] || headers)) return 'nosource';
   const at = addressNow(p, c);
-  // Z.AI 也会走现在填着的代理：没记代理时，站点对也可能发到别处
-  if (headers && c.source === 'zai' && !p.proxy && oai().reverse_proxy) return 'nourl';
   const moves = c.source === 'custom' || !!SITES[c.source] || PROXY_SOURCES.includes(c.source);
   // 记着的代理已经删掉的也算：说不清会连到哪里
   if ((headers || (c.proxy && c.proxy !== 'None')) && moves && !p['custom-connection']?.excluded && !whereIs(p).url) return 'nourl';
@@ -291,7 +296,7 @@ const originOf = (u: string): string => { try { return new URL(u.trim()).origin;
 let seen = { source: '', at: '', v: '' };
 function noteHome(): void {
   const source = ctx().mainApi === 'openai' ? String(oai().chat_completion_source ?? '') : '';
-  const at = PROXY_SOURCES.includes(source) ? originOf(urlNow(source)) : '';
+  const at = canProxy(source) ? originOf(sentTo(source)) : '';
   const all = (settings().apiHeaderAt ??= {});
   const v = at && headersOf(source);
   const same = seen.source === source;
@@ -299,7 +304,7 @@ function noteHome(): void {
   seen = { source, at, v };
 }
 /** 空 = 不知道（升级前就填着、后来一直没用过这个来源） */
-const headerHome = (source: string): string => originOf(PROXY_SOURCES.includes(source) ? settings().apiHeaderAt?.[source] ?? '' : urlNow(source));
+const headerHome = (source: string): string => originOf(canProxy(source) ? settings().apiHeaderAt?.[source] ?? '' : urlNow(source));
 /**
  * 附加请求头里可能有密钥，而旧版酒馆、旧格式的配置不记它，官方来源换了代理或换了站也不会跟着换。
  * 按服务器记在工具箱设置里：换走时收起来，换回那台服务器时放回去。地址还没换的时候叫它。
@@ -329,7 +334,7 @@ function swapHeaders(source: string, url: string, { legacy = false, quiet = fals
   if (from === to) return none;
   const now = headersOf(source);
   const field = custom ? 'custom_include_headers' : 'include_headers';
-  const write = (at: string, v: string) => { if (v !== headersOf(source)) setExtras({ [field]: v }, source); if (PROXY_SOURCES.includes(source)) (settings().apiHeaderAt ??= {})[source] = at; saveSettings(); };
+  const write = (at: string, v: string) => { if (v !== headersOf(source)) setExtras({ [field]: v }, source); if (canProxy(source)) (settings().apiHeaderAt ??= {})[source] = at; saveSettings(); };
   stash(from, now); // 不知道是哪台的也收着，只是不再自动放回
   if (!from && now && !custom && !quiet) toast('info', t('无法确认 {name} 的附加请求头属于哪台服务器，这次没有带上。需要时请重新填写。', { name: sourceLabel(source) }), APP_NAME);
   write(to, (to && kept[k(to)]) || '');
@@ -365,7 +370,7 @@ export async function useProfile(id: string, { apiOnly = false, quiet = false } 
     return await apartFrom(apiOnly ? rawOf(id) : null, () => withoutModelGuard(async () => {
       const p = rawOf(id);
       const c = p && savedConn(p, ctx().CONNECT_API_MAP);
-      const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? (PROXY_SOURCES.includes(c.source) ? urlNow(c.source) : ''), { legacy: true, quiet: quiet || !!p['additional-parameters'] }) : null;
+      const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? (PROXY_SOURCES.includes(c.source) ? urlNow(c.source) : directUrl(c.source)), { legacy: true, quiet: quiet || !!p['additional-parameters'] }) : null;
       // 配不成对（密钥已经没了、网断了）：地址还没换，不接着换
       try { await pairFirst(p); } catch (e) { console.warn('[RedBird] the key could not be selected', e); undo?.(); return false; }
       sel.value = id;
@@ -782,6 +787,7 @@ async function goTo(m: ModelChoice): Promise<boolean> {
   if (ownForm(m.source)) {
     const key = keyField(m.source)?.key;
     try { if (key && m.at.key && !keys.find((k) => k.id === m.at!.key)?.active) await quietRotate(key, m.at.key); } catch (e) { console.warn('[RedBird] the key could not be selected', e); return false; }
+    if (DIRECT_ONLY.includes(m.source)) goDirect(m.source);
     if (sourceNow() !== m.source) useSource(m.source); else reconnect();
     await settled();
     return there();
@@ -805,6 +811,7 @@ export async function openForEdit(id: string): Promise<void> {
     put('#custom_api_url_text', c.url ?? '', 'input');
     flush();
   }
+  if (DIRECT_ONLY.includes(c.source)) goDirect(c.source, c.url);
   // 换过去会马上连现在填着的代理：请求头先换成那台服务器的
   if (PROXY_SOURCES.includes(c.source)) swapHeaders(c.source, urlNow(c.source));
   if (sourceNow() !== c.source) useSource(c.source);
@@ -836,6 +843,9 @@ const proxyPass = (url: string): string => (sameProxy(url) ? String(oai().proxy_
 export const proxyPassKnown = (url: string): boolean => !!proxyPass(url);
 /** 现在用的代理就是这个地址：没填新密钥时接着用原来那把 */
 export const sameProxy = (url: string): boolean => !!oai().reverse_proxy && cleanUrl(String(oai().reverse_proxy)) === cleanUrl(url);
+
+/** 只管直连官方的来源：换过去以前，别的 API 留下的代理和请求头都先收起来 */
+function goDirect(source: string, url?: string): void { swapHeaders(source, url ?? directUrl(source)); setProxy(null); }
 
 function setProxy(want: { url: string; password: string } | null): boolean {
   if (!want) { if (!oai().reverse_proxy && proxyNow() === 'None') return false; put('#openai_proxy_preset', 'None', 'change'); return true; }
