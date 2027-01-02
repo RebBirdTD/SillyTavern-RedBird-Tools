@@ -1549,6 +1549,8 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 .rbt-menu-note > .rbt-btn { flex: none; margin-left: auto; }
 /* 选模型的菜单最上面：现在是哪个 API，点进去换 */
 .rbt-menu-api { flex: none; padding-left: 12px; }
+.rbt-menu-split { flex: none; } /* 电脑菜单整块一个底色，API 和模型靠线分开；手机上各在自己的色块里，不用线 */
+.rbt-menu-split + .rbt-menu-head { padding-left: 12px; }
 .rbt-menu-api-k { color: var(--t2); }
 .rbt-menu-api-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .rbt-menu-api .rbt-menu-next { margin-left: 0; }
@@ -1653,6 +1655,7 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 .rbt-menu-portal .rbt-menu-row > .rbt-menu-opt { background: none; }
 .rbt-menu-portal .rbt-menu-opt:hover { background: var(--rbd-item-hover); }
 .rbt-menu-portal .rbt-menu-line { height: 10px; margin: 0; background: none; }
+.rbt-menu-portal .rbt-menu-split { display: none; }
 .rbt-menu-portal .rbt-menu-head { padding: 12px 24px 6px; color: var(--t2); }
 .rbt-menu-portal .rbt-menu-search { margin: 4px 12px 10px !important; }
 .rbt-menu-portal .rbt-menu-foot { padding: 10px 12px 4px; }

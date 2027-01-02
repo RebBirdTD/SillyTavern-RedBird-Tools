@@ -99,6 +99,7 @@ export function useModelMenu({ open, close, value, pick, kind, img, late, tail }
         <span class="rbt-menu-api-k">API</span><span class="rbt-menu-api-v">{at ? modelSub(at) : t('API 没连上')}</span>
         {follows ? <Pill kind="global" /> : kind && <Pill kind={kind} img={img} />}{next}
       </button>
+      <div class="rbt-menu-line rbt-menu-split" />
       <MenuHead>{t('模型')}</MenuHead>
     </>,
     top: follows || one ? <MenuOpt title={t('跟随全局')} sub={g?.model || undefined} selected={!cur} onPick={() => { waiting.current = null; pick(null); }} /> : undefined,
