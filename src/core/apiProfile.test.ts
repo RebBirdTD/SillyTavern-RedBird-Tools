@@ -91,3 +91,19 @@ describe('用不上代理的来源', () => {
     expect(savedConn({ mode: 'cc', api: 'claude', proxy: 'relay' }, map).proxy).toBe('relay');
   });
 });
+
+describe('Z.AI、Vertex AI 也能走代理', () => {
+  const live = { source: 'zai', url: 'https://api.z.ai/api/paas/v4', model: 'm', key: 'k1', proxy: 'None' };
+  const site = { source: 'zai', url: 'https://api.z.ai/api/paas/v4', key: 'k1' };
+  const relayed = { ...live, url: 'https://r.example/v1', proxy: 'r' };
+  it('走代理和直连的不是同一个', () => {
+    expect(connDiff({ ...site, proxy: 'r' }, live)).toEqual(['url']);
+    expect(connDiff({ ...site, proxy: 'None' }, relayed)).toEqual(['url']);
+    expect(connDiff(site, relayed)).toEqual(['url']);
+    expect(connDiff({ ...site, proxy: 'r' }, relayed)).toEqual([]);
+    expect(connDiff({ ...site, proxy: 'None' }, live)).toEqual([]);
+  });
+  it('Vertex AI 存的是地区，不当地址', () => {
+    expect(savedConn({ mode: 'cc', api: 'vertexai', 'api-url': 'us-central1' }, { vertexai: { selected: 'openai', source: 'vertexai' } }).url).toBeUndefined();
+  });
+});

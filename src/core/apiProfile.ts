@@ -14,8 +14,9 @@ export const OFFICIAL_URL: Record<string, string> = {
 };
 /** 官方来源里，酒馆允许换地址的（酒馆叫「反向代理」）。换了地址，用的是填在代理里的密钥，不是存着的官方密钥 */
 export const PROXY_SOURCES = ['openai', 'claude', 'makersuite', 'deepseek', 'mistralai', 'xai', 'moonshot'];
-/** 酒馆里也能走代理、但红鸟只管直连官方的：表单里没有代理可填 */
-export const DIRECT_ONLY = ['zai', 'vertexai'];
+/** 酒馆里也能走代理、但红鸟的表单里没有代理可填的：能换过去，代理要在原版界面里改 */
+export const PROXY_NATIVE = ['zai', 'vertexai'];
+export const canProxy = (source: string): boolean => PROXY_SOURCES.includes(source) || PROXY_NATIVE.includes(source);
 
 /** 有两个官方地址可选的来源。酒馆存的是 cn、global 这种短名字，不是地址 */
 export const SITE_URLS: Record<string, Record<string, string>> = {
@@ -52,17 +53,18 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const entry = apiMap?.[api];
   const source = p?.mode === 'tc' ? '' : String(entry?.source ?? (entry && entry.selected !== 'openai' ? '' : api));
   const set = snap?.settings;
+  // 有两个站的存的是短名字；Vertex AI 存的是地区名，不是地址
   const key = snap?.credential?.id ?? p?.['secret-id'];
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
   // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥、模型还留着，酒馆不用它们
   if (snap?.excluded === true) return { source, url: undefined, model: undefined, key: undefined };
-  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
-    // 酒馆存配置时，不管什么来源都记下当时选着的代理；红鸟不按代理认的来源不能算
-    proxy: PROXY_SOURCES.includes(source) ? str(p?.proxy) : undefined };
+  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] || source === 'vertexai' ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
+    // 酒馆存配置时，不管什么来源都记下当时选着的代理；用不上代理的来源不能算
+    proxy: canProxy(source) ? str(p?.proxy) : undefined };
 }
 
 /** 走酒馆「代理」的：密钥在代理里，不看存着的密钥 */
-export const viaProxy = (s: SavedConn): boolean => PROXY_SOURCES.includes(s.source) && !!s.proxy && s.proxy !== 'None';
+export const viaProxy = (s: SavedConn): boolean => canProxy(s.source) && !!s.proxy && s.proxy !== 'None';
 
 /** 酒馆连这些来源时不读模型列表，用页面上自带的 */
 const NO_LIST = ['claude', 'ai21', 'vertexai', 'perplexity', 'zai', 'minimax', 'azure_openai', 'workers_ai'];
@@ -109,11 +111,14 @@ export function connDiff(s: SavedConn, now: LiveConn): Diff[] {
   if (!s.source) return [];
   if (s.source !== now.source) return ['source'];
   const out: Diff[] = [];
-  if ((s.source === 'custom' || SITE_URLS[s.source]) && s.url !== undefined && cleanUrl(s.url) !== cleanUrl(now.url)) out.push('url');
-  else if (PROXY_SOURCES.includes(s.source) && s.proxy !== undefined && s.proxy !== now.proxy) out.push('url');
+  const via = canProxy(s.source) && !!now.proxy && now.proxy !== 'None';
+  const proxy = s.proxy ?? (PROXY_NATIVE.includes(s.source) ? 'None' : undefined);
+  if (canProxy(s.source) && proxy !== undefined && proxy !== now.proxy) out.push('url');
+  // 走代理时，选着哪个官方站不算
+  else if (!via && (s.source === 'custom' || SITE_URLS[s.source]) && s.url !== undefined && cleanUrl(s.url) !== cleanUrl(now.url)) out.push('url');
   if (s.model !== undefined && s.model !== now.model) out.push('model');
   // 用代理时酒馆不看存着的密钥
-  if (s.key !== undefined && s.key !== now.key && !(PROXY_SOURCES.includes(s.source) && now.proxy && now.proxy !== 'None')) out.push('key');
+  if (s.key !== undefined && s.key !== now.key && !via) out.push('key');
   return out;
 }
 

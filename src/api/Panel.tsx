@@ -7,7 +7,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { cleanUrl, hostOf, isLocal, OFFICIAL_URL, orderApis, PROXY_SOURCES, sameHost, validUrl } from '../core/apiProfile';
+import { cleanUrl, hostOf, isLocal, OFFICIAL_URL, orderApis, PROXY_SOURCES, sameHost, validUrl, viaProxy } from '../core/apiProfile';
 import type { ModelChoice } from '../core/cards';
 import { t } from '../i18n/i18n';
 import { APP_NAME, ctx, currentCharacter, toast, settings } from '../st/st';
@@ -24,7 +24,7 @@ import { MenuHead, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { detailStack } from '../ui/views';
 import { countAll, ListBar, SidePanel, SideRow } from '../ui/SidePanel';
 import { bindCard, bindPreset, boundCards, boundPresets, ccPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
-import { apiTick, autoName, bump, canEditUrl, connecting, copySaved, type Draft, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow, usesProxy } from './bridge';
+import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow, usesProxy } from './bridge';
 
 /** 选中的：连接配置的编号；LIVE = 现在用的、没有保存过的；NEW = 新建 */
 export const LIVE = 'live', NEW = 'new';
@@ -210,7 +210,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   const [sending, setSending] = useState(false);
 
   const keys = keysOf(source);
-  const own = ownForm(source);
+  const own = ownForm(source) || (!fresh && source === start && nativeProxyOn());
   const official = OFFICIAL_URL[source];
   const proxied = PROXY_SOURCES.includes(source) && !!cleanUrl(url) && cleanUrl(url) !== cleanUrl(official ?? '');
   const chosen = keys.find((k) => k.id === keyId);
@@ -313,7 +313,8 @@ function Saved({ p }: { p: Profile }) {
   const commit = () => { if (!name.trim()) { setName(p.name); return; } setErr(renameSaved(p.id, name) ? '' : t('已有同名的 API，请换一个名字。')); };
   const edit = async () => {
     setBusy(true);
-    try { if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id && (!p.conn.source || !switched(p))) return; editing.value = p.id; } finally { setBusy(false); bump(); }
+    const native = blocked(p.id) === 'native'; // 换不过去，也没有表单可填：说明一句就好
+    try { if (!await useAsGlobal(p, { stay: true }) && (native || liveId() !== p.id && (!p.conn.source || !switched(p)))) return; editing.value = p.id; } finally { setBusy(false); bump(); }
   };
   const ro = (k: string, v: ComponentChildren) => <Row k={k}><span class="rbt-api-text">{v}</span></Row>;
   return (
@@ -321,7 +322,7 @@ function Saved({ p }: { p: Profile }) {
       <Row k={t('备注名')}><TextInput autocomplete="off" aria-label={t('备注名')} value={name} onInput={(e) => { setErr(''); setName(e.currentTarget.value); }} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
         {err && <small class="rbt-danger">{err}</small>}</Row>
       {ro(t('来源'), p.conn.source === 'custom' ? t('自定义@@来源') : p.label)}
-      {ro(t('地址'), p.conn.url ?? (p.where !== p.label ? p.where : OFFICIAL_URL[p.conn.source]) ?? '—')}
+      {ro(t('地址'), (viaProxy(p.conn) ? p.where : p.conn.url) ?? (p.where !== p.label ? p.where : OFFICIAL_URL[p.conn.source]) ?? '—')}
       {p.gone && !p.conn.source && <p class="rbt-danger">{t('保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。')}</p>}
       {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('保存的密钥已删除')}</span> : key ? keyText(key) : t('未指定密钥'))}
       <div class="rbt-api-acts"><Btn disabled={busy || held || !!switching.value} onClick={() => void edit()}>{busy ? t('正在连接') : t('切换并编辑')}</Btn>
