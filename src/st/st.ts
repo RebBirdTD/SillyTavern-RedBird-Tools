@@ -322,6 +322,8 @@ export interface RbtSettings {
   beforePresetApi?: { was: ModelChoice; own: ModelChoice } | null;
   /** 附加请求头，按服务器记：{ 'https://a.com': '…' }。旧版酒馆的连接配置不存它 */
   apiHeaders?: Record<string, string>;
+  /** 能走代理的来源，附加请求头各配哪台服务器 */
+  apiHeaderAt?: Record<string, string>;
   /** 「不用密钥」那一把的编号 */
   noKeyId?: string;
   /** Author + links per plugin folder name (on top of what its manifest says). */

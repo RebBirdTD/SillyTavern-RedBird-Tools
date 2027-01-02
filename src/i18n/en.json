@@ -2506,7 +2506,6 @@
   "连接": "Connect",
   "发送测试消息": "Send test message",
   "会产生一次请求，可能收费": "Sends one request, which may cost money",
-  "密钥已删除": "Key deleted",
   "请填写完整的地址，以 https:// 或 http:// 开头": "Enter the full address, starting with https:// or http://",
   "请填写密钥": "Enter a key",
   "恢复官方地址": "Restore official address",
@@ -2632,5 +2631,7 @@
   "备份文件不完整，没能恢复。": "The backup is incomplete, so it wasn't restored.",
   "「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。": "No URL is saved for “{name}”, so the API wasn't switched. Use “Switch and edit” to enter the URL.",
   "「{name}」要在原版界面里修改，没有切换。": "“{name}” can only be edited in the Classic UI, so the API wasn't switched.",
-  "没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。": "Couldn't connect to “{name}” or go back to the previous API. Check the connection here."
+  "没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。": "Couldn't connect to “{name}” or go back to the previous API. Check the connection here.",
+  "保存的密钥已删除": "Saved key deleted",
+  "保存的密钥已删除。请在原版界面里重新选择密钥，再更新连接配置。": "The saved key was deleted. Choose a key again in the Classic UI, then update the connection profile."
 }

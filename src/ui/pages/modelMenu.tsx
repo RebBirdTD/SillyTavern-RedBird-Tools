@@ -74,7 +74,7 @@ export function useModelMenu({ open, close, value, pick, kind, img, late, tail }
       page: 'api', back: { title: 'API', on: () => setInApi(false) }, placeholder: t('搜索 API'),
       top: <MenuOpt title={t('跟随全局')} sub={g ? modelSub(g) : undefined} selected={follows} onPick={() => use(null, follows)} />,
       head: t('已保存'),
-      options: [...loose, ...saved.map((p): Opt => ({ key: p.id, title: p.name, sub: p.gone ? t('密钥已删除') : [p.conn.model, p.where].filter(Boolean).join(' · '), selected: !follows && cur?.profile === p.id, onPick: () => use(choiceOf(p), !follows && cur?.profile === p.id) }))],
+      options: [...loose, ...saved.map((p): Opt => ({ key: p.id, title: p.name, sub: p.gone ? t('保存的密钥已删除') : [p.conn.model, p.where].filter(Boolean).join(' · '), selected: !follows && cur?.profile === p.id, onPick: () => use(choiceOf(p), !follows && cur?.profile === p.id) }))],
       bottom: <>
         {/* 酒馆的「连接配置」停用时没有存好的 API，来源在这里填 */}
         {!profilesOn() && <><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={cur ?? undefined} onUse={(m) => { waiting.current = null; pick(m); }} /></>}

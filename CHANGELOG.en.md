@@ -39,6 +39,10 @@ What's new, changed and fixed in each version, newest first. English entries sta
 
 - Fixed: the search icon no longer covers the text, buttons wrap when they don't fit, and you can scroll to the last category tab. On desktop, the content scrolls all the way down.
 
+**RedBird look**
+
+- Fixed: custom CSS that's turned off now stays off while you use the RedBird look, even if another extension writes it back to the page. Before, titles and text fields could take that theme's colors and become hard to read.
+
 **Regex, Extensions, Presets, Lorebooks, Personas, and the lists in the Global Toolbox**
 
 - Fixed: the search box, buttons and filters at the top now stay in place when you switch filters, such as “Global”, “Current preset” and “Current card”. Before, they moved sideways a little when the list became longer or shorter.

@@ -91,8 +91,14 @@ function cssFor(t: StTheme): string {
   return `${imports}\n:root {\n  ${decl.join('\n  ')}\n}\n${rest}`;
 }
 
-/** 平时美化的自定义 CSS：卡的美化盖上时停用，拿掉时恢复。 */
-function ownCss(on: boolean): void {
+/**
+ * 平时美化的自定义 CSS：卡的美化盖上时停用，拿掉时恢复。
+ * 酒馆里关着「自定义 CSS」时也停用这个 <style>：酒馆自己只是把内容清空，别的插件把内容写回去，停用的美化就又回来了。
+ */
+let wantCss = true;
+function ownCss(want = wantCss): void {
+  wantCss = want;
+  const on = want && ctx().powerUserSettings?.custom_css_enabled !== false;
   const el = document.getElementById('custom-style') as HTMLStyleElement | null;
   if (!el) return;
   // 只在真的要变时才动：改 <style> 的属性会让浏览器重新收集一遍样式表
@@ -230,6 +236,10 @@ export function installCardLook(): void {
   // 聊着绑定了红鸟自带美化的卡时，开关了全局的红鸟美化：平时的自定义 CSS 跟着停用或留着（见 apply）
   lookOn.subscribe((on) => { if (lookOverride.value) ownCss(on); });
   const c = ctx();
+  // 开关「自定义 CSS」以后跟着换。点开关时马上换，用命令开关的等酒馆通知
+  ownCss();
+  window.jQuery?.(document).on('input', '#customCSSEnabled', () => ownCss());
+  if (c.eventTypes.THEME_UPDATED) c.eventSource?.on(c.eventTypes.THEME_UPDATED, () => ownCss());
   c.eventSource?.on(c.eventTypes.CHAT_CHANGED, () => { cardLookTick.value++; });
   // 卡的美化盖着时，酒馆「用户设置」里换主题、改自定义 CSS 都看不到效果：打开那里时说一声（每套只说一次）
   const told = new Set<string>();

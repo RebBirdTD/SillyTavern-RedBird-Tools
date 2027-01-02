@@ -162,7 +162,7 @@ function Library({ cur, phone }: { cur: string; phone: boolean }) {
           return <SideRow key={p.id} id={p.id} name={p.name} art={icon} selected={!managing && cur === p.id} nav={phone} onClick={() => openApi(p.id)}
             pick={managing ? { on: picked.includes(p.id), toggle: () => setPicked(picked.includes(p.id) ? picked.filter((x) => x !== p.id) : [...picked, p.id]), disabled: busy } : undefined}
             tags={(p.id === now || p.id === glob) && <>{p.id === now && <NowTag />}{p.id === glob && <GlobalTag />}</>}
-            sub={p.gone ? <span class="rbt-danger">{t('密钥已删除')}</span> : [p.where, p.conn.model].filter(Boolean).join(' · ')}
+            sub={p.gone ? <span class="rbt-danger">{t('保存的密钥已删除')}</span> : [p.where, p.conn.model].filter(Boolean).join(' · ')}
             trail={switching.value === p.id ? <span class="rbt-spin" role="status" aria-label={t('正在换')} /> : who.length > 0 && <span class="rbt-avstack" title={who.map((c) => c.name).join('、')}>{who.slice(0, 3).map((c) => <img key={c.avatar} src={thumbnailUrl(c.avatar)} alt="" loading="lazy" />)}{who.length > 3 && <span class="rbt-avstack-more">+{who.length - 3}</span>}</span>} />;
         })}
         {!shown.length && !liveShown && <Empty>{all.length || live ? t('没有符合的 API') : t('暂无 API。点「新建」添加。')}</Empty>}
@@ -267,7 +267,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       {canSave && <Row k={t('备注名')}><TextInput autocomplete="off" aria-label={t('备注名')} value={name} placeholder={fresh ? t('可不填，例如：朋友的中转') : t('可不填，默认 {name}', { name: autoName() })}
         onInput={(e) => { clear(); setName(e.currentTarget.value); }} onBlur={commitName} onKeyDown={(e) => { if (e.key === 'Enter') commitName(); }} /></Row>}
       <Row k={t('来源')}><Select title={t('来源')} value={source} disabled={busy} onChange={changeSource} options={sourceOpts(fresh)} /></Row>
-      {own ? <div class="rbt-api-own-note"><p>{t('这个来源的地址和密钥，要在酒馆的原版界面里填写。')}</p><Btn onClick={() => void openNative(p)}>{t('打开原版界面')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div> : <>
+      {own ? <div class="rbt-api-own-note"><p>{t('这个来源的地址和密钥，要在酒馆的原版界面里填写。')}</p>{p?.gone && <p class="rbt-danger">{t('保存的密钥已删除。请在原版界面里重新选择密钥，再更新连接配置。')}</p>}<Btn onClick={() => void openNative(p)}>{t('打开原版界面')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div> : <>
         <Row k={t('地址')}>
           {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => { clear(); setUrl(v); setKeyId(v === urlNow(source) ? activeKey(source) : ''); setNewKey(''); }} options={Object.values(sitesOf(source).urls).map((u) => ({ value: u, label: u }))} />
             : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={official ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
@@ -322,7 +322,7 @@ function Saved({ p }: { p: Profile }) {
         {err && <small class="rbt-danger">{err}</small>}</Row>
       {ro(t('来源'), p.conn.source === 'custom' ? t('自定义@@来源') : p.label)}
       {ro(t('地址'), p.conn.url ?? (p.where !== p.label ? p.where : OFFICIAL_URL[p.conn.source]) ?? '—')}
-      {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('密钥已删除')}</span> : key ? keyText(key) : t('未指定密钥'))}
+      {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('保存的密钥已删除')}</span> : key ? keyText(key) : t('未指定密钥'))}
       <div class="rbt-api-acts"><Btn disabled={busy || held || !!switching.value} onClick={() => void edit()}>{busy ? t('正在连接') : t('切换并编辑')}</Btn>
         <small class="rbt-api-note">{held ? holdNote() : t('会先把全局 API 换成「{name}」。', { name: p.name })}</small></div>
     </section>

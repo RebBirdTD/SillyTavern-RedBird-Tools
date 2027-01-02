@@ -178,9 +178,11 @@ async function quietRotate(key: string, id: string): Promise<void> {
   const had = (secrets()[key] ?? []).find((x: Any) => x?.active)?.id;
   const r = await to(id);
   if (!r.ok) throw new Error('secret');
+  // 读到新的，酒馆会换一份列表；没读到时还是原来那份，不能拿它来核对
+  const old = secrets();
   await secretsMod?.readSecretState?.();
   // 这把密钥已经不在了（别的标签页删的），酒馆也回「成功」：看到它真的启用了才算，不然后面会拿原来那把去连新地址
-  if (!(secrets()[key] ?? []).some((x: Any) => x?.id === id && x.active)) {
+  if (secrets() === old || !(secrets()[key] ?? []).some((x: Any) => x?.id === id && x.active)) {
     // 也可能换成了、只是没读回来：地址还没动，把密钥换回去
     if (had && had !== id) await to(String(had)).catch(() => null);
     throw new Error('secret');
@@ -216,11 +218,16 @@ export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' | 'nosour
   if (!p) return '';
   const c = savedConn(p, ctx().CONNECT_API_MAP);
   if (keyGone(c, secrets())) return 'gone';
-  if (!p.api && (p['api-url'] || p['secret-id'])) return 'nosource';
+  // 请求头里可能有密钥：说不清是给哪台服务器的，不能套到现在这台上
+  const headers = (() => { try { return !!JSON.parse(p['additional-parameters'] || '{}').include_headers; } catch { return false; } })();
+  if (!p.api && (p['api-url'] || p['secret-id'] || headers)) return 'nosource';
   const at = addressNow(p, c);
+  if (at === undefined && headers && PROXY_SOURCES.includes(c.source)) return 'nourl';
   if (at === undefined || p['custom-connection']?.settings) return '';
   const have: Any[] = c.source ? keysOf(c.source) : secrets()[`api_key_${tgType(p)}`] ?? [];
-  if (!c.url) return !c.key || have.some((k) => k.id === c.key && k.active) ? '' : 'nourl';
+  // 1.20 的「自定义」可能单独指定了密钥，不是启用着的那把
+  const using = c.source ? keyNow(c.source) : have.find((k) => k.active)?.id;
+  if (!c.url) return !c.key || (c.key === using && !(c.source === 'custom' && bound()?.provider)) ? '' : 'nourl';
   if (oneGo(p, c)) return '';
   return !c.key && have.length && !isLocal(c.url) && !sameHost(c.url, at) ? 'unknown' : '';
 }
@@ -271,30 +278,54 @@ function putSite(source: string, url: string): void {
   const at = Object.entries(site.urls).find(([, u]) => u === url)?.[0];
   if (at && oai()[site.field] !== at) { put(`#${site.id}`, at, 'input'); put(`#${site.id}`, at, 'change'); }
 }
+const headersOf = (source: string): string => String(extras(source)[source === 'custom' ? 'custom_include_headers' : 'include_headers'] ?? '');
+const originOf = (u: string): string => { try { return new URL(u.trim()).origin; } catch { return ''; } };
+/**
+ * 代理是几个来源共用的，附加请求头却每个来源各有一份：别的来源换了代理，不等于这一份也换了服务器。
+ * 所以记着每个来源的请求头是配哪台服务器的，只有用着它的时候改了地址才跟着变。
+ */
+let seen = { source: '', at: '' };
+function noteHome(): void {
+  const source = ctx().mainApi === 'openai' ? String(oai().chat_completion_source ?? '') : '';
+  const at = PROXY_SOURCES.includes(source) ? originOf(urlNow(source)) : '';
+  const all = (settings().apiHeaderAt ??= {});
+  if (at && (seen.source === source ? seen.at !== at : !seen.source && !all[source])) { all[source] = at; saveSettings(); }
+  seen = { source, at };
+}
+const headerHome = (source: string): string => originOf(PROXY_SOURCES.includes(source) ? settings().apiHeaderAt?.[source] || OFFICIAL_URL[source] || '' : urlNow(source));
 /**
  * 附加请求头里可能有密钥，而旧版酒馆、旧格式的配置不记它，官方来源换了代理或换了站也不会跟着换。
  * 按服务器记在工具箱设置里：换走时收起来，换回那台服务器时放回去。地址还没换的时候叫它。
- * 返回撤销：后来没换成、地址还是原来的，就放回去。
+ * 返回撤销：后来没换成，就放回去。
  */
-function swapHeaders(source: string, to: string, legacy = false): () => void {
+function swapHeaders(source: string, url: string, legacy = false): () => void {
   const custom = source === 'custom';
   const none = () => { /* 没有动过 */ };
-  if (!to || (!custom && !loaded.openai?.setAdditionalParameters)) return none;
+  const to = originOf(url);
+  // 地址空着（去编辑一份没记地址的）也要先收起来；套用配置时没记地址是「地址不变」
+  if ((!to && (legacy || !custom)) || (!custom && !loaded.openai?.setAdditionalParameters)) return none;
+  const kept = (settings().apiHeaders ??= {});
+  const k = (at: string) => (custom ? at : `${source} ${at}`);
+  const stash = (at: string, v: string) => { if (at) { if (v) kept[k(at)] = v; else delete kept[k(at)]; } };
   // 1.20 现在用的是扩展加的服务商时，旧格式的配置是从「手动」那一份改出来的
   const st = oai().custom_provider_state;
   const manual = custom && legacy && st?.active?.provider ? st.manual?.settings : null;
+  if (manual) {
+    const from = originOf(String(manual.custom_url ?? ''));
+    if (from === to) return none;
+    const now = String(manual.custom_include_headers ?? '');
+    stash(from, now);
+    manual.custom_include_headers = kept[k(to)] ?? '';
+    return () => { manual.custom_include_headers = now; };
+  }
+  const from = headerHome(source);
+  if (from === to) return none;
+  const now = headersOf(source);
   const field = custom ? 'custom_include_headers' : 'include_headers';
-  const from = manual ? String(manual.custom_url ?? '') : urlNow(source);
-  if (sameHost(from, to)) return none;
-  const read = () => String((manual ?? extras(source))[field] ?? '');
-  const write = (v: string) => { if (manual) manual[field] = v; else if (v !== read()) setExtras({ [field]: v }, source); };
-  const kept = (settings().apiHeaders ??= {});
-  const at = (u: string) => { try { return (custom ? '' : `${source} `) + new URL(u.trim()).origin; } catch { return ''; } };
-  const now = read();
-  if (at(from)) { if (now) kept[at(from)] = now; else delete kept[at(from)]; }
-  write(kept[at(to)] ?? '');
-  saveSettings();
-  return () => { if ((manual ? String(manual.custom_url ?? '') : urlNow(source)) === from) write(now); };
+  const write = (at: string, v: string) => { if (v !== headersOf(source)) setExtras({ [field]: v }, source); if (PROXY_SOURCES.includes(source)) (settings().apiHeaderAt ??= {})[source] = at; saveSettings(); };
+  stash(from, now);
+  write(to, (to && kept[k(to)]) || '');
+  return () => write(from, now);
 }
 
 /** 配置里存着、和「哪个 API」无关的几项：绑定 API 时不能跟着换，不然角色卡绑定的预设会被它盖掉 */
@@ -317,6 +348,7 @@ export async function useProfile(id: string, { apiOnly = false } = {}): Promise<
   for (let i = 0; switching.value && i < 600; i++) await wait(100);
   if (!sel || switching.value || blocked(id)) return false;
   const { eventSource: es, eventTypes: et } = ctx();
+  noteHome();
   switching.value = id || 'none';
   let done = false;
   const ok = () => { done = true; };
@@ -469,6 +501,7 @@ export async function connect(d: Draft): Promise<void> {
   const field = keyField(d.source);
   if (!field) return;
   lastFailed.value = false;
+  noteHome();
   if (d.fresh && selectedId()) await useProfile('');
   const proxied = PROXY_SOURCES.includes(d.source);
   const url = cleanUrl(d.url);
@@ -491,9 +524,10 @@ export async function connect(d: Draft): Promise<void> {
   // 2. 地址
   let auto = false; // 酒馆自己会不会接着连接
   if (d.source === 'custom') {
-    if (!sameHost(d.url, String(oai().custom_url ?? ''))) {
-      const had = oai().custom_include_headers;
-      swapHeaders('custom', d.url);
+    const moved = !sameHost(d.url, String(oai().custom_url ?? ''));
+    const had = oai().custom_include_headers;
+    swapHeaders('custom', d.url);
+    if (moved) {
       // 请求头已经是那台服务器自己的了（没有就是空的）
       if (d.fresh && !d.extra) setExtras({ custom_include_body: '', custom_exclude_body: '' });
       else if (!d.extra && had && !oai().custom_include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
@@ -531,9 +565,11 @@ export async function settled(): Promise<boolean> {
 export type Spot = { id: string; conn: LiveConn; main: string; on: boolean; model: ModelChoice | null; extra: Record<string, string> };
 export const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')) });
 /** 现在连着的还是（又是）那时候的那个 */
-export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main !== 'openai' || sameConn(was.conn, liveConn())) && (!was.on || apiConnected());
+export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn(was.conn, liveConn()) : liveId() === was.id) && (!was.on || apiConnected());
 export async function backTo(was: Spot): Promise<void> {
-  if (was.main !== 'openai') {
+  if (was.main !== 'openai' && ctx().mainApi !== 'openai' && was.id) {
+    await useProfile(was.id, { apiOnly: true }); // 从一个文本补全换到另一个：地址和密钥也换过了，要整份换回
+  } else if (was.main !== 'openai') {
     put('#main_api', was.main, 'change');
     if (was.id && rawOf(was.id)) { store().selectedProfile = was.id; syncSelect(); }
     await wait(100);
@@ -566,6 +602,13 @@ async function putAside(a: Aside): Promise<void> {
 /** 没连上的那一次新加进酒馆的密钥和代理预设。不清掉的话，每试一次就多一条 */
 type Tried = { key?: string; ids: string[]; proxies: string[]; /** 试之前那个来源填着什么 */ old?: Aside };
 let tried: Tried | null = null;
+let trying = false;
+/** 没连上的那一次，玩家后来自己在原版界面里改好、连上了：那把密钥和代理在用，不再算试错的 */
+function claimTried(): void {
+  if (!tried || trying || !apiConnected() || connState().unchecked) return;
+  const c = liveConn();
+  if (tried.ids.includes(c.key) || tried.proxies.includes(c.proxy)) tried = null;
+}
 /** 酒馆删完密钥会把状态改成「未连接」，又不重新连接：删完的人要接着连 */
 async function dropKeys(was: Tried): Promise<void> {
   const s = settings();
@@ -598,13 +641,16 @@ function dropProxies(was: Tried): void {
  * 原来就没连着的（第一次用）不换回，填的留在那里接着改，下一次再试时清掉。
  */
 export async function tryConnect(d: Draft): Promise<{ ok: boolean; back: string; why: string }> {
+  claimTried();
+  trying = true;
+  try { return await attempt(d); } finally { trying = false; }
+}
+async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: string }> {
   const was = spot();
   const key = keyField(d.source)?.key;
   const had = new Set(keysOf(d.source).map((k) => k.id));
   const hadProxy = new Set((loaded.openai?.proxies ?? []).map((x: Any) => x.name));
   const old = aside(d.source);
-  // 上一次没连上的，玩家后来在原版界面里改好、连上了：那把密钥在用，不能当成没用的删掉
-  if (tried && was.on && was.conn.source === tried.old?.source) { tried.ids = tried.ids.filter((id) => id !== was.conn.key); tried.old = undefined; }
   let why = '';
   let ok = false;
   try { await connect(d); ok = await settled(); } catch (e) { console.warn('[RedBird] could not connect', e); why = nativeError(); }
@@ -789,7 +835,11 @@ async function bindKey(key: string, id: string): Promise<void> {
 /** 酒馆自己写的错误（比如地址不合规），没有就是空的 */
 export const nativeError = (): string => (oai().chat_completion_source === 'custom' ? $id('custom_provider_error')?.textContent?.trim() ?? '' : '');
 
-export const bump = (): void => { apiTick.value = apiTick.peek() + 1; };
+export const bump = (): void => {
+  claimTried();
+  if (!switching.peek() && !trying) noteHome();
+  apiTick.value = apiTick.peek() + 1;
+};
 
 export async function installApiBridge(): Promise<void> {
   const { eventSource: es, eventTypes: et } = ctx();
