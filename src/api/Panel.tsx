@@ -285,7 +285,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
           <div class="rbt-api-acts"><Btn kind="quiet" disabled={busy} onClick={reset}>{t('取消')}</Btn>{!p && canSave && <Btn disabled={busy} onClick={() => void go(false)}>{t('只连接')}</Btn>}
             <Btn kind="primary" disabled={busy} onClick={() => void go(true)}>{busy ? t('正在连接') : canSave ? t('连接并保存') : t('连接')}</Btn></div></div>
       )}
-      {!fresh && !p && canSave && !changed && !own && apiConnected() && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void (async () => {
+      {!fresh && !p && canSave && !changed && !ownForm(source) && apiConnected() && <div class="rbt-api-acts"><Btn kind="primary" disabled={busy} onClick={() => void (async () => {
         if (name.trim() && nameTaken(name.trim())) { setErr({ title: t('已有同名的 API，请换一个名字。') }); return; }
         const id = await inTurn(() => saveLive(name)); if (id) onDone(id); else setErr({ title: t('没能保存。请再试一次。') });
       })()}>{t('保存这个 API')}</Btn><small class="rbt-api-note">{t('不保存也能聊天。保存后，换成别的 API 也能再换回来。')}</small></div>}
@@ -316,15 +316,16 @@ function Saved({ p }: { p: Profile }) {
     const native = blocked(p.id) === 'native'; // 换不过去，也没有表单可填：说明一句就好
     try { if (!await useAsGlobal(p, { stay: true }) && (native || liveId() !== p.id && (!p.conn.source || !switched(p)))) return; editing.value = p.id; } finally { setBusy(false); bump(); }
   };
+  const lostRelay = viaProxy(p.conn) && p.where === p.label;
   const ro = (k: string, v: ComponentChildren) => <Row k={k}><span class="rbt-api-text">{v}</span></Row>;
   return (
     <section class="rbt-pe-card rbt-api-form">
       <Row k={t('备注名')}><TextInput autocomplete="off" aria-label={t('备注名')} value={name} onInput={(e) => { setErr(''); setName(e.currentTarget.value); }} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
         {err && <small class="rbt-danger">{err}</small>}</Row>
       {ro(t('来源'), p.conn.source === 'custom' ? t('自定义@@来源') : p.label)}
-      {ro(t('地址'), (viaProxy(p.conn) ? p.where : p.conn.url) ?? (p.where !== p.label ? p.where : OFFICIAL_URL[p.conn.source]) ?? '—')}
+      {ro(p.conn.source === 'vertexai' && !viaProxy(p.conn) ? t('地区') : t('地址'), lostRelay ? '—' : (viaProxy(p.conn) ? p.where : p.conn.source === 'vertexai' ? p.raw['api-url'] : p.conn.url) ?? (p.where !== p.label ? p.where : OFFICIAL_URL[p.conn.source]) ?? '—')}
       {p.gone && !p.conn.source && <p class="rbt-danger">{t('保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。')}</p>}
-      {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('保存的密钥已删除')}</span> : key ? keyText(key) : t('未指定密钥'))}
+      {p.conn.source && ro(t('密钥'), p.gone ? <span class="rbt-danger">{t('保存的密钥已删除')}</span> : lostRelay ? <span class="rbt-danger">{t('代理预设「{name}」已删除', { name: p.conn.proxy! })}</span> : viaProxy(p.conn) ? t('在代理预设「{name}」里', { name: p.conn.proxy! }) : key ? keyText(key) : t('未指定密钥'))}
       <div class="rbt-api-acts"><Btn disabled={busy || held || !!switching.value} onClick={() => void edit()}>{busy ? t('正在连接') : t('切换并编辑')}</Btn>
         <small class="rbt-api-note">{held ? holdNote() : t('会先把全局 API 换成「{name}」。', { name: p.name })}</small></div>
     </section>

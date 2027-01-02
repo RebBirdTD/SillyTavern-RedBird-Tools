@@ -103,7 +103,7 @@ export function listOf(r: Any): { id: string; label: string }[] | null {
   return [...seen].map(([id, label]) => ({ id, label })).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export interface LiveConn { source: string; url: string; model: string; key: string; proxy: string }
+export interface LiveConn { source: string; url: string; model: string; key: string; /** 用着哪个代理预设。空 = 走着代理，但没存成预设 */ proxy: string }
 export type Diff = 'source' | 'url' | 'model' | 'key';
 
 /** 现在用的和配置里存的哪里不一样。配置里没存的不比 */
@@ -111,7 +111,7 @@ export function connDiff(s: SavedConn, now: LiveConn): Diff[] {
   if (!s.source) return [];
   if (s.source !== now.source) return ['source'];
   const out: Diff[] = [];
-  const via = canProxy(s.source) && !!now.proxy && now.proxy !== 'None';
+  const via = canProxy(s.source) && now.proxy !== 'None';
   const proxy = s.proxy ?? (PROXY_NATIVE.includes(s.source) ? 'None' : undefined);
   if (canProxy(s.source) && proxy !== undefined && proxy !== now.proxy) out.push('url');
   // 走代理时，选着哪个官方站不算
@@ -143,12 +143,15 @@ export function proxyFor(url: string, password: string, have: ProxyPreset[]): { 
   return { name, exists: false };
 }
 
+/** proxy：走的是酒馆的哪个代理预设，'None' = 不走。用不上代理的来源不看它 */
+export interface Where { source: string; url?: string; key?: string; proxy?: string }
 /**
  * 两处连的是不是同一个 API：来源、地址、密钥都一样。有一边没记的项不比。
- * 官方来源换了地址的（酒馆叫代理），url 是换过的地址，密钥在代理里，不比密钥。
+ * 走代理的，密钥在代理预设里：同一个地址可以有两个预设、两把密钥，所以比的是哪个预设。
  */
-export function sameConn(a: { source: string; url?: string; key?: string }, b: { source: string; url?: string; key?: string }): boolean {
+export function sameConn(a: Where, b: Where): boolean {
   if (a.source !== b.source) return false;
+  if (canProxy(a.source) && a.proxy && b.proxy && a.proxy !== b.proxy) return false;
   if (a.url !== undefined && b.url !== undefined && cleanUrl(a.url) !== cleanUrl(b.url)) return false;
   return !a.key || !b.key || a.key === b.key;
 }

@@ -107,3 +107,13 @@ describe('Z.AI、Vertex AI 也能走代理', () => {
     expect(savedConn({ mode: 'cc', api: 'vertexai', 'api-url': 'us-central1' }, { vertexai: { selected: 'openai', source: 'vertexai' } }).url).toBeUndefined();
   });
 });
+
+describe('同一个中转、两个代理预设', () => {
+  const a = { source: 'claude', url: 'https://r.example/v1', proxy: 'r' };
+  it('不是同一个 API；没记预设的不比；用不上代理的来源不看它', () => {
+    expect(sameConn(a, { ...a, proxy: 'r (2)' })).toBe(false);
+    expect(sameConn(a, { ...a, proxy: undefined })).toBe(true);
+    expect(sameConn({ ...a, url: undefined, proxy: '删掉的' }, a)).toBe(false);
+    expect(sameConn({ source: 'custom', url: 'u', proxy: 'x' }, { source: 'custom', url: 'u', proxy: 'y' })).toBe(true);
+  });
+});
