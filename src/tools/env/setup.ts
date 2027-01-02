@@ -16,7 +16,7 @@ import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe,
 import { markDeleted } from '../../st/store';
 import { followed } from '../../core/cards';
 import { migrateProfile, migrateWorlds, worldDefault, type WorldFacts } from '../../core/setup';
-import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, missedText, remembered, sameModel, setModel, setModelRules, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
+import { apiLabel, currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, missedText, remembered, sameModel, setModel, setModelRules, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
 import { updateSource } from '../sources';
 import { openDrawer } from '../../shell/drawers';
 import { archiveVersion, currentPresetName, presetApi, presetNames, switchPreset, worldNames } from '../cards/cards';
@@ -130,7 +130,7 @@ export function profileValue(p: EnvProfile, key: string): unknown {
 /** 现在酒馆里这一项是什么（正则不在了 = undefined）。 */
 export function liveValue(key: string): unknown {
   if (key === 'preset') return currentPresetName();
-  if (key === 'model') return currentModel();
+  if (key === 'model') return remembered(currentModel());
   if (key.startsWith('w:')) return globalWorlds().includes(key.slice(2));
   if (key.startsWith('r:')) {
     const r = (loaded.regexEngine?.getScriptsByType?.(0) ?? []).find((x: Any) => String(x?.id) === key.slice(2)); // 一次问很多条，不走 globalRegex（它每次都整理一遍）
@@ -221,7 +221,7 @@ export function recordBaseline(avatar: string, targets: Record<string, unknown>)
   if (!s.baseline || s.baseline.avatar !== avatar) s.baseline = { avatar, items: {} };
   for (const [key, after] of Object.entries(targets)) {
     const old = heldItem(key);
-    s.baseline.items[key] = { before: old ? old.before : key === 'model' ? remembered(currentModel()) : liveValue(key), after };
+    s.baseline.items[key] = { before: old ? old.before : liveValue(key), after };
   }
   saveSettings();
 }
@@ -472,7 +472,7 @@ async function setGlobalNow(key: string, value: unknown): Promise<void> {
     const now = heldItem(key);
     if (now) now.before = liveValue(key);
     const m = key === 'preset' && !sameModel(modelWas, currentModel()) ? heldItem('model') : undefined;
-    if (m) m.before = currentModel();
+    if (m) m.before = liveValue('model');
     saveSettings();
   }
   archiveVersion.value++;
@@ -522,6 +522,8 @@ export function modelHolder(): 'card' | 'preset' | null {
  * 返回存没存成。
  */
 export async function setPresetModel(name: string, m: ModelChoice | null): Promise<boolean> {
+  // 预设文件里要写模型才算绑定：空着存进去，原来的模型就没了
+  if (m && !m.model) { toast('warning', t('请先给「{name}」选择模型，再绑定预设。', { name: apiLabel(m) || m.source }), APP_NAME); return false; }
   const ok = await writePresetModel(name, m);
   if (ok) updateSource('preset', name, { api: m?.follow ? { profile: '', source: m.source, model: m.model, follow: true } : m?.profile ? { profile: m.profile, source: m.source, model: m.model } : undefined });
   archiveVersion.value++;

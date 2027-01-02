@@ -31,16 +31,16 @@ export interface ApiLink {
   same: (a: ModelChoice, b: ModelChoice) => boolean;
   go: (m: ModelChoice) => Promise<boolean>;
   name: (id: string) => string;
-  /** 「自定义」现在的附加参数，没有就是空的 */
-  extra?: () => Record<string, string> | undefined;
+  /** 这个来源现在的附加参数，没有就是空的 */
+  extra?: (source: string) => Record<string, string> | undefined;
 }
 /** 角色卡那边的规矩（tools/env/setup.ts 登记）：现在的卡是不是用着自己的模型、全局是哪个、一次只做一件的那条队 */
 export interface ModelRules { cardOwn: () => boolean; global: () => ModelChoice | null; turn: <T>(job: () => Promise<T>) => Promise<T> }
 let rules: ModelRules = { cardOwn: () => false, global: () => null, turn: (job) => job() };
 export function setModelRules(r: ModelRules): void { rules = r; }
-/** 要记下来、以后换回的：没保存过的「自定义」连附加参数一起记。只记在设置里，不写进角色卡和预设 */
+/** 要记下来、以后换回的：没保存过的连附加参数一起记。只记在设置里，不写进角色卡和预设 */
 export function remembered(m: ModelChoice | null): ModelChoice | null {
-  const x = m?.at && m.source === 'custom' ? link?.extra?.() : undefined;
+  const x = m?.at ? link?.extra?.(m.source) : undefined;
   return x ? { ...m!, at: { ...m!.at!, x } } : m;
 }
 let link: ApiLink | null = null;
@@ -181,6 +181,7 @@ export function presetConnection(name: string): ModelChoice | null {
  * 只改这两项，预设里的其他设置不动。用 skipUpdate 存：酒馆默认存完会选中这个预设（等于换预设），这里不能换；
  * 所以内存里的预设列表自己更新。返回存没存成。
  */
+const CONN_FIELDS = ['chat_completion_source', 'custom_url', 'custom_include_headers', 'reverse_proxy', 'proxy_password', 'siliconflow_endpoint', 'minimax_endpoint', 'zai_endpoint'];
 export const writePresetModel = (name: string, m: ModelChoice | null): Promise<boolean> => regexJob(async () => { // 和改预设里的正则排一条队，不然会互相盖掉
   try {
     const pm = ctx().getPresetManager?.('openai');
@@ -190,7 +191,7 @@ export const writePresetModel = (name: string, m: ModelChoice | null): Promise<b
     const p = structuredClone(list.presets[idx]);
     const field = (src: string) => MODEL_FIELD[src] ?? `${src}_model`;
     if (m) { p.chat_completion_source = m.source; p[field(m.source)] = m.model; }
-    else { if (p.chat_completion_source) delete p[field(String(p.chat_completion_source))]; delete p.chat_completion_source; }
+    else { if (p.chat_completion_source) delete p[field(String(p.chat_completion_source))]; for (const k of CONN_FIELDS) delete p[k]; }
     await pm.savePreset(name, p, { skipUpdate: true });
     list.presets[idx] = p;
     return true;
@@ -240,7 +241,7 @@ export function setModel(m: ModelChoice): Promise<boolean> {
 async function switchModel(m: ModelChoice): Promise<boolean> {
   if (!modelsApply()) return false;
   const $ = window.jQuery;
-  const before = currentModel();
+  const before = remembered(currentModel());
   // 先换到那个 API（地址和密钥一起），再选模型
   const apiOk = !link || await link.go(m);
   if (apiOk && m.profile && !m.model) return true;
@@ -353,25 +354,28 @@ export function installModelGuard(): void {
     const prev = before;
     const base = global && !sameModel(global, prev) ? global : prev;
     before = null;
-    if (!prev?.model || ours) return;
+    if (ours) return;
     setTimeout(() => {
       if (quiet > 0) return;
       const now = currentModel();
       // 这个预设绑定了某个 API：酒馆只换来源和模型，地址和密钥在这里接着换
       const own = presetBindsConnection() ? presetConnection(String(c.getPresetManager?.('openai')?.getSelectedPresetName?.() ?? '')) : null;
       // 优先顺序：角色卡 > 预设
-      if (rules.cardOwn()) { if (!sameModel(prev, now)) void rules.turn(() => withoutModelGuard(() => setModel(prev))); return; }
+      if (rules.cardOwn()) { if (!prev?.model) return; if (!sameModel(prev, now)) void rules.turn(() => withoutModelGuard(() => setModel(prev))); return; }
       const s = settings();
       if (own?.profile || own?.follow) {
         // 连着换几个有绑定的预设时，记着的还是最开始那个
         const kept = s.beforePresetApi;
-        const was = kept && sameModel(kept.own, prev) ? kept.was : base!;
-        const to = followed(own, was);
-        s.beforePresetApi = { was, own: to };
+        const was = kept && sameModel(kept.own, prev) ? kept.was : base;
+        // 换之前没选模型：没有可以换回的，只换上预设绑定的
+        if (!was && own.follow) return;
+        const to = was ? followed(own, was) : own;
+        s.beforePresetApi = was ? { was, own: to } : null;
         c.saveSettingsDebounced();
-        if (!sameModel(to, now)) void rules.turn(() => withoutModelGuard(() => setModel(to))).then((ok) => { if (!ok && to.follow) toast('warning', missedText(to), t('模型')); });
+        if (!sameModel(to, now)) void rules.turn(() => withoutModelGuard(() => setModel(to))).then((ok) => { if (!ok) toast('warning', missedText(to), t('模型')); });
         return;
       }
+      if (!prev?.model) return;
       const back = s.beforePresetApi;
       if (back) {
         s.beforePresetApi = null;

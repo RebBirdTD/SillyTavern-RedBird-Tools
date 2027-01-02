@@ -57,18 +57,19 @@ export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<bo
   const held = heldByCard('model') !== null;
   const no = blocked(p.id);
   if (no && !stay) {
-    toast('warning', no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
+    toast('warning', no === 'nourl' ? t('「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。', { name: p.name }) : no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
     return false;
   }
   if (!held && !await leaveUnsaved()) return false;
-  if (no) { await inTurn(() => openForEdit(p.id)); editing.value = p.id; return false; }
+  if (no) { await inTurn(() => openForEdit(p.id)); if (p.conn.source) editing.value = p.id; return false; }
   const was = globalModel();
   const wasId = liveId();
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
   if (held) return true;
   // 另一种 API 类型、和原来连的是同一处的副本：上面不会换，直接选它
   if (liveId() !== p.id) await inTurn(() => useProfile(p.id, { apiOnly: true }));
-  const ok = await settled();
+  // 连着的可能还是原来那个（密钥没换成，就没有切换）
+  const ok = await settled() && liveId() === p.id;
   if (ok || stay) return ok;
   if (was?.profile || was?.at) await setGlobal('model', was);
   if (wasId && liveId() !== wasId) await inTurn(() => useProfile(wasId, { apiOnly: true }));
@@ -90,8 +91,6 @@ export async function setDefaultModel(id: string, model: string): Promise<void> 
 export async function bindCard(p: Profile, c: { avatar: string; name: string }): Promise<void> { await setCardItem(c.avatar, c.name, 'model', choiceOf(p)); bump(); }
 export async function unbindCard(c: { avatar: string; name: string }): Promise<void> { await setCardItem(c.avatar, c.name, 'model', null); bump(); }
 export async function bindPreset(p: Profile, name: string): Promise<void> {
-  // 预设文件里要写模型才算绑定
-  if (!p.conn.model) { toast('warning', t('请先给「{name}」选择模型，再绑定预设。', { name: p.name }), APP_NAME); return; }
   await setPresetModel(name, choiceOf(p)); bump();
 }
 export async function unbindPreset(name: string): Promise<void> { await setPresetModel(name, null); bump(); }

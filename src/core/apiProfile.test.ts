@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connDiff, freeName, hostOf, isLocal, keyGone, listRequest, orderApis, proxyFor, sameConn, sameHost, savedConn, validUrl } from './apiProfile';
+import { connDiff, freeName, hostOf, isLocal, keyGone, listRequest, orderApis, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, validUrl } from './apiProfile';
 
 const map = { custom: { selected: 'openai', source: 'custom' }, google: { selected: 'openai', source: 'makersuite' }, koboldcpp: { selected: 'textgenerationwebui', type: 'koboldcpp' } };
 const now = { source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1', proxy: 'None' };
@@ -11,6 +11,8 @@ describe('连接配置', () => {
     expect(savedConn({ mode: 'cc', api: 'custom', 'custom-connection': { settings: { custom_url: 'https://a.example/v1', custom_model: 'm1' }, credential: { id: 'k1' } } }, map))
       .toMatchObject({ source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1' });
     expect(savedConn({ mode: 'cc', api: 'custom', 'custom-connection': { version: 1, excluded: true } }, map)).toMatchObject({ source: 'custom', url: undefined, key: undefined });
+    expect(savedConn({ mode: 'cc', api: 'custom', 'api-url': 'https://old.example/v1', 'secret-id': 'k', 'custom-connection': { version: 1, excluded: true } }, map)).toMatchObject({ url: undefined, key: undefined });
+    expect(listRequest({ source: 'siliconflow', url: SITE_URLS.siliconflow.cn }, undefined, [])).toBeNull();
   });
   it('只比配置里存了的；来源不同就不用再比别的', () => {
     const s = savedConn({ mode: 'cc', api: 'custom', model: 'm1', 'api-url': 'https://a.example/v1/', 'secret-id': 'k1' }, map);

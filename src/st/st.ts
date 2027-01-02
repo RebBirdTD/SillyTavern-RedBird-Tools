@@ -319,6 +319,10 @@ export interface RbtSettings {
   /** Author + links per preset name. */
   presetInfo: Record<string, SourceRecord>;
   /** 换到绑定了 API 的预设以前用的 API；换到没绑定的预设时换回它。own = 那个预设绑定的 */
+  /** 附加请求头，按服务器记：{ 'https://a.com': '…' }。旧版酒馆的连接配置不存它 */
+  apiHeaders?: Record<string, string>;
+  /** 「不用密钥」那一把的编号 */
+  noKeyId?: string;
   beforePresetApi?: { was: ModelChoice; own: ModelChoice } | null;
   /** Author + links per plugin folder name (on top of what its manifest says). */
   pluginInfo: Record<string, SourceRecord>;

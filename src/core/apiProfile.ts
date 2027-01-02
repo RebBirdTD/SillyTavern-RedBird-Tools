@@ -52,6 +52,8 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const set = snap?.settings;
   const key = snap?.credential?.id ?? p?.['secret-id'];
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+  // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥还留着，酒馆不用它们
+  if (snap?.excluded === true) return { source, url: undefined, model: str(p?.model), key: undefined };
   return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
 }
 
@@ -76,7 +78,7 @@ export function listRequest(s: SavedConn, snap: Any, proxies: ProxyPreset[]): Re
   }
   if (s.source === 'siliconflow') {
     const at = Object.entries(SITE_URLS.siliconflow).find(([, u]) => u === s.url)?.[0];
-    if (!at) return null; // 没记是哪个站：两个站的密钥不通用
+    if (!at || !s.key) return null; // 没记是哪个站、哪把密钥：两个站的密钥不通用
     body.siliconflow_endpoint = at;
   }
   if (viaProxy(s)) {

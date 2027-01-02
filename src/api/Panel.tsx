@@ -199,9 +199,11 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   const live = liveConn();
   const [source, setSource] = useState(fresh ? first : start);
   const was = fresh ? '' : urlFor(source);
-  const [url, setUrl] = useState(fresh ? (first === 'custom' ? '' : urlFor(first)) : was);
+  // 密钥配不上、还没换过去的：有两个站的来源，先摆出它存的那个站，密钥等玩家选
+  const other = !fresh && p && editing.peek() === p.id && sitesOf(source) && p.conn.url && p.conn.url !== was ? p.conn.url : '';
+  const [url, setUrl] = useState(fresh ? (first === 'custom' ? '' : urlFor(first)) : other || was);
   const activeKey = (s: string) => (!fresh && s === start ? liveConn().key : keysOf(s).find((k) => k.active)?.id ?? '');
-  const [keyId, setKeyId] = useState(fresh && first === 'custom' ? '' : activeKey(source));
+  const [keyId, setKeyId] = useState((fresh && first === 'custom') || other ? '' : activeKey(source));
   const [newKey, setNewKey] = useState('');
   const [name, setName] = useState(p?.name ?? '');
   const [err, setErr] = useState<{ title: string; text?: string; chat?: string } | null>(null);
@@ -239,11 +241,11 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
     try {
       if (fresh && !await leaveUnsaved()) return;
       // 正在聊的卡用着自己的 API：新的只存下来，存好换回卡的
-      const mine = heldByCard('model') !== null;
-      const own = fresh && mine && canSave && save ? currentModel() : null;
       // 连接、保存排一条队，中间不能插进换卡
       let id = '';
       const r = await inTurn(async () => {
+        const mine = heldByCard('model') !== null;
+        const own = fresh && mine && canSave && save ? currentModel() : null;
         const x = await tryConnect(d);
         if (!x.ok || !save || !canSave) return x;
         if (p) await updateSaved(p.id, { keepModel: mine });
@@ -267,9 +269,9 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       <Row k={t('来源')}><Select title={t('来源')} value={source} disabled={busy} onChange={changeSource} options={sourceOpts(fresh)} /></Row>
       {own ? <div class="rbt-api-own-note"><p>{t('这个来源的地址和密钥，要在酒馆的原版界面里填写。')}</p><Btn onClick={() => void openNative(p)}>{t('打开原版界面')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div> : <>
         <Row k={t('地址')}>
-          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => { clear(); setUrl(v); }} options={Object.values(sitesOf(source).urls).map((u) => ({ value: u, label: u }))} />
+          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => { clear(); setUrl(v); setKeyId(v === urlNow(source) ? activeKey(source) : ''); setNewKey(''); }} options={Object.values(sitesOf(source).urls).map((u) => ({ value: u, label: u }))} />
             : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={official ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
-          {proxied && official && <small class="rbt-api-note"><LinkBtn onClick={() => { setUrl(official); setKeyId(activeKey(source)); }}>{t('恢复官方地址')}</LinkBtn></small>}
+          {proxied && official && <small class="rbt-api-note"><LinkBtn onClick={() => { setUrl(official); setKeyId(activeKey(source)); setNewKey(''); }}>{t('恢复官方地址')}</LinkBtn></small>}
         </Row>
         <Row k={t('密钥')} end={keys.length && !proxied ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
           {keys.length && !proxied ? <KeyPick keys={keys} keyId={keyId} newKey={newKey} onPick={(id) => { clear(); setKeyId(id); setNewKey(''); }} onNew={(v) => { clear(); setNewKey(v); setKeyId(''); }} />
@@ -311,7 +313,7 @@ function Saved({ p }: { p: Profile }) {
   const commit = () => { if (!name.trim()) { setName(p.name); return; } setErr(renameSaved(p.id, name) ? '' : t('已有同名的 API，请换一个名字。')); };
   const edit = async () => {
     setBusy(true);
-    try { if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id && !switched(p)) return; editing.value = p.id; } finally { setBusy(false); bump(); }
+    try { if (!await useAsGlobal(p, { stay: true }) && liveId() !== p.id && (!p.conn.source || !switched(p))) return; editing.value = p.id; } finally { setBusy(false); bump(); }
   };
   const ro = (k: string, v: ComponentChildren) => <Row k={k}><span class="rbt-api-text">{v}</span></Row>;
   return (
@@ -370,7 +372,7 @@ function Advanced({ p, live }: { p?: Profile; live: boolean }) {
   const n = Number(/\d+/.exec(extra?.querySelector('.additional_parameters_count')?.textContent ?? '')?.[0] ?? 0);
   const chat = live && ctx().mainApi === 'openai' && !ownForm(sourceNow());
   const usable = (el: HTMLElement | null) => !!el && el.style.display !== 'none' && !el.classList.contains('displayNone') && !el.closest('[style*="display: none"]:not(#rm_api_block)');
-  const keep = async () => { if (p && liveId() === p.id) await inTurn(() => updateSaved(p.id, { keepModel: heldByCard('model') !== null })); bump(); };
+  const keep = async () => { if (p) await inTurn(async () => { if (liveId() === p.id) await updateSaved(p.id, { keepModel: heldByCard('model') !== null }); }); bump(); };
   const params = async () => {
     extra?.click();
     // 在弹窗里改完关上以后再存

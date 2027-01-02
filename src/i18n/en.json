@@ -2629,5 +2629,7 @@
   "无法确认地址和密钥是否正确。仍然使用这个 API 吗？": "The URL and key couldn't be verified. Use this API anyway?",
   "仍然使用": "Use anyway",
   "没有读到模型列表，无法确认地址和密钥是否正确。": "No model list was returned, so the URL and key couldn't be verified.",
-  "备份文件不完整，没能恢复。": "The backup is incomplete, so it wasn't restored."
+  "备份文件不完整，没能恢复。": "The backup is incomplete, so it wasn't restored.",
+  "「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。": "\"{name}\" has no saved URL, so the API was not switched. Select \"Switch and edit\" to enter the URL.",
+  "「{name}」要在原版界面里重新选择密钥。": "Select a key for \"{name}\" again in the Classic UI."
 }

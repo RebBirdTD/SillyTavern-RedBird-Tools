@@ -116,7 +116,7 @@ function proxyUrl(name: string | undefined): string {
 export function urlNow(source: string): string {
   if (source === 'custom') return String(oai().custom_url ?? '');
   const site = SITES[source];
-  if (site) return site.urls[String(oai()[site.field])] ?? Object.values(site.urls)[0];
+  if (site) return site.urls[String(oai()[site.field])] ?? site.urls.global ?? Object.values(site.urls)[0]; // 没填时酒馆用的也是 global
   return (PROXY_SOURCES.includes(source) && oai().reverse_proxy) || OFFICIAL_URL[source] || '';
 }
 /** 不能用 currentModel()：它会回头问「现在是哪个 API」，两边互相调用，网页就卡死了（OpenRouter 没选模型时，酒馆的读取函数返回空的） */
@@ -177,8 +177,12 @@ async function quietRotate(key: string, id: string): Promise<void> {
   const r = await fetch('/api/secrets/rotate', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ key, id }) });
   if (!r.ok) throw new Error('secret');
   await secretsMod?.readSecretState?.();
+  // 这把密钥已经不在了（别的标签页删的），酒馆也回「成功」：看到它真的启用了才算，不然后面会拿原来那把去连新地址
+  if (!(secrets()[key] ?? []).some((x: Any) => x?.id === id && x.active)) throw new Error('secret');
   await ctx().eventSource.emit(ctx().eventTypes.SECRET_ROTATED, key);
 }
+/** 酒馆一连接就把密钥框里还没提交的内容存下来并启用。那是给原来的地址填的，换 API 前清掉 */
+function dropTyped(key: string | undefined): void { if (key) window.jQuery?.(`input[id="${key}"]`).val(''); }
 // ---- 换之前：地址和密钥先配好对 ---
 // 酒馆换配置时，旧版、旧格式的配置、文本补全都是一项一项地换：先换地址并马上连接，最后才换密钥，
 // 中间会拿上一个 API 的密钥去连新地址。所以先把密钥和地址换好（都不会触发连接），再让酒馆换；配不上就不换。
@@ -189,17 +193,27 @@ const oneGo = (p: Any, c: SavedConn): boolean => !!ctx().customProviders && (!!p
 const secretKeyOf = (id: string): string | undefined => Object.entries(secrets()).find(([, l]) => Array.isArray(l) && l.some((x: Any) => x?.id === id))?.[0];
 const tgType = (p: Any): string => String(ctx().CONNECT_API_MAP?.[String(p?.api ?? '')]?.type ?? '');
 
-/** 为什么不能直接换到它：存的密钥删掉了；没记密钥，而酒馆里启用着的那把是给别的地址用的。空 = 能换 */
-export function blocked(id: string): '' | 'gone' | 'unknown' {
+/** 文本补全：这个类型的地址填在哪个框里。没有的是固定地址 */
+let tgInputs: Record<string, string> = {};
+/** 这份配置的来源，酒馆现在填着什么地址。地址固定的来源是 undefined */
+function addressNow(p: Any, c: SavedConn): string | undefined {
+  if (c.source) return c.source === 'custom' || SITES[c.source] ? urlNow(c.source) : undefined;
+  return tgInputs[tgType(p)] ? String(ctx().textCompletionSettings?.server_urls?.[tgType(p)] ?? '') : undefined;
+}
+/**
+ * 为什么不能直接换到它：存的密钥删掉了；没记密钥，而酒馆里启用着的那把是给别的地址用的；只记了密钥、没记地址。空 = 能换。
+ * 三种都是地址和密钥配不成对，硬换会把密钥发给别的服务器。
+ */
+export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' {
   const p = rawOf(id);
   if (!p) return '';
   const c = savedConn(p, ctx().CONNECT_API_MAP);
   if (keyGone(c, secrets())) return 'gone';
-  if (!c.url || c.key || (c.source && c.source !== 'custom') || oneGo(p, c) || isLocal(c.url)) return '';
-  const type = tgType(p);
-  const have = c.source ? keysOf('custom') : secrets()[`api_key_${type}`] ?? [];
-  const at = c.source ? oai().custom_url : ctx().textCompletionSettings?.server_urls?.[type];
-  return have.length && !sameHost(c.url, String(at ?? '')) ? 'unknown' : '';
+  const at = addressNow(p, c);
+  if (at === undefined || oneGo(p, c)) return '';
+  const have: Any[] = c.source ? keysOf(c.source) : secrets()[`api_key_${tgType(p)}`] ?? [];
+  if (!c.url) return !c.key || have.some((k) => k.id === c.key && k.active) ? '' : 'nourl';
+  return !c.key && have.length && !isLocal(c.url) && !sameHost(c.url, at) ? 'unknown' : '';
 }
 /** 「自定义」不用密钥：酒馆一定会带上启用着的那把，所以给它一把写着 none 的 */
 async function noKey(): Promise<void> {
@@ -211,27 +225,56 @@ async function noKey(): Promise<void> {
   const list = keysOf('custom');
   const key = keyField('custom')?.key;
   if (!key || !list.length) return;
-  const label = t('不用密钥');
-  const had = list.find((k) => k.label === label);
+  // 认编号，不认名字：玩家可以把真的密钥也改成这个名字
+  const had = list.find((k) => k.id === settings().noKeyId);
   if (had) { if (!had.active) await quietRotate(key, had.id); return; }
-  if (!await secretsMod?.writeSecret?.(key, 'none', label)) throw new Error('secret');
+  const made = await secretsMod?.writeSecret?.(key, 'none', t('不用密钥'));
+  if (!made) throw new Error('secret');
+  settings().noKeyId = String(made);
+  saveSettings();
 }
 /** 密钥在服务器上马上就换了，地址要等酒馆存设置：马上存，不然这中间刷新页面两边就对不上 */
 const flush = (): void => { void stModule('/script.js').then((m) => m.saveSettings?.()).catch(() => { /* 过一会儿酒馆自己还会存 */ }); };
 async function pairFirst(p: Any): Promise<void> {
   const c = savedConn(p, ctx().CONNECT_API_MAP);
   if (!p || oneGo(p, c) || viaProxy(c)) return;
-  const key = c.key && secretKeyOf(c.key);
+  const key = c.key ? secretKeyOf(c.key) : undefined;
+  if (c.key && !key) throw new Error('secret');
+  dropTyped(c.source ? keyField(c.source)?.key : `api_key_${tgType(p)}`);
   if (key && !secrets()[key].find((x: Any) => x.id === c.key)?.active) await quietRotate(key, c.key!);
   if (!c.url) return;
   if (c.source === 'custom') {
     if (!c.key && isLocal(c.url) && !sameHost(c.url, String(oai().custom_url ?? ''))) await noKey();
+    swapHeaders(c.url);
     put('#custom_api_url_text', c.url, 'input');
     flush();
+  } else if (SITES[c.source]) {
+    putSite(c.source, c.url);
+    flush();
   } else if (!c.source) {
-    const sel = (await stModule('/scripts/textgen-settings.js'))?.SERVER_INPUTS?.[tgType(p)];
+    const sel = tgInputs[tgType(p)];
     if (sel) { put(sel, c.url, 'input'); flush(); }
   }
+}
+/** 选官方的哪个站。这一下酒馆不会连接 */
+function putSite(source: string, url: string): void {
+  const site = SITES[source];
+  const at = Object.entries(site.urls).find(([, u]) => u === url)?.[0];
+  if (at && oai()[site.field] !== at) { put(`#${site.id}`, at, 'input'); put(`#${site.id}`, at, 'change'); }
+}
+/**
+ * 旧版酒馆、旧格式的配置不记附加请求头，换了服务器还带着上一个的，里面可能有密钥。
+ * 按服务器记在工具箱设置里：换走时收起来，换回那台服务器时放回去。
+ */
+function swapHeaders(to: string): void {
+  const from = String(oai().custom_url ?? '');
+  if (sameHost(from, to)) return;
+  const kept = (settings().apiHeaders ??= {});
+  const at = (u: string) => { try { return new URL(u.trim()).origin; } catch { return ''; } };
+  const now = String(oai().custom_include_headers ?? '');
+  if (at(from)) { if (now) kept[at(from)] = now; else delete kept[at(from)]; }
+  setExtras({ custom_include_headers: kept[at(to)] ?? '' });
+  saveSettings();
 }
 
 /** 配置里存着、和「哪个 API」无关的几项：绑定 API 时不能跟着换，不然角色卡绑定的预设会被它盖掉 */
@@ -260,7 +303,12 @@ export async function useProfile(id: string, { apiOnly = false } = {}): Promise<
   es.on(et.CONNECTION_PROFILE_LOADED, ok);
   try {
     return await apartFrom(apiOnly ? rawOf(id) : null, () => withoutModelGuard(async () => {
-      await pairFirst(rawOf(id));
+      const p = rawOf(id);
+      // 旧格式的配置由 1.20 一次换完，可是请求头照搬现在的
+      const c = p && savedConn(p, ctx().CONNECT_API_MAP);
+      if (c?.source === 'custom' && c.url && oneGo(p, c) && !p['custom-connection']?.settings) swapHeaders(c.url);
+      // 配不成对（密钥已经没了、网断了）：什么都还没换，不接着换
+      try { await pairFirst(p); } catch (e) { console.warn('[RedBird] the key could not be selected', e); return false; }
       sel.value = id;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
       // 换不成时酒馆把下拉框改回原来的。酒馆可能弹窗等玩家回答，弹窗开着时不算时间
@@ -382,8 +430,10 @@ export const reconnect = (): void => { lastFailed.value = false; document.queryS
 
 /** 「自定义」的附加参数。里面可能有给那个服务器的密钥（请求头） */
 const EXTRAS = ['custom_include_headers', 'custom_include_body', 'custom_exclude_body', 'custom_prompt_post_processing'];
-const extras = (): Record<string, string> => Object.fromEntries(EXTRAS.map((k) => [k, String(oai()[k] ?? '')]));
-function setExtras(x: Record<string, string>): void {
+/** 1.20 起别的来源也能写附加参数，酒馆按来源分开记 */
+const extras = (source = 'custom'): Record<string, string> => (source === 'custom' ? Object.fromEntries(EXTRAS.map((k) => [k, String(oai()[k] ?? '')])) : { ...loaded.openai?.getAdditionalParameters?.(undefined, source) });
+function setExtras(x: Record<string, string>, source = 'custom'): void {
+  if (source !== 'custom') { loaded.openai?.setAdditionalParameters?.(x, source); return; }
   for (const [k, v] of Object.entries(x)) if (k !== 'custom_prompt_post_processing') oai()[k] = v;
   const pp = x.custom_prompt_post_processing;
   if (pp !== undefined && pp !== oai().custom_prompt_post_processing) put('#custom_prompt_post_processing', pp, 'change');
@@ -403,6 +453,7 @@ export async function connect(d: Draft): Promise<void> {
   const url = cleanUrl(d.url);
   const relayed = proxied && !!url && url !== cleanUrl(OFFICIAL_URL[d.source] ?? '');
   const b = d.source === 'custom' ? bound() : null;
+  dropTyped(field.key);
 
   // 1. 密钥。走代理时用的是代理自己的密钥，不动存着的官方密钥
   let id = d.keyId;
@@ -419,19 +470,26 @@ export async function connect(d: Draft): Promise<void> {
   // 2. 地址
   let auto = false; // 酒馆自己会不会接着连接
   if (d.source === 'custom') {
-    if (d.extra) setExtras(d.extra);
-    else if (!sameHost(d.url, String(oai().custom_url ?? ''))) {
-      if (!d.fresh && oai().custom_include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
-      setExtras(d.fresh ? { custom_include_headers: '', custom_include_body: '', custom_exclude_body: '' } : { custom_include_headers: '' });
+    if (!sameHost(d.url, String(oai().custom_url ?? ''))) {
+      const had = oai().custom_include_headers;
+      swapHeaders(d.url);
+      if (d.fresh && !d.extra) setExtras({ custom_include_headers: '', custom_include_body: '', custom_exclude_body: '' });
+      else if (!d.extra && had && !oai().custom_include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
     }
+    if (d.extra) setExtras(d.extra);
     if (oai().custom_url !== d.url.trim()) put('#custom_api_url_text', d.url.trim(), 'input');
     if (d.model !== undefined && oai().custom_model !== d.model.trim()) put('#custom_model_id', d.model.trim(), 'input');
-    if (b) await (id ? bindKey(field.key, id) : noKey());
+    if (b) await (id ? bindKey(secretKeyOf(id) ?? field.key, id) : noKey());
     flush();
-  } else if (SITES[d.source]) {
-    const at = Object.entries(SITES[d.source].urls).find(([, u]) => u === d.url)?.[0];
-    if (at && oai()[SITES[d.source].field] !== at) { const sel = `#${SITES[d.source].id}`; put(sel, at, 'input'); put(sel, at, 'change'); }
-  } else if (proxied) auto = setProxy(relayed ? { url, password: d.newKey.trim() || proxyPass(url) } : null);
+  } else if (SITES[d.source]) putSite(d.source, d.url);
+  else if (proxied) {
+    if (!d.extra && !sameHost(url || OFFICIAL_URL[d.source], urlNow(d.source)) && extras(d.source).include_headers) {
+      toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
+      setExtras({ include_headers: '' }, d.source);
+    }
+    auto = setProxy(relayed ? { url, password: d.newKey.trim() || proxyPass(url) } : null);
+  }
+  if (d.extra && d.source !== 'custom') setExtras(d.extra, d.source);
 
   // 3. 来源和 API 类型最后换：这一下酒馆会自己连接
   if (oai().chat_completion_source !== d.source) { auto = true; put('#chat_completion_source', d.source, 'change'); }
@@ -449,13 +507,17 @@ export async function settled(): Promise<boolean> {
 }
 /** 现在的连接，记下来以后能换回去 */
 type Spot = { id: string; conn: LiveConn; main: string; on: boolean; model: ModelChoice | null; extra: Record<string, string> };
-const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras() });
+const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')) });
 async function backTo(was: Spot): Promise<void> {
-  setExtras(was.extra);
   if (was.main !== 'openai') {
     put('#main_api', was.main, 'change');
     if (was.id && rawOf(was.id)) { store().selectedProfile = was.id; syncSelect(); }
-  } else if (!was.id || !await useProfile(was.id, { apiOnly: true })) {
+    await wait(100);
+    if (!apiConnected()) reconnect();
+    for (let i = 0; !apiConnected() && i < 100; i++) await wait(100);
+  } else if (was.id && await useProfile(was.id, { apiOnly: true })) {
+    setExtras(was.extra, was.conn.source); // 存着的可能不是刚才在用的那几项
+  } else {
     await connect({ source: was.conn.source, url: was.conn.url, keyId: was.conn.key, newKey: '', model: was.conn.source === 'custom' ? was.conn.model : undefined, extra: was.extra, fresh: true });
   }
   await settled();
@@ -463,30 +525,31 @@ async function backTo(was: Spot): Promise<void> {
   if (was.model && !sameModel(currentModel(), was.model)) await withoutModelGuard(() => setModel(was.model!));
 }
 /** 试的那个来源原来填着什么。现在没在用它，也要放回去：下次换到它时还是原来那个 */
-type Aside = { source: string; key: string; url?: string; model?: string; extra?: Record<string, string>; state?: Any };
-const aside = (source: string): Aside => ({ source, key: keysOf(source).find((k) => k.active)?.id ?? '',
-  ...(source === 'custom' ? { url: String(oai().custom_url ?? ''), model: String(oai().custom_model ?? ''), extra: extras(), state: bound() && structuredClone(bound()) } : {}) });
+type Aside = { source: string; key: string; url?: string; model?: string; extra: Record<string, string>; state?: Any };
+const aside = (source: string): Aside => ({ source, key: keysOf(source).find((k) => k.active)?.id ?? '', extra: extras(source),
+  ...(source === 'custom' ? { url: String(oai().custom_url ?? ''), model: String(oai().custom_model ?? ''), state: bound() && structuredClone(bound()) } : SITES[source] ? { url: urlNow(source) } : {}) });
 async function putAside(a: Aside): Promise<void> {
   const key = keyField(a.source)?.key;
   if (key && a.key && keysOf(a.source).some((k) => k.id === a.key && !k.active)) await quietRotate(key, a.key);
-  if (a.source !== 'custom') return;
+  setExtras(a.extra, a.source);
+  if (SITES[a.source]) putSite(a.source, a.url ?? '');
+  if (a.source !== 'custom') { flush(); return; }
   put('#custom_api_url_text', a.url ?? '', 'input');
   put('#custom_model_id', a.model ?? '', 'input');
-  setExtras(a.extra ?? {});
   if (a.state && oai().custom_provider_state) oai().custom_provider_state.active = a.state;
   flush();
 }
 /** 没连上的那一次新加进酒馆的密钥和代理预设。不清掉的话，每试一次就多一条 */
-let tried: { key?: string; ids: string[]; proxies: string[] } | null = null;
-async function dropTried(): Promise<void> {
-  const was = tried;
-  tried = null;
-  if (!was) return;
-  const used = new Set(rawProfiles().map((p) => p['secret-id']));
-  const drop = was.key ? was.ids.filter((id) => !used.has(id) && liveConn().key !== id) : [];
-  for (const id of drop) await secretsMod?.deleteSecret?.(was.key, id);
-  // 酒馆删完密钥会把状态改成「未连接」，又不重新连接
-  if (drop.length) { await wait(150); if (!connecting.value && !apiConnected()) reconnect(); await settled(); }
+type Tried = { key?: string; ids: string[]; proxies: string[] };
+let tried: Tried | null = null;
+/** 酒馆删完密钥会把状态改成「未连接」，又不重新连接：删完的人要接着连 */
+async function dropKeys(was: Tried): Promise<void> {
+  const used = new Set(rawProfiles().flatMap((p) => [p['secret-id'], p['custom-connection']?.credential?.id]));
+  const on = liveConn().key;
+  for (const id of was.key ? was.ids : []) if (!used.has(id) && id !== on) await secretsMod?.deleteSecret?.(was.key, id);
+  was.ids = was.ids.filter((id) => id === on);
+}
+function dropProxies(was: Tried): void {
   // 直接从酒馆的列表里去掉：点它的删除按钮会换到另一个代理并马上连接
   const list: Any[] = loaded.openai?.proxies ?? [];
   for (const name of was.proxies) {
@@ -506,14 +569,12 @@ export async function tryConnect(d: Draft): Promise<{ ok: boolean; back: string;
   const key = keyField(d.source)?.key;
   const had = new Set(keysOf(d.source).map((k) => k.id));
   const hadProxy = new Set((loaded.openai?.proxies ?? []).map((x: Any) => x.name));
-  const before = tried;
   const old = aside(d.source);
   let why = '';
   let ok = false;
   try { await connect(d); ok = await settled(); } catch (e) { console.warn('[RedBird] could not connect', e); why = nativeError(); }
-  if (before) await dropTried();
   // 「自定义」连不上时，酒馆也说能用，只是没读到模型列表。有的 API 本来就不给列表，分不出来，问玩家
-  if (ok && d.source === 'custom' && connState().unchecked) {
+  if (ok && d.source === 'custom' && (connState().unchecked || !stModelList('custom').length)) {
     ok = !!await confirmBox(t('没有读到模型列表'), t('无法确认地址和密钥是否正确。仍然使用这个 API 吗？'), null, t('仍然使用'));
     if (!ok) why = t('没有读到模型列表，无法确认地址和密钥是否正确。');
   }
@@ -525,18 +586,37 @@ export async function tryConnect(d: Draft): Promise<{ ok: boolean; back: string;
       if (oai().custom_model && (list.length ? !list.some((m) => m.id === oai().custom_model) : moved)) put('#custom_model_id', list[0]?.id ?? '', 'input');
       else if (!oai().custom_model && list.length) put('#custom_model_id', list[0].id, 'input');
     }
+    // 上一次没连上留下的，到这里才用不着了（换回去时可能还要用）
+    if (tried) {
+      const last = tried;
+      tried = null;
+      const n = last.ids.length;
+      await dropKeys(last);
+      dropProxies(last);
+      if (n > last.ids.length) { await wait(150); if (!connecting.value && !apiConnected()) reconnect(); await settled(); }
+    }
     return { ok, back: '', why };
   }
   why ||= nativeError();
-  tried = { key, ids: d.newKey.trim() ? keysOf(d.source).filter((k) => !had.has(k.id)).map((k) => k.id) : [], proxies: (loaded.openai?.proxies ?? []).map((x: Any) => String(x.name)).filter((n: string) => !hadProxy.has(n)) };
-  if (!was.on) { lastFailed.value = true; return { ok, back: '', why }; }
+  const made: Tried = { key, ids: d.newKey.trim() ? keysOf(d.source).filter((k) => !had.has(k.id)).map((k) => k.id) : [], proxies: (loaded.openai?.proxies ?? []).map((x: Any) => String(x.name)).filter((n: string) => !hadProxy.has(n)) };
+  if (!was.on) {
+    // 上一次留下的先清掉，这一次的留着
+    if (tried) { await dropKeys(tried); dropProxies(tried); }
+    tried = made;
+    lastFailed.value = true;
+    return { ok, back: '', why };
+  }
+  // 先把试的那个来源放回原样，再连原来的 API：改「自定义」的地址会让酒馆断开连接
+  if (was.main !== 'openai' || was.conn.source !== d.source) try { await putAside(old); } catch (e) { console.warn('[RedBird] could not restore the other source', e); }
   try {
     await backTo(was);
     // 换回去的来源用不到代理时，刚填的假地址还选着：也选回原来的。这时来源已经换回来了，不会拿密钥去连错的地址
     if (was.conn.proxy && proxyNow() !== was.conn.proxy) { put('#openai_proxy_preset', was.conn.proxy, 'change'); await settled(); }
   } catch (e) { console.warn('[RedBird] could not go back to the previous API', e); }
-  await dropTried();
-  if (was.main !== 'openai' || was.conn.source !== d.source) try { await putAside(old); } catch (e) { console.warn('[RedBird] could not restore the other source', e); }
+  const n = made.ids.length;
+  await dropKeys(made);
+  dropProxies(made);
+  if (n > made.ids.length) { await wait(150); if (!connecting.value && !apiConnected()) reconnect(); await settled(); }
   bump();
   return { ok, back: apiConnected() ? rawOf(was.id)?.name ?? (was.main === 'openai' ? (was.conn.source === 'custom' || usesProxy(was.conn) ? hostOf(was.conn.url) : '') || sourceLabel(was.conn.source) : typeLabel(was.main)) : '', why };
 }
@@ -597,15 +677,16 @@ async function goTo(m: ModelChoice): Promise<boolean> {
   if (lost(m)) return false;
   if (!m.at || there()) return true;
   const keys = keysOf(m.source);
-  if (m.at.key && !keys.some((k) => k.id === m.at!.key)) return false;
+  // 1.20 的「自定义」可以用别的来源的密钥
+  if (m.at.key && !(m.source === 'custom' ? secretKeyOf(m.at.key) : keys.some((k) => k.id === m.at!.key))) return false;
   if (ownForm(m.source)) {
     const key = keyField(m.source)?.key;
-    if (key && m.at.key && !keys.find((k) => k.id === m.at!.key)?.active) await quietRotate(key, m.at.key);
+    try { if (key && m.at.key && !keys.find((k) => k.id === m.at!.key)?.active) await quietRotate(key, m.at.key); } catch (e) { console.warn('[RedBird] the key could not be selected', e); return false; }
     if (sourceNow() !== m.source) useSource(m.source); else reconnect();
     await settled();
     return there();
   }
-  try { await connect({ source: m.source, url: m.at.url, keyId: m.at.key, newKey: '', model: m.source === 'custom' ? m.model : undefined, extra: m.source === 'custom' ? m.at.x : undefined, fresh: true }); } catch (e) { console.warn('[RedBird] could not switch the API', e); return false; }
+  try { await connect({ source: m.source, url: m.at.url, keyId: m.at.key, newKey: '', model: m.source === 'custom' ? m.model : undefined, extra: m.at.x, fresh: true }); } catch (e) { console.warn('[RedBird] could not switch the API', e); return false; }
   return there();
 }
 
@@ -618,9 +699,13 @@ export async function openForEdit(id: string): Promise<void> {
   const c = savedConn(p, ctx().CONNECT_API_MAP);
   if (c.source === 'custom') {
     if (!bound()) await noKey();
-    if (!sameHost(c.url ?? '', String(oai().custom_url ?? ''))) setExtras({ custom_include_headers: '' });
+    swapHeaders(c.url ?? '');
     put('#custom_api_url_text', c.url ?? '', 'input');
     flush();
+  } else if (!c.source) {
+    // 文本补全的地址和密钥在原版界面里填：这里不选中它，不然「更新」会把现在的连接存进去
+    toast('info', t('「{name}」要在原版界面里重新选择密钥。', { name: String(p.name) }), APP_NAME);
+    return;
   }
   if (c.source && sourceNow() !== c.source) useSource(c.source);
   store().selectedProfile = id;
@@ -633,7 +718,9 @@ export async function openForEdit(id: string): Promise<void> {
 function unlink(p: Any): void {
   const w = whereIs(p);
   if (!w.source) return;
-  const swap = (m: Any) => (m?.profile === p.id ? { ...m, profile: null, at: { url: w.url ?? OFFICIAL_URL[w.source] ?? '', key: w.key ?? '' } } : m);
+  const set = p['custom-connection']?.settings;
+  const x = set && Object.fromEntries(EXTRAS.map((k) => [k, String(set[k] ?? '')]));
+  const swap = (m: Any) => (m?.profile === p.id ? { ...m, profile: null, at: { url: w.url ?? OFFICIAL_URL[w.source] ?? '', key: w.key ?? '', ...(x ? { x } : {}) } } : m);
   const s = settings();
   const it = s.baseline?.items.model;
   if (it) { it.before = swap(it.before); it.after = swap(it.after); }
@@ -692,10 +779,11 @@ export async function installApiBridge(): Promise<void> {
   setApiLink({
     now: () => { const id = liveId(); if (id) return { profile: id }; const c = liveConn(); return { profile: null, at: { url: c.url, key: usesProxy(c) ? '' : c.key } }; },
     same: (a, b) => !lost(a) && !lost(b) && sameConn(whereOf(a), whereOf(b)),
-    extra: () => { const x = extras(); return Object.values(x).some(Boolean) ? x : undefined; },
+    extra: (source) => { const x = extras(source); return Object.values(x).some(Boolean) ? x : undefined; },
     go: goTo,
     name: (id) => String(rawOf(id)?.name ?? ''),
   });
   secretsMod = await stModule('/scripts/secrets.js');
+  tgInputs = (await stModule('/scripts/textgen-settings.js').catch(() => null))?.SERVER_INPUTS ?? {};
   bump();
 }
