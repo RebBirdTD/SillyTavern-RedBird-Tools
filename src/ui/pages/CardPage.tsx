@@ -11,7 +11,7 @@ import { APP_NAME, confirmBox, confirmText, ctx, currentCharacter, toast } from 
 import { panelOpen } from '../Panel';
 import { bgFiles, chatUploads, currentChatBg, CUSTOM_BG, AVATAR_BG, loadBgFiles, lockedFile, setChatBg, uploadChatBg } from '../../look/chatBg';
 import { apiLabel, archiveTarget, archiveVersion, cardInfo, checkWorld, ensureFullCharacter, findChar, importCardWorld, presetApi, setCardTheme, thumbnailUrl, updateCardBook, worldNames, type CardInfo } from '../../tools/cards/cards';
-import { globalValue, liveValue, overriddenKeys, profileOf, regexName, revertCard } from '../../tools/env/setup';
+import { concrete, globalValue, liveValue, overriddenKeys, profileOf, regexName, revertCard } from '../../tools/env/setup';
 import { modelLabel, sameModel, type ModelChoice } from '../../tools/model';
 import { entriesText } from '../../tools/worldCounts';
 import type { BookDiff } from '../../core/cards';
@@ -311,7 +311,7 @@ function differences(info: CardInfo): [string, string, string, string][] {
     if (k.startsWith('r:') && liveValue(k) === undefined) continue; // 正则已经删掉了
     if (k.startsWith('w:') && worldNames().length && !worldNames().includes(k.slice(2))) continue; // 世界书已经删掉了
     const name = k === 'preset' ? (p?.preset?.api !== presetApi() ? t('预设（「{api}」的）', { api: apiLabel(p?.preset?.api ?? '') }) : t('预设')) : k === 'model' ? t('模型') : k.startsWith('w:') ? t('世界书「{name}」', { name: k.slice(2) }) : t('正则「{name}」', { name: regexName(k.slice(2)) });
-    const now = k === 'preset' ? p?.preset?.name : k === 'model' ? p?.model : k.startsWith('w:') ? p?.worlds?.[k.slice(2)] : p?.regex?.[k.slice(2)];
+    const now = k === 'preset' ? p?.preset?.name : k === 'model' ? p?.model && concrete(p.model) : k.startsWith('w:') ? p?.worlds?.[k.slice(2)] : p?.regex?.[k.slice(2)];
     // 全局是什么不一定知道（升级前留下来的就是这张卡的）：一样的也列出来，写「全局也是它」
     const g = globalValue(k);
     const same = k === 'model' ? sameModel(now as ModelChoice, g as ModelChoice) : now === g;

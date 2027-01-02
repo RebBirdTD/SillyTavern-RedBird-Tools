@@ -25,7 +25,7 @@ import { openBookInEditor } from '../../shell/worldNote';
 import { Empty, NavRow, ManageBar, ManageBtn, NowTag, GlobalTag, Tip, pickState } from '../common';
 import { BookFaces, bookOwner, groupBooks, WiEditor, WorldSettingsButton } from '../../wi/Editor';
 import { bookActions, wiTick } from '../../wi/bridge';
-import { attachBook, detachBook, globalValue, presetModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
+import { concrete, attachBook, detachBook, globalValue, presetModel, setPresetModel, trueGlobalWorlds } from '../../tools/env/setup';
 import { modelLabel, modelsApply, modelSub, presetBindsConnection, presetConnection, type ModelChoice } from '../../tools/model';
 import { stayMark, takeReturned, currentDetail, detailStack, GLOBAL_TAB_ICONS, GLOBAL_TAB_LABELS, GLOBAL_TABS, globalTab, goBack, openDetail, setGlobalTab, VIEW_LABELS, type GlobalTab, shellActive, replaceDetail, globalScroller } from '../views';
 import { isChatApi, presetActs, psTick, unsaved } from '../../preset/bridge';
@@ -38,7 +38,7 @@ import { countAll, ListBar, SideGroup, SideRow, SideRows } from '../SidePanel';
 import { cardBackupMissing, cardBackups, cardBackupTick, checkCardBackups, restoreCardBackup, type CardBackup } from '../../tools/cards/cardBackups';
 import { importOpen, openImport } from '../ImportDialog';
 import { ApiPage } from '../../api/Panel';
-import { useModelMenu } from './modelMenu';
+import { oneApi, useModelMenu } from './modelMenu';
 import { CardPage } from './CardPage';
 import { GlobalWorldList, ItemRow, PresetHeldNote, PresetPicker } from './GlobalPage';
 import { trash, TRASH_LABEL, type TrashKind } from '../../tools/trash';
@@ -1261,13 +1261,12 @@ function PresetModelSection({ name }: { name: string }) {
   const [busy, setBusy] = useState(false);
   const saved = presetConnection(name);
   const value = saved?.model ? saved : null;
-  const set = async (m: ModelChoice | null) => { setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
-  const menu = useModelMenu({ open, close: () => setOpen(false), value, pick: (m) => { void set(m); },
-    top: <MenuOpt title={t('不指定')} sub={t('换到这个预设时不换 API 和模型')} selected={!value} onPick={() => { void set(null); }} /> });
+  const set = async (m: ModelChoice | null, stay?: boolean) => { if (!stay) setOpen(false); setBusy(true); try { await setPresetModel(name, m); } finally { setBusy(false); } };
+  const menu = useModelMenu({ open, close: () => setOpen(false), value, kind: 'preset', pick: (m, stay) => { void set(m, stay); } });
   if (!modelsApply()) return null;
   return (
     <Section title={t('预设绑定的 API 和模型')} hint={presetBindsConnection() ? t('换到此预设时，自动切换。') : t('酒馆关着「将预设与 API 配置绑定」，换预设时不换 API 和模型，这里的设置不生效。')}>
-      <PickRow k={t('模型')} value={value ? value.model : t('不指定')} sub={value ? modelSub(value) : undefined}
+      <PickRow k={t('模型')} value={value ? value.model : t('跟随全局')} sub={value && !oneApi(value) ? modelSub(concrete(value)) : undefined}
         disabled={busy} busy={busy} open={open} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)} {...menu} />
     </Section>
   );

@@ -1,7 +1,7 @@
 /**
  * 小菜单（「＋ 新建」、卡片的 ⋯、左栏底部的 ⋯）。规范见 DESIGN.md「弹窗、底部菜单和整页」。
  * 电脑上贴着按钮弹出；手机上从底部弹出：顶上写这是谁的菜单，最下面一个「取消」。
- * 点菜单外面、按 Esc 关掉，由调用方处理（menuRef 指向菜单本身）。
+ * 点菜单外面、按 Esc 关掉：调用方用 useMenuClose（menuRef 指向菜单本身）。
  */
 import { createContext, type ComponentChildren, type Ref } from 'preact';
 import { createPortal } from 'preact/compat';
@@ -17,14 +17,30 @@ export const OverlayHost = createContext<Element>(document.body);
 export const isPhone = (): boolean => !!window.matchMedia?.('(max-width: 1000px)').matches;
 
 /**
+ * 菜单开着时，点外面、按 Esc 关掉。inside：点在这里面的不算外面（按钮和菜单）。
+ * 手机上点外面是点到菜单自己的遮罩上，由遮罩在松手时关：按下就关的话，松手那一下会落到后面的东西上。
+ */
+export function useMenuClose(open: boolean, inside: (t: HTMLElement) => boolean, onClose: () => void): void {
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!isPhone() && !inside(e.target as HTMLElement)) onClose(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    document.addEventListener('pointerdown', away, true);
+    document.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); };
+  }, [open]);
+}
+const stop = (e: Event) => e.stopPropagation();
+
+/**
  * 小菜单。电脑上贴着按钮弹出；手机上是底部弹出的面板：顶上写这是什么的菜单，最下面一个「取消」。
- * 点菜单外面、按 Esc 都会关掉（由调用方处理）。
+ * 点菜单外面、按 Esc 都会关掉（useMenuClose）。
  */
 export function Menu({ title, img, cls, menuRef, onClose, children, closeLabel = t('取消'), style }: { title: string; /** 手机：标题上面放这张图（角色头像），标题写全、不截断 */ img?: string; cls: string; menuRef: Ref<HTMLDivElement>; onClose: () => void; children: ComponentChildren; /** 改了马上生效的菜单写「完成」 */ closeLabel?: string; /** 电脑上：按钮在会滚动、会裁切的容器里时，用 fixed 坐标贴着按钮弹出 */ style?: Record<string, string | number> }) {
   const host = useContext(OverlayHost);
   if (!isPhone()) return <div class={cls} ref={menuRef} role="menu" style={style}>{children}</div>;
   return createPortal(
-    <div class="rbt-asheet-wrap">
+    <div class="rbt-asheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onMouseDown={stop} onTouchStart={stop}>
       <div class="rbt-asheet" ref={menuRef} role="menu" aria-label={title} data-lint-spacing="ok">
         <div class={`rbt-asheet-title${img ? ' who' : ''}`}>{img && <img src={img} alt="" />}{title}</div>
         <div class="rbt-asheet-items">{children}</div>
@@ -90,12 +106,9 @@ export function MoreMenu({ title, img, items, disabled, fill, start, onOpen, chi
     if (!open) return;
     const scroll = (e: Event) => { if (!menuRef.current?.contains(e.target as Node)) setOpen(false); };
     window.addEventListener('scroll', scroll, true);
-    const away = (e: PointerEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
-    document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc, true);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); window.removeEventListener('scroll', scroll, true); };
+    return () => window.removeEventListener('scroll', scroll, true);
   }, [open]);
+  useMenuClose(open, (x) => !!ref.current?.contains(x) || !!menuRef.current?.contains(x), () => setOpen(false));
   return (
     <div class="rbt-more" ref={ref}>
       <button type="button" disabled={disabled} class={children ? 'rbt-more-trigger' : iconBtnClass({ fill, class: 'rbt-more-btn' })} aria-haspopup="menu" aria-expanded={open} title={children ? title : t('「{name}」的更多操作', { name: title })} aria-label={t('「{name}」的更多操作', { name: title })} onClick={(e) => { e.stopPropagation(); toggle(); }}>

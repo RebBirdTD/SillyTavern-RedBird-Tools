@@ -31,7 +31,7 @@ export function raw(css: string): number {
  * 不自己用文字色混一个：自己混的不在分层里，换一套外观就可能和上下两层分不开。
  * 剩下的是图表、进度条、拖动柄这些不是底板的，记在这里，只许减少。
  */
-const MIXED: Record<string, number> = { 'shell/shell.css': 1, 'style.css': 9, 'wi/wi.css': 2 };
+const MIXED: Record<string, number> = { 'shell/shell.css': 1, 'style.css': 9, 'wi/wi.css': 1 };
 export function mixed(css: string): number {
   let n = 0;
   for (const [, k, v] of strip(css).matchAll(/([\w-]+)\s*:\s*([^;{}]+)/g)) {

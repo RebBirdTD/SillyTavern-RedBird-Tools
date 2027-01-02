@@ -7,7 +7,8 @@ What's new, changed and fixed in each version, newest first. English entries sta
 **Left column › API, and Global Toolbox › API**
 
 - New: RedBird's API page, the same page from both places. Save several APIs, name them, and press **Set as global API** to switch. It uses SillyTavern's own Connection Profiles, so everything you saved before is there.
-- Characters and presets can now be linked to an API. The API and model switch together when you open the character or choose the preset, and the global API returns when you leave. Models you linked before keep working.
+- Characters and presets can now be linked to an API. The API and model switch together when you open the character or choose the preset, and the global API returns when you leave. Models you linked before keep working. You can also link only a model and let the API follow the global one.
+- When you choose a different API, its models are listed without connecting to it first. Your current chat's connection doesn't change.
 - The first time, choose which kind of API you have, then enter the URL and key. Once connected, you can chat. Official URLs for OpenAI, Claude, Gemini and others are already filled in, and you can change them.
 - If a new API doesn't connect, your chat keeps using the previous one. What you entered stays, so you can correct it.
 - When you change to a different server's URL, you choose its key again. The old key isn't sent there.
@@ -20,6 +21,13 @@ What's new, changed and fixed in each version, newest first. English entries sta
 **Global Toolbox on phones**
 
 - An arrow at the right of the tab bar shows all tabs at once, so you don't need to scroll sideways.
+
+**Menus that open from the bottom on phones**
+
+- Fixed: tapping outside a menu only closes it. Before, the same tap could also open the card or button behind it.
+- Long menus now scroll on small screens and in landscape, so you can reach every item.
+- The page behind is darker, so the menu stands out, and blue text is easier to read.
+- In Global lorebook settings, **Add** and ✕ are larger and easier to tap.
 
 **Regex, Extensions, Presets, Lorebooks, Personas, and the lists in the Global Toolbox**
 

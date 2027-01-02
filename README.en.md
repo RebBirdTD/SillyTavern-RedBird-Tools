@@ -107,7 +107,7 @@ To go back to the global value for one setting, choose **Global** in its menu. T
 
 - **Needs attention** appears only when something is wrong, with a button to fix it, such as importing the card's lorebook, allowing the card's scripts to run, or turning on a required extension.
 - **Lorebook** groups books by where they come from: from the card, linked to this character, global, this chat, and your persona. Each book shows how many entries are on, such as "28 / 30 entries on". If the lorebook inside the card differs from the current one, you can replace the current one with the card's version or update the card.
-- **Preset and model**: the model list is the same as in API Connections. When this character has no model of its own, the preset's model is used, then the global model.
+- **Preset and model**: open the **Model** row to pick a model. **Use global** means this character has no model of its own. If a model isn't listed, enter its name in the search box. With more than one saved API, an **API** row above the list lets you choose a different one, and its models are listed without connecting to it. If you link only a model, the API follows the global one. When this character has no model of its own, the preset's model is used, then the global model.
 - **Persona** uses SillyTavern's own persona links. You can also lock a persona to this chat only.
 - **Regex**, **Scripts** and **Extensions** show what the card brings and whether it is allowed to run.
 - **Theme and Background**: pick a theme for this character, and a background for this chat only. **Use avatar** sets the character's avatar as the background.

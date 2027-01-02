@@ -1,81 +1,113 @@
 /**
- * 选 API 和模型的菜单，角色档案、预设详情、角色表共用。
- * 一次只选一样：第一页选 API，点进去是这个 API 的模型，选了模型才生效。
- * 两种混在一张列表里时，看不出点的是换 API 还是只换模型。
+ * 选模型的菜单，角色档案、预设详情、角色表共用。
+ * 第一页是模型。有几个 API 时，最上面多一行「API」，点进去换；只有一个 API 的玩家看不到它。
+ * 换 API 时，模型跟着换成那个 API 存着的；之后再选别的模型，只换模型。
+ * 没选 API 的，API 跟随全局：以后换全局 API，这里也跟着换。
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { modelOpts } from '../../api/pick';
-import { liveId, profiles, profilesOn } from '../../api/bridge';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { choiceOf } from '../../api/actions';
+import { apiTick, liveConn, liveId, loadModels, modelsOf, profiles, profilesOn } from '../../api/bridge';
+import { orderApis } from '../../core/apiProfile';
 import type { ModelChoice } from '../../core/cards';
 import { t } from '../../i18n/i18n';
 import { openDrawer } from '../../shell/drawers';
-import { currentModel, modelsApply, modelSub } from '../../tools/model';
+import { globalValue } from '../../tools/env/setup';
+import { modelSub } from '../../tools/model';
 import { Btn } from '../Btn';
-import { TextInput } from '../Field';
-import { MenuAct, MenuFoot, MenuHead, ModelForm, type Opt } from './setupParts';
+import { MenuFoot, MenuHead, MenuOpt, ModelForm, Pill, type Opt, type PillKind } from './setupParts';
 
 const next = <i class="fa-solid fa-chevron-right rbt-menu-next" aria-hidden="true" />;
+const globalNow = () => globalValue('model') as ModelChoice | null;
+const apis = () => profiles().filter((p) => p.conn.source);
 
-interface Api { key: string; name: string; sub: string; value: ModelChoice }
-
-/** value：现在绑定的（打勾）。没有绑定时不打勾 */
-function apis(value: ModelChoice | null | undefined): Api[] {
-  const list = profiles().filter((p) => p.conn.source).map((p): Api => {
-    const mine = value?.profile === p.id;
-    return { key: p.id, name: p.name, sub: p.gone ? t('密钥已删除') : mine ? value!.model : p.where, value: { source: p.conn.source, model: mine ? value!.model : p.conn.model ?? '', profile: p.id } };
-  });
-  // 绑定了模型、没写是哪个 API 的，或者现在连着的还没保存：也要能选它的模型
-  const live = modelsApply() && !liveId() ? currentModel() : null;
-  const loose = value && !list.some((a) => a.key === value.profile) ? value : live;
-  if (loose) {
-    const { at, profile, ...rest } = loose;
-    void at; void profile;
-    list.unshift({ key: 'loose', name: modelSub(rest), sub: [loose === value ? t('未指定 API') : t('未保存'), loose.model].join(' · '), value: rest });
-  }
-  return list;
+/** 这里用不着提 API：总共就一个，绑定的也是它 */
+export function oneApi(value: ModelChoice | null | undefined): boolean {
+  if (!profilesOn()) return false;
+  const g = globalNow();
+  const saved = apis();
+  const unsaved = g && !saved.some((p) => p.id === g.profile) ? 1 : 0;
+  return saved.length + unsaved <= 1 && (!value || !!value.follow || !g || (value.profile ? value.profile === g.profile : value.source === g.source));
 }
 
-function NameForm({ initial, onUse }: { initial: string; onUse: (name: string) => void }) {
-  const [name, setName] = useState(initial);
-  const ok = name.trim().length > 0;
-  return (
-    <div class="rbt-menu-form">
-      <TextInput placeholder={t('模型名')} aria-label={t('模型名')} value={name} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter' && ok) onUse(name.trim()); }} />
-      <Btn kind="primary" small disabled={!ok} onClick={() => onUse(name.trim())}>{t('用这个')}</Btn>
-    </div>
-  );
+interface Props {
+  open: boolean; close: () => void;
+  /** 现在绑定的。没有 = 全部跟随全局 */
+  value: ModelChoice | null | undefined;
+  /** null = 跟随全局。stay：刚换了 API，菜单还开着，可以接着选模型 */
+  pick: (m: ModelChoice | null, stay?: boolean) => void;
+  /** 绑定是谁的（API 那一行右边的标签） */
+  kind?: PillKind; img?: string;
+  /** 换 API 先不生效，选了模型或关掉菜单再生效：角色表里一生效，这个菜单就没了 */
+  late?: boolean;
+  tail?: ComponentChildren;
 }
 
-/** 交给 Popup / PickRow 的那几项。top：第一页最上面的选项（「全局」「不指定」） */
-export function useModelMenu({ open, close, value, pick, top }: { open: boolean; close: () => void; value: ModelChoice | null | undefined; pick: (m: ModelChoice) => void; top?: ComponentChildren }) {
-  const [at, setAt] = useState('');
-  useEffect(() => { if (!open) setAt(''); }, [open]);
+/** 交给 Popup / PickRow 的那几项 */
+export function useModelMenu({ open, close, value, pick, kind, img, late, tail }: Props) {
+  void apiTick.value;
+  const [inApi, setInApi] = useState(false);
+  const [draft, setDraft] = useState<ModelChoice | null>(null);
+  const waiting = useRef<ModelChoice | null>(null);
+  const set = (m: ModelChoice | null) => { waiting.current = m; setDraft(m); };
+  useEffect(() => {
+    if (open) return;
+    setInApi(false);
+    const m = waiting.current;
+    set(null);
+    if (m) pick(m);
+  }, [open]);
+  const cur = draft ?? value ?? null;
+  const g = open ? globalNow() : null;
+  const follows = !cur || !!cur.follow;
+  /** 列的是哪个 API 的模型 */
+  const at = follows ? g : cur;
+  useEffect(() => { if (open && at) void loadModels(at); }, [open, at?.profile, at?.at?.url, at?.source]);
   if (!open) return { page: '', options: [] as Opt[] };
-  const list = apis(value);
-  const api = list.find((a) => a.key === at);
-  if (!api) return {
-    placeholder: t('搜索 API'), page: '', top, head: t('选择 API'),
-    options: list.map((a): Opt => ({ key: a.key, title: a.name, sub: a.sub, trail: next, selected: !!value && (a.key === value.profile || a.key === 'loose' && a.value.source === value.source && a.value.model === value.model), onPick: () => setAt(a.key) })),
-    bottom: <>
-      {/* 酒馆的「连接配置」停用时没有存好的 API，来源也在这里填 */}
-      {!profilesOn() && <><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={value ?? undefined} onUse={pick} /></>}
-      <MenuFoot label={t('API 设置')} onClick={() => { close(); openDrawer('api'); }} />
-    </>,
+
+  if (inApi) {
+    const saved = orderApis(apis(), liveId(), String(g?.profile ?? ''));
+    const use = (m: ModelChoice | null, same: boolean) => { setInApi(false); if (same) return; if (late) set(m); else pick(m, true); };
+    // 以前绑定的只记了来源（或者那个 API 已经删掉）：照旧换到那个来源，列出来打着勾
+    const loose = cur && !follows && !saved.some((p) => p.id === cur.profile) ? [{ key: 'loose', title: modelSub(cur), sub: cur.model, selected: true, onPick: () => setInApi(false) }] : [];
+    return {
+      page: 'api', back: { title: 'API', on: () => setInApi(false) }, placeholder: t('搜索 API'),
+      top: <MenuOpt title={t('跟随全局')} sub={g ? modelSub(g) : undefined} selected={follows} onPick={() => use(null, follows)} />,
+      head: t('已保存'),
+      options: [...loose, ...saved.map((p): Opt => ({ key: p.id, title: p.name, sub: p.gone ? t('密钥已删除') : [p.conn.model, p.where].filter(Boolean).join(' · '), selected: !follows && cur?.profile === p.id, onPick: () => use(choiceOf(p), !follows && cur?.profile === p.id) }))],
+      bottom: <>
+        {/* 酒馆的「连接配置」停用时没有存好的 API，来源在这里填 */}
+        {!profilesOn() && <><MenuHead>{t('列表里没有，手动填写')}</MenuHead><ModelForm initial={cur ?? undefined} onUse={(m) => { waiting.current = null; pick(m); }} /></>}
+        <MenuFoot label={t('API 设置')} onClick={() => { close(); openDrawer('api'); }} />
+      </>,
+    };
+  }
+
+  const one = oneApi(cur);
+  const use = (model: string) => {
+    waiting.current = null;
+    if (!follows && cur) { const { at: place, base, ...rest } = cur; void place; void base; pick({ ...rest, model }); return; }
+    pick({ source: g?.source ?? liveConn().source, model, ...(g?.provider !== undefined ? { provider: g.provider } : {}), follow: true });
   };
-  const known = modelOpts(api.value, pick);
-  const own = api.value.model;
-  const options = own && !known.some((o) => o.key === own) ? [{ key: own, title: own, onPick: () => pick(api.value) }, ...known] : known;
-  const mine = value?.profile ? value.profile === api.key : api.key === 'loose';
+  const { state, list } = at ? modelsOf(at) : { state: 'none' as const, list: [] };
+  const own = cur?.model;
+  const all = own && !list.some((o) => o.id === own) ? [{ id: own, label: own }, ...list] : list;
   return {
-    placeholder: t('搜索模型'), page: api.key,
-    top: <MenuAct icon="fa-chevron-left" title={t('所有 API')} onPick={() => setAt('')} />,
-    head: t('「{name}」的模型', { name: api.name }),
-    options: options.map((o): Opt => ({ ...o, selected: mine && o.key === value?.model })),
+    page: '', search: true, placeholder: t('搜索或输入模型名'), back: undefined,
+    above: one ? undefined : <>
+      <button type="button" class="rbt-menu-opt rbt-menu-api" onClick={() => setInApi(true)}>
+        <span class="rbt-menu-api-k">API</span><span class="rbt-menu-api-v">{at ? modelSub(at) : t('API 没连上')}</span>
+        {follows ? <Pill kind="global" /> : kind && <Pill kind={kind} img={img} />}{next}
+      </button>
+      <MenuHead>{t('模型')}</MenuHead>
+    </>,
+    top: follows || one ? <MenuOpt title={t('跟随全局')} sub={g?.model || undefined} selected={!cur} onPick={() => { waiting.current = null; pick(null); }} /> : undefined,
+    options: all.map((o): Opt => ({ key: o.id, title: o.label, selected: o.id === own, onPick: () => use(o.id) })),
+    typed: (q: string) => (all.some((o) => o.id.toLowerCase() === q.toLowerCase()) ? null : <MenuOpt title={t('使用「{name}」', { name: q })} onPick={() => use(q)} />),
     bottom: <>
-      {!known.length && <div class="rbt-menu-note">{t('连接这个 API 后，会列出它的其他模型。')}</div>}
-      <MenuHead>{t('列表里没有，手动填写')}</MenuHead>
-      <NameForm key={api.key} initial="" onUse={(model) => pick({ ...api.value, model })} />
+      {state === 'busy' && <div class="rbt-menu-note" role="status"><span class="rbt-spin" aria-hidden="true" /> {t('正在读取模型列表')}</div>}
+      {(state === 'failed' || state === 'none') && <div class="rbt-menu-note">{t('没有读到模型列表，可以在上面直接输入模型名。')}{state === 'failed' && <Btn small onClick={() => { if (at) void loadModels(at, true); }}>{t('重试')}</Btn>}</div>}
+      {tail}
     </>,
   };
 }

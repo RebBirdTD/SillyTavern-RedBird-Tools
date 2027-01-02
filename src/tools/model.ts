@@ -6,7 +6,8 @@
  * 作者导出的预设大多不带；带了的（比如 Default 带着 OpenAI）一换过去 API 就跟着变了。
  */
 import { t } from '../i18n/i18n';
-import type { ModelChoice } from '../core/cards';
+import { hostOf } from '../core/apiProfile';
+import { followed, type ModelChoice } from '../core/cards';
 import { ctx, loaded, runSlash, settings, slashQuote, toast, type Any } from '../st/st';
 import { track } from '../st/busy';
 import { regexJob } from '../st/regexStore';
@@ -124,8 +125,14 @@ export function sameModel(a: ModelChoice | null | undefined, b: ModelChoice | nu
 
 /** 记着的 API 的名字；没记、已经删掉的是空的 */
 export const apiLabel = (m: ModelChoice): string => (m.profile ? link?.name(m.profile) ?? '' : '');
+/** 这个 API 读得到模型列表，而列表里没有这个模型。没连上、读不到列表的不算 */
+export function notListed(m: ModelChoice): boolean {
+  const list = apiConnected() ? stModelList(m.source) : [];
+  const want = m.model.trim().toLowerCase();
+  return list.length > 0 && !list.some((o) => o.id.trim().toLowerCase() === want);
+}
 /** 模型下面的小字：API 的名字，没有就写来源 */
-export const modelSub = (m: ModelChoice): string => apiLabel(m) || (SOURCE_LABEL[m.source] ?? m.source);
+export const modelSub = (m: ModelChoice): string => apiLabel(m) || (m.source === 'custom' && m.at?.url ? hostOf(m.at.url) : '') || (SOURCE_LABEL[m.source] ?? m.source);
 
 export function modelLabel(m: ModelChoice): string {
   const named = m.provider ? ctx().customProviders?.get?.(m.provider)?.label : '';
@@ -151,7 +158,7 @@ export function presetConnection(name: string): ModelChoice | null {
     const model = loaded.openai?.getChatCompletionModel?.(p);
     const source = String(p.chat_completion_source);
     const api = settings().presetInfo?.[name]?.api;
-    const own = api && api.source === source && api.model === model && link?.name(api.profile) ? { profile: api.profile } : {};
+    const own = api?.follow && api.model === model ? { follow: true as const } : api && api.source === source && api.model === model && link?.name(api.profile) ? { profile: api.profile } : {};
     return model ? { source, model: String(model), ...own } : { source: String(p.chat_completion_source), model: '' };
   } catch {
     return null;
@@ -235,6 +242,8 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
   // /model picks the closest-named model when there is no exact one, so only run it once the
   // exact model is in the list. Model lists load asynchronously after an API change: try a few times.
   for (let i = 0; providerOk && i < 8; i++) {
+    // 只定了模型、跟随全局的：API 连着、列表里没有它，就不换。别的「自定义」照玩家填的名字用
+    if (m.follow && notListed(m)) break;
     if (hasModelOption(m)) {
       // 换 API 时已经带着对的模型：不用再选。「没选模型」的 OpenRouter 再选一次会选不上，又被当成没换成
       if (sameModel(currentModel(), m)) return true;
@@ -245,13 +254,19 @@ async function switchModel(m: ModelChoice): Promise<boolean> {
     await wait(500);
   }
   // Not available (or a different one got picked): put back what was there.
-  if (before && !sameModel(currentModel(), before) && $) {
+  const back = m.base ?? before;
+  if (back && !sameModel(currentModel(), back) && $) await putBack(back);
+  return false;
+}
+
+async function putBack(before: ModelChoice): Promise<void> {
+  const $ = window.jQuery;
+  if ($) {
     await link?.go(before);
     if (currentModel()?.source !== before.source) { $('#chat_completion_source').val(before.source).trigger('change'); await wait(600); }
     if (before.source === 'custom' && before.provider !== undefined) await useProvider(before.provider);
-    if (hasModelOption(before)) await runSlash(`/model quiet=true ${slashQuote(before.model)}`);
+    if (before.model && hasModelOption(before)) await runSlash(`/model quiet=true ${slashQuote(before.model)}`);
   }
-  return false;
 }
 
 /** Whether the model list of the API in use has exactly this model (custom endpoints take any id). */
@@ -300,6 +315,13 @@ export async function withoutModelGuard<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } finally { setTimeout(() => { quiet--; }, 1500); }
 }
 
+/** 没换成时说什么。确实知道是这个 API 没有它，才这么说 */
+export function missedText(m: ModelChoice): string {
+  const now = currentModel();
+  return m.follow && m.base && sameModel(now, m.base) && notListed(m) ? t('「{api}」没有 {model}，当前使用 {now}。', { api: modelSub(m), model: m.model, now: now!.model })
+    : t('没能换成 {model}。点这里打开「API 设置」。', { model: modelLabel(m) });
+}
+
 export function installModelGuard(): void {
   const c = ctx();
   const et = c.eventTypes;
@@ -316,12 +338,14 @@ export function installModelGuard(): void {
       // 这个预设绑定了某个 API：酒馆只换来源和模型，地址和密钥在这里接着换
       const own = presetBindsConnection() ? presetConnection(String(c.getPresetManager?.('openai')?.getSelectedPresetName?.() ?? '')) : null;
       const s = settings();
-      if (own?.profile) {
+      if (own?.profile || own?.follow) {
         // 连着换几个有绑定的预设时，记着的还是最开始那个
         const kept = s.beforePresetApi;
-        s.beforePresetApi = { was: kept && sameModel(kept.own, prev) ? kept.was : prev, own };
+        const was = kept && sameModel(kept.own, prev) ? kept.was : prev;
+        const to = followed(own, was);
+        s.beforePresetApi = { was, own: to };
         c.saveSettingsDebounced();
-        if (!sameModel(own, now)) void withoutModelGuard(() => setModel(own));
+        if (!sameModel(to, now)) void withoutModelGuard(() => setModel(to)).then((ok) => { if (!ok && to.follow) toast('warning', missedText(to), t('模型')); });
         return;
       }
       const back = s.beforePresetApi;

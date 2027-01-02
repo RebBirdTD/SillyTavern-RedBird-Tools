@@ -115,6 +115,4 @@ export async function openNative(p?: Profile): Promise<void> {
 /** 正在聊的卡用自己的 API 时，别的 API 换不过去，也就不能改 */
 export const holdNote = (): string => t('「{name}」正在使用它绑定的 API。回到首页后，可以编辑别的 API。', { name: heldByCard('model') ?? '' });
 
-/** 绑定里只有模型、没有写是哪个 API 的（旧记录，或者那个 API 已经删掉） */
-export const looseCards = (): BoundCard[] => { const have = new Set(profiles().map((p) => p.id)); return boundCards().filter((c) => !have.has(String(c.model.profile))); };
 export const connOf = (raw: Any) => savedConn(raw, ctx().CONNECT_API_MAP);

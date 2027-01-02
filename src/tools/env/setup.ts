@@ -14,8 +14,9 @@
 import { t } from '../../i18n/i18n';
 import { APP_NAME, charaFileName, ctx, currentCharacter, loaded, reloadChatSafe, saveSettings, settings, setWorldOn, toast, type Any, type Baseline, type EnvProfile } from '../../st/st';
 import { markDeleted } from '../../st/store';
+import { followed } from '../../core/cards';
 import { migrateProfile, migrateWorlds, worldDefault, type WorldFacts } from '../../core/setup';
-import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, sameModel, setModel, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
+import { currentModel, modelLabel, modelsApply, presetBindsConnection, presetConnection, missedText, sameModel, setModel, withoutModelGuard, withoutPresetBinding, writePresetModel, type ModelChoice } from '../model';
 import { updateSource } from '../sources';
 import { openDrawer } from '../../shell/drawers';
 import { archiveVersion, currentPresetName, presetApi, presetNames, switchPreset, worldNames } from '../cards/cards';
@@ -371,7 +372,7 @@ async function applyCardItem(avatar: string, key: string, value: unknown): Promi
     }
     return;
   }
-  const changes: Record<string, unknown> = { [key]: value };
+  const changes: Record<string, unknown> = { [key]: key === 'model' ? concrete(value as ModelChoice) : value };
   // 换预设时模型跟着换成这张卡的或这个预设专用的，也记原值，离卡换回全局模型
   const m = key === 'preset' ? modelFor(avatar, String(value)) : undefined;
   if (m) changes.model = m;
@@ -387,7 +388,7 @@ async function applyCardItem(avatar: string, key: string, value: unknown): Promi
 /** 在角色档案里换模型没换成（多半是那个 API 还没填密钥）：要说出来，不然看着像换好了 */
 function warnIfModelMissed(m: ModelChoice | null | undefined): void {
   if (!m || sameModel(currentModel(), m)) return;
-  toast('warning', t('没能换成 {model}。点这里打开「API 设置」。', { model: modelLabel(m) }), t('模型'), { onclick: () => openDrawer('api') });
+  toast('warning', missedText(m), t('模型'), { onclick: () => openDrawer('api') });
 }
 
 /**
@@ -457,6 +458,9 @@ async function setGlobalNow(key: string, value: unknown): Promise<void> {
       settleWorlds(to);
     }
     saveSettings();
+    // 正在聊的卡只定了模型、API 跟随全局：全局换了 API，它也跟着换
+    const m = key === 'model' ? modelFor(b!.avatar, currentPresetName()) : undefined;
+    if (m?.follow) { await wear(b!.avatar, { model: m }, { quiet: true }); warnIfModelMissed(m); }
     archiveVersion.value++;
     return;
   }
@@ -496,8 +500,11 @@ export function presetModel(name: string): ModelChoice | null {
  * 也就是 API 面板里选的）。
  */
 export function modelFor(avatar: string | undefined, preset: string): ModelChoice | undefined {
-  return (avatar ? profileOf(avatar)?.model : undefined) ?? presetModel(preset) ?? undefined;
+  const m = (avatar ? profileOf(avatar)?.model : undefined) ?? presetModel(preset) ?? undefined;
+  return m && concrete(m);
 }
+/** 绑定里写着「API 跟随全局」的，换成现在全局的那个 API */
+export const concrete = (m: ModelChoice): ModelChoice => (m.follow ? followed(m, globalValue('model') as ModelChoice | null) : m);
 
 /** 正在聊的卡现在不用全局模型：用自己的（'card'）或预设专用模型（'preset'）。不是就 null。 */
 export function modelHolder(): 'card' | 'preset' | null {
@@ -514,7 +521,7 @@ export function modelHolder(): 'card' | 'preset' | null {
  */
 export async function setPresetModel(name: string, m: ModelChoice | null): Promise<boolean> {
   const ok = await writePresetModel(name, m);
-  if (ok) updateSource('preset', name, { api: m?.profile ? { profile: m.profile, source: m.source, model: m.model } : undefined });
+  if (ok) updateSource('preset', name, { api: m?.follow ? { profile: '', source: m.source, model: m.model, follow: true } : m?.profile ? { profile: m.profile, source: m.source, model: m.model } : undefined });
   archiveVersion.value++;
   if (!ok) { toast('error', t('没能改预设「{name}」绑定的模型。刷新页面后再试一次。', { name }), APP_NAME); return false; }
   // 没开卡（首页）时不换：预设专用模型是进卡时才用的，这时换就成了改全局模型。
@@ -522,7 +529,7 @@ export async function setPresetModel(name: string, m: ModelChoice | null): Promi
   await inTurn(async () => {
     const avatar = String(currentCharacter()?.avatar ?? '');
     if (!(modelsApply() && presetBindsConnection() && avatar && name === currentPresetName() && modelHolder() !== 'card')) return;
-    if (m) { await wear(avatar, { model: m }); warnIfModelMissed(m); }
+    if (m) { const to = concrete(m); await wear(avatar, { model: to }); warnIfModelMissed(to); }
     else {
       const b = baseline();
       const held = b?.avatar === avatar ? heldItem('model') : undefined;

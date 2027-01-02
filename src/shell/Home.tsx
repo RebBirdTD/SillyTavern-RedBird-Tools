@@ -8,7 +8,7 @@ import { matchSearch, searchKey } from '../core/text';
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openCardUpdate, openImport } from '../ui/ImportDialog';
-import { Menu } from '../ui/Menu';
+import { Menu, useMenuClose } from '../ui/Menu';
 import { Empty, ManageBar, ManageBtn, pickState, useBatch } from '../ui/common';
 import { mark } from '../st/perf';
 import { ctx, toast } from '../st/st';
@@ -146,14 +146,7 @@ function NewMenu({ all, folderOnly, onFolder }: { all: CharItem[]; folderOnly?: 
   const setOpen = (v: boolean) => { setOpenState(v); setFolder(!!folderOnly); };
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
-  }, [open]);
+  useMenuClose(open, (x) => !!ref.current?.contains(x) || !!menuRef.current?.contains(x), () => setOpen(false));
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
   return (
     <div class="rbt-home-new" ref={ref}>
@@ -179,13 +172,7 @@ function NewMenu({ all, folderOnly, onFolder }: { all: CharItem[]; folderOnly?: 
 /** 「⋯」菜单：卡片上唯一的按钮，电脑和手机一样（置顶、编辑、更新、所有存档、导出、复制、删除）。 */
 function CardMenu({ it, onClose }: { it: CharItem; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
-  }, []);
+  useMenuClose(true, (x) => !!ref.current?.contains(x), onClose);
   const run = (fn: () => unknown) => () => { onClose(); void fn(); };
   return (
     <Menu title={it.name} cls="rbt-hcard-menu" menuRef={ref} onClose={onClose}>
@@ -279,13 +266,7 @@ function TagMenu({ picked, onClose }: { picked: CharItem[]; onClose: () => void 
   void charsTick.value;
   const ref = useRef<HTMLDivElement>(null);
   const [name, setName] = useState('');
-  useEffect(() => {
-    const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.rbt-tag-anchor')) onClose(); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
-  }, []);
+  useMenuClose(true, (x) => !!ref.current?.contains(x) || !!x.closest?.('.rbt-tag-anchor'), onClose);
   const all = [...(ctx().tags ?? [])].sort((a, b) => String(a.name).localeCompare(String(b.name), 'zh-Hans-CN'));
   // 文件夹也是标签，排在前面：勾几个，卡就在几个文件夹里
   const folders = all.filter(isFolderTag);

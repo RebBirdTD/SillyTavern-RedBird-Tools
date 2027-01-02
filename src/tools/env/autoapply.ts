@@ -16,7 +16,7 @@ import { presetScriptLine } from '../scripts/notice';
 import { canSwitchChat, ctx, currentCharacter, loaded, settings, toast, type Any } from '../../st/st';
 import { cardInfo, currentPresetName, findChar, extStatus, importCardWorld, installedExtensions, presetApi, presetNames, requiredExtensions } from '../cards/cards';
 import { refreshEnv } from './env';
-import { activeConnection, apiConnected, currentModel, modelLabel, modelsApply, sameModel, type ModelChoice } from '../model';
+import { activeConnection, apiConnected, currentModel, missedText, modelLabel, modelsApply, sameModel, type ModelChoice } from '../model';
 import { openDrawer } from '../../shell/drawers';
 import { mark } from '../../st/perf';
 import { bookOwners, globalRegex, globalWorlds, inTurn, modelFor, moveTo, owed, ownBooks, liveValue, overriddenKeys, profileOf, recordBaseline, wear } from './setup';
@@ -154,7 +154,8 @@ export async function applyPlan(plan: ApplyPlan, opts: { deferModel?: boolean; o
         const m = modelsApply() ? modelFor(plan.avatar, currentPresetName()) : undefined;
         if (m && !moved() && !sameModel(m, currentModel())) {
           const ok = (await wear(plan.avatar, { model: m })).length > 0;
-          more = ok ? [t('模型换成 {model}', { model: modelLabel(m) })] : [t('没能换成模型 {model}', { model: modelLabel(m) })];
+          more = ok ? [t('模型换成 {model}', { model: modelLabel(m) })] : m.follow ? [] : [t('没能换成模型 {model}', { model: modelLabel(m) })];
+          if (!ok && m.follow && !moved()) toast('warning', missedText(m), t('模型'), { onclick: () => openDrawer('api'), timeOut: 8000 });
         } else if (!moved() && (m || own.includes('model'))) recordBaseline(plan.avatar, { model: currentModel() });
       } catch (e) { console.error('[RedBird] model switch failed', e); }
       // 进卡前 API 连着，换了预设（酒馆换完会等连接，最多 10 秒）、模型不用再换，结果没连上：报出来。原因不知道，不写

@@ -10,7 +10,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { cleanUrl, hostOf, isLocal, OFFICIAL_URL, orderApis, PROXY_SOURCES, sameHost, validUrl } from '../core/apiProfile';
 import type { ModelChoice } from '../core/cards';
 import { t } from '../i18n/i18n';
-import { APP_NAME, ctx, currentCharacter, toast } from '../st/st';
+import { APP_NAME, ctx, currentCharacter, toast, settings } from '../st/st';
 import { allCharacters, archiveVersion, presetNames, thumbnailUrl } from '../tools/cards/cards';
 import { envReport } from '../tools/env/env';
 import { heldByCard, modelHolder } from '../tools/env/setup';
@@ -23,7 +23,7 @@ import { matchText, Section } from '../ui/pages/parts';
 import { MenuHead, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { detailStack } from '../ui/views';
 import { countAll, ListBar, SidePanel, SideRow } from '../ui/SidePanel';
-import { bindCard, bindPreset, boundCards, boundPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, looseCards, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
+import { bindCard, bindPreset, boundCards, boundPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
 import { apiTick, autoName, bump, canEditUrl, connecting, copySaved, type Draft, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow, usesProxy } from './bridge';
 
 /** 选中的：连接配置的编号；LIVE = 现在用的、没有保存过的；NEW = 新建 */
@@ -116,7 +116,8 @@ function GlobalCard() {
         <div><span>API</span><Select title={t('全局 API')} value={id} disabled={busy || !!switching.value || !list.length} onChange={(v) => void pick(v)} options={options} /></div>
         {(g || modelsApply()) && <div><span>{t('使用的模型')}</span><ModelSelect value={g?.model ?? ''} list={modelsFor(g?.source ?? liveConn().source, live)} disabled={busy || !!switching.value} onPick={(m) => setDefaultModel(id, m)} /></div>}
       </div>
-      {held !== null && cur && <small class="rbt-muted">{modelHolder() === 'card' ? t('「{name}」用的是它绑定的「{api}」。离开这张卡后，换回全局 API。', { name: held, api: now })
+      {held !== null && cur && <small class="rbt-muted">{settings().profiles[String(cur.avatar)]?.model?.follow ? t('「{name}」绑定了模型 {model}，API 跟随全局。', { name: held, model: settings().profiles[String(cur.avatar)]!.model!.model })
+        : modelHolder() === 'card' ? t('「{name}」用的是它绑定的「{api}」。离开这张卡后，换回全局 API。', { name: held, api: now })
         : t('「{name}」用的是当前预设绑定的「{api}」。离开这张卡后，换回全局 API。', { name: held, api: now })}</small>}
     </Section>
   );
@@ -170,21 +171,6 @@ function Library({ cur, phone }: { cur: string; phone: boolean }) {
         </ManageBar>}
       </div>
     </Section>
-  );
-}
-
-/** 只绑定了模型、没有写是哪个 API 的卡（以前绑定的）：照旧能用，列出来，想指定 API 的点进去选 */
-function Loose({ onCard }: { onCard: (avatar: string) => void }) {
-  followSt();
-  const list = looseCards();
-  if (!list.length || !profilesOn()) return null;
-  return (
-    <div class="rbt-card-section">
-      <Fold level="card" title={t('未指定 API 的角色卡')} value={String(list.length)}>
-        <div class="rbt-pe-hint">{t('已绑定模型，但没指定 API。当前 API 没有这个模型时，会无法使用。点角色卡，为它选择 API。')}</div>
-        <div class="rbt-api-loose">{list.map((c) => <NavRow key={c.avatar} img={thumbnailUrl(c.avatar)} title={c.name} sub={modelLabel(c.model)} onClick={() => onCard(c.avatar)} />)}</div>
-      </Fold>
-    </div>
   );
 }
 
@@ -492,6 +478,6 @@ export function ApiPage({ phone, onCard }: { phone: boolean; onCard: (avatar: st
   if (first) return <div class="rbt-api-first">{main}</div>;
   return (
     <SidePanel phone={phone} detail={apiDetail.value} back={t('所有 API')} onBack={() => { apiDetail.value = false; }} mainKey={id}
-      side={<div class="rbt-pe-list"><GlobalCard /><Library cur={phone ? '' : id} phone={phone} /><Loose onCard={onCard} /></div>} main={main} />
+      side={<div class="rbt-pe-list"><GlobalCard /><Library cur={phone ? '' : id} phone={phone} /></div>} main={main} />
   );
 }

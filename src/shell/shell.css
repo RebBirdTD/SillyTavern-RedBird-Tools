@@ -795,13 +795,17 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-asheet-wrap {
   position: fixed; top: 0; left: 0; width: 100dvw; height: 100dvh; z-index: 10060; box-sizing: border-box;
   display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--rbd-scrim);
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--rbd-scrim);
+  --accent-ink: color-mix(in srgb, var(--rbd-accent) 40%, var(--rbd-text1)); /* 和工具箱页面里的一样 */
 }
-.rbt-asheet { display: flex; flex-direction: column; gap: 8px; font-family: var(--rbd-font); }
-.rbt-asheet-items { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--rbd-r-l); background: var(--rbd-menu); }
+/* 菜单比屏幕高时（手机横屏）：标题和「取消」留着，中间滚动 */
+.rbt-asheet { display: flex; flex-direction: column; gap: 8px; min-height: 0; font-family: var(--rbd-font); }
+.rbt-asheet-items { display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; border-radius: var(--rbd-r-l); background: var(--rbd-bg1); }
+.rbt-asheet-items > * { flex-shrink: 0; }
+.rbt-asheet-title, .rbt-asheet-cancel { flex: none; }
 .rbt-asheet-title {
   padding: 14px 16px 10px; border-radius: var(--rbd-r-l) var(--rbd-r-l) 0 0; margin-bottom: -8px;
-  background: var(--rbd-menu); color: var(--rbd-text3); font-size: 13px; font-weight: 600; text-align: center;
+  background: var(--rbd-bg1); color: var(--rbd-text2); font-size: 13px; font-weight: 600; text-align: center;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 /* 一张角色卡的菜单：顶上是头像和全名（表格里名字可能被截断，这里写全） */
@@ -811,14 +815,14 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-asheet-items button {
   display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; padding: 0 16px;
   border: 0; border-bottom: 1px solid var(--rbd-hairline); background: none;
-  color: var(--rbd-accent); font: inherit; font-size: 17px; cursor: pointer;
+  color: var(--accent-ink); font: inherit; font-size: 17px; cursor: pointer;
 }
 .rbt-asheet-items button:last-child { border-bottom: 0; }
 .rbt-asheet-items button i { font-size: 15px; opacity: 0.85; }
 .rbt-asheet-items button.danger { color: var(--rbd-bad); }
 .rbt-asheet-cancel {
-  height: 54px; border: 0; border-radius: var(--rbd-r-l); background: var(--rbd-menu);
-  color: var(--rbd-accent); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
+  height: 54px; border: 0; border-radius: var(--rbd-r-l); background: var(--rbd-bg1);
+  color: var(--accent-ink); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
 }
 
 /* 只用在管理条的「完成」：首页本身不放实心主按钮 */
@@ -1084,7 +1088,7 @@ body.rbt-shell.rbt-home #sheld { visibility: hidden; }
 .rbt-asheet-items a {
   display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; padding: 0 16px;
   border-bottom: 1px solid var(--rbd-hairline);
-  color: var(--rbd-accent); font-size: 17px; text-decoration: none;
+  color: var(--accent-ink); font-size: 17px; text-decoration: none;
 }
 
 /* 酒馆的 .menu_button 是 width: min-content，中文会一个字一行；按钮文字不换行 */
@@ -1969,7 +1973,7 @@ body.rbt-shell #select_chat_div .rbt-chat-more:hover { opacity: 1; background: v
 .rbt-swp-brief { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--rbd-text1); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 /* 手机上每条下面的一排操作 */
 .rbt-swp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 12px 12px; }
-.rbt-swp-act.main { height: 36px; margin: -4px 0; padding: 0 0 0 8px; border: 0; background: none; color: var(--rbd-accent); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.rbt-swp-act.main { height: 36px; margin: -4px 0; padding: 0 0 0 8px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .rbt-swp-acts > :is(.main, .rbt-tag) { margin-left: auto; }
 .rbt-swp-full { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .rbt-swp-text { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px; font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }

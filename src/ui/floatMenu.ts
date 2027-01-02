@@ -163,7 +163,12 @@ export function openFloatMenu(anchor: HTMLElement, title: string, items: FloatMe
     };
     place();
   }
-  const away = (e: Event) => { if (!menu.contains(e.target as Node) && !anchor.contains(e.target as Node)) close(); };
+  // 手机上从底部弹出的有遮罩，由遮罩在松手时关（见 useMenuClose）
+  if (root !== menu) {
+    root.addEventListener('click', (e) => { if (e.target === root) close(); });
+    for (const k of ['mousedown', 'touchstart']) root.addEventListener(k, (e) => e.stopPropagation(), { passive: true });
+  }
+  const away = (e: Event) => { if (root === menu && !menu.contains(e.target as Node) && !anchor.contains(e.target as Node)) close(); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
   // 贴着消息的菜单：聊天一滚就和按钮分开了，关掉
   const scrolled = (e: Event) => { if (anchored && !menu.contains(e.target as Node) && (e.target as Node).contains(anchor) && Math.abs(anchor.getBoundingClientRect().top - r.top) > 2) close(); };

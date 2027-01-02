@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import type { ModelChoice } from '../core/cards';
-import { cleanUrl, connDiff, freeName, hostOf, keyGone, OFFICIAL_URL, PROXY_SOURCES, proxyFor, sameConn, savedConn, type LiveConn, type SavedConn } from '../core/apiProfile';
+import { cleanUrl, connDiff, freeName, hostOf, keyGone, listOf, listRequest, OFFICIAL_URL, PROXY_SOURCES, proxyFor, sameConn, savedConn, type LiveConn, type SavedConn } from '../core/apiProfile';
 import { ctx, loaded, runSlash, saveSettings, slashQuote, stModule, type Any } from '../st/st';
 import { apiConnected, modelName, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
 
@@ -451,6 +451,43 @@ function whereOf(m: ModelChoice): { source: string; url?: string; key?: string }
   if (p) { const c = savedConn(p, ctx().CONNECT_API_MAP); return { source: c.source, key: proxyUrl(c.proxy) ? undefined : c.key, url: c.url ?? (proxyUrl(c.proxy) || (PROXY_SOURCES.includes(c.source) && c.proxy === 'None' ? OFFICIAL_URL[c.source] : undefined)) }; }
   return m.at ? { source: m.source, ...m.at } : { source: m.source };
 }
+/** 现在连着的就是这一个 */
+export const isLiveChoice = (m: ModelChoice): boolean => ctx().mainApi === 'openai' && sameConn(whereOf(m), liveConn());
+
+// ---- 没连着的 API 有哪些模型：请酒馆服务器去读，不换现在的连接 ---
+
+export interface ModelList { state: 'busy' | 'ok' | 'failed' | 'none'; list: { id: string; label: string }[] }
+/** 读过的记着，刷新页面前不再读。没读到的不算读过，可以重试 */
+const lists = signal<Record<string, ModelList>>({});
+/** 地址、密钥改了就是另一份。'' = 读不了 */
+function listKey(m: ModelChoice): { key: string; body: Record<string, unknown> | null } {
+  const p = rawOf(m.profile);
+  const conn: SavedConn = p ? savedConn(p, ctx().CONNECT_API_MAP) : m.at && m.source === 'custom' ? { source: m.source, url: m.at.url, key: m.at.key } : { source: '' };
+  const body = keyGone(conn, secrets()) ? null : listRequest(conn, p?.['custom-connection'], loaded.openai?.proxies ?? []);
+  return { key: body ? JSON.stringify([conn.source, conn.url, conn.key, conn.proxy, proxyUrl(conn.proxy)]) : '', body };
+}
+/** 这个 API 的模型。连着的用酒馆读好的；没连着的要先 loadModels */
+export function modelsOf(m: ModelChoice): ModelList {
+  const own = stModelList(m.source);
+  if (isLiveChoice(m) || (!rawOf(m.profile) && !m.at && m.source !== 'custom')) return { state: own.length ? 'ok' : connecting.value ? 'busy' : 'none', list: own };
+  const { key } = listKey(m);
+  if (!key) return m.source === 'custom' ? { state: 'none', list: [] } : { state: 'ok', list: own };
+  return lists.value[key] ?? { state: 'busy', list: [] };
+}
+export async function loadModels(m: ModelChoice, again = false): Promise<void> {
+  if (isLiveChoice(m)) return;
+  const { key, body } = listKey(m);
+  if (!key || (lists.peek()[key] && !again)) return;
+  const put = (v: ModelList) => { lists.value = { ...lists.peek(), [key]: v }; };
+  put({ state: 'busy', list: [] });
+  let list: ModelList['list'] | null = null;
+  try {
+    const r = await fetch('/api/backends/chat-completions/status', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify(body), cache: 'no-cache', signal: AbortSignal.timeout?.(20000) });
+    if (r.ok) list = listOf(await r.json());
+  } catch (e) { console.warn('[RedBird] could not read the model list', e); }
+  put(list?.length ? { state: 'ok', list } : { state: 'failed', list: [] });
+}
+
 async function goTo(m: ModelChoice): Promise<boolean> {
   const there = () => sameConn(whereOf(m), { ...liveConn() });
   if (rawOf(m.profile)) return there() && (ctx().mainApi === 'openai') ? true : await useProfile(String(m.profile), { apiOnly: true }) && there();

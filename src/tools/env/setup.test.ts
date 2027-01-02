@@ -52,6 +52,7 @@ vi.mock('../model', () => {
   return {
     currentModel: () => h.live.model,
     modelLabel: (m: { model: string }) => m.model,
+    missedText: (m: { model: string }) => m.model,
     modelsApply: () => true,
     presetBindsConnection: () => false,
     presetConnection: () => null,

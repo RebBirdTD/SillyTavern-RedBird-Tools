@@ -27,6 +27,18 @@ export interface ModelChoice {
   profile?: string | null;
   /** 只在「离开这张卡后换回什么」里有：没保存的 API 用的地址和密钥编号（不是密钥本身）。绑定里不写，免得跟着备份文件出去 */
   at?: { url: string; key: string };
+  /** 只定了模型，API 跟随全局。source 只是选的时候的来源：旧版工具箱不认识这一项，会照来源和模型换 */
+  follow?: true;
+  /** 只在换的时候有：跟随全局的，当时的全局是什么。这个 API 没有这个模型时就用它 */
+  base?: ModelChoice;
+}
+
+/** 跟随全局的换成现在具体的 API；别的原样。global 是空的（没连上）时只剩来源和模型 */
+export function followed(m: ModelChoice, global: ModelChoice | null | undefined): ModelChoice {
+  if (!m.follow || !global) return m;
+  const { follow, base, ...g } = global;
+  void follow; void base;
+  return { ...g, model: m.model, follow: true, base: g };
 }
 
 /** Author and links for a preset or a plugin (tutorials, release posts…). */
@@ -42,7 +54,7 @@ export interface SourceRecord {
   /** Presets: the model to use with it. */
   model?: ModelChoice;
   /** 预设绑定的 API（酒馆连接配置的编号）。来源和模型写在预设文件里；文件里的模型变了（酒馆存预设时会改），这一条就不算数 */
-  api?: { profile: string; source: string; model: string };
+  api?: { profile: string; source: string; model: string; /** 只绑定了模型，API 跟随全局 */ follow?: true };
   /** Looks: a screenshot the player uploaded (path under user/files). */
   preview?: string;
   updatedAt: string;

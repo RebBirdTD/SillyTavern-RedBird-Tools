@@ -10,7 +10,7 @@ import { t } from '../i18n/i18n';
 import { matchSearch } from '../core/text';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Bird, Empty } from '../ui/common';
-import { Menu } from '../ui/Menu';
+import { Menu, useMenuClose } from '../ui/Menu';
 import { askUpdate, installedVersion, newVersion } from '../tools/update';
 import { ctx, currentCharacter, saveSettings, settings, confirmText } from '../st/st';
 import { CHAT_MIN, panelOpen } from '../ui/Panel';
@@ -444,14 +444,7 @@ function FootMore({ version }: { version: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
-  }, [open]);
+  useMenuClose(open, (x) => !!ref.current?.contains(x) || !!menuRef.current?.contains(x), () => setOpen(false));
   const link = (href: string, icon: string, label: string) => (
     <a role="menuitem" href={href} target="_blank" rel="noopener" onClick={() => setOpen(false)}><i class={`${icon} fa-fw`} /> {label}</a>
   );

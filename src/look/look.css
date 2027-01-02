@@ -74,7 +74,7 @@
   --rbd-on-badge: #1d1d1f;
   --rbd-brand: #e5484d;      /* 小红鸟自己的红，只给标志用 */
   /* 盖住后面的内容；浮在上面的菜单、弹窗的阴影 */
-  --rbd-scrim: rgba(0, 0, 0, 0.5);
+  --rbd-scrim: rgba(0, 0, 0, 0.5);   /* 手机上更暗，见这一段后面 */
   --rbd-shadow-menu: 0 0 0 1px var(--rbd-hairline), 0 12px 32px rgba(0, 0, 0, 0.4);
   --rbd-shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.25); /* 分段里选中的那一段、开关的圆点 */
   --rbd-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.5);
@@ -111,6 +111,8 @@
   /* 「阅读宽度」选了宽 / 铺满时换掉（全局工具箱 › 美化） */
   --rbd-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans", sans-serif;
 }
+/* 手机上弹出的东西占半屏，后面压得更暗，才分得清哪一层在前面 */
+@media (max-width: 1000px) { :where(:root) { --rbd-scrim: rgba(0, 0, 0, 0.72); } }
 
 /* 工具箱自带的美化，三套：深色（默认）/ 浅色 / 护眼。
    底板分层（和苹果、Material 3 一样）：深色的面板 bg1 最暗，分组 group、卡片 bg2 一层比一层亮；浅色和护眼的面板最浅，

@@ -10,11 +10,11 @@ import { createPortal } from 'preact/compat';
 import { isPhone } from '../Menu';
 import { APP_NAME, chatId, ctx, loaded, toast, type Any } from '../../st/st';
 import { apiLabel, archiveVersion, bindCardWorld, currentPresetName, presetApi, presetNames, thumbnailUrl, worldNames, type CardInfo } from '../../tools/cards/cards';
-import { apiLabel as modelApi, currentModel, modelLabel, modelsApply, pickedModel, sameModel, modelSub, SOURCE_LABEL, type ModelChoice } from '../../tools/model';
-import { useModelMenu } from './modelMenu';
+import { currentModel, modelLabel, modelsApply, pickedModel, sameModel, modelSub, SOURCE_LABEL, type ModelChoice } from '../../tools/model';
+import { oneApi, useModelMenu } from './modelMenu';
 import { profiles } from '../../api/bridge';
 import { setCardPreset } from '../../preset/leave';
-import { attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardRegex, setCardUse, worldFacts } from '../../tools/env/setup';
+import { concrete, attachBook, attachedBooks, bookOwners, cardUses, detachBook, globalRegex, globalValue, makeGlobal, presetModel, profileOf, setCardItem, setCardRegex, setCardUse, worldFacts } from '../../tools/env/setup';
 import { buildEnvReport } from '../../tools/env/env';
 import { entriesText, rereadEntries } from '../../tools/worldCounts';
 import { openDrawer } from '../../shell/drawers';
@@ -58,17 +58,17 @@ export interface Opt { key: string; title: string; sub?: string; /** 选项右�
  * 电脑上盖在下面的内容上；手机上从底部弹出（点外面关掉）。选项多（超过 8 个）时上面有搜索框。
  * 选择框里：top（「全局」和「让所有卡都用」，都是关于全局的，放最上面不用往下翻）→ head（「卡名专用」小标题）+ options → bottom（去面板的按钮）。
  */
-export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, disabled, busy, open, onToggle, onClose, top, head, options, bottom, folders, page, cls }: {
+export function PickRow({ k, title, placeholder, value, sub, lead, pill, thumb, disabled, busy, open, onToggle, onClose, top, head, options, bottom, folders, cls, ...menu }: {
   /** 见 Popup */ folders?: SourceKind;
   k: string; title?: string; placeholder?: string; value: ComponentChildren; sub?: string; lead?: string; pill?: ComponentChildren; thumb?: string; disabled?: boolean;
   /** 正在换：箭头换成转圈，框不变淡（变淡 + 还是旧的值，看着像卡住了） */
   busy?: boolean;
   open: boolean; onToggle: () => void; onClose: () => void;
-  top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren; page?: string;
+  top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren;
   cls?: string;
-}) {
+} & Pick<Parameters<typeof Popup>[0], 'page' | 'back' | 'above' | 'typed' | 'search'>) {
   return (
-    <Popup title={title ?? k} placeholder={placeholder} open={open} onClose={onClose} top={top} head={head} options={options} bottom={bottom} folders={folders} page={page} cls={cls}>
+    <Popup title={title ?? k} placeholder={placeholder} open={open} onClose={onClose} top={top} head={head} options={options} bottom={bottom} folders={folders} cls={cls} {...menu}>
       <div class="rbt-pick-row">
         <span class="rbt-pick-k">{k}</span>
         <button type="button" class={`rbt-pick-box ${open ? 'open' : ''}`} disabled={disabled || busy} aria-busy={busy || undefined} aria-expanded={open} aria-haspopup="listbox" onClick={onToggle}>
@@ -118,10 +118,16 @@ function MenuOpts({ list, scroller, lineFirst, groupLines }: { list: Opt[]; scro
 }
 
 /** 点一个按钮（children）弹出的选择框，PickRow、「＋ 附加世界书」、首页的排序和筛选共用。 */
-export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, folders, page, children }: {
+export function Popup({ title, placeholder, open, onClose, top, head, options, bottom, wide, cls, fixed, noSearch, search, tools, groupLines, folders, page, above, back, typed, children }: {
   title: string; placeholder?: string; open: boolean; onClose: () => void;
   /** 菜单里分几页时，现在是哪一页：换页时清空搜索、回到最上面 */
   page?: string;
+  /** 里面一页：标题左边有「‹」，点了回上一页 */
+  back?: { title: string; on: () => void };
+  /** 搜索框上面固定的一块 */
+  above?: ComponentChildren;
+  /** 搜索框里的字也能直接用：接在搜到的后面 */
+  typed?: (q: string) => ComponentChildren;
   top?: ComponentChildren; head?: string; options?: Opt[]; bottom?: ComponentChildren;
   /** 一直显示搜索框（选项被外面筛过、可能很少时用） */
   search?: boolean;
@@ -218,7 +224,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
       {open && sheet(<>
         <div class="rbt-menu-scrim" onClick={onClose} />
         <div class="rbt-menu" role="listbox" aria-label={title} tabIndex={-1} ref={sheetRef}>
-          <div class="rbt-menu-title">{title}<button type="button" class="rbt-titlebar-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
+          <div class={`rbt-menu-title ${back ? 'in' : ''}`}>{back ? <button type="button" class="rbt-menu-back" aria-label={t('返回')} onClick={back.on}><i class="fa-solid fa-chevron-left" aria-hidden="true" />{back.title}</button> : title}<button type="button" class="rbt-titlebar-x" aria-label={t('关闭')} onClick={onClose}><i class="fa-solid fa-xmark" /></button></div>
+          {above}
           {!noSearch && (search || (options?.length ?? 0) > 8) && <SearchBox class="rbt-menu-search" placeholder={placeholder ?? t('搜{title}名字', { title })} value={q} onInput={setQ} />}
           {tools?.(list.length)}
           <div class="rbt-menu-scroll" ref={scrollRef}>
@@ -226,7 +233,8 @@ export function Popup({ title, placeholder, open, onClose, top, head, options, b
             {head && <>{!q.trim() && top && <MenuLine />}<MenuHead>{head}</MenuHead></>}
             {folders && !q.trim() ? <FolderOpts kind={folders} list={list} scroller={scrollRef} />
               : <MenuOpts key={q} list={list} scroller={scrollRef} lineFirst={!q.trim() && !!top} groupLines={groupLines} />}
-            {q.trim() && !list.length && <div class="rbt-menu-empty">{t('没有找到「{q}」', { q: q.trim() })}</div>}
+            {q.trim() && typed?.(q.trim())}
+            {q.trim() && !list.length && !typed && <div class="rbt-menu-empty">{t('没有找到「{q}」', { q: q.trim() })}</div>}
             {!q.trim() && bottom}
           </div>
         </div>
@@ -391,22 +399,24 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
   const globalPreset = String(globalValue('preset') ?? '');
   const run = async (next: NonNullable<typeof pending>, f: () => Promise<void>) => { close(); setPending(next); try { await f(); } finally { setPending(null); } };
   const setPreset = async (name: string | null) => { await setCardPreset(info.avatar, info.name, name); };
-  const pickModel = (m: ModelChoice) => run({ k: 'model', value: m.model, sub: modelSub(m) }, () => setCardItem(info.avatar, info.name, 'model', m));
+  const pickModel = async (m: ModelChoice | null, stay?: boolean) => {
+    if (!stay) close();
+    const to = m ? concrete(m) : globalModel;
+    setPending({ k: 'model', value: to?.model ?? '', sub: to && !oneApi(m) ? modelSub(to) : undefined });
+    try { await setCardItem(info.avatar, info.name, 'model', m); } finally { setPending(null); }
+  };
 
   // 模型：本卡专用 > 预设专用模型 > 全局
   // 本卡预设已经删掉的，进卡时用的是全局预设（和 planFor、角色列表一致）
-  const fromPreset = presetModel(names.includes(preset) ? preset : globalPreset) ?? undefined;
-  const model: ModelChoice | null = live ? currentModel() : p?.model ?? fromPreset ?? (globalValue('model') as ModelChoice | null);
+  const fromPresetRaw = presetModel(names.includes(preset) ? preset : globalPreset);
+  const mine = p?.model && concrete(p.model);
+  const fromPreset = fromPresetRaw && concrete(fromPresetRaw);
+  const model: ModelChoice | null = live ? currentModel() : mine ?? fromPreset ?? (globalValue('model') as ModelChoice | null);
   const modelKind: PillKind = p?.model ? 'card' : fromPreset && sameModel(fromPreset, model) ? 'preset' : 'global';
   const globalModel = globalValue('model') as ModelChoice | null;
   const cardImg = thumbnailUrl(info.avatar);
-  // 以前绑定的只记了模型：写明 API 还没选
-  const noApi = p?.model && !modelApi(p.model) && !p.model.at ? p.model : null;
-
-  const modelMenu = useModelMenu({ open: open === 'model', close, value: p?.model, pick: (m) => void pickModel(m), top: <>
-      <MenuOpt title={t('全局')} sub={t('和其他卡一样：{name}', { name: globalModel ? modelLabel(globalModel) : '—' })} selected={!p?.model} onPick={() => run({ k: 'model', value: globalModel?.model ?? '', sub: globalModel ? modelSub(globalModel) : undefined }, () => setCardItem(info.avatar, info.name, 'model', null))} />
-      {live && p?.model && sameModel(p.model, currentModel()) && <MenuAll name={modelLabel(p.model)} onPick={() => { close(); allCards(info, 'model', modelLabel(p.model!)); }} />}
-  </> });
+  const modelMenu = useModelMenu({ open: open === 'model', close, value: p?.model, kind: 'card', img: cardImg, pick: (m, stay) => void pickModel(m, stay),
+    tail: live && mine && sameModel(mine, currentModel()) && <MenuAll name={modelLabel(mine)} onPick={() => { close(); allCards(info, 'model', modelLabel(mine)); }} /> });
 
   return (
     <FoldSection title={t('预设和模型')} summary={preset || t('没有预设')} defaultOpen action={<>
@@ -429,8 +439,8 @@ export function PresetModelSection({ info }: { info: CardInfo }) {
       {p?.preset && p.preset.api !== api && <div class="rbt-pick-hint warn">{t('这张卡绑定的「{name}」是「{api}」的预设，当前 API 是「{cur}」，所以没换。', { name: p.preset.name, api: apiLabel(p.preset.api), cur: apiLabel(api) })}</div>}
 
       {modelsApply() && (
-        <PickRow k={t('模型')} value={pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')}
-          sub={pending?.k === 'model' ? pending.sub : noApi ? t('未指定 API（来源：{name}）', { name: modelSub(noApi) }) : model ? modelSub(model) : undefined}
+        <PickRow k={t('模型')} value={(pending?.k === 'model' ? pending.value : model ? model.model : t('API 没连上')) || t('选择模型')}
+          sub={pending?.k === 'model' ? pending.sub : model && !oneApi(p?.model ?? fromPresetRaw) ? modelSub(model) : undefined}
           pill={model ? <Pill kind={modelKind} img={cardImg} /> : undefined} disabled={busy || (live && !model)} busy={modelBusy} open={open === 'model'} onToggle={() => toggle('model')} onClose={close}
           {...modelMenu} />
       )}

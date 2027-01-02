@@ -8,7 +8,7 @@ import { ctx, currentCharacter, loaded, settings } from '../st/st';
 import { currentPresetName, cardInfo } from '../tools/cards/cards';
 import { currentBookScopes } from '../tools/flow/capture';
 import { activeConnection, currentModel, modelLabel, modelsApply, sameModel } from '../tools/model';
-import { presetModel } from '../tools/env/setup';
+import { concrete, presetModel } from '../tools/env/setup';
 import { sourcesTick } from '../tools/sources';
 import { working } from '../st/busy';
 import { openDrawer, openDrawers, type DrawerKey } from './drawers';
@@ -106,7 +106,8 @@ export function StatusBar() {
   // 模型
   const model = modelsApply() ? currentModel() : null;
   const cardModel = char ? s.profiles[char.avatar]?.model : undefined;
-  const wantModel = cardModel ?? (char && recPreset ? presetModel(recPreset) ?? undefined : undefined);
+  const bound = cardModel ?? (char && recPreset ? presetModel(recPreset) ?? undefined : undefined);
+  const wantModel = bound && concrete(bound);
   const conn = activeConnection();
   // 正在连 API：模型那一项转圈、写正在连什么；这时不算「没连上」，预设那一项也不转（预设已经换好了）
   const api = connectingApi();

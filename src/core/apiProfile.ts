@@ -48,6 +48,38 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   return { source, url: str(set?.custom_url) ?? str(p?.['api-url']), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
 }
 
+/** 酒馆连这些来源时不读模型列表，用页面上自带的 */
+const NO_LIST = ['claude', 'ai21', 'vertexai', 'perplexity', 'zai', 'minimax', 'azure_openai', 'workers_ai'];
+/**
+ * 读一个 API 的模型列表时发给酒馆服务器的内容（和酒馆连接时发的一样）。不换现在的连接。读不了的是 null。
+ * 地址和密钥一定来自同一个 API：没记密钥的自定义地址，写一个不存在的编号，不然酒馆会拿当前启用的那把发过去。
+ */
+export function listRequest(s: SavedConn, snap: Any, proxies: ProxyPreset[]): Record<string, unknown> | null {
+  if (!s.source || s.source.includes(':') || NO_LIST.includes(s.source)) return null;
+  const body: Record<string, unknown> = { chat_completion_source: s.source, secret_id: s.key };
+  if (s.source === 'custom') {
+    if (!validUrl(s.url ?? '') || snap?.models?.mode === 'manual') return null;
+    Object.assign(body, { custom_url: s.url, secret_id: s.key || 'none' });
+    if (snap?.settings?.custom_include_headers) body.custom_include_headers = snap.settings.custom_include_headers;
+    if (snap?.version === 1 && snap.auth && snap.credential) body.custom_auth = { version: 1, auth: snap.auth, credential: snap.credential };
+    return body;
+  }
+  if (PROXY_SOURCES.includes(s.source) && s.proxy && s.proxy !== 'None') {
+    const p = proxies.find((x) => x.name === s.proxy);
+    if (!p || !validUrl(p.url ?? '')) return null;
+    Object.assign(body, { reverse_proxy: p.url, proxy_password: p.password ?? '', secret_id: 'none' });
+  }
+  return body;
+}
+/** 酒馆返回的模型列表，按名字排好、去掉重复的。没读到是 null */
+export function listOf(r: Any): { id: string; label: string }[] | null {
+  const data = Array.isArray(r?.data) ? r.data : Array.isArray(r?.models) ? r.models.map((m: Any) => ({ id: m?.name, name: m?.name })) : null;
+  if (!data || r.error) return null;
+  const seen = new Map<string, string>();
+  for (const m of data) { const id = String(m?.id ?? ''); if (id && !seen.has(id)) seen.set(id, String(m.name || id)); }
+  return [...seen].map(([id, label]) => ({ id, label })).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 export interface LiveConn { source: string; url: string; model: string; key: string; proxy: string }
 export type Diff = 'source' | 'url' | 'model' | 'key';
 

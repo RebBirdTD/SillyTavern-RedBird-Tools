@@ -57,7 +57,6 @@ export function Sheet({ title, sub, onClose, wide, cls, onBack, lead, tools, foo
     <div class="rbt-scope rbt-sheet2-wrap" onKeyDown={stop} onMouseDown={stop} onTouchStart={stop}>
       <div class="rbt-sheet2-scrim" onClick={onClose} />
       <div class={`rbt-sheet2 ${wide ? 'wide' : ''} ${cls ?? ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
-        <div class="rbt-sheet2-grab" aria-hidden="true" />
         <div class="rbt-sheet2-head">
           {onBack && <IconBtn icon="fa-chevron-left" label={t('返回')} onClick={onBack} />}
           <div class="rbt-sheet2-t"><b>{title}</b>{sub && <small>{sub}</small>}</div>

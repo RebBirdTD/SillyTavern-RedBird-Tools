@@ -1528,7 +1528,7 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 
 .rbt-menu-opt { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 12px 6px 8px; font-size: 13px; color: var(--t1); cursor: pointer; }
 .rbt-menu-opt:hover { background: var(--rbd-menu-hover); }
-.rbt-menu-opt.cur { color: var(--accent); }
+.rbt-menu-opt.cur { color: var(--accent-ink); }
 .rbt-menu-opt:disabled { color: var(--t3); cursor: default; }
 .rbt-menu-opt:disabled:hover { background: none; }
 .rbt-menu-tick { width: 16px; flex: none; text-align: center; font-size: 12px; color: var(--accent); }
@@ -1545,7 +1545,13 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 .rbt-menu-row > .rbt-menu-opt { flex: 1; min-width: 0; width: auto; }
 .rbt-menu-row > .rbt-ib.rbt-ib { margin-right: 8px; }
 .rbt-menu-all .rbt-menu-tick { color: var(--t2); }
-.rbt-menu-note { padding: 6px 12px 6px 32px; font-size: 12px; line-height: 17px; color: var(--t3); }
+.rbt-menu-note { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 32px; font-size: 12px; line-height: 17px; color: var(--t2); }
+.rbt-menu-note > .rbt-btn { flex: none; margin-left: auto; }
+/* 选模型的菜单最上面：现在是哪个 API，点进去换 */
+.rbt-menu-api { flex: none; padding-left: 12px; }
+.rbt-menu-api-k { color: var(--t2); }
+.rbt-menu-api-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rbt-menu-api .rbt-menu-next { margin-left: 0; }
 .rbt-menu-foot { padding: 6px 8px 4px; }
 .rbt-menu-foot .rbt-btn { width: 100%; justify-content: center; }
 .rbt-menu-foot + .rbt-menu-foot { padding-top: 0; }
@@ -1617,6 +1623,9 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 .rbt-menu-search { flex: none; margin: 4px 8px 6px !important; }
 .rbt-menu-empty { padding: 10px 12px 10px 32px; font-size: 13px; color: var(--t3); }
 .rbt-menu-title, .rbt-menu-scrim { display: none; }
+/* 电脑上菜单没有标题，里面一页才有：点它回上一页 */
+.rbt-menu-title.in { display: flex; flex: none; font-size: 13px; font-weight: 600; color: var(--t1); }
+.rbt-menu:not(.rbt-menu-portal *) > .rbt-menu-title.in > .rbt-titlebar-x { display: none; }
 .rbt-revert { flex-direction: column; align-items: stretch; }
 .rbt-revert-t { font-weight: 600; color: var(--t1); }
 .rbt-revert-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
@@ -1629,10 +1638,25 @@ html:not(.rbt-look) .rbt-pick-box:hover { background: color-mix(in srgb, var(--r
 .rbt-menu-portal .rbt-menu-scrim { display: block; position: absolute; inset: 0; background: var(--rbd-scrim); }
 .rbt-menu-portal .rbt-menu {
   position: absolute; left: 0; right: 0; bottom: 0; top: auto; max-height: 75vh; color: var(--t1);
-  background: var(--rbd-menu);
+  --rbt-menu-bg: var(--rbd-group); background: var(--rbd-bg1);
   border-radius: var(--rbd-r-l) var(--rbd-r-l) 0 0; border: 0; padding-bottom: calc(8px + env(safe-area-inset-bottom));
 }
 .rbt-menu-portal .rbt-menu-title { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 16px; font-size: 15px; font-weight: 600; color: var(--t1); }
+.rbt-menu-title.in { padding-left: 4px; }
+.rbt-menu-back { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.rbt-menu-back > i { font-size: 13px; color: var(--t2); }
+/* 选项放在圆角的一块里：挨着的连成一块，中间隔着小标题、搜索框的各是一块 */
+.rbt-menu-portal .rbt-menu-scroll > :is(.rbt-menu-opt, .rbt-menu-row), .rbt-menu-portal .rbt-menu-api { width: calc(100% - 24px); margin: 0 12px; flex: none; background: var(--rbt-menu-bg); }
+.rbt-menu-portal .rbt-menu-scroll > :is(.rbt-menu-opt, .rbt-menu-row):not(:is(.rbt-menu-opt, .rbt-menu-row) + *) { border-top-left-radius: var(--rbd-r-m); border-top-right-radius: var(--rbd-r-m); }
+.rbt-menu-portal .rbt-menu-scroll > :is(.rbt-menu-opt, .rbt-menu-row):not(:has(+ :is(.rbt-menu-opt, .rbt-menu-row))) { border-bottom-left-radius: var(--rbd-r-m); border-bottom-right-radius: var(--rbd-r-m); }
+.rbt-menu-portal .rbt-menu-api { border-radius: var(--rbd-r-m); }
+.rbt-menu-portal .rbt-menu-row > .rbt-menu-opt { background: none; }
+.rbt-menu-portal .rbt-menu-opt:hover { background: var(--rbd-item-hover); }
+.rbt-menu-portal .rbt-menu-line { height: 10px; margin: 0; background: none; }
+.rbt-menu-portal .rbt-menu-head { padding: 12px 24px 6px; color: var(--t2); }
+.rbt-menu-portal .rbt-menu-search { margin: 4px 12px 10px !important; }
+.rbt-menu-portal .rbt-menu-foot { padding: 10px 12px 4px; }
+.rbt-menu-portal .rbt-menu-note { padding-inline: 24px; }
 .rbt-group-head { display: flex; align-items: baseline; gap: 8px; margin-top: var(--rbd-s-3); padding: 4px 0 2px; font-size: 13px; font-weight: 600; color: var(--t2); }
 .rbt-group-head:first-child { margin-top: 0; }
 .rbt-group-head small { font-weight: 400; color: var(--t3); font-size: 12px; }
@@ -2019,7 +2043,7 @@ button.rbt-mbar-btn.primary:hover:not(:disabled) { background: var(--rbd-accent-
 /* 选项小字前面的小头像（世界书属于哪几张卡）：名字是主角，头像跟着小字 */
 .rbt-menu-t small.rbt-menu-subav { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
 .rbt-menu-avs { display: inline-flex; flex: none; }
-.rbt-menu-avs > img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; margin-left: -5px; box-shadow: 0 0 0 1.5px var(--rbd-menu); }
+.rbt-menu-avs > img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; margin-left: -5px; box-shadow: 0 0 0 1.5px var(--rbt-menu-bg, var(--rbd-menu)); }
 .rbt-menu-avs > img:first-child { margin-left: 0; }
 /* 菜单项还有下一步时右边一个「›」（不用「…」：看着像字被截断） */
 .rbt-menu-next { margin-left: auto; padding-left: 12px; font-size: 10px; color: var(--rbd-text3); }

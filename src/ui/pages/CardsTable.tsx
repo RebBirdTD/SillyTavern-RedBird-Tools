@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { matchSearch } from '../../core/text';
 import { allCharacters, apiLabel, archiveVersion, presetApi, presetNames, setCardTheme, thumbnailUrl } from '../../tools/cards/cards';
 import { mayRevertCard, setCardPreset } from '../../preset/leave';
-import { globalValue, presetModel, profileOf, regexName, revertCard, setCardItem } from '../../tools/env/setup';
+import { concrete, globalValue, presetModel, profileOf, regexName, revertCard, setCardItem } from '../../tools/env/setup';
 import { loadThemes, LOOKS, stThemes, themesLoading } from '../../look/look';
 import { cardLookTick, globalLookLabel, lookLabel, RBT_LOOK } from '../../look/cardLook';
 import { envReport } from '../../tools/env/env';
@@ -193,7 +193,7 @@ function AddPick({ r, k }: { r: Row; k: PickKey }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const pick = (value: string | ModelChoice, label: string) => { close(); void bindItem(r, k, value, label); };
-  const menu = useModelMenu({ open: open && k === 'model', close, value: null, pick: (m) => pick(m, modelLabel(m)) });
+  const menu = useModelMenu({ open: open && k === 'model', close, value: null, late: true, kind: 'card', img: thumbnailUrl(r.avatar), pick: (m) => { if (m) pick(m, m.follow ? m.model : modelLabel(m)); else close(); } });
   return (
     <Popup title={PICK_TITLE[k]({ name: r.name })} open={open} onClose={close} {...(k === 'model' ? menu : { options: open ? pickOptions(k, pick) : [] })} folders={k === 'preset' || k === 'persona' ? k : undefined} fixed cls="rbt-ct-addpick">
       <button type="button" class="rbt-ct-add" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(!open)}>
@@ -243,10 +243,10 @@ function PresetCell({ r }: { r: Row }) {
 
 function ModelCell({ r }: { r: Row }) {
   // 表里只写模型名（API 名太长），鼠标移上去看全称
-  if (r.profile?.model) return <Pill text={r.profile.model.model} full={modelLabel(r.profile.model)} onRemove={() => unbindModel(r)} />;
+  if (r.profile?.model) return <Pill text={r.profile.model.model} full={modelLabel(concrete(r.profile.model))} onRemove={() => unbindModel(r)} />;
   const add = modelsApply() ? <AddPick r={r} k="model" /> : null;
   // 继承来的模型在上，「＋ 选模型」固定在下一行（并排时有的放得下、有的被挤下去，参差不齐）
-  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model.model} full={modelLabel(r.inherited.model)} sub={r.inherited.from} />{add}</span>;
+  if (r.inherited) return <span class="rbt-ct-stack"><Soft text={r.inherited.model.model} full={modelLabel(concrete(r.inherited.model))} sub={r.inherited.from} />{add}</span>;
   return add ?? <Dash />;
 }
 

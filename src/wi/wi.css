@@ -217,7 +217,6 @@ button.rbt-wi-collapse { font-size: 12px; }
 .rbt-sheet2-scrim { position: absolute; inset: 0; background: var(--rbd-scrim); }
 .rbt-sheet2 { position: relative; margin-top: 7vh; width: min(560px, 94vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: var(--rbd-r-l); background: var(--rbd-bg1); color: var(--rbd-text1); box-shadow: var(--rbd-shadow-modal); border: 1px solid var(--rbd-line); }
 .rbt-sheet2.wide { width: min(900px, 94vw); }
-.rbt-sheet2-grab { display: none; }
 .rbt-sheet2-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 8px 20px; }
 .rbt-sheet2-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rbt-sheet2-t > b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -262,10 +261,13 @@ input.rbt-ruler-input { position: absolute; right: 4px; top: 4px; bottom: 4px; w
   .rbt-sheet2-wrap { align-items: flex-end; }
   /* 高度按外层（100dvh，看得见的那一块）的百分比算，不用 vh：iPhone 的 vh 把地址栏和工具栏也算进去，面板会比屏幕高，标题和 ✕ 被顶出去 */
   .rbt-sheet2, .rbt-sheet2.wide { margin: 0; width: 100%; max-height: 90%; border-radius: var(--rbd-r-l) var(--rbd-r-l) 0 0; border-bottom: 0; }
-  .rbt-sheet2-grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--rbd-text1) 25%, transparent); margin: 8px auto 0; }
-  .rbt-sheet2-head { padding: 8px 12px 6px 16px; }
+  .rbt-sheet2-head { padding: 12px 12px 6px 16px; }
   .rbt-sheet2-body { padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); }
   .rbt-wi-gcols { grid-template-columns: minmax(0, 1fr); }
+  /* 手机：全局设置里的小按钮，手指点得准 */
+  .rbt-wi-gs .rbt-wi-chips { gap: 8px; }
+  .rbt-wi-gs :is(.rbt-wi-chip, button.rbt-wi-chip.add) { min-height: 36px; font-size: 13px; }
+  .rbt-wi-gs .rbt-wi-chip > button { width: 36px; height: 36px; font-size: 12px; }
   /* 手机：名字在上、滑条占满一行 */
   .rbt-wi-grow-row:has(> .rbt-ruler) { flex-wrap: wrap; gap: 6px; padding: 10px 0; }
   .rbt-wi-grow-row:has(> .rbt-ruler) > .rbt-wi-gl { flex: 1 1 100%; width: auto; }
