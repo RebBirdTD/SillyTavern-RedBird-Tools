@@ -757,8 +757,8 @@ function whereOf(m: ModelChoice): Where {
   return m.at ? { source: m.source, url: m.at.url, key: keyOf(m.source, m.at.key), proxy: m.at.proxy } : { source: m.source };
 }
 const whereIs = (p: Any): Where => whereSaved(savedConn(p, ctx().CONNECT_API_MAP), proxyList());
-/** 来源和地址已经是这一份的了（密钥可能还没选对：打开来编辑的） */
-export const isOpen = (id: string): boolean => { const p = rawOf(id); if (!p) return false; const { source, url } = whereIs(p); return !!source && sameConn({ source, url }, liveConn()); };
+/** 来源和地址已经是这一份的了（密钥可能还没选对：打开来编辑的）。代理预设删掉了的，不知道它的地址，不算 */
+export const isOpen = (id: string): boolean => { const p = rawOf(id); if (!p) return false; const w = whereIs(p); return !!w.source && !(viaProxy(w) && !w.url) && sameConn({ source: w.source, url: w.url }, liveConn()); };
 /** 记着的那份配置已经删掉，也没记下地址：「自定义」就不知道是哪里了 */
 const lost = (m: ModelChoice): boolean => !!m.profile && !m.at && m.source === 'custom' && !rawOf(m.profile);
 /** 现在连着的就是这一个 */

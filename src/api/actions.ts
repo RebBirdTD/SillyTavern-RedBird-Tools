@@ -71,7 +71,7 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
     return false;
   }
   if (!held && !await leaveUnsaved()) return false;
-  if (no) { await inTurn(async () => { if (held || !own()) { await openForEdit(p.id); editing.value = p.id; } }); return false; }
+  if (no) { await inTurn(async () => { if (!own()) { await openForEdit(p.id); editing.value = p.id; } }); return false; }
   const was = globalModel();
   const before = spot();
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
@@ -83,7 +83,8 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   if (ok || stay) return ok;
   // 正在进卡的，等它换完再看：连着的是卡的，不是没连上。全局已经记成新的，离开这张卡才换
   await inTurn(async () => {});
-  if (own()) return true;
+  // 卡只绑了模型、API 跟着全局的，连着的还是没连上的这个：照常换回，卡也跟着回去
+  if (own() && liveId() !== p.id) return true;
   if (was?.profile || was?.at) await setGlobal('model', was);
   await settled();
   let back = true;

@@ -48,8 +48,10 @@ export function firstUse(): boolean {
   return !apiConnected() && !connecting.value && !profiles().length && !lastFailed.value && !sourceOptions().some((o) => !o.value.includes(':') && keysOf(o.value).length)
     && !liveConn().url.replace(OFFICIAL_URL[liveConn().source] ?? '', '');
 }
+/** 现在连着的是哪一份。正打开编辑的，来源和地址真的换过去了才算；没换的，测试、附加参数会用到另一个 API 上 */
+const nowId = (): string => liveId() || (isOpen(editing.value) ? editing.value : '');
 /** 现在这个没有保存过，要在列表里单独占一行 */
-const hasLive = (): boolean => !firstUse() && !liveId() && !(editing.value && profiles().some((p) => p.id === editing.value));
+const hasLive = (): boolean => !firstUse() && !nowId();
 /** 没保存过的叫什么：地址，官方的用来源名 */
 const liveName = (): string => {
   if (!modelsApply()) return activeConnection().api;
@@ -136,7 +138,7 @@ function Library({ cur, phone }: { cur: string; phone: boolean }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => { at.q = q; at.f = f; }, [q, f]);
-  const now = liveId() || editing.value;
+  const now = nowId();
   const glob = globalApi();
   const all = orderApis(profiles(), now, glob);
   const users = new Map<string, { avatar: string; name: string }[]>();
@@ -224,7 +226,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
     // 换到别的服务器：原来那把密钥是给原来的地址用的，要重新选
     if (validUrl(v)) setKeyId(!fresh && sameHost(v, was) ? activeKey(source) : source === 'custom' ? '' : activeKey(source));
   };
-  const reset = () => { clear(); setSource(start); setUrl(urlFor(start)); setKeyId(activeKey(start)); setNewKey(''); setName(p?.name ?? ''); };
+  const reset = () => { if (other) { editing.value = ''; return; } clear(); setSource(start); setUrl(urlFor(start)); setKeyId(activeKey(start)); setNewKey(''); setName(p?.name ?? ''); };
   const commitName = () => {
     if (!p || name.trim() === p.name) return;
     if (!name.trim()) { setName(p.name); return; }
@@ -273,7 +275,8 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
             : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={official ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
           {proxied && official && <small class="rbt-api-note"><LinkBtn onClick={() => { setUrl(official); setKeyId(activeKey(source)); setNewKey(''); }}>{t('恢复官方地址')}</LinkBtn></small>}
         </Row>
-        <Row k={t('密钥')} end={keys.length && !proxied && !other ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
+        {/* 在「管理」里加的密钥会马上启用，用到酒馆现在填着的地址上：这里的地址改了、还没连接时不放 */}
+        <Row k={t('密钥')} end={keys.length && !proxied && cleanUrl(url) === cleanUrl(urlFor(source)) ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
           {keys.length && !proxied ? <KeyPick keys={keys} keyId={keyId} newKey={newKey} onPick={(id) => { clear(); setKeyId(id); setNewKey(''); }} onNew={(v) => { clear(); setNewKey(v); setKeyId(''); }} />
             : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => { clear(); setNewKey(e.currentTarget.value); }} />}
         </Row>
@@ -439,8 +442,7 @@ function Detail({ id, onCard, onGone }: { id: string; onCard: (avatar: string) =
   const p = profiles().find((x) => x.id === id);
   const now = liveId();
   const edit = !!editing.value && editing.value === id;
-  // 打开编辑的，要来源和地址真的换过去了才算连着：没换的，测试、附加参数会用到另一个 API 上
-  const live = id === LIVE || now === id || (edit && isOpen(id));
+  const live = id === LIVE || nowId() === id;
   const glob = globalApi();
   const isGlobal = p ? glob === p.id : !glob && heldByCard('model') === null;
   const chat = p ? !!p.conn.source : modelsApply();
@@ -489,7 +491,7 @@ export function ApiPage({ phone, onCard }: { phone: boolean; onCard: (avatar: st
   if (!ok) id = hasLive() ? LIVE : liveId() || globalApi() || list[0]?.id || NEW;
   if (first) id = id === LIVE ? NEW : id;
   // 改到一半去看别的：下次回来重新读
-  useEffect(() => { if (editing.value && id !== editing.value && id !== NEW && liveId()) editing.value = ''; }, [id]);
+  useEffect(() => { if (editing.value && id !== editing.value && id !== NEW && (liveId() || !isOpen(editing.value))) editing.value = ''; }, [id]);
   const next = (x: string) => { filling.value = false; if (x) openApi(x); else { apiSel.value = ''; apiDetail.value = false; } };
   const main = id === NEW ? <Create key="new" onDone={next} /> : <Detail key={id} id={id} onCard={onCard} onGone={next} />;
   if (first) return <div class="rbt-api-first">{main}</div>;
