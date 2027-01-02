@@ -135,6 +135,13 @@ describe('酒馆存的那一项，按来源理解', () => {
       expect(ENDPOINTS[source].url(ENDPOINTS[source].fallback)).toBeTruthy();
     }
   });
+  it('读模型列表时带上端点的名字；没记密钥的只有匿名的能读', () => {
+    const at = (n: string) => ({ source: 'pollinations', url: ENDPOINTS.pollinations.url(n) });
+    expect(listRequest(at('anonymous'), undefined, [])).toMatchObject({ pollinations_endpoint: 'anonymous' });
+    expect(listRequest({ ...at('authenticated'), key: 'k' }, undefined, [])).toMatchObject({ pollinations_endpoint: 'authenticated', secret_id: 'k' });
+    expect(listRequest(at('authenticated'), undefined, [])).toBeNull();
+    expect(listRequest({ source: 'pollinations', key: 'k' }, undefined, [])).toBeNull();
+  });
   it('固定地址的来源，不理会「自定义」留下的旧地址', () => {
     expect(saved('openai', 'https://old.example/v1')).toBeUndefined();
     expect(saved('custom', 'https://old.example/v1')).toBe('https://old.example/v1');

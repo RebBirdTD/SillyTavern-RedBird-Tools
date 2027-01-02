@@ -96,6 +96,8 @@ function keyNow(source: string): string {
   if (b) return String(b.credential?.id ?? '');
   return keysOf(source).find((x) => x.active)?.id ?? '';
 }
+/** 记下来的密钥。只有 1.20 的「自定义」能选「不用密钥」，别的来源存过密钥就回不到没有密钥，空的只能当没记 */
+const keyOf = (source: string, key: string | undefined): string | undefined => key || (source === 'custom' && bound() ? '' : undefined);
 export function manageKeys(source: string): void {
   const k = keyField(source)?.key;
   if (k) document.querySelector<HTMLElement>(`#openai_api .manage-api-keys[data-key="${k}"]`)?.click();
@@ -239,7 +241,7 @@ export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' | 'nosour
   const headers = (() => { try { return !!JSON.parse(p['additional-parameters'] || '{}').include_headers; } catch { return false; } })();
   if (!p.api && (p['api-url'] || p['secret-id'] || headers)) return 'nosource';
   const at = addressNow(p, c);
-  const moves = c.source === 'custom' || !!SITE_URLS[c.source] || PROXY_SOURCES.includes(c.source);
+  const moves = c.source === 'custom' || !!ENDPOINTS[c.source] || PROXY_SOURCES.includes(c.source);
   // 记着的代理已经删掉的也算：说不清会连到哪里
   if ((headers || (c.proxy && c.proxy !== 'None')) && moves && !p['custom-connection']?.excluded && !whereIs(p).url) return 'nourl';
   if (at === undefined || p['custom-connection']?.settings) return '';
@@ -291,7 +293,7 @@ async function pairFirst(p: Any): Promise<void> {
     if (sel) { put(sel, c.url, 'input'); flush(); }
   }
 }
-/** 选官方的哪个站、哪个地区。这一下酒馆不会连接 */
+/** 选官方的哪个站、哪个地区。酒馆只有换 Pollinations 的端点时会重新连接，两个端点的密钥是同一把 */
 function putSite(source: string, url: string): void {
   const end = ENDPOINTS[source];
   const at = end?.name(url);
@@ -604,7 +606,7 @@ export type Spot = { id: string; conn: LiveConn; main: string; on: boolean; mode
 const textNow = (): string => { const s = ctx().textCompletionSettings ?? {}; return [s.type, s.server_urls?.[s.type], (secrets()[`api_key_${s.type}`] ?? []).find((k: Any) => k.active)?.id].join('|'); };
 export const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')), text: textNow() });
 /** 现在连着的还是（又是）那时候的那个 */
-export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn({ ...was.conn, key: was.conn.key || undefined }, liveConn()) : liveId() === was.id && (was.main !== 'textgenerationwebui' || textNow() === was.text)) && (!was.on || apiConnected());
+export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn({ ...was.conn, key: keyOf(was.conn.source, was.conn.key) }, liveConn()) : liveId() === was.id && (was.main !== 'textgenerationwebui' || textNow() === was.text)) && (!was.on || apiConnected());
 export async function backTo(was: Spot): Promise<void> {
   if (was.main !== 'openai' && ctx().mainApi !== 'openai' && was.id) {
     await useProfile(was.id, { apiOnly: true }); // 从一个文本补全换到另一个：地址和密钥也换过了，要整份换回
@@ -614,7 +616,7 @@ export async function backTo(was: Spot): Promise<void> {
     await wait(100);
     if (!apiConnected()) reconnect();
     for (let i = 0; !apiConnected() && i < 100; i++) await wait(100);
-  } else if (was.id && await useProfile(was.id, { apiOnly: true, quiet: true }) && sameConn({ ...was.conn, key: was.conn.key || undefined }, liveConn())) { // 有的配置没记地址，套用了也没换回来
+  } else if (was.id && await useProfile(was.id, { apiOnly: true, quiet: true }) && sameConn({ ...was.conn, key: keyOf(was.conn.source, was.conn.key) }, liveConn())) { // 有的配置没记地址，套用了也没换回来
     setExtras(was.extra, was.conn.source); // 存着的可能不是刚才在用的那几项
   } else {
     await connect({ source: was.conn.source, url: was.conn.url, keyId: was.conn.key, newKey: '', proxy: was.conn.proxy, model: was.conn.source === 'custom' ? was.conn.model : undefined, extra: was.extra, fresh: true });
@@ -752,7 +754,7 @@ async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: stri
 function whereOf(m: ModelChoice): Where {
   const p = rawOf(m.profile);
   if (p) return whereIs(p);
-  return m.at ? { source: m.source, url: m.at.url, key: m.at.key || undefined, proxy: m.at.proxy } : { source: m.source };
+  return m.at ? { source: m.source, url: m.at.url, key: keyOf(m.source, m.at.key), proxy: m.at.proxy } : { source: m.source };
 }
 const whereIs = (p: Any): Where => whereSaved(savedConn(p, ctx().CONNECT_API_MAP), proxyList());
 /** 来源和地址已经是这一份的了（密钥可能还没选对：打开来编辑的） */
@@ -840,7 +842,8 @@ export async function openForEdit(id: string): Promise<void> {
   trying++;
   try {
     // 换过去会马上连：代理、地区、请求头先换成它的。说不准是哪里的，摆出官方地址让玩家填
-    if (c.source !== 'custom') { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy }); }
+    // 两个站密钥不通用的（不走代理的），站不换：启用着的密钥会发到另一个站。表单会摆出它存的站，选好密钥再一起换
+    if (c.source !== 'custom' && (canProxy(c.source) || !sitesOf(c.source))) { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy }); }
     if (sourceNow() !== c.source) useSource(c.source);
   } finally { trying--; }
   store().selectedProfile = id;
@@ -874,7 +877,7 @@ export const sameProxy = (url: string): boolean => !!oai().reverse_proxy && clea
 /** 换来源以前，先换好代理、地区和请求头。地址空着 = 官方。返回酒馆会不会自己连接。要在 trying 里叫：中途「来源 + 地址」还不是一对 */
 function route(source: string, url: string, { proxy, password = '', quiet = false }: { proxy?: string; password?: string; quiet?: boolean } = {}): boolean {
   // 说好的那个代理预设还在，就用它：它填的可能就是官方地址，只是另一把密钥
-  const named = viaProxy({ source, proxy }) && cleanUrl(proxyUrl(proxy)) === cleanUrl(url);
+  const named = !!url && viaProxy({ source, proxy }) && cleanUrl(proxyUrl(proxy)) === cleanUrl(url);
   const relay = named || isRelay(source, url);
   swapHeaders(source, url || (canProxy(source) ? OFFICIAL_URL[source] : '') || urlNow(source), { quiet });
   if (!relay) putSite(source, url);

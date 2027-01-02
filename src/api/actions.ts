@@ -61,7 +61,9 @@ export function useAsGlobal(p: Profile, o: { stay?: boolean } = {}): Promise<boo
 }
 let moving: Promise<unknown> = Promise.resolve();
 async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promise<boolean> {
-  const held = heldByCard('model') !== null;
+  // 换的时候可能进了一张用自己 API 的卡，所以每一步动连接以前都再看一次
+  const own = () => heldByCard('model') !== null;
+  const held = own();
   const no = blocked(p.id);
   if (no && (!stay || !p.conn.source || no === 'native')) {
     // 文本补全、没记来源的，地址和密钥只能在原版界面里填
@@ -75,13 +77,16 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
   if (held) return true;
   // 另一种 API 类型、和原来连的是同一处的副本：上面不会换，直接选它
-  if (liveId() !== p.id) await inTurn(() => useProfile(p.id, { apiOnly: true }));
+  if (liveId() !== p.id) await inTurn(async () => { if (!own()) await useProfile(p.id, { apiOnly: true }); });
   // 连着的可能还是原来那个（密钥没换成，就没有切换）
   const ok = await settled() && liveId() === p.id;
   if (ok || stay) return ok;
+  // 正在进卡的，等它换完再看：连着的是卡的，不是没连上。全局已经记成新的，离开这张卡才换
+  await inTurn(async () => {});
+  if (own()) return true;
   if (was?.profile || was?.at) await setGlobal('model', was);
   await settled();
-  if (!isSpot(before)) await inTurn(() => backTo(before));
+  await inTurn(async () => { if (!own() && !isSpot(before)) await backTo(before); });
   toast('error', isSpot(before) ? t('没有连上「{name}」，已换回原来的 API。', { name: p.name }) : t('没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。', { name: p.name }), APP_NAME);
   return false;
 }

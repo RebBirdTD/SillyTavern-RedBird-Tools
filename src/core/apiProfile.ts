@@ -102,10 +102,11 @@ export function listRequest(s: SavedConn, snap: Any, proxies: ProxyPreset[]): Re
     if (snap?.version === 1 && snap.auth && snap.credential) body.custom_auth = { version: 1, auth: snap.auth, credential: snap.credential };
     return body;
   }
-  if (s.source === 'siliconflow') {
-    const at = Object.entries(SITE_URLS.siliconflow).find(([, u]) => u === s.url)?.[0];
-    if (!at || !s.key) return null; // 没记是哪个站、哪把密钥：两个站的密钥不通用
-    body.siliconflow_endpoint = at;
+  const end = ENDPOINTS[s.source];
+  if (end) {
+    const at = s.url && end.name(s.url);
+    if (!at || (!s.key && at !== 'anonymous')) return null; // 没记是哪个站、哪把密钥：两个站的密钥不通用
+    body[end.field] = at;
   }
   if (viaProxy(s)) {
     const p = proxies.find((x) => x.name === s.proxy);
