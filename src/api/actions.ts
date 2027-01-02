@@ -53,7 +53,14 @@ export async function leaveUnsaved(): Promise<boolean> {
  * 换成全局 API。正在聊的卡用自己的 API 时，离开这张卡后才换。
  * 没连上就换回原来的；stay = 留在新的上面（要去改它的地址、密钥时）。返回换成没有。
  */
-export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<boolean> {
+export function useAsGlobal(p: Profile, o: { stay?: boolean } = {}): Promise<boolean> {
+  // 从换到确认要几秒。这时又点了另一个：等这次整个做完，不然会把后来的那个当成「没换成」，又换回去
+  const job = moving.then(() => switchTo(p, o));
+  moving = job.catch(() => {});
+  return job;
+}
+let moving: Promise<unknown> = Promise.resolve();
+async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promise<boolean> {
   const held = heldByCard('model') !== null;
   const no = blocked(p.id);
   if (no && (!stay || !p.conn.source || no === 'native')) {

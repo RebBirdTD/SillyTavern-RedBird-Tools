@@ -44,10 +44,21 @@ export function isLocal(url: string): boolean {
   return h === 'localhost' || h === '[::1]' || h.endsWith('.local') || (/^\d+(\.\d+){3}$/.test(h) && /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h));
 }
 
-/** Vertex AI 每个地区是一台单独的服务器。酒馆存的是地区名，这里换成真的地址，比较、请求头都按地址来 */
-export const regionUrl = (region: string): string => `https://${region === 'global' ? '' : `${region}-`}aiplatform.googleapis.com`;
-/** 反过来：不是 Vertex AI 自己的地址就是 null */
-export const regionOf = (url: string): string | null => { const m = /^https:\/\/(?:([a-z0-9-]+)-)?aiplatform\.googleapis\.com$/.exec(cleanUrl(url)); return m && (m[1] ?? 'global'); };
+/**
+ * 这些来源，酒馆存的不是地址，是端点的名字（Vertex AI 是地区）。在这里统一换成真的地址，
+ * 存着的、现在的、要换过去的都查这一张表，比较和请求头都按地址来。
+ * fallback = 没选过时酒馆用的。
+ */
+export interface Endpoint { /** 酒馆设置里的字段，也是输入框的 id */ field: string; fallback: string; url: (name: string) => string | undefined; name: (url: string) => string | undefined }
+const listed = (field: string, fallback: string, urls: Record<string, string>): Endpoint => ({ field, fallback, url: (n) => urls[n], name: (u) => Object.keys(urls).find((k) => cleanUrl(urls[k]) === cleanUrl(u)) });
+export const ENDPOINTS: Record<string, Endpoint> = {
+  siliconflow: listed('siliconflow_endpoint', 'global', SITE_URLS.siliconflow),
+  minimax: listed('minimax_endpoint', 'global', SITE_URLS.minimax),
+  zai: listed('zai_endpoint', 'common', SITE_URLS.zai),
+  pollinations: listed('pollinations_endpoint', 'authenticated', { authenticated: 'https://gen.pollinations.ai/v1', anonymous: 'https://text.pollinations.ai/v1' }),
+  vertexai: { field: 'vertexai_region', fallback: 'us-central1', url: (r) => `https://${r === 'global' ? '' : `${r}-`}aiplatform.googleapis.com`,
+    name: (u) => { const m = /^https:\/\/(?:([a-z0-9-]+)-)?aiplatform\.googleapis\.com$/.exec(cleanUrl(u)); return m ? m[1] ?? 'global' : undefined; } },
+};
 
 export interface SavedConn { /** 聊天补全的来源；别的 API 类型是空的 */ source: string; url?: string; model?: string; key?: string; proxy?: string }
 
@@ -59,13 +70,15 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const entry = apiMap?.[api];
   const source = p?.mode === 'tc' ? '' : String(entry?.source ?? (entry && entry.selected !== 'openai' ? '' : api));
   const set = snap?.settings;
-  // 有两个站的存的是短名字；Vertex AI 存的是地区名
-  const site = str0(p?.['api-url']);
+  // 别的官方来源地址是固定的。从「自定义」改成它们时，酒馆会把原来的地址留在配置里，不能当真
+  const at = str0(p?.['api-url']);
+  const end = ENDPOINTS[source];
+  const url = end ? at && end.url(at) : !source || source === 'custom' ? at : undefined;
   const key = snap?.credential?.id ?? p?.['secret-id'];
   const str = str0;
   // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥、模型还留着，酒馆不用它们
   if (snap?.excluded === true) return { source, url: undefined, model: undefined, key: undefined };
-  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : source === 'vertexai' ? site && regionUrl(site) : site), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
+  return { source, url: str(set?.custom_url) ?? url, model: str(set?.custom_model) ?? str(p?.model), key: str(key),
     // 酒馆存配置时，不管什么来源都记下当时选着的代理；用不上代理的来源不能算
     proxy: canProxy(source) ? str(p?.proxy) : undefined };
 }
@@ -147,7 +160,7 @@ export function whereSaved(c: SavedConn, proxies: ProxyPreset[]): Where {
   return { source: c.source, key: c.key, url: c.url ?? (proxy === 'None' ? OFFICIAL_URL[c.source] || undefined : undefined), proxy };
 }
 /**
- * 两处连的是不是同一个 API：来源、地址、密钥都一样。有一边没记的项不比。
+ * 两处连的是不是同一个 API：来源、地址、密钥都一样。有一边没记的项（undefined）不比；空字符串是「没有」，要比。
  * 全工具箱只用这一个来比：现在的（liveConn）、存着的（whereSaved）、记下来要换回去的，都先变成 Where。
  * 走代理的，密钥在代理预设里：同一个地址可以有两个预设、两把密钥，所以比的是哪个预设。
  */
@@ -156,7 +169,7 @@ export function sameConn(a: Where, b: Where): boolean {
   if (canProxy(a.source) && a.proxy !== undefined && b.proxy !== undefined && a.proxy !== b.proxy) return false;
   if (a.url !== undefined && b.url !== undefined && cleanUrl(a.url) !== cleanUrl(b.url)) return false;
   // 走代理时，酒馆不看存着的官方密钥
-  return viaProxy(a) || viaProxy(b) || !a.key || !b.key || a.key === b.key;
+  return viaProxy(a) || viaProxy(b) || a.key === undefined || b.key === undefined || a.key === b.key;
 }
 
 /** 列表的顺序：当前的、全局的排最前，其余照酒馆存的顺序 */

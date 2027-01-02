@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import type { ModelChoice } from '../core/cards';
-import { canProxy, cleanUrl, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_NATIVE, PROXY_SOURCES, proxyFor, regionOf, regionUrl, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, whereSaved, type LiveConn, type ProxyPreset, type SavedConn, type Where } from '../core/apiProfile';
+import { canProxy, cleanUrl, ENDPOINTS, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_NATIVE, PROXY_SOURCES, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, whereSaved, type LiveConn, type ProxyPreset, type SavedConn, type Where } from '../core/apiProfile';
 import { t } from '../i18n/i18n';
 import { APP_NAME, confirmBox, ctx, loaded, runSlash, saveSettings, settings, slashQuote, stModule, toast, type Any } from '../st/st';
 import { apiConnected, connState, currentModel, modelName, sameModel, setModel, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
@@ -31,13 +31,8 @@ function put(sel: string, value: string, ev: 'input' | 'change'): void { window.
 
 /** 这些来源除了地址和密钥还有必填的项（部署名、账号、服务账号），用酒馆自己的表单填 */
 const OWN_FORM = ['azure_openai', 'vertexai', 'workers_ai'];
-/** 有两个官方地址可选的来源：酒馆里是单独的下拉框 */
-const SITES: Record<string, { id: string; field: string; urls: Record<string, string> }> = {
-  siliconflow: { id: 'siliconflow_endpoint', field: 'siliconflow_endpoint', urls: SITE_URLS.siliconflow },
-  minimax: { id: 'minimax_endpoint', field: 'minimax_endpoint', urls: SITE_URLS.minimax },
-  zai: { id: 'zai_endpoint', field: 'zai_endpoint', urls: SITE_URLS.zai },
-};
-export const sitesOf = (source: string) => SITES[source];
+/** 有两个官方地址可选的来源，在表单里让玩家选 */
+export const sitesOf = (source: string): Record<string, string> | undefined => SITE_URLS[source];
 export const canEditUrl = (source: string) => source === 'custom' || PROXY_SOURCES.includes(source);
 
 const opts = (id: string) => [...($id<HTMLSelectElement>(id)?.options ?? [])].filter((o) => o.value).map((o) => ({ value: o.value, label: o.textContent?.trim() || o.value }));
@@ -129,16 +124,14 @@ function proxyUrl(name: string | undefined): string {
 /** 现在这个来源用的地址 */
 export function urlNow(source: string): string {
   if (source === 'custom') return String(oai().custom_url ?? '');
-  const site = SITES[source];
-  if (site) return site.urls[String(oai()[site.field])] ?? site.urls.global ?? Object.values(site.urls)[0]; // 没填时酒馆用的也是 global
+  const end = ENDPOINTS[source];
+  if (end) return end.url(String(oai()[end.field] || end.fallback)) ?? end.url(end.fallback)!;
   return (PROXY_SOURCES.includes(source) && oai().reverse_proxy) || OFFICIAL_URL[source] || '';
 }
-/** Z.AI、Vertex AI 不走代理时的地址 */
-const directUrl = (source: string): string => (source === 'vertexai' ? regionUrl(String(oai().vertexai_region || 'us-central1')) : PROXY_NATIVE.includes(source) ? urlNow(source) : '');
 /** 消息现在真正发到哪里。给 Z.AI、Vertex AI 填了代理时，和 urlNow（表单里的官方站）不一样 */
-const sentTo = (source: string): string => (PROXY_NATIVE.includes(source) ? String(oai().reverse_proxy || '') || directUrl(source) : urlNow(source));
+const sentTo = (source: string): string => (PROXY_NATIVE.includes(source) ? String(oai().reverse_proxy || '') || urlNow(source) : urlNow(source));
 /** 这个地址要靠酒馆的代理才能连（不是官方的） */
-const isRelay = (source: string, url: string): boolean => canProxy(source) && !!cleanUrl(url) && !(source === 'vertexai' && regionOf(url)) && ![OFFICIAL_URL[source], ...Object.values(SITES[source]?.urls ?? {})].some((u) => u && cleanUrl(u) === cleanUrl(url));
+const isRelay = (source: string, url: string): boolean => canProxy(source) && !!cleanUrl(url) && !ENDPOINTS[source]?.name(url) && cleanUrl(OFFICIAL_URL[source] ?? '') !== cleanUrl(url);
 /** 现在用的是 Z.AI 或 Vertex AI，而且走着代理：红鸟的表单里没有代理可填 */
 export const nativeProxyOn = (): boolean => PROXY_NATIVE.includes(sourceNow()) && !!oai().reverse_proxy;
 /** 不能用 currentModel()：它会回头问「现在是哪个 API」，两边互相调用，网页就卡死了（OpenRouter 没选模型时，酒馆的读取函数返回空的） */
@@ -227,7 +220,7 @@ const tgType = (p: Any): string => String(ctx().CONNECT_API_MAP?.[String(p?.api 
 let tgInputs: Record<string, string> = {};
 /** 这份配置的来源，酒馆现在填着什么地址。地址固定的来源是 undefined */
 function addressNow(p: Any, c: SavedConn): string | undefined {
-  if (c.source) return c.source === 'custom' || SITES[c.source] ? urlNow(c.source) : undefined;
+  if (c.source) return c.source === 'custom' || SITE_URLS[c.source] ? urlNow(c.source) : undefined;
   return tgInputs[tgType(p)] ? String(ctx().textCompletionSettings?.server_urls?.[tgType(p)] ?? '') : undefined;
 }
 /**
@@ -246,7 +239,7 @@ export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' | 'nosour
   const headers = (() => { try { return !!JSON.parse(p['additional-parameters'] || '{}').include_headers; } catch { return false; } })();
   if (!p.api && (p['api-url'] || p['secret-id'] || headers)) return 'nosource';
   const at = addressNow(p, c);
-  const moves = c.source === 'custom' || !!SITES[c.source] || PROXY_SOURCES.includes(c.source);
+  const moves = c.source === 'custom' || !!SITE_URLS[c.source] || PROXY_SOURCES.includes(c.source);
   // 记着的代理已经删掉的也算：说不清会连到哪里
   if ((headers || (c.proxy && c.proxy !== 'None')) && moves && !p['custom-connection']?.excluded && !whereIs(p).url) return 'nourl';
   if (at === undefined || p['custom-connection']?.settings) return '';
@@ -290,7 +283,7 @@ async function pairFirst(p: Any): Promise<void> {
     if (!c.key && isLocal(c.url) && !sameHost(c.url, String(oai().custom_url ?? ''))) await noKey();
     put('#custom_api_url_text', c.url, 'input');
     flush();
-  } else if (SITES[c.source]) {
+  } else if (SITE_URLS[c.source]) {
     putSite(c.source, c.url);
     flush();
   } else if (!c.source) {
@@ -298,11 +291,11 @@ async function pairFirst(p: Any): Promise<void> {
     if (sel) { put(sel, c.url, 'input'); flush(); }
   }
 }
-/** 选官方的哪个站。这一下酒馆不会连接 */
+/** 选官方的哪个站、哪个地区。这一下酒馆不会连接 */
 function putSite(source: string, url: string): void {
-  const site = SITES[source];
-  const at = Object.entries(site.urls).find(([, u]) => u === url)?.[0];
-  if (at && oai()[site.field] !== at) { put(`#${site.id}`, at, 'input'); put(`#${site.id}`, at, 'change'); }
+  const end = ENDPOINTS[source];
+  const at = end?.name(url);
+  if (at && oai()[end.field] !== at) { put(`#${end.field}`, at, 'input'); put(`#${end.field}`, at, 'change'); }
 }
 const headersOf = (source: string): string => String(extras(source)[source === 'custom' ? 'custom_include_headers' : 'include_headers'] ?? '');
 const originOf = (u: string): string => { try { return new URL(u.trim()).origin; } catch { return ''; } };
@@ -388,7 +381,7 @@ export async function useProfile(id: string, { apiOnly = false, quiet = false } 
     return await apartFrom(apiOnly ? rawOf(id) : null, () => withoutModelGuard(async () => {
       const p = rawOf(id);
       const c = p && savedConn(p, ctx().CONNECT_API_MAP);
-      const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? (PROXY_SOURCES.includes(c.source) ? urlNow(c.source) : directUrl(c.source)), { legacy: true, quiet: quiet || !!p['additional-parameters'] }) : null;
+      const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? urlNow(c.source), { legacy: true, quiet: quiet || !!p['additional-parameters'] }) : null;
       // 配不成对（密钥已经没了、网断了）：地址还没换，不接着换
       try { await pairFirst(p); } catch (e) { console.warn('[RedBird] the key could not be selected', e); undo?.(); return false; }
       sel.value = id;
@@ -422,13 +415,14 @@ export const nameTaken = (name: string, but = ''): boolean => rawProfiles().some
 /** 没填名字时用的：地址，官方的用来源名 */
 export function autoName(): string {
   const now = liveConn();
-  const base = ctx().mainApi !== 'openai' ? typeLabel(String(ctx().mainApi)) : now.source === 'custom' || now.proxy !== 'None' ? hostOf(now.url) || sourceLabel('custom') : sourceLabel(now.source);
+  const base = ctx().mainApi !== 'openai' ? typeLabel(String(ctx().mainApi)) : now.source === 'custom' || viaProxy(now) ? hostOf(now.url) || sourceLabel('custom') : sourceLabel(now.source);
   return freeName(base, rawProfiles().map((p) => String(p.name)));
 }
 /** 酒馆存连接配置时，记的是下拉框里选着的代理预设：先让它和真正在用的一样，不然会记成另一个代理 */
 async function matchPicked(): Promise<void> {
-  if (ctx().mainApi !== 'openai' || !canProxy(sourceNow()) || proxyPicked() === proxyNow()) return;
+  if (ctx().mainApi !== 'openai' || !canProxy(sourceNow())) return;
   keepRelay();
+  if (proxyPicked() === proxyNow()) return;
   put('#openai_proxy_preset', proxyNow(), 'change');
   await settled();
 }
@@ -549,7 +543,6 @@ async function putOn(d: Draft): Promise<void> {
   lastFailed.value = false;
   noteHome();
   if (d.fresh && selectedId()) await useProfile('');
-  const proxied = canProxy(d.source);
   const url = cleanUrl(d.url);
   const relayed = isRelay(d.source, url);
   const b = d.source === 'custom' ? bound() : null;
@@ -583,14 +576,12 @@ async function putOn(d: Draft): Promise<void> {
     if (d.model !== undefined && oai().custom_model !== d.model.trim()) put('#custom_model_id', d.model.trim(), 'input');
     if (b) await (id ? bindKey(secretKeyOf(id) ?? field.key, id) : noKey());
     flush();
-  } else if (SITES[d.source] || proxied) {
+  } else {
     const had = extras(d.source).include_headers;
     const known = !!headerHome(d.source);
     // 不走代理的也要清掉代理：留着别的 API 的，会把消息发到那边
-    if (proxied) auto = route(d.source, url, { proxy: d.proxy, password: d.newKey.trim(), quiet: !!d.extra });
-    else swapHeaders(d.source, url || OFFICIAL_URL[d.source], { quiet: !!d.extra });
+    auto = route(d.source, url, { proxy: d.proxy, password: d.newKey.trim(), quiet: !!d.extra });
     if (known && !d.fresh && !d.extra && had && !extras(d.source).include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
-    if (SITES[d.source] && !relayed) putSite(d.source, d.url);
   }
   if (d.extra && d.source !== 'custom') setExtras(d.extra, d.source);
 
@@ -613,7 +604,7 @@ export type Spot = { id: string; conn: LiveConn; main: string; on: boolean; mode
 const textNow = (): string => { const s = ctx().textCompletionSettings ?? {}; return [s.type, s.server_urls?.[s.type], (secrets()[`api_key_${s.type}`] ?? []).find((k: Any) => k.active)?.id].join('|'); };
 export const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')), text: textNow() });
 /** 现在连着的还是（又是）那时候的那个 */
-export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn(was.conn, liveConn()) : liveId() === was.id && (was.main !== 'textgenerationwebui' || textNow() === was.text)) && (!was.on || apiConnected());
+export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn({ ...was.conn, key: was.conn.key || undefined }, liveConn()) : liveId() === was.id && (was.main !== 'textgenerationwebui' || textNow() === was.text)) && (!was.on || apiConnected());
 export async function backTo(was: Spot): Promise<void> {
   if (was.main !== 'openai' && ctx().mainApi !== 'openai' && was.id) {
     await useProfile(was.id, { apiOnly: true }); // 从一个文本补全换到另一个：地址和密钥也换过了，要整份换回
@@ -623,7 +614,7 @@ export async function backTo(was: Spot): Promise<void> {
     await wait(100);
     if (!apiConnected()) reconnect();
     for (let i = 0; !apiConnected() && i < 100; i++) await wait(100);
-  } else if (was.id && await useProfile(was.id, { apiOnly: true, quiet: true }) && sameConn(was.conn, liveConn())) { // 有的配置没记地址，套用了也没换回来
+  } else if (was.id && await useProfile(was.id, { apiOnly: true, quiet: true }) && sameConn({ ...was.conn, key: was.conn.key || undefined }, liveConn())) { // 有的配置没记地址，套用了也没换回来
     setExtras(was.extra, was.conn.source); // 存着的可能不是刚才在用的那几项
   } else {
     await connect({ source: was.conn.source, url: was.conn.url, keyId: was.conn.key, newKey: '', proxy: was.conn.proxy, model: was.conn.source === 'custom' ? was.conn.model : undefined, extra: was.extra, fresh: true });
@@ -635,7 +626,7 @@ export async function backTo(was: Spot): Promise<void> {
 /** 试的那个来源原来填着什么。现在没在用它，也要放回去：下次换到它时还是原来那个 */
 type Aside = { source: string; key: string; url?: string; model?: string; extra: Record<string, string>; /** 请求头配哪台服务器 */ home?: string; state?: Any };
 const aside = (source: string): Aside => ({ source, key: keysOf(source).find((k) => k.active)?.id ?? '', extra: extras(source), home: settings().apiHeaderAt?.[source],
-  ...(source === 'custom' ? { url: String(oai().custom_url ?? ''), model: String(oai().custom_model ?? ''), state: bound() && structuredClone(bound()) } : SITES[source] ? { url: urlNow(source) } : {}) });
+  ...(source === 'custom' ? { url: String(oai().custom_url ?? ''), model: String(oai().custom_model ?? ''), state: bound() && structuredClone(bound()) } : ENDPOINTS[source] ? { url: urlNow(source) } : {}) });
 async function putAside(a: Aside): Promise<void> {
   const key = keyField(a.source)?.key;
   if (key && a.key && keysOf(a.source).some((k) => k.id === a.key && !k.active)) await quietRotate(key, a.key);
@@ -643,7 +634,7 @@ async function putAside(a: Aside): Promise<void> {
   const homes = (settings().apiHeaderAt ??= {});
   if (a.home) homes[a.source] = a.home; else delete homes[a.source];
   saveSettings();
-  if (SITES[a.source]) putSite(a.source, a.url ?? '');
+  if (ENDPOINTS[a.source]) putSite(a.source, a.url ?? '');
   if (a.source !== 'custom') { flush(); return; }
   put('#custom_api_url_text', a.url ?? '', 'input');
   put('#custom_model_id', a.model ?? '', 'input');
@@ -761,7 +752,7 @@ async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: stri
 function whereOf(m: ModelChoice): Where {
   const p = rawOf(m.profile);
   if (p) return whereIs(p);
-  return m.at ? { source: m.source, url: m.at.url, key: m.at.key, proxy: m.at.proxy } : { source: m.source };
+  return m.at ? { source: m.source, url: m.at.url, key: m.at.key || undefined, proxy: m.at.proxy } : { source: m.source };
 }
 const whereIs = (p: Any): Where => whereSaved(savedConn(p, ctx().CONNECT_API_MAP), proxyList());
 /** 来源和地址已经是这一份的了（密钥可能还没选对：打开来编辑的） */
@@ -820,7 +811,8 @@ async function goTo(m: ModelChoice): Promise<boolean> {
     try { if (key && m.at.key && !keys.find((k) => k.id === m.at!.key)?.active) await quietRotate(key, m.at.key); } catch (e) { console.warn('[RedBird] the key could not be selected', e); return false; }
     trying++;
     try {
-      if (canProxy(m.source)) { route(m.source, m.at.url ?? '', { proxy: m.at.proxy }); if (m.at.x) setExtras(m.at.x, m.source); }
+      route(m.source, m.at.url ?? '', { proxy: m.at.proxy });
+      if (m.at.x) setExtras(m.at.x, m.source);
       if (sourceNow() !== m.source) useSource(m.source); else reconnect();
     } finally { trying--; }
     await settled();
@@ -848,7 +840,7 @@ export async function openForEdit(id: string): Promise<void> {
   trying++;
   try {
     // 换过去会马上连：代理、地区、请求头先换成它的。说不准是哪里的，摆出官方地址让玩家填
-    if (canProxy(c.source)) { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy }); }
+    if (c.source !== 'custom') { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy }); }
     if (sourceNow() !== c.source) useSource(c.source);
   } finally { trying--; }
   store().selectedProfile = id;
@@ -881,11 +873,12 @@ export const sameProxy = (url: string): boolean => !!oai().reverse_proxy && clea
 
 /** 换来源以前，先换好代理、地区和请求头。地址空着 = 官方。返回酒馆会不会自己连接。要在 trying 里叫：中途「来源 + 地址」还不是一对 */
 function route(source: string, url: string, { proxy, password = '', quiet = false }: { proxy?: string; password?: string; quiet?: boolean } = {}): boolean {
-  const relay = isRelay(source, url);
-  swapHeaders(source, url || directUrl(source) || OFFICIAL_URL[source], { quiet });
-  const region = source === 'vertexai' && regionOf(url);
-  if (region && region !== oai().vertexai_region) put('#vertexai_region', region, 'input');
-  return setProxy(relay ? { url: cleanUrl(url), password: password || proxyPass(url, proxy), name: proxy } : null);
+  // 说好的那个代理预设还在，就用它：它填的可能就是官方地址，只是另一把密钥
+  const named = viaProxy({ source, proxy }) && cleanUrl(proxyUrl(proxy)) === cleanUrl(url);
+  const relay = named || isRelay(source, url);
+  swapHeaders(source, url || (canProxy(source) ? OFFICIAL_URL[source] : '') || urlNow(source), { quiet });
+  if (!relay) putSite(source, url);
+  return canProxy(source) && setProxy(relay ? { url: cleanUrl(url), password: password || proxyPass(url, proxy), name: proxy } : null);
 }
 
 /**
@@ -899,9 +892,15 @@ function ensureNoProxy(): void {
   let none = list.find((p) => p.name === 'None');
   if (!none) list.unshift(none = { name: 'None', url: '', password: '' });
   if (none.url) {
-    const name = addProxy(none.url, String(none.password ?? ''));
+    const { name, exists } = proxyFor(none.url, String(none.password ?? ''), list);
+    // 整个改名，不是另存一份：正选着它的，改完还是选着
+    if (!exists) {
+      none.name = name;
+      for (const o of sel.options) if (o.value === 'None') { o.value = name; o.textContent = name; }
+      if (proxyPicked() === name) window.jQuery?.('#openai_reverse_proxy_name').val(name);
+      list.unshift({ name: 'None', url: '', password: '' });
+    } else Object.assign(none, { url: '', password: '' });
     for (const p of rawProfiles()) if (p.proxy === 'None' && canProxy(savedConn(p, ctx().CONNECT_API_MAP).source)) p.proxy = name;
-    Object.assign(none, { url: '', password: '' });
     saveSettings();
   }
   if (![...sel.options].some((o) => o.value === 'None')) sel.add(new Option('None', 'None'), 0);
@@ -916,7 +915,7 @@ function addProxy(url: string, password: string): string {
 function keepRelay(): void {
   ensureNoProxy();
   const url = String(oai().reverse_proxy ?? '');
-  if (url && ctx().mainApi === 'openai' && canProxy(sourceNow())) addProxy(url, String(oai().proxy_password ?? ''));
+  if (url) addProxy(url, String(oai().proxy_password ?? ''));
 }
 function setProxy(want: { url: string; password: string; name?: string } | null): boolean {
   if (!want) { if (!oai().reverse_proxy && proxyPicked() === 'None') return false; ensureNoProxy(); put('#openai_proxy_preset', 'None', 'change'); return true; }

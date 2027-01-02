@@ -269,7 +269,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       <Row k={t('来源')}><Select title={t('来源')} value={source} disabled={busy} onChange={changeSource} options={sourceOpts(fresh)} /></Row>
       {own ? <div class="rbt-api-own-note"><p>{t('这个来源的地址和密钥，要在酒馆的原版界面里填写。')}</p>{p?.gone && <p class="rbt-danger">{t('保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。')}</p>}<Btn onClick={() => void openNative(p)}>{t('打开原版界面')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div> : <>
         <Row k={t('地址')}>
-          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => { clear(); setUrl(v); setKeyId(v === urlNow(source) ? activeKey(source) : ''); setNewKey(''); }} options={Object.values(sitesOf(source).urls).map((u) => ({ value: u, label: u }))} />
+          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => { clear(); setUrl(v); setKeyId(v === urlNow(source) ? activeKey(source) : ''); setNewKey(''); }} options={Object.values(sitesOf(source)!).map((u) => ({ value: u, label: u }))} />
             : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={official ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
           {proxied && official && <small class="rbt-api-note"><LinkBtn onClick={() => { setUrl(official); setKeyId(activeKey(source)); setNewKey(''); }}>{t('恢复官方地址')}</LinkBtn></small>}
         </Row>
