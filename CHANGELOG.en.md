@@ -2,7 +2,7 @@
 
 What's new, changed and fixed in each version, newest first. English entries start at 0.7.36. For earlier versions, see the [Chinese changelog](CHANGELOG.md). For the main features, see [README.en.md](README.en.md).
 
-## 0.7.40 (unreleased)
+## 0.7.40 — 2027-01-02
 
 **Left column › API, and Global Toolbox › API**
 

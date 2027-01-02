@@ -73,7 +73,7 @@ Click **Import** in the left column (on phones, also next to **New** on the home
 - A lorebook that is already inside the card is skipped. Other lorebooks can be linked to the character.
 - A preset or theme imported with a character can be linked to that character.
 - You can add the creator, links and notes before importing. They are saved with each item.
-- If SillyTavern already has a character with the same name, **Update the existing card** is checked. Chats, tags, favorites and the linked lorebook are kept.
+- If SillyTavern already has a character with the same name, **Update the existing card** is checked. Chats, tags, favorites and the linked lorebook are kept. Updating replaces the rest of the card, including edits you made in SillyTavern. Clear the checkbox to import it as a separate card. If several cards share the name, check which one will be updated.
 - If the new version has a different name, choose **Update an existing card** and pick the character. Or open the character's **⋯** menu on the home page and choose **Update card**.
 - The old card is backed up before every update. Restore it in **Global Toolbox › Backup › Character card backups**. The latest 3 are kept per character.
 
@@ -133,7 +133,7 @@ Open **Chat Toolbox › Costs**. Click a message's time or cost in the chat to j
 
 - **This turn**: the cost, split into input and reply; how much of the context was used; how long the reply took; and **View input details**, which lists everything sent, with tokens for each. **By source** gives each lorebook, extension, preset, card and persona its own row, largest first; **Send order** lists everything in the order it was sent. Open a row to see the exact text. Click the text to copy it, or use the link below it to open where it came from. Lorebook entries show whether they are constant or triggered, and by which keywords. A line shows where caching stopped.
 - When something needs attention, a notice at the top explains it, such as a reply cut off by Max Response Length, or input that missed the cache.
-- **Preview next turn** builds what the next turn will send without sending anything. It costs nothing.
+- **Preview next turn** builds what the next turn will send without sending anything. It costs nothing. If a preset contains macros that change variables, such as `{{incvar}}`, they still run, so those variables change.
 - **Chat overview**: total cost for this chat, average reply time, and your OpenRouter balance. **View stats by message** shows a bar per message.
 - **Chat display**: choose what shows under each message (message number, reply time, tokens, cost) and the status line under the latest message.
 
@@ -143,7 +143,7 @@ Open **Chat Toolbox › Variables** to see MVU variables. Pick a message to see 
 
 ## Global Toolbox
 
-Tabs for **Characters**, **Presets**, **Models**, **Personas**, **Lorebooks**, **Regex**, **Scripts**, **Extensions**, **Themes** and **Backup**.
+Tabs for **Characters**, **API**, **Presets**, **Personas**, **Lorebooks**, **Regex**, **Scripts**, **Extensions**, **Themes** and **Backup**.
 
 - **Characters** is one table of every character and its own settings. Sort by **Custom settings first** to see which characters have them.
 - **Presets**: the global preset is at the top. Click it to open it, or use **Switch** to choose another. The **Preset library** below has search, **With characters** and **No characters** filters, and **+ New** to create or import presets (Chat Completion only).
@@ -192,7 +192,7 @@ To go back to SillyTavern's own layout, turn off **Three-column layout** in the 
 
 ## Data and backups
 
-The toolbox saves its data in two places: `extension_settings.redbird_tools` in SillyTavern's `settings.json`, and `data/<user>/user/files/redbird-tools.json`. To export a copy, use **Global Toolbox › Backup**.
+The toolbox saves its data in two places: `extension_settings.redbird_tools` in SillyTavern's `settings.json`, and `data/<user>/user/files/redbird-tools.json`. To export a copy, use **Global Toolbox › Backup**. The export holds only the toolbox's own data, not your characters or chats.
 
 Before deleting a preset, lorebook, theme or global regex, the toolbox backs it up to `data/<user>/user/files`. You can undo for 15 seconds from the notice.
 
