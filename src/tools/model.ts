@@ -35,7 +35,7 @@ export interface ApiLink {
   extra?: (source: string) => Record<string, string> | undefined;
 }
 /** 角色卡那边的规矩（tools/env/setup.ts 登记）：现在的卡是不是用着自己的模型、全局是哪个、一次只做一件的那条队 */
-export interface ModelRules { cardOwn: () => boolean; global: () => ModelChoice | null; turn: <T>(job: () => Promise<T>) => Promise<T> }
+export interface ModelRules { cardOwn: () => boolean; global: () => ModelChoice | null; turn: <T>(job: () => Promise<T>) => Promise<T>; /** 打开「API 设置」 */ open?: () => void }
 let rules: ModelRules = { cardOwn: () => false, global: () => null, turn: (job) => job() };
 export function setModelRules(r: ModelRules): void { rules = r; }
 /** 要记下来、以后换回的：没保存过的连附加参数一起记。只记在设置里，不写进角色卡和预设 */
@@ -181,7 +181,9 @@ export function presetConnection(name: string): ModelChoice | null {
  * 只改这两项，预设里的其他设置不动。用 skipUpdate 存：酒馆默认存完会选中这个预设（等于换预设），这里不能换；
  * 所以内存里的预设列表自己更新。返回存没存成。
  */
-const CONN_FIELDS = ['chat_completion_source', 'custom_url', 'custom_include_headers', 'reverse_proxy', 'proxy_password', 'siliconflow_endpoint', 'minimax_endpoint', 'zai_endpoint'];
+/** 预设里和「连哪里」有关的几项（酒馆的 settingsToUpdate 里标着是连接的，不含各来源的模型） */
+const CONN_FIELDS = ['chat_completion_source', 'custom_url', 'custom_include_headers', 'reverse_proxy', 'proxy_password', 'siliconflow_endpoint', 'minimax_endpoint', 'zai_endpoint', 'custom_include_body', 'custom_exclude_body',
+  'azure_base_url', 'azure_deployment_name', 'azure_api_version', 'workers_ai_account_id', 'vertexai_auth_mode', 'vertexai_region', 'vertexai_express_project_id', 'pollinations_endpoint'];
 export const writePresetModel = (name: string, m: ModelChoice | null): Promise<boolean> => regexJob(async () => { // 和改预设里的正则排一条队，不然会互相盖掉
   try {
     const pm = ctx().getPresetManager?.('openai');
@@ -372,7 +374,7 @@ export function installModelGuard(): void {
         const to = was ? followed(own, was) : own;
         s.beforePresetApi = was ? { was, own: to } : null;
         c.saveSettingsDebounced();
-        if (!sameModel(to, now)) void rules.turn(() => withoutModelGuard(() => setModel(to))).then((ok) => { if (!ok) toast('warning', missedText(to), t('模型')); });
+        if (!sameModel(to, now)) void rules.turn(() => withoutModelGuard(() => setModel(to))).then((ok) => { if (!ok) toast('warning', missedText(to), t('模型'), { onclick: () => rules.open?.() }); });
         return;
       }
       if (!prev?.model) return;

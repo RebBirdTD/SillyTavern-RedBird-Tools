@@ -203,7 +203,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   const other = !fresh && p && editing.peek() === p.id && sitesOf(source) && p.conn.url && p.conn.url !== was ? p.conn.url : '';
   const [url, setUrl] = useState(fresh ? (first === 'custom' ? '' : urlFor(first)) : other || was);
   const activeKey = (s: string) => (!fresh && s === start ? liveConn().key : keysOf(s).find((k) => k.active)?.id ?? '');
-  const [keyId, setKeyId] = useState((fresh && first === 'custom') || other ? '' : activeKey(source));
+  const [keyId, setKeyId] = useState((fresh && first === 'custom') || other ? '' : (!fresh && p && editing.peek() === p.id && keysOf(source).some((k) => k.id === p.conn.key) && p.conn.key) || activeKey(source));
   const [newKey, setNewKey] = useState('');
   const [name, setName] = useState(p?.name ?? '');
   const [err, setErr] = useState<{ title: string; text?: string; chat?: string } | null>(null);
@@ -248,7 +248,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
         const own = fresh && mine && canSave && save ? currentModel() : null;
         const x = await tryConnect(d);
         if (!x.ok || !save || !canSave) return x;
-        if (p) await updateSaved(p.id, { keepModel: mine });
+        if (p) await updateSaved(p.id, { keepModel: mine, whole: true });
         else id = await saveLive(name);
         if (own && id && !sameModel(currentModel(), own)) await withoutModelGuard(() => setModel(own));
         return x;

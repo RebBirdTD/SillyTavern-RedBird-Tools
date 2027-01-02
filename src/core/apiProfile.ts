@@ -52,8 +52,8 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const set = snap?.settings;
   const key = snap?.credential?.id ?? p?.['secret-id'];
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-  // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥还留着，酒馆不用它们
-  if (snap?.excluded === true) return { source, url: undefined, model: str(p?.model), key: undefined };
+  // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥、模型还留着，酒馆不用它们
+  if (snap?.excluded === true) return { source, url: undefined, model: undefined, key: undefined };
   return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
 }
 

@@ -506,7 +506,7 @@ export function modelFor(avatar: string | undefined, preset: string): ModelChoic
 /** 绑定里写着「API 跟随全局」的，换成现在全局的那个 API */
 export const concrete = (m: ModelChoice): ModelChoice => (m.follow ? followed(m, globalValue('model') as ModelChoice | null) : m);
 
-setModelRules({ cardOwn: () => modelHolder() === 'card', global: () => globalValue('model') as ModelChoice | null, turn: inTurn });
+setModelRules({ cardOwn: () => modelHolder() === 'card', global: () => globalValue('model') as ModelChoice | null, turn: inTurn, open: () => openDrawer('api') });
 
 /** 正在聊的卡现在不用全局模型：用自己的（'card'）或预设专用模型（'preset'）。不是就 null。 */
 export function modelHolder(): 'card' | 'preset' | null {

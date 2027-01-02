@@ -2630,6 +2630,7 @@
   "仍然使用": "Use anyway",
   "没有读到模型列表，无法确认地址和密钥是否正确。": "No model list was returned, so the URL and key couldn't be verified.",
   "备份文件不完整，没能恢复。": "The backup is incomplete, so it wasn't restored.",
-  "「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。": "\"{name}\" has no saved URL, so the API was not switched. Select \"Switch and edit\" to enter the URL.",
-  "「{name}」要在原版界面里重新选择密钥。": "Select a key for \"{name}\" again in the Classic UI."
+  "「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。": "No URL is saved for “{name}”, so the API wasn't switched. Use “Switch and edit” to enter the URL.",
+  "「{name}」要在原版界面里修改，没有切换。": "“{name}” can only be edited in the Classic UI, so the API wasn't switched.",
+  "没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。": "Couldn't connect to “{name}” or go back to the previous API. Check the connection here."
 }

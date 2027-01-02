@@ -11,7 +11,7 @@ import { openDrawer } from '../shell/drawers';
 import { setTidy } from '../shell/tidy';
 import { globalValue, heldByCard, inTurn, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
 import { apiConnected, modelsApply } from '../tools/model';
-import { blocked, bump, deleteSaved, liveConn, liveId, openForEdit, type Profile, profiles, profilesOn, saveLive, saveModel, settled, useProfile } from './bridge';
+import { backTo, blocked, bump, deleteSaved, isSpot, liveConn, liveId, openForEdit, type Profile, profiles, profilesOn, saveLive, saveModel, settled, spot, useProfile } from './bridge';
 
 /** 正在改、但现在的连接和它存着的还对不上的那一个（密钥删掉了，换过去也连不上）：照样当成「现在这个」让玩家改 */
 export const editing = signal('');
@@ -56,14 +56,15 @@ export async function leaveUnsaved(): Promise<boolean> {
 export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<boolean> {
   const held = heldByCard('model') !== null;
   const no = blocked(p.id);
-  if (no && !stay) {
-    toast('warning', no === 'nourl' ? t('「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。', { name: p.name }) : no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
+  if (no && (!stay || !p.conn.source)) {
+    // 文本补全、没记来源的，地址和密钥只能在原版界面里填
+    toast('warning', !p.conn.source ? t('「{name}」要在原版界面里修改，没有切换。', { name: p.name }) : no === 'nourl' ? t('「{name}」没有记录地址，没有切换。点「切换并编辑」填写地址。', { name: p.name }) : no === 'gone' ? t('「{name}」的密钥已删除，没有切换。点「切换并编辑」重新选择密钥。', { name: p.name }) : t('「{name}」没有记录密钥，没有切换。点「切换并编辑」选择密钥。', { name: p.name }), APP_NAME);
     return false;
   }
   if (!held && !await leaveUnsaved()) return false;
-  if (no) { await inTurn(() => openForEdit(p.id)); if (p.conn.source) editing.value = p.id; return false; }
+  if (no) { await inTurn(() => openForEdit(p.id)); editing.value = p.id; return false; }
   const was = globalModel();
-  const wasId = liveId();
+  const before = spot();
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
   if (held) return true;
   // 另一种 API 类型、和原来连的是同一处的副本：上面不会换，直接选它
@@ -72,9 +73,9 @@ export async function useAsGlobal(p: Profile, { stay = false } = {}): Promise<bo
   const ok = await settled() && liveId() === p.id;
   if (ok || stay) return ok;
   if (was?.profile || was?.at) await setGlobal('model', was);
-  if (wasId && liveId() !== wasId) await inTurn(() => useProfile(wasId, { apiOnly: true }));
   await settled();
-  toast('error', t('没有连上「{name}」，已换回原来的 API。', { name: p.name }), APP_NAME);
+  if (!isSpot(before)) await inTurn(() => backTo(before));
+  toast('error', isSpot(before) ? t('没有连上「{name}」，已换回原来的 API。', { name: p.name }) : t('没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。', { name: p.name }), APP_NAME);
   return false;
 }
 
