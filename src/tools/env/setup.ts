@@ -425,6 +425,9 @@ export function heldByCard(key: string): string | null {
   return b && heldItem(key) && isCurrent(b.avatar) ? String(currentCharacter()?.name ?? '') : null;
 }
 
+/** 正在聊的卡用着自己绑定的 API。只绑定了模型、API 跟随全局的不算：全局换了，它也跟着换 */
+export const holdsApi = (): boolean => heldByCard('model') !== null && !modelFor(baseline()?.avatar, currentPresetName())?.follow;
+
 /**
  * 全局工具箱里换全局：这一项收起了原值（baseline）时，原值改成新的，离卡时换回的就是它；
  * 正在聊的卡专用了这一项时，这张卡继续用自己的，否则直接换上。

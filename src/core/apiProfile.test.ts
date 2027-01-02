@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freeName, hostOf, isLocal, keyGone, listRequest, OFFICIAL_URL, orderApis, ENDPOINTS, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, validUrl, whereSaved, type SavedConn, type Where } from './apiProfile';
+import { freeName, hostOf, isLocal, keyAt, keyGone, listRequest, OFFICIAL_URL, orderApis, ENDPOINTS, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, validUrl, whereSaved, type SavedConn, type Where } from './apiProfile';
 
 const map = { custom: { selected: 'openai', source: 'custom' }, google: { selected: 'openai', source: 'makersuite' }, koboldcpp: { selected: 'textgenerationwebui', type: 'koboldcpp' } };
 const now = { source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1', proxy: 'None' };
@@ -165,4 +165,21 @@ describe('任意两个 API 都分得清', () => {
     const at = apis.map((c) => whereSaved(c, proxies));
     at.forEach((a, i) => at.forEach((b, j) => expect([i, j, sameConn(a, b)]).toEqual([i, j, i === j])));
   });
+});
+
+describe('地址和密钥成对', () => {
+  const a = { source: 'custom', url: 'https://a.example/v1', key: 'ka' }, b = { source: 'custom', url: 'https://b.example/v1/', key: 'kb' };
+  const o = { source: 'openai', url: OFFICIAL_URL.openai, key: 'ko' };
+  it('只给这个地址自己的那把', () => {
+    expect(keyAt('custom', 'https://a.example/v1', [b, a])).toBe('ka');
+    expect(keyAt('custom', 'https://b.example/other', [a, b])).toBe('kb');
+    expect(keyAt('openai', 'https://api.openai.com/v1/', [a, o])).toBe('ko');
+  });
+  it('别的地址、别的来源、同一家的另一个站，都不能顶上', () => {
+    expect(keyAt('custom', 'https://c.example/v1', [a, b, o])).toBe('');
+    expect(keyAt('openai', a.url, [a, o])).toBe('');
+    expect(keyAt('siliconflow', SITE_URLS.siliconflow.cn, [{ source: 'siliconflow', url: SITE_URLS.siliconflow.global, key: 'kg' }])).toBe('');
+    expect(keyAt('custom', 'http://a.example/v1', [a])).toBe('');
+  });
+  it('没有固定地址的来源，地址都是空的也算同一处', () => expect(keyAt('x', '', [{ source: 'x', url: '', key: 'kx' }])).toBe('kx'));
 });

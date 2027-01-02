@@ -9,7 +9,7 @@ import { t } from '../i18n/i18n';
 import { APP_NAME, confirmBox, ctx, escHtml, settings, toast, type Any } from '../st/st';
 import { openDrawer } from '../shell/drawers';
 import { setTidy } from '../shell/tidy';
-import { globalValue, heldByCard, inTurn, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
+import { globalValue, heldByCard, holdsApi, inTurn, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
 import { apiConnected, modelsApply } from '../tools/model';
 import { backTo, blocked, bump, deleteSaved, isSpot, liveConn, liveId, openForEdit, type Profile, profiles, profilesOn, saveLive, saveModel, settled, spot, useProfile } from './bridge';
 
@@ -62,7 +62,7 @@ export function useAsGlobal(p: Profile, o: { stay?: boolean } = {}): Promise<boo
 let moving: Promise<unknown> = Promise.resolve();
 async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promise<boolean> {
   // 换的时候可能进了一张用自己 API 的卡，所以每一步动连接以前都再看一次
-  const own = () => heldByCard('model') !== null;
+  const own = holdsApi;
   const held = own();
   const no = blocked(p.id);
   if (no && (!stay || !p.conn.source || no === 'native')) {
@@ -72,6 +72,8 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   }
   if (!held && !await leaveUnsaved()) return false;
   if (no) { await inTurn(async () => { if (!own()) { await openForEdit(p.id); editing.value = p.id; } }); return false; }
+  // 别的那份编辑到一半的，连接已经换走了
+  editing.value = '';
   const was = globalModel();
   const before = spot();
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
@@ -83,8 +85,7 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   if (ok || stay) return ok;
   // 正在进卡的，等它换完再看：连着的是卡的，不是没连上。全局已经记成新的，离开这张卡才换
   await inTurn(async () => {});
-  // 卡只绑了模型、API 跟着全局的，连着的还是没连上的这个：照常换回，卡也跟着回去
-  if (own() && liveId() !== p.id) return true;
+  if (own()) return true;
   if (was?.profile || was?.at) await setGlobal('model', was);
   await settled();
   let back = true;

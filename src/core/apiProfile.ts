@@ -173,6 +173,13 @@ export function sameConn(a: Where, b: Where): boolean {
   return viaProxy(a) || viaProxy(b) || a.key === undefined || b.key === undefined || a.key === b.key;
 }
 
+/** 一个地址和它的密钥：总是一起取。各取一处，会把一个 API 的密钥发给另一台服务器 */
+export interface Pair { source: string; url: string; key: string }
+/** 这个地址配哪把密钥：只认成对记着的，排在前面的优先。都对不上就空着，让玩家自己选 */
+export function keyAt(source: string, url: string, pairs: Pair[]): string {
+  return pairs.find((p) => p.source === source && (sameHost(p.url, url) || cleanUrl(p.url) === cleanUrl(url)))?.key ?? '';
+}
+
 /** 列表的顺序：当前的、全局的排最前，其余照酒馆存的顺序 */
 export function orderApis<T extends { id: string }>(list: T[], now: string, global: string): T[] {
   const first = [now, global].filter((id, i, a) => id && a.indexOf(id) === i).flatMap((id) => list.filter((x) => x.id === id));

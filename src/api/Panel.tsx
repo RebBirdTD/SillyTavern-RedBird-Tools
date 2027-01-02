@@ -7,7 +7,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { cleanUrl, hostOf, isLocal, OFFICIAL_URL, orderApis, PROXY_SOURCES, sameHost, validUrl, viaProxy } from '../core/apiProfile';
+import { cleanUrl, hostOf, isLocal, keyAt, OFFICIAL_URL, orderApis, type Pair, PROXY_SOURCES, validUrl, viaProxy } from '../core/apiProfile';
 import type { ModelChoice } from '../core/cards';
 import { t } from '../i18n/i18n';
 import { APP_NAME, ctx, currentCharacter, toast, settings } from '../st/st';
@@ -24,7 +24,7 @@ import { MenuHead, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { detailStack } from '../ui/views';
 import { countAll, ListBar, SidePanel, SideRow } from '../ui/SidePanel';
 import { bindCard, bindPreset, boundCards, boundPresets, ccPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
-import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, isOpen, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow } from './bridge';
+import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, isOpen, keyNow, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, savedPair, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow } from './bridge';
 
 /** 选中的：连接配置的编号；LIVE = 现在用的、没有保存过的；NEW = 新建 */
 export const LIVE = 'live', NEW = 'new';
@@ -188,7 +188,20 @@ function State() {
     : <p class="rbt-api-st wait"><i class="fa-solid fa-plug-circle-xmark" aria-hidden="true" />{t('未连接')}</p>;
 }
 
+/** 酒馆现在给这个来源用的地址 */
 const urlFor = (source: string) => (source === sourceNow() ? urlNow(source) : source === 'custom' ? '' : sitesOf(source) ? urlNow(source) : OFFICIAL_URL[source] ?? '');
+/** 酒馆现在给这个来源用的地址和密钥。没连着「自定义」时，说不准那把密钥是哪个地址的 */
+const pairNow = (source: string): Pair => ({ source, url: urlFor(source), key: source === 'custom' && source !== sourceNow() ? '' : keyNow(source) });
+/** 官方地址和它的密钥。有两个站的、自定义的没有这一对 */
+const official = (source: string): Pair[] => (OFFICIAL_URL[source] ? [{ source, url: OFFICIAL_URL[source]!, key: keyNow(source) }] : []);
+/** 打开编辑的那一份：地址和密钥都用它自己存的。没记地址的，只有一个官方地址的来源才知道是哪里 */
+function pairOf(p: Profile): Pair {
+  const source = p.conn.source;
+  const s = savedPair(p.id) ?? { source, url: '', key: '' };
+  const sole = source !== 'custom' && !sitesOf(source);
+  const url = s.url || (source === 'custom' ? '' : OFFICIAL_URL[source] ?? urlFor(source));
+  return { source, url, key: ((s.url || sole) && s.key) || (url ? keyAt(source, url, [pairNow(source), ...official(source)]) : '') };
+}
 const sourceOpts = (fresh: boolean) => sourceOptions().filter((o) => !fresh || !o.value.startsWith('api:')).map((o) => (o.value === 'custom' ? { value: o.value, label: t('自定义@@来源'), sub: t('大多数中转选这个') } : o));
 
 /**
@@ -197,36 +210,36 @@ const sourceOpts = (fresh: boolean) => sourceOptions().filter((o) => !fresh || !
  */
 function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: boolean; first?: string; onDone: (id: string) => void }) {
   followSt();
-  const start = sourceNow();
-  const live = liveConn();
-  const [source, setSource] = useState(fresh ? first : start);
-  const was = fresh ? '' : urlFor(source);
-  // 密钥配不上、还没换过去的：有两个站的来源，先摆出它存的那个站，密钥等玩家选
-  const other = !fresh && p && editing.peek() === p.id && sitesOf(source) && p.conn.url && p.conn.url !== was ? p.conn.url : '';
-  const [url, setUrl] = useState(fresh ? (first === 'custom' ? '' : urlFor(first)) : other || was);
-  const activeKey = (s: string) => (!fresh && s === start ? liveConn().key : keysOf(s).find((k) => k.active)?.id ?? '');
-  const [keyId, setKeyId] = useState((fresh && first === 'custom') || other ? '' : (!fresh && p && editing.peek() === p.id && keysOf(source).some((k) => k.id === p.conn.key) && p.conn.key) || activeKey(source));
+  const now = pairNow(sourceNow());
+  const blank: Pair = { source: 'custom', url: '', key: '' };
+  // 一开始摆出来的：新建的是空的，打开编辑的是它自己存的，别的是现在连着的
+  const [base] = useState<Pair>(() => (fresh ? (first === 'custom' ? blank : pairNow(first)) : p && editing.peek() === p.id ? pairOf(p) : now));
+  const [source, setSource] = useState(base.source);
+  const [url, setUrl] = useState(base.url);
+  const [keyId, setKeyId] = useState(base.key);
+  const keyFor = (s: string, u: string) => keyAt(s, u, [base, ...(fresh && s === 'custom' ? [] : [pairNow(s)]), ...official(s)]);
   const [newKey, setNewKey] = useState('');
   const [name, setName] = useState(p?.name ?? '');
   const [err, setErr] = useState<{ title: string; text?: string; chat?: string } | null>(null);
   const [sending, setSending] = useState(false);
 
   const keys = keysOf(source);
-  const own = ownForm(source) || (!fresh && source === start && nativeProxyOn());
-  const official = OFFICIAL_URL[source];
-  const proxied = PROXY_SOURCES.includes(source) && !!cleanUrl(url) && cleanUrl(url) !== cleanUrl(official ?? '');
+  const own = ownForm(source) || (!fresh && source === now.source && nativeProxyOn());
+  const site = OFFICIAL_URL[source];
+  const proxied = PROXY_SOURCES.includes(source) && !!cleanUrl(url) && cleanUrl(url) !== cleanUrl(site ?? '');
   const chosen = keys.find((k) => k.id === keyId);
-  const changed = fresh ? 0 : source !== start ? 1 + Number(!!newKey.trim()) : Number(cleanUrl(url) !== cleanUrl(was)) + Number(!proxied && !!keyId && keyId !== live.key) + Number(!!newKey.trim());
+  // 打开编辑的，要连着的真的是它才算存好了：密钥换过一把的，填的和现在一样也还没存进去
+  const apart = !fresh && !!p && editing.value === p.id && liveId() !== p.id;
+  const diff = source !== now.source ? 1 + Number(!!newKey.trim()) : Number(cleanUrl(url) !== cleanUrl(now.url)) + Number(!proxied && !!keyId && keyId !== now.key) + Number(!!newKey.trim());
+  const changed = fresh ? 0 : Math.max(diff, Number(apart));
   const canSave = profilesOn();
   const clear = () => setErr(null);
 
-  const changeSource = (v: string) => { clear(); setNewKey(''); setSource(v); setUrl(v === start && !fresh ? urlNow(v) : v === 'custom' ? '' : urlFor(v)); setKeyId(v === 'custom' && !(v === start && !fresh) ? '' : activeKey(v)); };
-  const changeUrl = (v: string) => {
-    clear(); setUrl(v);
-    // 换到别的服务器：原来那把密钥是给原来的地址用的，要重新选
-    if (validUrl(v)) setKeyId(!fresh && sameHost(v, was) ? activeKey(source) : source === 'custom' ? '' : activeKey(source));
-  };
-  const reset = () => { if (other) { editing.value = ''; return; } clear(); setSource(start); setUrl(urlFor(start)); setKeyId(activeKey(start)); setNewKey(''); setName(p?.name ?? ''); };
+  const show = (x: Pair) => { clear(); setNewKey(''); setSource(x.source); setUrl(x.url); setKeyId(x.key); };
+  const changeSource = (v: string) => show(!fresh && v === base.source ? base : v === 'custom' ? blank : pairNow(v));
+  // 换到别的服务器：原来那把密钥是给原来的地址用的，要重新选
+  const changeUrl = (v: string) => { clear(); setUrl(v); if (validUrl(v)) setKeyId(keyFor(source, v)); };
+  const reset = () => { if (apart) { editing.value = ''; return; } show(now); setName(p?.name ?? ''); };
   const commitName = () => {
     if (!p || name.trim() === p.name) return;
     if (!name.trim()) { setName(p.name); return; }
@@ -271,12 +284,12 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       <Row k={t('来源')}><Select title={t('来源')} value={source} disabled={busy} onChange={changeSource} options={sourceOpts(fresh)} /></Row>
       {own ? <div class="rbt-api-own-note"><p>{t('这个来源的地址和密钥，要在酒馆的原版界面里填写。')}</p>{p?.gone && <p class="rbt-danger">{t('保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。')}</p>}<Btn onClick={() => void openNative(p)}>{t('打开原版界面')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div> : <>
         <Row k={t('地址')}>
-          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => { clear(); setUrl(v); setKeyId(v === urlNow(source) ? activeKey(source) : ''); setNewKey(''); }} options={Object.values(sitesOf(source)!).map((u) => ({ value: u, label: u }))} />
-            : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={official ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
-          {proxied && official && <small class="rbt-api-note"><LinkBtn onClick={() => { setUrl(official); setKeyId(activeKey(source)); setNewKey(''); }}>{t('恢复官方地址')}</LinkBtn></small>}
+          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => show({ source, url: v, key: keyFor(source, v) })} options={Object.values(sitesOf(source)!).map((u) => ({ value: u, label: u }))} />
+            : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={site ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
+          {proxied && site && <small class="rbt-api-note"><LinkBtn onClick={() => show({ source, url: site, key: keyFor(source, site) })}>{t('恢复官方地址')}</LinkBtn></small>}
         </Row>
-        {/* 在「管理」里加的密钥会马上启用，用到酒馆现在填着的地址上：这里的地址改了、还没连接时不放 */}
-        <Row k={t('密钥')} end={keys.length && !proxied && cleanUrl(url) === cleanUrl(urlFor(source)) ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
+        {/* 在「管理」里加的密钥会马上启用，用到酒馆现在连着的地址上：这里填的是别的地址时不放 */}
+        <Row k={t('密钥')} end={keys.length && !proxied && source === now.source && cleanUrl(url) === cleanUrl(now.url) ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
           {keys.length && !proxied ? <KeyPick keys={keys} keyId={keyId} newKey={newKey} onPick={(id) => { clear(); setKeyId(id); setNewKey(''); }} onNew={(v) => { clear(); setNewKey(v); setKeyId(''); }} />
             : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => { clear(); setNewKey(e.currentTarget.value); }} />}
         </Row>

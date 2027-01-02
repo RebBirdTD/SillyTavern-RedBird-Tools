@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import type { ModelChoice } from '../core/cards';
-import { canProxy, cleanUrl, ENDPOINTS, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_NATIVE, PROXY_SOURCES, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, whereSaved, type LiveConn, type ProxyPreset, type SavedConn, type Where } from '../core/apiProfile';
+import { canProxy, cleanUrl, ENDPOINTS, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_NATIVE, PROXY_SOURCES, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, whereSaved, type LiveConn, type Pair, type ProxyPreset, type SavedConn, type Where } from '../core/apiProfile';
 import { t } from '../i18n/i18n';
 import { APP_NAME, confirmBox, ctx, loaded, runSlash, saveSettings, settings, slashQuote, stModule, toast, type Any } from '../st/st';
 import { apiConnected, connState, currentModel, modelName, sameModel, setModel, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
@@ -91,7 +91,7 @@ export function keysOf(source: string): KeyItem[] {
 /** 1.20 起「自定义」可以给这一个连接单独指定密钥，不跟着「当前启用的那把」走 */
 const bound = (): Any => oai().custom_provider_state?.active ?? null;
 /** 现在实际会用哪把密钥 */
-function keyNow(source: string): string {
+export function keyNow(source: string): string {
   const b = source === 'custom' ? bound() : null;
   if (b) return String(b.credential?.id ?? '');
   return keysOf(source).find((x) => x.active)?.id ?? '';
@@ -758,7 +758,13 @@ function whereOf(m: ModelChoice): Where {
 }
 const whereIs = (p: Any): Where => whereSaved(savedConn(p, ctx().CONNECT_API_MAP), proxyList());
 /** 来源和地址已经是这一份的了（密钥可能还没选对：打开来编辑的）。代理预设删掉了的，不知道它的地址，不算 */
-export const isOpen = (id: string): boolean => { const p = rawOf(id); if (!p) return false; const w = whereIs(p); return !!w.source && !(viaProxy(w) && !w.url) && sameConn({ source: w.source, url: w.url }, liveConn()); };
+export const isOpen = (id: string): boolean => { const p = rawOf(id); if (!p || ctx().mainApi !== 'openai') return false; const w = whereIs(p); return !!w.source && !(viaProxy(w) && !w.url) && sameConn({ source: w.source, url: w.url }, liveConn()); };
+/** 这一份自己存着的地址和密钥。没记的、密钥已经删掉的是空的 */
+export function savedPair(id: string): Pair | null {
+  const p = rawOf(id);
+  const w = p && whereIs(p);
+  return w?.source ? { source: w.source, url: w.url ?? '', key: keysOf(w.source).some((k) => k.id === w.key) ? w.key! : '' } : null;
+}
 /** 记着的那份配置已经删掉，也没记下地址：「自定义」就不知道是哪里了 */
 const lost = (m: ModelChoice): boolean => !!m.profile && !m.at && m.source === 'custom' && !rawOf(m.profile);
 /** 现在连着的就是这一个 */
