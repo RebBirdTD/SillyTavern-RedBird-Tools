@@ -54,7 +54,9 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
   // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥、模型还留着，酒馆不用它们
   if (snap?.excluded === true) return { source, url: undefined, model: undefined, key: undefined };
-  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key), proxy: str(p?.proxy) };
+  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
+    // 酒馆存配置时，不管什么来源都记下当时选着的代理；用不上代理的来源不能算
+    proxy: PROXY_SOURCES.includes(source) ? str(p?.proxy) : undefined };
 }
 
 /** 走酒馆「代理」的：密钥在代理里，不看存着的密钥 */

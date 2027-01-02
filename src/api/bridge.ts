@@ -222,8 +222,10 @@ export function blocked(id: string): '' | 'gone' | 'unknown' | 'nourl' | 'nosour
   const headers = (() => { try { return !!JSON.parse(p['additional-parameters'] || '{}').include_headers; } catch { return false; } })();
   if (!p.api && (p['api-url'] || p['secret-id'] || headers)) return 'nosource';
   const at = addressNow(p, c);
+  // Z.AI 也会走现在填着的代理：没记代理时，站点对也可能发到别处
+  if (headers && c.source === 'zai' && !p.proxy && oai().reverse_proxy) return 'nourl';
   const moves = c.source === 'custom' || !!SITES[c.source] || PROXY_SOURCES.includes(c.source);
-  // 记着的代理已经删掉的也算：酒馆会改连官方地址
+  // 记着的代理已经删掉的也算：说不清会连到哪里
   if ((headers || (c.proxy && c.proxy !== 'None')) && moves && !p['custom-connection']?.excluded && !whereIs(p).url) return 'nourl';
   if (at === undefined || p['custom-connection']?.settings) return '';
   const have: Any[] = c.source ? keysOf(c.source) : secrets()[`api_key_${tgType(p)}`] ?? [];
@@ -348,7 +350,7 @@ async function apartFrom<T>(p: Any, job: () => Promise<T>): Promise<T> {
 }
 
 /** 换到一份配置（空 = 不使用配置，现在的设置不变）。返回换成没有：换不成时酒馆自己会说明原因 */
-export async function useProfile(id: string, { apiOnly = false } = {}): Promise<boolean> {
+export async function useProfile(id: string, { apiOnly = false, quiet = false } = {}): Promise<boolean> {
   const sel = $id<HTMLSelectElement>('connection_profiles');
   // 上一次还没换完：等它，不能丢掉这一次
   for (let i = 0; switching.value && i < 600; i++) await wait(100);
@@ -363,7 +365,7 @@ export async function useProfile(id: string, { apiOnly = false } = {}): Promise<
     return await apartFrom(apiOnly ? rawOf(id) : null, () => withoutModelGuard(async () => {
       const p = rawOf(id);
       const c = p && savedConn(p, ctx().CONNECT_API_MAP);
-      const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? (PROXY_SOURCES.includes(c.source) ? urlNow(c.source) : ''), { legacy: true, quiet: !!p['additional-parameters'] }) : null;
+      const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? (PROXY_SOURCES.includes(c.source) ? urlNow(c.source) : ''), { legacy: true, quiet: quiet || !!p['additional-parameters'] }) : null;
       // 配不成对（密钥已经没了、网断了）：地址还没换，不接着换
       try { await pairFirst(p); } catch (e) { console.warn('[RedBird] the key could not be selected', e); undo?.(); return false; }
       sel.value = id;
@@ -550,8 +552,9 @@ async function putOn(d: Draft): Promise<void> {
     flush();
   } else if (SITES[d.source] || proxied) {
     const had = extras(d.source).include_headers;
-    swapHeaders(d.source, url || OFFICIAL_URL[d.source]);
-    if (!d.fresh && !d.extra && had && !extras(d.source).include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
+    const known = !!headerHome(d.source);
+    swapHeaders(d.source, url || OFFICIAL_URL[d.source], { quiet: !!d.extra });
+    if (known && !d.fresh && !d.extra && had && !extras(d.source).include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
     if (SITES[d.source]) putSite(d.source, d.url);
     // Z.AI 在酒馆里也能走代理：表单里选的是官方的站，留着别的 API 的代理会把消息发到那边
     if (proxied || d.source === 'zai') auto = setProxy(relayed ? { url, password: d.newKey.trim() || proxyPass(url) } : null);
@@ -577,7 +580,7 @@ export type Spot = { id: string; conn: LiveConn; main: string; on: boolean; mode
 const textNow = (): string => { const s = ctx().textCompletionSettings ?? {}; return [s.type, s.server_urls?.[s.type], (secrets()[`api_key_${s.type}`] ?? []).find((k: Any) => k.active)?.id].join('|'); };
 export const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')), text: textNow() });
 /** 现在连着的还是（又是）那时候的那个 */
-export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn(was.conn, liveConn()) : liveId() === was.id && textNow() === was.text) && (!was.on || apiConnected());
+export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn(was.conn, liveConn()) : liveId() === was.id && (was.main !== 'textgenerationwebui' || textNow() === was.text)) && (!was.on || apiConnected());
 export async function backTo(was: Spot): Promise<void> {
   if (was.main !== 'openai' && ctx().mainApi !== 'openai' && was.id) {
     await useProfile(was.id, { apiOnly: true }); // 从一个文本补全换到另一个：地址和密钥也换过了，要整份换回
@@ -587,7 +590,7 @@ export async function backTo(was: Spot): Promise<void> {
     await wait(100);
     if (!apiConnected()) reconnect();
     for (let i = 0; !apiConnected() && i < 100; i++) await wait(100);
-  } else if (was.id && await useProfile(was.id, { apiOnly: true }) && sameConn(was.conn, liveConn())) { // 有的配置没记地址，套用了也没换回来
+  } else if (was.id && await useProfile(was.id, { apiOnly: true, quiet: true }) && sameConn(was.conn, liveConn())) { // 有的配置没记地址，套用了也没换回来
     setExtras(was.extra, was.conn.source); // 存着的可能不是刚才在用的那几项
   } else {
     await connect({ source: was.conn.source, url: was.conn.url, keyId: was.conn.key, newKey: '', model: was.conn.source === 'custom' ? was.conn.model : undefined, extra: was.extra, fresh: true });
@@ -624,7 +627,7 @@ let trying = 0;
  * sent = 用它发了消息：有的中转读不到模型列表，酒馆一直显示没验证，也算在用。
  */
 function claimTried(sent = false): void {
-  if (!tried || trying || !apiConnected() || (!sent && connState().unchecked)) return;
+  if (!tried || trying || (!sent && (!apiConnected() || connState().unchecked))) return;
   const c = liveConn();
   if (tried.ids.includes(c.key) || tried.proxies.includes(c.proxy)) tried = null;
 }

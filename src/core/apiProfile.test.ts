@@ -81,3 +81,13 @@ describe('是不是同一个 API、列表顺序、不重名', () => {
     expect(freeName('甲', ['甲', '甲 (2)'])).toBe('甲 (3)');
   });
 });
+
+describe('用不上代理的来源', () => {
+  // 酒馆存配置时，不管什么来源都记下当时选着的代理
+  const map = Object.fromEntries(['custom', 'openrouter', 'claude'].map((x) => [x, { selected: 'openai', source: x }]));
+  it('不看配置里记着的代理', () => {
+    expect(savedConn({ mode: 'cc', api: 'openrouter', proxy: 'relay', 'secret-id': 'k1' }, map)).toMatchObject({ key: 'k1', proxy: undefined });
+    expect(savedConn({ mode: 'cc', api: 'custom', 'api-url': 'https://a.example/v1', proxy: 'relay', 'secret-id': 'k1' }, map)).toMatchObject({ url: 'https://a.example/v1', key: 'k1', proxy: undefined });
+    expect(savedConn({ mode: 'cc', api: 'claude', proxy: 'relay' }, map).proxy).toBe('relay');
+  });
+});
