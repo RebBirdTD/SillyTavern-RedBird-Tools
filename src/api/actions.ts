@@ -71,7 +71,7 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
     return false;
   }
   if (!held && !await leaveUnsaved()) return false;
-  if (no) { await inTurn(() => openForEdit(p.id)); editing.value = p.id; return false; }
+  if (no) { await inTurn(async () => { if (held || !own()) { await openForEdit(p.id); editing.value = p.id; } }); return false; }
   const was = globalModel();
   const before = spot();
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
@@ -86,8 +86,9 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   if (own()) return true;
   if (was?.profile || was?.at) await setGlobal('model', was);
   await settled();
-  await inTurn(async () => { if (!own() && !isSpot(before)) await backTo(before); });
-  toast('error', isSpot(before) ? t('没有连上「{name}」，已换回原来的 API。', { name: p.name }) : t('没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。', { name: p.name }), APP_NAME);
+  let back = true;
+  await inTurn(async () => { if (own()) return; if (!isSpot(before)) await backTo(before); back = isSpot(before); });
+  toast('error', back ? t('没有连上「{name}」，已换回原来的 API。', { name: p.name }) : t('没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。', { name: p.name }), APP_NAME);
   return false;
 }
 

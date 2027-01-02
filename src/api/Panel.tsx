@@ -273,7 +273,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
             : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={official ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
           {proxied && official && <small class="rbt-api-note"><LinkBtn onClick={() => { setUrl(official); setKeyId(activeKey(source)); setNewKey(''); }}>{t('恢复官方地址')}</LinkBtn></small>}
         </Row>
-        <Row k={t('密钥')} end={keys.length && !proxied ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
+        <Row k={t('密钥')} end={keys.length && !proxied && !other ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
           {keys.length && !proxied ? <KeyPick keys={keys} keyId={keyId} newKey={newKey} onPick={(id) => { clear(); setKeyId(id); setNewKey(''); }} onNew={(v) => { clear(); setNewKey(v); setKeyId(''); }} />
             : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => { clear(); setNewKey(e.currentTarget.value); }} />}
         </Row>
@@ -438,7 +438,9 @@ function Detail({ id, onCard, onGone }: { id: string; onCard: (avatar: string) =
   const [rev, setRev] = useState(0);
   const p = profiles().find((x) => x.id === id);
   const now = liveId();
-  const live = id === LIVE || now === id || (!!editing.value && editing.value === id);
+  const edit = !!editing.value && editing.value === id;
+  // 打开编辑的，要来源和地址真的换过去了才算连着：没换的，测试、附加参数会用到另一个 API 上
+  const live = id === LIVE || now === id || (edit && isOpen(id));
   const glob = globalApi();
   const isGlobal = p ? glob === p.id : !glob && heldByCard('model') === null;
   const chat = p ? !!p.conn.source : modelsApply();
@@ -463,7 +465,7 @@ function Detail({ id, onCard, onGone }: { id: string; onCard: (avatar: string) =
         {live && on && !wait && connState().unchecked && <small class="rbt-api-note">{source === 'custom' ? t('没有读到模型列表。发送测试消息可以验证地址和密钥，会产生一次请求，可能收费。') : t('发送测试消息可以验证密钥。会产生一次请求，可能收费。')}</small>}
       </div>
       {!profilesOn() && <p class="rbt-api-none">{t('酒馆自带的「连接配置」插件已停用，API 不能保存。')}</p>}
-      {live ? <Form key={`${id}:${rev}`} p={p} fresh={false} onDone={done} /> : p && <Saved key={p.id} p={p} />}
+      {live || edit ? <Form key={`${id}:${rev}`} p={p} fresh={false} onDone={done} /> : p && <Saved key={p.id} p={p} />}
       {chat && !ownForm(source) && <section class="rbt-pe-card rbt-api-form"><h4>{t('模型')}</h4>
         <Row k={t('使用的模型')}><ModelSelect value={model} list={modelsFor(source, live && now === (p?.id ?? ''))} disabled={wait} onPick={(m) => setDefaultModel(p?.id ?? '', m)} /></Row></section>}
       {p ? <Scope p={p} onCard={onCard} /> : profilesOn() && <section class="rbt-pe-card"><h4>{t('使用范围')}</h4><div class="rbt-pe-hint">{t('保存后，可以绑定角色卡和预设。')}</div></section>}
