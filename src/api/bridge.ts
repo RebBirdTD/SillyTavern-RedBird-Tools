@@ -85,8 +85,11 @@ function keyField(source: string): { key: string } | null {
 const tailOf = (masked: unknown) => { const m = /[^*•]{1,4}$/.exec(String(masked ?? '')); return m && /[*•]/.test(String(masked)) ? m[0] : ''; };
 export function keysOf(source: string): KeyItem[] {
   const k = keyField(source)?.key;
-  const list = k ? secrets()[k] : null;
-  return Array.isArray(list) ? list.map((x: Any) => ({ id: String(x.id), label: String(x.label ?? ''), tail: tailOf(x.value), active: !!x.active })) : [];
+  const list: Any[] = (k && Array.isArray(secrets()[k]) ? secrets()[k] : []);
+  // 1.20 的「自定义」可以用别的来源的密钥：正用着的那把也列出来
+  const id = source === 'custom' ? bound()?.credential?.id : undefined;
+  const other = id && !list.some((x) => x.id === id) ? Object.values(secrets()).flatMap((l: Any) => (Array.isArray(l) ? l : [])).filter((x: Any) => x?.id === id) : [];
+  return [...list, ...other].map((x: Any) => ({ id: String(x.id), label: String(x.label ?? ''), tail: tailOf(x.value), active: !!x.active && !other.includes(x) }));
 }
 /** 1.20 起「自定义」可以给这一个连接单独指定密钥，不跟着「当前启用的那把」走 */
 const bound = (): Any => oai().custom_provider_state?.active ?? null;
@@ -96,6 +99,22 @@ export function keyNow(source: string): string {
   if (b) return String(b.credential?.id ?? '');
   return keysOf(source).find((x) => x.active)?.id ?? '';
 }
+/**
+ * 删掉正用着的那把密钥，酒馆会自动启用剩下的第一把，可能是别的服务器的：没有人选过它配现在这个地址。
+ * 连上了、或者又换了一把，就不算了。只有一个官方地址的来源，哪把都是给它的，不用管。
+ */
+let lastKey = { source: '', id: '' };
+let stray = '';
+function noteKey(): void {
+  const source = ctx().mainApi === 'openai' ? String(oai().chat_completion_source ?? '') : '';
+  const id = source === 'custom' || sitesOf(source) ? keyNow(source) : '';
+  if (apiConnected()) stray = '';
+  else if (lastKey.source === source && lastKey.id && id !== lastKey.id && !keysOf(source).some((k) => k.id === lastKey.id)) stray = id;
+  else if (id !== stray) stray = '';
+  lastKey = { source, id };
+}
+/** 现在启用着的密钥，是酒馆自动换上的 */
+export const keyStray = (source: string): boolean => !!stray && keyNow(source) === stray;
 /** 记下来的密钥。只有 1.20 的「自定义」能选「不用密钥」，别的来源存过密钥就回不到没有密钥，空的只能当没记 */
 const keyOf = (source: string, key: string | undefined): string | undefined => key || (source === 'custom' && bound() ? '' : undefined);
 export function manageKeys(source: string): void {
@@ -534,12 +553,13 @@ function setExtras(x: Record<string, string>, source = 'custom'): void {
  * 顺序不能变：酒馆换来源、换代理时会马上自己重连，所以密钥和地址要先都换好，
  * 中间不能有「新地址 + 旧密钥」或「旧地址 + 新密钥」的一刻，不然会把一个站的密钥发给另一个站。
  */
-export async function connect(d: Draft): Promise<void> {
+export async function connect(d: Draft, wrote?: (key: string) => void): Promise<void> {
   trying++;
-  try { await putOn(d); } finally { trying--; }
+  try { await putOn(d, wrote); } finally { trying--; }
   bump();
 }
-async function putOn(d: Draft): Promise<void> {
+/** wrote：新填的密钥存进酒馆了，它的编号 */
+async function putOn(d: Draft, wrote?: (key: string) => void): Promise<void> {
   const field = keyField(d.source);
   if (!field) return;
   lastFailed.value = false;
@@ -557,6 +577,7 @@ async function putOn(d: Draft): Promise<void> {
       const made = await secretsMod?.writeSecret?.(field.key, d.newKey.trim(), keyName(d.source, url), { activate: !b });
       if (!made) throw new Error('secret');
       id = String(made);
+      wrote?.(id);
     } else if (id && !b) {
       await quietRotate(field.key, id);
     } else if (!id && !b && d.source === 'custom') await noKey();
@@ -697,12 +718,12 @@ async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: stri
   keepRelay(); // 要在数代理预设以前：它存下的不是这次试出来的
   const was = spot();
   const key = keyField(d.source)?.key;
-  const had = new Set(keysOf(d.source).map((k) => k.id));
+  const ids: string[] = []; // 只清这次自己存进去的：连接的几秒里，别处也可能加了密钥
   const hadProxy = new Set((loaded.openai?.proxies ?? []).map((x: Any) => x.name));
   const old = aside(d.source);
   let why = '';
   let ok = false;
-  try { await connect(d); ok = await settled(); } catch (e) { console.warn('[RedBird] could not connect', e); why = nativeError(); }
+  try { await connect(d, (id) => ids.push(id)); ok = await settled(); } catch (e) { console.warn('[RedBird] could not connect', e); why = nativeError(); }
   // 「自定义」连不上时，酒馆也说能用，只是没读到模型列表。有的 API 本来就不给列表，分不出来，问玩家
   if (ok && d.source === 'custom' && (connState().unchecked || !stModelList('custom').length)) {
     ok = !!await confirmBox(t('没有读到模型列表'), t('无法确认地址和密钥是否正确。仍然使用这个 API 吗？'), null, t('仍然使用'));
@@ -726,7 +747,7 @@ async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: stri
     return { ok, back: '', why };
   }
   why ||= nativeError();
-  const made: Tried = { old, key, ids: d.newKey.trim() ? keysOf(d.source).filter((k) => !had.has(k.id)).map((k) => k.id) : [], proxies: (loaded.openai?.proxies ?? []).map((x: Any) => String(x.name)).filter((n: string) => !hadProxy.has(n)) };
+  const made: Tried = { old, key, ids, proxies: (loaded.openai?.proxies ?? []).map((x: Any) => String(x.name)).filter((n: string) => !hadProxy.has(n)) };
   if (!was.on) {
     // 上一次留下的先清掉，这一次的留着
     if (tried) { if (tried.old?.source === d.source) made.old = tried.old; await dropLast(tried, d.source); }
@@ -833,15 +854,27 @@ async function goTo(m: ModelChoice): Promise<boolean> {
 /**
  * 密钥删掉了、没记密钥的那一份：酒馆换不过去。把它的来源和地址摆出来，让玩家在表单里重新选密钥，这时不连接。
  */
+/** 这一份自己存着的附加参数。没存的是 undefined */
+function savedExtras(p: Any, w: Where): Record<string, string> | undefined {
+  // 代理已经删掉，只能换到官方：给那台服务器的请求头不能带过去
+  if (w.proxy && w.proxy !== 'None' && !w.url) return undefined;
+  const set = p['custom-connection']?.settings;
+  if (set) return Object.fromEntries(EXTRAS.map((k) => [k, String(set[k] ?? '')]));
+  // 别的来源的附加参数，酒馆存成一段 JSON
+  if (w.source !== 'custom' && p['additional-parameters']) try { return JSON.parse(p['additional-parameters']); } catch { /* 读不出来就不带 */ }
+  return undefined;
+}
 export async function openForEdit(id: string): Promise<void> {
   const p = rawOf(id);
   if (!p) return;
   const c = savedConn(p, ctx().CONNECT_API_MAP);
   if (!c.source) return; // 文本补全：选中了它，「更新」会把现在的连接存进去
   dropTyped(keyField(c.source)?.key);
+  const own = savedExtras(p, whereIs(p));
   if (c.source === 'custom') {
     if (!bound()) await noKey();
     swapHeaders('custom', c.url ?? '');
+    if (own) setExtras(own);
     put('#custom_api_url_text', c.url ?? '', 'input');
     flush();
   }
@@ -849,7 +882,7 @@ export async function openForEdit(id: string): Promise<void> {
   try {
     // 换过去会马上连：代理、地区、请求头先换成它的。说不准是哪里的，摆出官方地址让玩家填
     // 两个站密钥不通用的（不走代理的），站不换：启用着的密钥会发到另一个站。表单会摆出它存的站，选好密钥再一起换
-    if (c.source !== 'custom' && (canProxy(c.source) || !sitesOf(c.source))) { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy }); }
+    if (c.source !== 'custom' && (canProxy(c.source) || !sitesOf(c.source))) { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy, quiet: !!own }); if (own) setExtras(own, c.source); }
     if (sourceNow() !== c.source) useSource(c.source);
   } finally { trying--; }
   store().selectedProfile = id;
@@ -862,11 +895,7 @@ export async function openForEdit(id: string): Promise<void> {
 function unlink(p: Any): void {
   const w = whereIs(p);
   if (!w.source) return;
-  const set = p['custom-connection']?.settings;
-  let x = set && Object.fromEntries(EXTRAS.map((k) => [k, String(set[k] ?? '')]));
-  // 别的来源的附加参数，酒馆存成一段 JSON
-  if (!x && w.source !== 'custom' && p['additional-parameters']) try { x = JSON.parse(p['additional-parameters']); } catch { /* 读不出来就不带 */ }
-  if (w.proxy && w.proxy !== 'None' && !w.url) x = undefined; // 代理已经删掉，只能换到官方：给那台服务器的请求头不能带过去
+  const x = savedExtras(p, w);
   const swap = (m: Any) => (m?.profile === p.id ? { ...m, profile: null, at: { url: w.url ?? OFFICIAL_URL[w.source] ?? '', key: w.key ?? '', ...(w.proxy ? { proxy: w.proxy } : {}), ...(x ? { x } : {}) } } : m);
   const s = settings();
   const it = s.baseline?.items.model;
@@ -952,7 +981,7 @@ export const nativeError = (): string => (oai().chat_completion_source === 'cust
 
 export const bump = (): void => {
   claimTried();
-  if (!switching.peek() && !trying) noteHome();
+  if (!switching.peek() && !trying) { noteHome(); noteKey(); }
   apiTick.value = apiTick.peek() + 1;
 };
 

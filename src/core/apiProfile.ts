@@ -60,6 +60,9 @@ export const ENDPOINTS: Record<string, Endpoint> = {
     name: (u) => { const m = /^https:\/\/(?:([a-z0-9-]+)-)?aiplatform\.googleapis\.com$/.exec(cleanUrl(u)); return m ? m[1] ?? 'global' : undefined; } },
 };
 
+/** 这个地址不用密钥：酒馆不会把存着的密钥带过去 */
+export const keyless = (source: string, url: string): boolean => source === 'pollinations' && ENDPOINTS.pollinations.name(url) === 'anonymous';
+
 export interface SavedConn { /** 聊天补全的来源；别的 API 类型是空的 */ source: string; url?: string; model?: string; key?: string; proxy?: string }
 
 const str0 = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);

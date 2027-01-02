@@ -7,13 +7,13 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { cleanUrl, hostOf, isLocal, keyAt, OFFICIAL_URL, orderApis, type Pair, PROXY_SOURCES, sameHost, validUrl, viaProxy } from '../core/apiProfile';
+import { cleanUrl, ENDPOINTS, hostOf, isLocal, keyAt, keyless, OFFICIAL_URL, orderApis, type Pair, PROXY_SOURCES, sameHost, validUrl, viaProxy } from '../core/apiProfile';
 import type { ModelChoice } from '../core/cards';
 import { t } from '../i18n/i18n';
 import { APP_NAME, ctx, currentCharacter, toast, settings } from '../st/st';
 import { allCharacters, archiveVersion, thumbnailUrl } from '../tools/cards/cards';
 import { envReport } from '../tools/env/env';
-import { heldByCard, inTurn, modelHolder } from '../tools/env/setup';
+import { heldByCard, holdsOther, inTurn, modelHolder } from '../tools/env/setup';
 import { activeConnection, apiConnected, connState, currentModel, modelLabel, modelsApply, presetBindsConnection, sameModel, setModel, SOURCE_LABEL, stModelList, withoutModelGuard } from '../tools/model';
 import { Btn, LinkBtn } from '../ui/Btn';
 import { CheckRow, Empty, GlobalTag, ManageBar, ManageBtn, NavRow, NowTag, pickState, Tag } from '../ui/common';
@@ -24,7 +24,7 @@ import { MenuHead, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { detailStack } from '../ui/views';
 import { countAll, ListBar, SidePanel, SideRow } from '../ui/SidePanel';
 import { bindCard, bindPreset, boundCards, boundPresets, ccPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
-import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, isOpen, keyNow, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, savedPair, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow } from './bridge';
+import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, isOpen, keyNow, keysOf, keyStray, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, savedPair, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow } from './bridge';
 
 /** 选中的：连接配置的编号；LIVE = 现在用的、没有保存过的；NEW = 新建 */
 export const LIVE = 'live', NEW = 'new';
@@ -33,7 +33,9 @@ export const apiSel = signal('');
 export const apiDetail = signal(false);
 /** 第一次用、正在填：连接一开始就不算「什么都没设置过」了，页面不能跟着换掉，填的会丢 */
 const filling = signal(false);
-export function openApi(id: string): void { apiSel.value = id; apiDetail.value = true; }
+/** 正在提交的是哪一页：连接时会试着换地址、换密钥，「现在是哪个」会变几次，这时页面不能跟着换，填的会丢 */
+const sent = signal('');
+export function openApi(id: string): void { sent.value = ''; apiSel.value = id; apiDetail.value = true; }
 
 /** 读酒馆数据的组件都要先叫它：没读到信号的组件，父级重画时会被跳过 */
 const followSt = () => { void apiTick.value; void archiveVersion.value; void envReport.value; void switching.value; };
@@ -189,9 +191,9 @@ function State() {
 }
 
 /** 酒馆现在给这个来源用的地址 */
-const urlFor = (source: string) => (source === sourceNow() ? urlNow(source) : source === 'custom' ? '' : sitesOf(source) ? urlNow(source) : OFFICIAL_URL[source] ?? '');
-/** 酒馆现在给这个来源用的地址和密钥。没连着「自定义」时，说不准那把密钥是哪个地址的 */
-const pairNow = (source: string): Pair => ({ source, url: urlFor(source), key: source === 'custom' && source !== sourceNow() ? '' : keyNow(source) });
+const urlFor = (source: string) => (source === sourceNow() ? urlNow(source) : source === 'custom' ? '' : ENDPOINTS[source] ? urlNow(source) : OFFICIAL_URL[source] ?? '');
+/** 酒馆现在给这个来源用的地址和密钥。没连着「自定义」时，说不准那把密钥是哪个地址的；酒馆自动换上的那把也是 */
+const pairNow = (source: string): Pair => ({ source, url: urlFor(source), key: (source === 'custom' && source !== sourceNow()) || keyStray(source) ? '' : keyNow(source) });
 /** 官方地址和它的密钥。有两个站的、自定义的没有这一对 */
 const official = (source: string): Pair | undefined => (OFFICIAL_URL[source] ? { source, url: OFFICIAL_URL[source]!, key: keyNow(source) } : undefined);
 /** 选了一种来源，还什么都没填：官方的是官方地址，就算现在这个来源正走着代理 */
@@ -206,22 +208,25 @@ function pairOf(p: Profile): Pair {
 }
 const sourceOpts = (fresh: boolean) => sourceOptions().filter((o) => !fresh || !o.value.startsWith('api:')).map((o) => (o.value === 'custom' ? { value: o.value, label: t('自定义@@来源'), sub: t('大多数中转选这个') } : o));
 
+/** 表单里填着的。from：上一个填完整的地址，看是不是换了服务器 */
+interface Filled { source: string; url: string; from: string; key: KeyDraft }
+const filled = (x: Pair): Filled => ({ source: x.source, url: x.url, from: x.url, key: { id: x.key, typed: null } });
+
 /**
  * 备注名、来源、地址、密钥。新建和改现在用的是同一张表。
  * 填的先留在这里，连上了才算数；没连上就换回原来的 API，填的还在，接着改。
  */
-function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: boolean; first?: string; onDone: (id: string) => void }) {
+function Form({ p, fresh, first = 'custom', onDirty, onDone }: { p?: Profile; fresh: boolean; first?: string; /** 填的和正连着的不是同一组 */ onDirty?: (v: boolean) => void; onDone: (id: string) => void }) {
   followSt();
   const now = pairNow(sourceNow());
-  // 一开始摆出来的：新建的是空的，打开编辑、还没换过去的是它自己存的，别的是现在连着的
-  const [base] = useState<Pair>(() => (fresh ? startOf(first) : p?.conn.source && editing.peek() === p.id && liveId() !== p.id ? pairOf(p) : now));
-  const [source, setSource] = useState(base.source);
-  const [url, setUrl] = useState(base.url);
-  // 密钥：选着存好的一把（id），或者正在手填（typed，null = 没在填）。只有一个，看到的是哪个，发出去的就是哪个
-  const [key, setKey] = useState<KeyDraft>({ id: base.key, typed: null });
-  // 上一个填完整的地址：看是不是换了服务器
-  const [from, setFrom] = useState(base.url);
-  const keyFor = (s: string, u: string) => keyAt(s, u, [base, fresh && s === 'custom' ? undefined : pairNow(s), official(s)]);
+  // 打开编辑的，要连着的真的是它才算存好了：密钥换过一把的，填的和现在一样也还没存进去
+  const apart = !fresh && !!p && editing.value === p.id && liveId() !== p.id;
+  // 没动过时摆出来的，跟着酒馆变：新建的是空的，打开编辑、地址还没换过去的是它自己存的，别的是现在用着的
+  const start = fresh ? startOf(first) : apart && p!.conn.source && !isOpen(p!.id) ? pairOf(p!) : now;
+  // 动过的。null = 没动过
+  const [mine, setMine] = useState<Filled | null>(null);
+  const { source, url, key, from } = mine ?? filled(start);
+  const keyFor = (s: string, u: string) => keyAt(s, u, [start, fresh && s === 'custom' ? undefined : pairNow(s), official(s)]);
   const [name, setName] = useState(p?.name ?? '');
   const [err, setErr] = useState<{ title: string; text?: string; chat?: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -231,29 +236,32 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   const site = OFFICIAL_URL[source];
   const relay = (u: string) => PROXY_SOURCES.includes(source) && !!cleanUrl(u) && cleanUrl(u) !== cleanUrl(site ?? '');
   const proxied = relay(url);
+  const noKeyHere = keyless(source, url);
   const newKey = key.typed?.trim() ?? '';
-  const chosen = proxied || key.typed !== null ? undefined : keys.find((k) => k.id === key.id);
-  // 打开编辑的，要连着的真的是它才算存好了：密钥换过一把的，填的和现在一样也还没存进去
-  const apart = !fresh && !!p && editing.value === p.id && liveId() !== p.id;
-  const diff = source !== now.source ? 1 + Number(!!newKey) : Number(cleanUrl(url) !== cleanUrl(now.url)) + Number(!!chosen && chosen.id !== now.key) + Number(!!newKey);
+  const chosen = proxied || noKeyHere || key.typed !== null ? undefined : keys.find((k) => k.id === key.id);
+  // 密钥框里空着、而酒馆正用着一把，也是不一样
+  const keyDiff = proxied || noKeyHere ? !!newKey : !!newKey || (chosen?.id ?? '') !== keyNow(source);
+  const diff = source !== now.source ? 1 + Number(!!newKey) : Number(cleanUrl(url) !== cleanUrl(now.url)) + Number(keyDiff);
   const changed = fresh ? 0 : Math.max(diff, Number(apart));
+  const dirty = changed > 0;
+  useEffect(() => { onDirty?.(dirty); return () => onDirty?.(false); }, [dirty]);
+  // 离开时连着的就是它：没有改到一半的
+  useEffect(() => () => { if (p && editing.peek() === p.id && liveId() === p.id) editing.value = ''; }, []);
   const canSave = profilesOn();
   const clear = () => setErr(null);
 
-  const type = (k: KeyDraft) => { clear(); setKey(k); };
-  const show = (x: Pair) => { type({ id: x.key, typed: null }); setSource(x.source); setUrl(x.url); setFrom(x.url); };
-  const changeSource = (v: string) => show(!fresh && v === base.source ? base : startOf(v));
+  const edit = (x: Filled | null) => { clear(); setMine(x); };
+  const type = (k: KeyDraft) => edit({ source, url, from, key: k });
+  const changeSource = (v: string) => edit(filled(!fresh && v === start.source ? start : startOf(v)));
   const changeUrl = (v: string) => {
-    clear(); setUrl(v);
     const to = v.trim() || site || ''; // 官方来源的地址删空了，连的是官方
-    if (!validUrl(to) || sameHost(to, from)) return;
-    setFrom(to);
+    if (!validUrl(to) || sameHost(to, from)) { edit({ source, url: v, from, key }); return; }
     // 换了服务器：选着的那把是给原来的地址用的，换成和新地址成对的，没有就空着。手填的留着（多半是在改填错的地址）；
     // 但在官方和代理之间换时也清掉，两边的密钥不是一回事
     const id = keyFor(source, to);
-    setKey({ id, typed: id || relay(to) !== relay(from) ? null : key.typed });
+    edit({ source, url: v, from: to, key: { id, typed: id || relay(to) !== relay(from) ? null : key.typed } });
   };
-  const reset = () => { if (apart) { editing.value = ''; return; } show(now); setName(p?.name ?? ''); };
+  const reset = () => { edit(null); if (apart) editing.value = ''; setName(p?.name ?? ''); };
   const commitName = () => {
     if (!p || name.trim() === p.name) return;
     if (!name.trim()) { setName(p.name); return; }
@@ -261,10 +269,12 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   };
   const go = async (save: boolean) => {
     if (canEditUrl(source) && !validUrl(url) && (source === 'custom' || url.trim())) { setErr({ title: t('请填写完整的地址，以 https:// 或 http:// 开头') }); return; }
-    const noKey = proxied ? !newKey && !proxyPassKnown(url) && !isLocal(url) : !newKey && !chosen && !isLocal(url) && source !== 'pollinations';
+    const noKey = proxied ? !newKey && !proxyPassKnown(url) && !isLocal(url) : !noKeyHere && !newKey && !chosen && !isLocal(url);
     if (noKey) { setErr({ title: keys.length && !proxied ? t('请选择这个地址的密钥，或者填一把新的') : t('请填写密钥') }); return; }
     if (save && !p && name.trim() && nameTaken(name.trim())) { setErr({ title: t('已有同名的 API，请换一个名字。') }); return; }
     clear(); setSending(true);
+    sent.value = p?.id ?? (fresh ? NEW : LIVE);
+    if (p) editing.value = p.id; // 没连上时，正用着的可能已经不是它了：接着改的还是这一份
     if (fresh && firstUse()) filling.value = true;
     const d: Draft = { source, url, keyId: chosen?.id ?? '', newKey, fresh: !p };
     try {
@@ -288,7 +298,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       if (p) { onDone(p.id); return; }
       if (!id) toast('error', t('已连接，但没能保存这个 API。请再试一次。'), APP_NAME);
       onDone(id || LIVE);
-    } finally { setSending(false); bump(); }
+    } finally { sent.value = ''; setSending(false); bump(); }
   };
   const busy = sending || connecting.value || !!switching.value;
   return (
@@ -298,14 +308,14 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
       <Row k={t('来源')}><Select title={t('来源')} value={source} disabled={busy} onChange={changeSource} options={sourceOpts(fresh)} /></Row>
       {own ? <div class="rbt-api-own-note"><p>{t('这个来源的地址和密钥，要在酒馆的原版界面里填写。')}</p>{p?.gone && <p class="rbt-danger">{t('保存的密钥已删除。请在原版界面里重新填好地址和密钥，存成新的连接配置，再删除这一份。')}</p>}<Btn onClick={() => void openNative(p)}>{t('打开原版界面')} <i class="fa-solid fa-chevron-right" aria-hidden="true" /></Btn></div> : <>
         <Row k={t('地址')}>
-          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => show({ source, url: v, key: keyFor(source, v) })} options={Object.values(sitesOf(source)!).map((u) => ({ value: u, label: u }))} />
+          {sitesOf(source) ? <Select title={t('地址')} value={url} disabled={busy} onChange={(v) => edit(filled({ source, url: v, key: keyFor(source, v) }))} options={Object.values(sitesOf(source)!).map((u) => ({ value: u, label: u }))} />
             : <TextInput type="url" inputMode="url" autocomplete="off" spellcheck={false} aria-label={t('地址')} value={url} readOnly={!canEditUrl(source) || busy} placeholder={site ?? t('例如：https://api.example.com/v1')} onInput={(e) => changeUrl(e.currentTarget.value)} />}
-          {proxied && site && <small class="rbt-api-note"><LinkBtn onClick={() => show({ source, url: site, key: keyFor(source, site) })}>{t('恢复官方地址')}</LinkBtn></small>}
+          {proxied && site && <small class="rbt-api-note"><LinkBtn disabled={busy} onClick={() => edit(filled({ source, url: site, key: keyFor(source, site) }))}>{t('恢复官方地址')}</LinkBtn></small>}
         </Row>
         {/* 在「管理」里加的密钥会马上启用，用到酒馆现在连着的地址上：这里填的是别的地址时不放 */}
-        <Row k={t('密钥')} end={keys.length && !proxied && source === now.source && cleanUrl(url) === cleanUrl(now.url) ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
-          {keys.length && !proxied ? <KeyPick keys={keys} value={key} paired={keyFor(source, url.trim() || site || '')} onChange={type} />
-            : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={key.typed ?? ''} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => type({ id: '', typed: e.currentTarget.value })} />}
+        <Row k={t('密钥')} end={keys.length && !proxied && !noKeyHere && source === now.source && cleanUrl(url) === cleanUrl(now.url) ? <Btn disabled={busy} onClick={() => { if (p) editing.value = p.id; manageKeys(source); }}>{t('管理')}</Btn> : undefined}>
+          {noKeyHere ? <span class="rbt-api-text">{t('不用密钥')}</span> : keys.length && !proxied ? <KeyPick keys={keys} value={key} disabled={busy} paired={keyFor(source, url.trim() || site || '')} onChange={type} />
+            : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={key.typed ?? ''} readOnly={busy} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => type({ id: '', typed: e.currentTarget.value })} />}
         </Row>
       </>}
       {err && <div class="rbt-api-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true" /><div><b>{err.title}</b>{err.text && <span>{err.text}</span>}{err.chat && <small>{err.chat}</small>}</div></div>}
@@ -326,10 +336,10 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
 const keyText = (k: ReturnType<typeof keysOf>[number]) => `${k.label || t('未命名')}${k.tail ? ` · ${t('尾号 {tail}', { tail: k.tail })}` : ''}`;
 interface KeyDraft { id: string; typed: string | null }
 /** paired：这个地址配着的那把，不填新的了就回到它 */
-function KeyPick({ keys, value, paired, onChange }: { keys: ReturnType<typeof keysOf>; value: KeyDraft; paired: string; onChange: (k: KeyDraft) => void }) {
-  if (value.typed !== null) return <div class="rbt-api-typed"><TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={value.typed} placeholder={t('例如：sk-…')} onInput={(e) => onChange({ id: '', typed: e.currentTarget.value })} />
-    <Btn onClick={() => onChange({ id: paired, typed: null })}>{t('选择已保存的密钥')}</Btn></div>;
-  return <Select title={t('密钥')} value={value.id} placeholder={t('选择密钥')} onChange={(v) => onChange(v === '+' ? { id: '', typed: '' } : { id: v, typed: null })}
+function KeyPick({ keys, value, paired, disabled, onChange }: { keys: ReturnType<typeof keysOf>; value: KeyDraft; paired: string; disabled: boolean; onChange: (k: KeyDraft) => void }) {
+  if (value.typed !== null) return <div class="rbt-api-typed"><TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={value.typed} readOnly={disabled} placeholder={t('例如：sk-…')} onInput={(e) => onChange({ id: '', typed: e.currentTarget.value })} />
+    <Btn disabled={disabled} onClick={() => onChange({ id: paired, typed: null })}>{t('选择已保存的密钥')}</Btn></div>;
+  return <Select title={t('密钥')} value={value.id} disabled={disabled} placeholder={t('选择密钥')} onChange={(v) => onChange(v === '+' ? { id: '', typed: '' } : { id: v, typed: null })}
     options={[...keys.map((k) => ({ value: k.id, label: keyText(k) })), { value: '+', label: t('填一把新的密钥') }]} />;
 }
 
@@ -398,7 +408,7 @@ function Scope({ p, onCard }: { p: Profile; onCard: (avatar: string) => void }) 
 
 const box = (id: string) => document.getElementById(id) as HTMLInputElement | null;
 /** 高级：改的都是酒馆自己的控件。这个 API 已经保存过的，改完顺手存进去，不然下次换回来又变回原样 */
-function Advanced({ p, live }: { p?: Profile; live: boolean }) {
+function Advanced({ p, live, dirty }: { p?: Profile; live: boolean; /** 表单里填着别的：附加参数改的是正连着的那个 */ dirty: boolean }) {
   followSt();
   const post = document.getElementById('custom_prompt_post_processing') as HTMLSelectElement | null;
   const extra = document.getElementById('customize_additional_parameters');
@@ -419,7 +429,7 @@ function Advanced({ p, live }: { p?: Profile; live: boolean }) {
       <Fold level="card" title={t('高级')} sub={live ? t('提示词后处理 · 附加参数 · 原版界面') : t('原版界面@@入口')}>
         {chat && post && <Row k={t('提示词后处理')}><Select title={t('提示词后处理')} value={post.value} options={[...post.options].map((o) => ({ value: o.value, label: o.textContent?.trim() ?? o.value }))}
           onChange={(v) => { window.jQuery?.(post).val(v).trigger('change'); void keep(); }} /><small class="rbt-api-note">{t('发送前把消息整理成 API 接受的格式。API 报消息格式错误时再改。')}</small></Row>}
-        {chat && extra && usable(extra) && <button type="button" class="rbt-api-go" onClick={() => void params()}><span>{t('附加参数')}</span><small>{n ? t('{n} 项', { n }) : t('无')}</small><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
+        {chat && extra && usable(extra) && <button type="button" class="rbt-api-go" disabled={dirty} onClick={() => void params()}><span>{t('附加参数')}</span><small>{dirty ? t('连接后可以设置') : n ? t('{n} 项', { n }) : t('无')}</small><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>}
         <button type="button" class="rbt-api-go" onClick={() => void openNative(p)}><span>{t('打开原版界面')}</span><small>{t('这个来源的其他选项')}</small><i class="fa-solid fa-chevron-right" aria-hidden="true" /></button>
       </Fold>
       {live && ctx().mainApi === 'openai' && <Fold level="card" title={t('所有 API 共用的设置')}>
@@ -467,9 +477,11 @@ function Detail({ id, onCard, onGone }: { id: string; onCard: (avatar: string) =
   followSt();
   const [busy, setBusy] = useState(false);
   const [rev, setRev] = useState(0);
+  const [dirty, setDirty] = useState(false);
   const p = profiles().find((x) => x.id === id);
   const now = liveId();
-  const edit = !!editing.value && editing.value === id;
+  // 正在聊的卡用着别的 API 时，编辑到一半的也先收起来：连接一换，换掉的是那张卡的
+  const edit = (!!editing.value && editing.value === id && !holdsOther(id)) || sent.value === id;
   const live = id === LIVE || nowId() === id;
   const glob = globalApi();
   const isGlobal = p ? glob === p.id : !glob && heldByCard('model') === null;
@@ -488,18 +500,18 @@ function Detail({ id, onCard, onGone }: { id: string; onCard: (avatar: string) =
         {live && <State />}
         <div class="rbt-api-acts">
           {p && !isGlobal && <Btn kind="primary" disabled={wait} onClick={() => void run(() => useAsGlobal(p))}>{busy ? t('正在连接') : t('设为全局 API')}</Btn>}
-          {live && !on && !wait && chat && <Btn onClick={reconnect}>{lastFailed.value ? t('重新连接') : t('连接')}</Btn>}
-          {live && on && !wait && chat && <Btn title={t('会产生一次请求，可能收费')} onClick={testMessage}>{t('发送测试消息')}</Btn>}
+          {live && !on && !wait && !dirty && chat && <Btn onClick={reconnect}>{lastFailed.value ? t('重新连接') : t('连接')}</Btn>}
+          {live && on && !wait && !dirty && chat && <Btn title={t('会产生一次请求，可能收费')} onClick={testMessage}>{t('发送测试消息')}</Btn>}
           {p && <Btn disabled={wait} onClick={() => { const n = copySaved(p.id); if (n) { toast('success', t('已复制成「{name}」。', { name: profiles().find((x) => x.id === n)?.name ?? '' }), APP_NAME); onGone(n); } }}>{t('复制一份')}</Btn>}
         </div>
-        {live && on && !wait && connState().unchecked && <small class="rbt-api-note">{source === 'custom' ? t('没有读到模型列表。发送测试消息可以验证地址和密钥，会产生一次请求，可能收费。') : t('发送测试消息可以验证密钥。会产生一次请求，可能收费。')}</small>}
+        {live && on && !wait && !dirty && connState().unchecked && <small class="rbt-api-note">{source === 'custom' ? t('没有读到模型列表。发送测试消息可以验证地址和密钥，会产生一次请求，可能收费。') : t('发送测试消息可以验证密钥。会产生一次请求，可能收费。')}</small>}
       </div>
       {!profilesOn() && <p class="rbt-api-none">{t('酒馆自带的「连接配置」插件已停用，API 不能保存。')}</p>}
-      {live || edit ? <Form key={`${id}:${rev}`} p={p} fresh={false} onDone={done} /> : p && <Saved key={p.id} p={p} />}
+      {live || edit ? <Form key={`${id}:${rev}`} p={p} fresh={false} onDirty={setDirty} onDone={done} /> : p && <Saved key={p.id} p={p} />}
       {chat && !ownForm(source) && <section class="rbt-pe-card rbt-api-form"><h4>{t('模型')}</h4>
         <Row k={t('使用的模型')}><ModelSelect value={model} list={modelsFor(source, live && now === (p?.id ?? ''))} disabled={wait} onPick={(m) => setDefaultModel(p?.id ?? '', m)} /></Row></section>}
       {p ? <Scope p={p} onCard={onCard} /> : profilesOn() && <section class="rbt-pe-card"><h4>{t('使用范围')}</h4><div class="rbt-pe-hint">{t('保存后，可以绑定角色卡和预设。')}</div></section>}
-      <Advanced p={p} live={live} />
+      <Advanced p={p} live={live} dirty={dirty} />
       {p && <div class="rbt-api-acts"><Btn kind="danger" disabled={wait} onClick={() => void run(async () => { if (await removeApis([p.id])) onGone(''); })}><i class="fa-solid fa-trash-can" aria-hidden="true" /> {t('删除这个 API')}</Btn></div>}
     </div>
   );
@@ -518,6 +530,7 @@ export function ApiPage({ phone, onCard }: { phone: boolean; onCard: (avatar: st
   const ok = id === NEW || (id === LIVE ? hasLive() : list.some((p) => p.id === id));
   if (!ok) id = hasLive() ? LIVE : liveId() || globalApi() || list[0]?.id || NEW;
   if (first) id = id === LIVE ? NEW : id;
+  if (sent.value) id = sent.value;
   // 改到一半去看别的：下次回来重新读
   useEffect(() => { if (editing.value && id !== editing.value && id !== NEW && (liveId() || !isOpen(editing.value))) editing.value = ''; }, [id]);
   const next = (x: string) => { filling.value = false; if (x) openApi(x); else { apiSel.value = ''; apiDetail.value = false; } };

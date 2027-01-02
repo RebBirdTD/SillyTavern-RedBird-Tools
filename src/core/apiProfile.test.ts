@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freeName, hostOf, isLocal, keyAt, keyGone, listRequest, OFFICIAL_URL, orderApis, ENDPOINTS, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, validUrl, whereSaved, type SavedConn, type Where } from './apiProfile';
+import { freeName, hostOf, isLocal, keyAt, keyGone, keyless, listRequest, OFFICIAL_URL, orderApis, ENDPOINTS, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, validUrl, whereSaved, type SavedConn, type Where } from './apiProfile';
 
 const map = { custom: { selected: 'openai', source: 'custom' }, google: { selected: 'openai', source: 'makersuite' }, koboldcpp: { selected: 'textgenerationwebui', type: 'koboldcpp' } };
 const now = { source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1', proxy: 'None' };
@@ -182,4 +182,9 @@ describe('地址和密钥成对', () => {
     expect(keyAt('custom', 'http://a.example/v1', [a])).toBe('');
   });
   it('没有固定地址的来源，地址都是空的也算同一处', () => expect(keyAt('x', '', [{ source: 'x', url: '', key: 'kx' }])).toBe('kx'));
+});
+
+it('不用密钥的只有 Pollinations 的匿名端点', () => {
+  const at = (n: string) => ENDPOINTS.pollinations.url(n)!;
+  expect([keyless('pollinations', at('anonymous')), keyless('pollinations', at('authenticated')), keyless('custom', at('anonymous')), keyless('openai', OFFICIAL_URL.openai)]).toEqual([true, false, false, false]);
 });

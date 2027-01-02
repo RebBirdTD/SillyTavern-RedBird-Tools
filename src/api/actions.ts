@@ -95,7 +95,12 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   if (was?.profile || was?.at) await setGlobal('model', was);
   await settled();
   let back = true;
-  await inTurn(async () => { if (own()) return; if (!isSpot(before)) await backTo(before); back = isSpot(before); });
+  await inTurn(async () => {
+    if (own()) return;
+    // 原来那把密钥可能已经删掉，换不回去：照样要告诉玩家
+    if (!isSpot(before)) await backTo(before).catch((e) => console.warn('[RedBird] could not go back to the previous API', e));
+    back = isSpot(before);
+  });
   toast('error', back ? t('没有连上「{name}」，已换回原来的 API。', { name: p.name }) : t('没有连上「{name}」，也没能换回原来的 API。请在这里检查连接。', { name: p.name }), APP_NAME);
   return false;
 }

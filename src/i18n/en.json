@@ -2638,5 +2638,6 @@
   "「{name}」要在原版界面里切换。": "Switch to “{name}” in the Classic UI.",
   "地区": "Region",
   "在代理预设「{name}」里": "In proxy preset “{name}”",
-  "代理预设「{name}」已删除": "Proxy preset “{name}” was deleted"
+  "代理预设「{name}」已删除": "Proxy preset “{name}” was deleted",
+  "连接后可以设置": "Available after you connect"
 }
