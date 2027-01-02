@@ -7,7 +7,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { cleanUrl, hostOf, isLocal, keyAt, OFFICIAL_URL, orderApis, type Pair, PROXY_SOURCES, validUrl, viaProxy } from '../core/apiProfile';
+import { cleanUrl, hostOf, isLocal, keyAt, OFFICIAL_URL, orderApis, type Pair, PROXY_SOURCES, sameHost, validUrl, viaProxy } from '../core/apiProfile';
 import type { ModelChoice } from '../core/cards';
 import { t } from '../i18n/i18n';
 import { APP_NAME, ctx, currentCharacter, toast, settings } from '../st/st';
@@ -193,14 +193,16 @@ const urlFor = (source: string) => (source === sourceNow() ? urlNow(source) : so
 /** 酒馆现在给这个来源用的地址和密钥。没连着「自定义」时，说不准那把密钥是哪个地址的 */
 const pairNow = (source: string): Pair => ({ source, url: urlFor(source), key: source === 'custom' && source !== sourceNow() ? '' : keyNow(source) });
 /** 官方地址和它的密钥。有两个站的、自定义的没有这一对 */
-const official = (source: string): Pair[] => (OFFICIAL_URL[source] ? [{ source, url: OFFICIAL_URL[source]!, key: keyNow(source) }] : []);
+const official = (source: string): Pair | undefined => (OFFICIAL_URL[source] ? { source, url: OFFICIAL_URL[source]!, key: keyNow(source) } : undefined);
+/** 选了一种来源，还什么都没填：官方的是官方地址，就算现在这个来源正走着代理 */
+const startOf = (source: string): Pair => (source === 'custom' ? { source, url: '', key: '' } : official(source) ?? pairNow(source));
 /** 打开编辑的那一份：地址和密钥都用它自己存的。没记地址的，只有一个官方地址的来源才知道是哪里 */
 function pairOf(p: Profile): Pair {
   const source = p.conn.source;
   const s = savedPair(p.id) ?? { source, url: '', key: '' };
   const sole = source !== 'custom' && !sitesOf(source);
   const url = s.url || (source === 'custom' ? '' : OFFICIAL_URL[source] ?? urlFor(source));
-  return { source, url, key: ((s.url || sole) && s.key) || (url ? keyAt(source, url, [pairNow(source), ...official(source)]) : '') };
+  return { source, url, key: ((s.url || sole) && s.key) || (url ? keyAt(source, url, [pairNow(source), official(source)]) : '') };
 }
 const sourceOpts = (fresh: boolean) => sourceOptions().filter((o) => !fresh || !o.value.startsWith('api:')).map((o) => (o.value === 'custom' ? { value: o.value, label: t('自定义@@来源'), sub: t('大多数中转选这个') } : o));
 
@@ -211,14 +213,15 @@ const sourceOpts = (fresh: boolean) => sourceOptions().filter((o) => !fresh || !
 function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: boolean; first?: string; onDone: (id: string) => void }) {
   followSt();
   const now = pairNow(sourceNow());
-  const blank: Pair = { source: 'custom', url: '', key: '' };
-  // 一开始摆出来的：新建的是空的，打开编辑的是它自己存的，别的是现在连着的
-  const [base] = useState<Pair>(() => (fresh ? (first === 'custom' ? blank : pairNow(first)) : p && editing.peek() === p.id ? pairOf(p) : now));
+  // 一开始摆出来的：新建的是空的，打开编辑、还没换过去的是它自己存的，别的是现在连着的
+  const [base] = useState<Pair>(() => (fresh ? startOf(first) : p?.conn.source && editing.peek() === p.id && liveId() !== p.id ? pairOf(p) : now));
   const [source, setSource] = useState(base.source);
   const [url, setUrl] = useState(base.url);
-  const [keyId, setKeyId] = useState(base.key);
-  const keyFor = (s: string, u: string) => keyAt(s, u, [base, ...(fresh && s === 'custom' ? [] : [pairNow(s)]), ...official(s)]);
-  const [newKey, setNewKey] = useState('');
+  // 密钥：选着存好的一把（id），或者正在手填（typed，null = 没在填）。只有一个，看到的是哪个，发出去的就是哪个
+  const [key, setKey] = useState<KeyDraft>({ id: base.key, typed: null });
+  // 上一个填完整的地址：看是不是换了服务器
+  const [from, setFrom] = useState(base.url);
+  const keyFor = (s: string, u: string) => keyAt(s, u, [base, fresh && s === 'custom' ? undefined : pairNow(s), official(s)]);
   const [name, setName] = useState(p?.name ?? '');
   const [err, setErr] = useState<{ title: string; text?: string; chat?: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -226,19 +229,30 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   const keys = keysOf(source);
   const own = ownForm(source) || (!fresh && source === now.source && nativeProxyOn());
   const site = OFFICIAL_URL[source];
-  const proxied = PROXY_SOURCES.includes(source) && !!cleanUrl(url) && cleanUrl(url) !== cleanUrl(site ?? '');
-  const chosen = keys.find((k) => k.id === keyId);
+  const relay = (u: string) => PROXY_SOURCES.includes(source) && !!cleanUrl(u) && cleanUrl(u) !== cleanUrl(site ?? '');
+  const proxied = relay(url);
+  const newKey = key.typed?.trim() ?? '';
+  const chosen = proxied || key.typed !== null ? undefined : keys.find((k) => k.id === key.id);
   // 打开编辑的，要连着的真的是它才算存好了：密钥换过一把的，填的和现在一样也还没存进去
   const apart = !fresh && !!p && editing.value === p.id && liveId() !== p.id;
-  const diff = source !== now.source ? 1 + Number(!!newKey.trim()) : Number(cleanUrl(url) !== cleanUrl(now.url)) + Number(!proxied && !!keyId && keyId !== now.key) + Number(!!newKey.trim());
+  const diff = source !== now.source ? 1 + Number(!!newKey) : Number(cleanUrl(url) !== cleanUrl(now.url)) + Number(!!chosen && chosen.id !== now.key) + Number(!!newKey);
   const changed = fresh ? 0 : Math.max(diff, Number(apart));
   const canSave = profilesOn();
   const clear = () => setErr(null);
 
-  const show = (x: Pair) => { clear(); setNewKey(''); setSource(x.source); setUrl(x.url); setKeyId(x.key); };
-  const changeSource = (v: string) => show(!fresh && v === base.source ? base : v === 'custom' ? blank : pairNow(v));
-  // 换到别的服务器：原来那把密钥是给原来的地址用的，要重新选
-  const changeUrl = (v: string) => { clear(); setUrl(v); if (validUrl(v)) setKeyId(keyFor(source, v)); };
+  const type = (k: KeyDraft) => { clear(); setKey(k); };
+  const show = (x: Pair) => { type({ id: x.key, typed: null }); setSource(x.source); setUrl(x.url); setFrom(x.url); };
+  const changeSource = (v: string) => show(!fresh && v === base.source ? base : startOf(v));
+  const changeUrl = (v: string) => {
+    clear(); setUrl(v);
+    const to = v.trim() || site || ''; // 官方来源的地址删空了，连的是官方
+    if (!validUrl(to) || sameHost(to, from)) return;
+    setFrom(to);
+    // 换了服务器：选着的那把是给原来的地址用的，换成和新地址成对的，没有就空着。手填的留着（多半是在改填错的地址）；
+    // 但在官方和代理之间换时也清掉，两边的密钥不是一回事
+    const id = keyFor(source, to);
+    setKey({ id, typed: id || relay(to) !== relay(from) ? null : key.typed });
+  };
   const reset = () => { if (apart) { editing.value = ''; return; } show(now); setName(p?.name ?? ''); };
   const commitName = () => {
     if (!p || name.trim() === p.name) return;
@@ -247,7 +261,7 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
   };
   const go = async (save: boolean) => {
     if (canEditUrl(source) && !validUrl(url) && (source === 'custom' || url.trim())) { setErr({ title: t('请填写完整的地址，以 https:// 或 http:// 开头') }); return; }
-    const noKey = proxied ? !newKey.trim() && !proxyPassKnown(url) && !isLocal(url) : !newKey.trim() && !chosen && !isLocal(url) && source !== 'pollinations';
+    const noKey = proxied ? !newKey && !proxyPassKnown(url) && !isLocal(url) : !newKey && !chosen && !isLocal(url) && source !== 'pollinations';
     if (noKey) { setErr({ title: keys.length && !proxied ? t('请选择这个地址的密钥，或者填一把新的') : t('请填写密钥') }); return; }
     if (save && !p && name.trim() && nameTaken(name.trim())) { setErr({ title: t('已有同名的 API，请换一个名字。') }); return; }
     clear(); setSending(true);
@@ -290,8 +304,8 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
         </Row>
         {/* 在「管理」里加的密钥会马上启用，用到酒馆现在连着的地址上：这里填的是别的地址时不放 */}
         <Row k={t('密钥')} end={keys.length && !proxied && source === now.source && cleanUrl(url) === cleanUrl(now.url) ? <Btn onClick={() => manageKeys(source)}>{t('管理')}</Btn> : undefined}>
-          {keys.length && !proxied ? <KeyPick keys={keys} keyId={keyId} newKey={newKey} onPick={(id) => { clear(); setKeyId(id); setNewKey(''); }} onNew={(v) => { clear(); setNewKey(v); setKeyId(''); }} />
-            : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => { clear(); setNewKey(e.currentTarget.value); }} />}
+          {keys.length && !proxied ? <KeyPick keys={keys} value={key} paired={keyFor(source, url.trim() || site || '')} onChange={type} />
+            : <TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={key.typed ?? ''} placeholder={proxied && proxyPassKnown(url) ? t('已填写，留空则不变') : isLocal(url) ? t('可不填') : t('例如：sk-…')} onInput={(e) => type({ id: '', typed: e.currentTarget.value })} />}
         </Row>
       </>}
       {err && <div class="rbt-api-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true" /><div><b>{err.title}</b>{err.text && <span>{err.text}</span>}{err.chat && <small>{err.chat}</small>}</div></div>}
@@ -310,11 +324,12 @@ function Form({ p, fresh, first = 'custom', onDone }: { p?: Profile; fresh: bool
 }
 
 const keyText = (k: ReturnType<typeof keysOf>[number]) => `${k.label || t('未命名')}${k.tail ? ` · ${t('尾号 {tail}', { tail: k.tail })}` : ''}`;
-function KeyPick({ keys, keyId, newKey, onPick, onNew }: { keys: ReturnType<typeof keysOf>; keyId: string; newKey: string; onPick: (id: string) => void; onNew: (v: string) => void }) {
-  const [typing, setTyping] = useState(false);
-  if (typing) return <div class="rbt-api-typed"><TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={newKey} placeholder={t('例如：sk-…')} onInput={(e) => onNew(e.currentTarget.value)} />
-    <Btn onClick={() => { setTyping(false); onPick(''); }}>{t('选择已保存的密钥')}</Btn></div>;
-  return <Select title={t('密钥')} value={keyId} placeholder={t('选择密钥')} onChange={(v) => { if (v === '+') { setTyping(true); onNew(''); } else onPick(v); }}
+interface KeyDraft { id: string; typed: string | null }
+/** paired：这个地址配着的那把，不填新的了就回到它 */
+function KeyPick({ keys, value, paired, onChange }: { keys: ReturnType<typeof keysOf>; value: KeyDraft; paired: string; onChange: (k: KeyDraft) => void }) {
+  if (value.typed !== null) return <div class="rbt-api-typed"><TextInput autocomplete="off" spellcheck={false} aria-label={t('密钥')} value={value.typed} placeholder={t('例如：sk-…')} onInput={(e) => onChange({ id: '', typed: e.currentTarget.value })} />
+    <Btn onClick={() => onChange({ id: paired, typed: null })}>{t('选择已保存的密钥')}</Btn></div>;
+  return <Select title={t('密钥')} value={value.id} placeholder={t('选择密钥')} onChange={(v) => onChange(v === '+' ? { id: '', typed: '' } : { id: v, typed: null })}
     options={[...keys.map((k) => ({ value: k.id, label: keyText(k) })), { value: '+', label: t('填一把新的密钥') }]} />;
 }
 

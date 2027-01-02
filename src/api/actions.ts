@@ -10,7 +10,7 @@ import { APP_NAME, confirmBox, ctx, escHtml, settings, toast, type Any } from '.
 import { openDrawer } from '../shell/drawers';
 import { setTidy } from '../shell/tidy';
 import { globalValue, heldByCard, holdsApi, inTurn, presetModel, setCardItem, setGlobal, setPresetModel } from '../tools/env/setup';
-import { apiConnected, modelsApply } from '../tools/model';
+import { apiConnected, currentModel, modelsApply, sameModel, setModel, withoutModelGuard } from '../tools/model';
 import { backTo, blocked, bump, deleteSaved, isSpot, liveConn, liveId, openForEdit, type Profile, profiles, profilesOn, saveLive, saveModel, settled, spot, useProfile } from './bridge';
 
 /** 正在改、但现在的连接和它存着的还对不上的那一个（密钥删掉了，换过去也连不上）：照样当成「现在这个」让玩家改 */
@@ -79,7 +79,13 @@ async function switchTo(p: Profile, { stay = false }: { stay?: boolean }): Promi
   if (p.conn.source && modelsApply()) await setGlobal('model', choiceOf(p));
   if (held) return true;
   // 另一种 API 类型、和原来连的是同一处的副本：上面不会换，直接选它
-  if (liveId() !== p.id) await inTurn(async () => { if (!own()) await useProfile(p.id, { apiOnly: true }); });
+  if (liveId() !== p.id) await inTurn(async () => {
+    if (own()) return;
+    // 只绑了模型的卡：换的是 API，它绑的模型不能跟着换成这一份的默认模型
+    const mine = heldByCard('model') !== null ? currentModel() : null;
+    await useProfile(p.id, { apiOnly: true });
+    if (mine && !sameModel(currentModel(), mine)) await withoutModelGuard(() => setModel(mine));
+  });
   // 连着的可能还是原来那个（密钥没换成，就没有切换）
   const ok = await settled() && liveId() === p.id;
   if (ok || stay) return ok;
