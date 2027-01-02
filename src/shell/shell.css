@@ -1405,7 +1405,8 @@ button.rbt-uitheme-hint:focus-visible { outline: 2px solid var(--rbd-accent); ou
 }
 /* ===== 设置面板：每一类一块底色，标题、行距统一，搜索框下面一行分类（点了滚到那一类）。
    只改样子：选项的名字、顺序、控件都是酒馆的。底色是面板里卡片的那一档。 ===== */
-body.rbt-shell.rbt-tidy-settings #user-settings-block-content { gap: 16px !important; align-items: flex-start !important; padding: 0 4px 16px !important; }
+/* 只认原版的排法（.flex-container）。设置页换了结构的酒馆改版，按它自己的滚动来：不然有的标签点不到、内容滚不到底 */
+body.rbt-shell.rbt-tidy-settings #user-settings-block-content.flex-container { gap: 16px !important; align-items: flex-start !important; padding: 0 4px 16px !important; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block-content > div { gap: 16px !important; min-width: 0; }
 body.rbt-shell.rbt-tidy-settings #UI-Theme-Block,
 body.rbt-shell.rbt-tidy-settings #user-settings-block [name="CharacterHandlingToggles"],
@@ -1456,11 +1457,13 @@ body.rbt-shell.rbt-tidy-settings #user-settings-block-content .userSettingsInner
 body.rbt-shell.rbt-tidy-settings #user-settings-block > div:has(> [name="userSettingsRowOne"]) { display: flex; flex-flow: row wrap !important; align-items: center; gap: 10px 16px !important; padding: 0 4px; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block :is([name="userSettingsRowOne"], [name="UserSettingsRowTwo"]) { display: contents; }
 body.rbt-shell.rbt-tidy-settings #user-settings-block [name="userSettingsRowOne"] > div:has(h3.margin0) { display: none; }
-body.rbt-shell.rbt-tidy-settings #account_controls { order: 1; flex: none; width: auto; margin: 0; }
+body.rbt-shell.rbt-tidy-settings #account_controls { order: 1; flex: none; width: auto; max-width: 100%; margin: 0; }
 body.rbt-shell.rbt-tidy-settings #UI-language-block { order: 2; flex: none; width: auto; margin: 0; align-items: center !important; gap: 8px; font-size: 13px; }
 body.rbt-shell.rbt-tidy-settings #ui_language_select { flex: none; width: 190px; height: 34px; margin: 0 !important; padding: 0 28px 0 10px; box-sizing: border-box; border-radius: var(--rbd-r-s); font-size: 13px; }
 body.rbt-shell.rbt-tidy-settings #version_display { order: 3; margin: 0 0 0 auto; padding: 0; font-size: 12px; opacity: 0.6; text-align: right; }
-body.rbt-shell.rbt-tidy-settings #user-settings-block #settingsSearch { order: 4; flex: 1 0 100%; min-width: 0; margin: 0; height: 36px; min-height: 36px; padding: 8px 10px; border-radius: var(--rbd-r-s); box-sizing: border-box; }
+body.rbt-shell.rbt-tidy-settings #user-settings-block #settingsSearch { order: 4; flex: 1 0 100%; min-width: 0; margin: 0; height: 36px; min-height: 36px; padding-block: 8px; border-radius: var(--rbd-r-s); box-sizing: border-box; }
+/* 权重故意低：有的酒馆改版在框里放了放大镜，左边留的位置听它的 */
+body.rbt-shell.rbt-tidy-settings #settingsSearch { padding-inline: 10px; }
 /* 主题的几个按钮：图标旁边写上名字 */
 body.rbt-shell.rbt-tidy-settings :is(#ui_preset_import_button, #ui_preset_export_button, #ui-preset-delete-button, #ui-preset-update-button, #ui-preset-save-button) { width: auto !important; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px !important; box-sizing: border-box; border-radius: var(--rbd-r-s); font-size: 13px; font-weight: 400; white-space: nowrap; }
 body.rbt-shell.rbt-tidy-settings #ui_preset_import_button::after { content: '导入'; }

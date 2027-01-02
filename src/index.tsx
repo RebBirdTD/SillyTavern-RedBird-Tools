@@ -465,7 +465,7 @@ async function init(): Promise<void> {
         });
         nav.append(b);
       }
-      if (nav.childElementCount) content.before(nav);
+      if (nav.childElementCount > 1) content.before(nav);
       // 往下滚时停在标题栏下面：标题栏也是停在顶上的，高度电脑、手机不一样，量出来再定
       const head = block.querySelector<HTMLElement>(':scope > .rbt-sheet-head');
       if (head && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { nav.style.top = `${head.offsetHeight - 1}px`; }).observe(head);

@@ -444,7 +444,7 @@ html.rbt-look .drawer-content h4 { font-size: 14px; }
 html.rbt-look .drawer-content .flex-container:not(.flexFlowColumn) > * > :is(h3, h4):first-child,
 html.rbt-look .drawer-content .flex-container:not(.flexFlowColumn) > * > :first-child > :is(h3, h4):first-child,
 html.rbt-look .drawer-content .flex-container:not(.flexFlowColumn) > * > :first-child > :first-child > :is(h3, h4):first-child { margin-top: 0; }
-html.rbt-look .drawer-content :is(.text_pole, select) { margin-block: 0 var(--rbd-s-2); }
+html.rbt-look .drawer-content :is(.text_pole:where(:not(button)), select) { margin-block: 0 var(--rbd-s-2); }
 html.rbt-look .drawer-content .flex-container { gap: var(--rbd-s-2); }
 /* 滑块（预设里的温度、上下文长度…）：一个滑块一组，组和组之间拉开；名字靠左，和别的标题对齐 */
 html.rbt-look .drawer-content .range-block { margin-bottom: var(--rbd-s-4); }

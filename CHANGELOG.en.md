@@ -33,6 +33,10 @@ What's new, changed and fixed in each version, newest first. English entries sta
 - The page behind is darker, so the menu stands out, and blue text is easier to read.
 - In Global lorebook settings, **Add** and ✕ are larger and easier to tap.
 
+**User Settings in Luker**
+
+- Fixed: the search icon no longer covers the text, buttons wrap when they don't fit, and you can scroll to the last category tab. On desktop, the content scrolls all the way down.
+
 **Regex, Extensions, Presets, Lorebooks, Personas, and the lists in the Global Toolbox**
 
 - Fixed: the search box, buttons and filters at the top now stay in place when you switch filters, such as “Global”, “Current preset” and “Current card”. Before, they moved sideways a little when the list became longer or shorter.
