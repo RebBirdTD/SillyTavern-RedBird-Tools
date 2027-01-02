@@ -4,7 +4,7 @@
  */
 import { signal } from '@preact/signals';
 import type { ModelChoice } from '../core/cards';
-import { canProxy, cleanUrl, connDiff, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_NATIVE, PROXY_SOURCES, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, type LiveConn, type SavedConn, type Where } from '../core/apiProfile';
+import { canProxy, cleanUrl, freeName, hostOf, keyGone, listOf, isLocal, listRequest, OFFICIAL_URL, PROXY_NATIVE, PROXY_SOURCES, proxyFor, regionOf, regionUrl, sameConn, sameHost, savedConn, SITE_URLS, viaProxy, whereSaved, type LiveConn, type ProxyPreset, type SavedConn, type Where } from '../core/apiProfile';
 import { t } from '../i18n/i18n';
 import { APP_NAME, confirmBox, ctx, loaded, runSlash, saveSettings, settings, slashQuote, stModule, toast, type Any } from '../st/st';
 import { apiConnected, connState, currentModel, modelName, sameModel, setModel, setApiLink, stModelList, withoutModelGuard } from '../tools/model';
@@ -108,12 +108,19 @@ export function manageKeys(source: string): void {
 
 // -------------------------------------------------------- 现在的连接 ---
 
-/** 空 = 走着代理，但没存成有名字的预设 */
+const proxyList = (): ProxyPreset[] => loaded.openai?.proxies ?? [];
+/** 酒馆下拉框里选着的代理预设。玩家手改过地址或密码以后，它和真正在用的不是一回事 */
+const proxyPicked = (): string => String(loaded.openai?.selected_proxy?.name ?? 'None');
+/**
+ * 真正在用的代理是哪个预设，按填着的地址和密码认，'None' = 不走代理。
+ * 手填的、还没存的，给的是 keepRelay 会用来存它的名字。
+ */
 function proxyNow(): string {
-  const p = loaded.openai?.selected_proxy;
   const url = String(oai().reverse_proxy ?? '');
+  const password = String(oai().proxy_password ?? '');
   if (!url) return 'None';
-  return p && p.name !== 'None' && String(p.url ?? '') === url && String(p.password ?? '') === String(oai().proxy_password ?? '') ? String(p.name) : '';
+  const p = loaded.openai?.selected_proxy;
+  return p && p.name !== 'None' && p.url === url && String(p.password ?? '') === password ? String(p.name) : proxyFor(url, password, proxyList()).name;
 }
 function proxyUrl(name: string | undefined): string {
   // 玩家也可能没改名字就点了保存：地址会存进 None 里
@@ -126,14 +133,12 @@ export function urlNow(source: string): string {
   if (site) return site.urls[String(oai()[site.field])] ?? site.urls.global ?? Object.values(site.urls)[0]; // 没填时酒馆用的也是 global
   return (PROXY_SOURCES.includes(source) && oai().reverse_proxy) || OFFICIAL_URL[source] || '';
 }
-/** Vertex AI 的官方地址按地区有好几个。这个不是真的地址，后面接上地区名，用来区分「是不是官方、哪个地区」 */
-const VERTEX = 'https://aiplatform.googleapis.com';
 /** Z.AI、Vertex AI 不走代理时的地址 */
-const directUrl = (source: string): string => (source === 'vertexai' ? `${VERTEX}/${oai().vertexai_region || 'us-central1'}` : PROXY_NATIVE.includes(source) ? urlNow(source) : '');
+const directUrl = (source: string): string => (source === 'vertexai' ? regionUrl(String(oai().vertexai_region || 'us-central1')) : PROXY_NATIVE.includes(source) ? urlNow(source) : '');
 /** 消息现在真正发到哪里。给 Z.AI、Vertex AI 填了代理时，和 urlNow（表单里的官方站）不一样 */
 const sentTo = (source: string): string => (PROXY_NATIVE.includes(source) ? String(oai().reverse_proxy || '') || directUrl(source) : urlNow(source));
 /** 这个地址要靠酒馆的代理才能连（不是官方的） */
-const isRelay = (source: string, url: string): boolean => canProxy(source) && !!cleanUrl(url) && !url.startsWith(`${VERTEX}/`) && ![OFFICIAL_URL[source], ...Object.values(SITES[source]?.urls ?? {})].some((u) => u && cleanUrl(u) === cleanUrl(url));
+const isRelay = (source: string, url: string): boolean => canProxy(source) && !!cleanUrl(url) && !(source === 'vertexai' && regionOf(url)) && ![OFFICIAL_URL[source], ...Object.values(SITES[source]?.urls ?? {})].some((u) => u && cleanUrl(u) === cleanUrl(url));
 /** 现在用的是 Z.AI 或 Vertex AI，而且走着代理：红鸟的表单里没有代理可填 */
 export const nativeProxyOn = (): boolean => PROXY_NATIVE.includes(sourceNow()) && !!oai().reverse_proxy;
 /** 不能用 currentModel()：它会回头问「现在是哪个 API」，两边互相调用，网页就卡死了（OpenRouter 没选模型时，酒馆的读取函数返回空的） */
@@ -172,7 +177,7 @@ const rawProfiles = (): Any[] => (profilesOn() ? store().profiles : []);
 const rawOf = (id: string | null | undefined): Any => (id ? rawProfiles().find((p) => p.id === id) : undefined);
 
 /** 现在的连接就是这一份存着的（来源、地址、密钥都一样；模型可以另选） */
-const isLive = (p: Any, now: LiveConn): boolean => { const c = savedConn(p, ctx().CONNECT_API_MAP); return !!c.source && !connDiff(c, now).some((d) => d !== 'model'); };
+const isLive = (p: Any, now: LiveConn): boolean => { const w = whereIs(p); return !!w.source && sameConn(w, now); };
 /**
  * 现在用的是存着的哪一个；没保存过是空的。酒馆选着的优先，但要真的还是它：地址或密钥改掉了就不算。
  * 没选着时找一个完全一样的：玩家在原版界面里把连接配置换成「无」，连着的还是那个。
@@ -374,6 +379,7 @@ export async function useProfile(id: string, { apiOnly = false, quiet = false } 
   if (!sel || switching.value || blocked(id)) return false;
   const { eventSource: es, eventTypes: et } = ctx();
   noteHome();
+  keepRelay();
   switching.value = id || 'none';
   let done = false;
   const ok = () => { done = true; };
@@ -385,7 +391,6 @@ export async function useProfile(id: string, { apiOnly = false, quiet = false } 
       const undo = c?.source && !p['custom-connection']?.settings ? swapHeaders(c.source, whereIs(p).url ?? (PROXY_SOURCES.includes(c.source) ? urlNow(c.source) : directUrl(c.source)), { legacy: true, quiet: quiet || !!p['additional-parameters'] }) : null;
       // 配不成对（密钥已经没了、网断了）：地址还没换，不接着换
       try { await pairFirst(p); } catch (e) { console.warn('[RedBird] the key could not be selected', e); undo?.(); return false; }
-      if (p?.proxy === 'None') ensureNoProxy();
       sel.value = id;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
       // 换不成时酒馆把下拉框改回原来的。酒馆可能弹窗等玩家回答，弹窗开着时不算时间
@@ -420,15 +425,16 @@ export function autoName(): string {
   const base = ctx().mainApi !== 'openai' ? typeLabel(String(ctx().mainApi)) : now.source === 'custom' || now.proxy !== 'None' ? hostOf(now.url) || sourceLabel('custom') : sourceLabel(now.source);
   return freeName(base, rawProfiles().map((p) => String(p.name)));
 }
-/** 连接配置只记代理预设的名字：代理还没存成预设的，先存一个，不然记下的是另一个代理 */
-async function nameRelay(): Promise<void> {
-  if (ctx().mainApi !== 'openai' || !canProxy(sourceNow()) || proxyNow() || !oai().reverse_proxy) return;
-  setProxy({ url: String(oai().reverse_proxy), password: String(oai().proxy_password ?? '') });
+/** 酒馆存连接配置时，记的是下拉框里选着的代理预设：先让它和真正在用的一样，不然会记成另一个代理 */
+async function matchPicked(): Promise<void> {
+  if (ctx().mainApi !== 'openai' || !canProxy(sourceNow()) || proxyPicked() === proxyNow()) return;
+  keepRelay();
+  put('#openai_proxy_preset', proxyNow(), 'change');
   await settled();
 }
 /** 把现在的连接存成一份新的。预设不存进去：以后换 API 时不动预设。返回编号，没存成是空的 */
 export async function saveLive(name: string): Promise<string> {
-  await nameRelay();
+  await matchPicked();
   const want = name.trim() || autoName();
   const before = new Set(rawProfiles().map((p) => p.id));
   await runSlash(`/profile-create ${slashQuote(want)}`);
@@ -450,7 +456,7 @@ export async function updateSaved(id: string, { keepModel = false, whole = false
   const p = rawOf(id);
   const sel = $id<HTMLSelectElement>('connection_profiles');
   if (!p || !sel) return false;
-  await nameRelay();
+  await matchPicked();
   // 在表单里填好、点了保存：以前在原版界面里选了不存地址、密钥的，这次要存，不然下次还是换不过来
   if (whole && Array.isArray(p.exclude)) p.exclude = p.exclude.filter((k: string) => !['api', 'api-url', 'secret-id', 'proxy', 'custom-connection'].includes(k));
   const model = keepModel ? savedConn(p, ctx().CONNECT_API_MAP).model : undefined;
@@ -580,11 +586,11 @@ async function putOn(d: Draft): Promise<void> {
   } else if (SITES[d.source] || proxied) {
     const had = extras(d.source).include_headers;
     const known = !!headerHome(d.source);
-    swapHeaders(d.source, url || OFFICIAL_URL[d.source], { quiet: !!d.extra });
+    // 不走代理的也要清掉代理：留着别的 API 的，会把消息发到那边
+    if (proxied) auto = route(d.source, url, { proxy: d.proxy, password: d.newKey.trim(), quiet: !!d.extra });
+    else swapHeaders(d.source, url || OFFICIAL_URL[d.source], { quiet: !!d.extra });
     if (known && !d.fresh && !d.extra && had && !extras(d.source).include_headers) toast('info', t('地址换成了别的服务器，原来的附加请求头没有带过去。'), APP_NAME);
     if (SITES[d.source] && !relayed) putSite(d.source, d.url);
-    // 不走代理的也要清：留着别的 API 的代理，会把消息发到那边
-    if (proxied) auto = setProxy(relayed ? { url, password: d.newKey.trim() || proxyPass(url, d.proxy), name: d.proxy } : null);
   }
   if (d.extra && d.source !== 'custom') setExtras(d.extra, d.source);
 
@@ -602,10 +608,10 @@ export async function settled(): Promise<boolean> {
   return apiConnected() && !connecting.value;
 }
 /** 现在的连接，记下来以后能换回去 */
-export type Spot = { id: string; conn: LiveConn; main: string; on: boolean; model: ModelChoice | null; extra: Record<string, string>; /** 文本补全：类型、地址、密钥 */ text: string; /** 代理的密码。没存成预设的，别处找不到 */ pass: string };
+export type Spot = { id: string; conn: LiveConn; main: string; on: boolean; model: ModelChoice | null; extra: Record<string, string>; /** 文本补全：类型、地址、密钥 */ text: string };
 /** 文本补全现在填着的类型、地址和启用的密钥 */
 const textNow = (): string => { const s = ctx().textCompletionSettings ?? {}; return [s.type, s.server_urls?.[s.type], (secrets()[`api_key_${s.type}`] ?? []).find((k: Any) => k.active)?.id].join('|'); };
-export const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')), text: textNow(), pass: String(oai().proxy_password ?? '') });
+export const spot = (): Spot => ({ id: liveId(), conn: liveConn(), main: String(ctx().mainApi ?? ''), on: apiConnected(), model: ctx().mainApi === 'openai' ? currentModel() : null, extra: extras(String(oai().chat_completion_source ?? '')), text: textNow() });
 /** 现在连着的还是（又是）那时候的那个 */
 export const isSpot = (was: Spot): boolean => String(ctx().mainApi ?? '') === was.main && (was.main === 'openai' ? sameConn(was.conn, liveConn()) : liveId() === was.id && (was.main !== 'textgenerationwebui' || textNow() === was.text)) && (!was.on || apiConnected());
 export async function backTo(was: Spot): Promise<void> {
@@ -620,7 +626,7 @@ export async function backTo(was: Spot): Promise<void> {
   } else if (was.id && await useProfile(was.id, { apiOnly: true, quiet: true }) && sameConn(was.conn, liveConn())) { // 有的配置没记地址，套用了也没换回来
     setExtras(was.extra, was.conn.source); // 存着的可能不是刚才在用的那几项
   } else {
-    await connect({ source: was.conn.source, url: was.conn.url, keyId: was.conn.key, newKey: usesProxy(was.conn) ? was.pass : '', proxy: was.conn.proxy, model: was.conn.source === 'custom' ? was.conn.model : undefined, extra: was.extra, fresh: true });
+    await connect({ source: was.conn.source, url: was.conn.url, keyId: was.conn.key, newKey: '', proxy: was.conn.proxy, model: was.conn.source === 'custom' ? was.conn.model : undefined, extra: was.extra, fresh: true });
   }
   await settled();
   // 存着的是默认模型，正在用的可能是另选的
@@ -695,6 +701,7 @@ export async function tryConnect(d: Draft): Promise<{ ok: boolean; back: string;
   try { return await attempt(d); } finally { trying--; }
 }
 async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: string }> {
+  keepRelay(); // 要在数代理预设以前：它存下的不是这次试出来的
   const was = spot();
   const key = keyField(d.source)?.key;
   const had = new Set(keysOf(d.source).map((k) => k.id));
@@ -739,13 +746,13 @@ async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: stri
   try {
     await backTo(was);
     // 换回去的来源用不到代理时，刚填的假地址还选着：也选回原来的。这时来源已经换回来了，不会拿密钥去连错的地址
-    if (was.conn.proxy && proxyNow() !== was.conn.proxy) { put('#openai_proxy_preset', was.conn.proxy, 'change'); await settled(); }
+    if (proxyNow() !== was.conn.proxy && [...$id<HTMLSelectElement>('openai_proxy_preset')?.options ?? []].some((o) => o.value === was.conn.proxy)) { put('#openai_proxy_preset', was.conn.proxy, 'change'); await settled(); }
   } catch (e) { console.warn('[RedBird] could not go back to the previous API', e); }
   await dropKeys(made);
   dropProxies(made);
   await stayOn();
   bump();
-  return { ok, back: isSpot(was) ? rawOf(was.id)?.name ?? (was.main === 'openai' ? (was.conn.source === 'custom' || usesProxy(was.conn) ? hostOf(was.conn.url) : '') || sourceLabel(was.conn.source) : typeLabel(was.main)) : '', why };
+  return { ok, back: isSpot(was) ? rawOf(was.id)?.name ?? (was.main === 'openai' ? (was.conn.source === 'custom' || viaProxy(was.conn) ? hostOf(was.conn.url) : '') || sourceLabel(was.conn.source) : typeLabel(was.main)) : '', why };
 }
 
 // -------------------------------------------------- 绑定：哪个 API ---
@@ -754,16 +761,11 @@ async function attempt(d: Draft): Promise<{ ok: boolean; back: string; why: stri
 function whereOf(m: ModelChoice): Where {
   const p = rawOf(m.profile);
   if (p) return whereIs(p);
-  return m.at ? { source: m.source, url: m.at.url, key: m.at.key, proxy: m.at.proxy && cleanUrl(proxyUrl(m.at.proxy)) === cleanUrl(m.at.url) ? m.at.proxy : undefined } : { source: m.source };
+  return m.at ? { source: m.source, url: m.at.url, key: m.at.key, proxy: m.at.proxy } : { source: m.source };
 }
-function whereIs(p: Any): Where {
-  const c = savedConn(p, ctx().CONNECT_API_MAP);
-  const proxy = c.proxy ?? (PROXY_NATIVE.includes(c.source) ? 'None' : undefined);
-  // 记着的代理已经删掉：说不清是哪里，但知道不是现在这个
-  if (viaProxy(c) || proxyUrl(c.proxy)) return { source: c.source, key: proxyUrl(c.proxy) ? undefined : c.key, url: proxyUrl(c.proxy) || undefined, proxy };
-  const official = c.source === 'vertexai' ? p['api-url'] && `${VERTEX}/${p['api-url']}` : OFFICIAL_URL[c.source];
-  return { source: c.source, key: c.key, url: c.url ?? ((proxy === 'None' && official) || undefined), proxy };
-}
+const whereIs = (p: Any): Where => whereSaved(savedConn(p, ctx().CONNECT_API_MAP), proxyList());
+/** 来源和地址已经是这一份的了（密钥可能还没选对：打开来编辑的） */
+export const isOpen = (id: string): boolean => { const p = rawOf(id); if (!p) return false; const { source, url } = whereIs(p); return !!source && sameConn({ source, url }, liveConn()); };
 /** 记着的那份配置已经删掉，也没记下地址：「自定义」就不知道是哪里了 */
 const lost = (m: ModelChoice): boolean => !!m.profile && !m.at && m.source === 'custom' && !rawOf(m.profile);
 /** 现在连着的就是这一个 */
@@ -808,6 +810,8 @@ async function goTo(m: ModelChoice): Promise<boolean> {
   if (rawOf(m.profile)) return there() && ctx().mainApi === 'openai' ? true : await useProfile(String(m.profile), { apiOnly: true }) && there();
   if (lost(m)) return false;
   if (!m.at || there()) return true;
+  keepRelay();
+  if (viaProxy({ source: m.source, proxy: m.at.proxy }) && !proxyUrl(m.at.proxy)) return false; // 代理预设删掉了，密钥也没了
   const keys = keysOf(m.source);
   // 1.20 的「自定义」可以用别的来源的密钥
   if (m.at.key && !(m.source === 'custom' ? secretKeyOf(m.at.key) : keys.some((k) => k.id === m.at!.key))) return false;
@@ -816,7 +820,7 @@ async function goTo(m: ModelChoice): Promise<boolean> {
     try { if (key && m.at.key && !keys.find((k) => k.id === m.at!.key)?.active) await quietRotate(key, m.at.key); } catch (e) { console.warn('[RedBird] the key could not be selected', e); return false; }
     trying++;
     try {
-      if (canProxy(m.source)) route(m.source, m.at.url ?? '', m.at.proxy);
+      if (canProxy(m.source)) { route(m.source, m.at.url ?? '', { proxy: m.at.proxy }); if (m.at.x) setExtras(m.at.x, m.source); }
       if (sourceNow() !== m.source) useSource(m.source); else reconnect();
     } finally { trying--; }
     await settled();
@@ -843,9 +847,8 @@ export async function openForEdit(id: string): Promise<void> {
   }
   trying++;
   try {
-    if (PROXY_NATIVE.includes(c.source)) route(c.source, c.url ?? '');
-    // 换过去会马上连现在填着的代理：请求头先换成那台服务器的
-    if (PROXY_SOURCES.includes(c.source)) swapHeaders(c.source, urlNow(c.source));
+    // 换过去会马上连：代理、地区、请求头先换成它的。说不准是哪里的，摆出官方地址让玩家填
+    if (canProxy(c.source)) { keepRelay(); route(c.source, whereIs(p).url ?? '', { proxy: c.proxy }); }
     if (sourceNow() !== c.source) useSource(c.source);
   } finally { trying--; }
   store().selectedProfile = id;
@@ -862,28 +865,27 @@ function unlink(p: Any): void {
   let x = set && Object.fromEntries(EXTRAS.map((k) => [k, String(set[k] ?? '')]));
   // 别的来源的附加参数，酒馆存成一段 JSON
   if (!x && w.source !== 'custom' && p['additional-parameters']) try { x = JSON.parse(p['additional-parameters']); } catch { /* 读不出来就不带 */ }
-  const swap = (m: Any) => (m?.profile === p.id ? { ...m, profile: null, at: { url: w.url ?? OFFICIAL_URL[w.source] ?? '', key: w.key ?? '', ...(w.proxy && w.proxy !== 'None' ? { proxy: w.proxy } : {}), ...(x ? { x } : {}) } } : m);
+  if (w.proxy && w.proxy !== 'None' && !w.url) x = undefined; // 代理已经删掉，只能换到官方：给那台服务器的请求头不能带过去
+  const swap = (m: Any) => (m?.profile === p.id ? { ...m, profile: null, at: { url: w.url ?? OFFICIAL_URL[w.source] ?? '', key: w.key ?? '', ...(w.proxy ? { proxy: w.proxy } : {}), ...(x ? { x } : {}) } } : m);
   const s = settings();
   const it = s.baseline?.items.model;
   if (it) { it.before = swap(it.before); it.after = swap(it.after); }
   if (s.beforePresetApi) s.beforePresetApi = { was: swap(s.beforePresetApi.was), own: swap(s.beforePresetApi.own) };
 }
 
-/** 现在的官方来源走的是别的地址（酒馆叫代理），密钥存在代理里 */
-export const usesProxy = (c: LiveConn): boolean => canProxy(c.source) && c.proxy !== 'None';
 /** 这个地址以前填过的密钥：说好的那个代理预设，现在用着的代理，或者酒馆存着的别的预设 */
 const proxyPass = (url: string, name?: string): string => (name && cleanUrl(proxyUrl(name)) === cleanUrl(url) ? String((loaded.openai?.proxies ?? []).find((p: Any) => p.name === name)?.password ?? '') : sameProxy(url) ? String(oai().proxy_password ?? '') : String((loaded.openai?.proxies ?? []).find((p: Any) => p.name !== 'None' && cleanUrl(String(p.url ?? '')) === cleanUrl(url))?.password ?? ''));
 export const proxyPassKnown = (url: string): boolean => !!proxyPass(url);
 /** 现在用的代理就是这个地址：没填新密钥时接着用原来那把 */
 export const sameProxy = (url: string): boolean => !!oai().reverse_proxy && cleanUrl(String(oai().reverse_proxy)) === cleanUrl(url);
 
-/** 换来源以前，先换好代理和请求头。地址空着 = 官方。要在 trying 里叫：中途「来源 + 地址」还不是一对 */
-function route(source: string, url: string, proxy?: string): void {
+/** 换来源以前，先换好代理、地区和请求头。地址空着 = 官方。返回酒馆会不会自己连接。要在 trying 里叫：中途「来源 + 地址」还不是一对 */
+function route(source: string, url: string, { proxy, password = '', quiet = false }: { proxy?: string; password?: string; quiet?: boolean } = {}): boolean {
   const relay = isRelay(source, url);
-  swapHeaders(source, relay ? url : url || directUrl(source));
-  setProxy(relay ? { url: cleanUrl(url), password: proxyPass(url, proxy), name: proxy } : null);
-  const region = url.startsWith(`${VERTEX}/`) ? url.slice(VERTEX.length + 1) : '';
+  swapHeaders(source, url || directUrl(source) || OFFICIAL_URL[source], { quiet });
+  const region = source === 'vertexai' && regionOf(url);
   if (region && region !== oai().vertexai_region) put('#vertexai_region', region, 'input');
+  return setProxy(relay ? { url: cleanUrl(url), password: password || proxyPass(url, proxy), name: proxy } : null);
 }
 
 /**
@@ -891,26 +893,37 @@ function route(source: string, url: string, proxy?: string): void {
  * 删掉的补回来；写进了地址的，把地址挪到一个有名字的预设里，原来记着 None 的配置跟着改成它，连的还是同一个代理。
  */
 function ensureNoProxy(): void {
-  const list: Any[] | undefined = loaded.openai?.proxies;
+  const list: ProxyPreset[] | undefined = loaded.openai?.proxies;
   const sel = $id<HTMLSelectElement>('openai_proxy_preset');
   if (!list || !sel) return;
-  if (!list.some((p) => p.name === 'None')) list.unshift({ name: 'None', url: '', password: '' });
-  const none = list.find((p) => p.name === 'None');
+  let none = list.find((p) => p.name === 'None');
+  if (!none) list.unshift(none = { name: 'None', url: '', password: '' });
   if (none.url) {
-    const { name, exists } = proxyFor(String(none.url), String(none.password ?? ''), list as Parameters<typeof proxyFor>[2]);
-    if (!exists) { list.push({ name, url: none.url, password: none.password }); sel.add(new Option(name, name)); }
+    const name = addProxy(none.url, String(none.password ?? ''));
     for (const p of rawProfiles()) if (p.proxy === 'None' && canProxy(savedConn(p, ctx().CONNECT_API_MAP).source)) p.proxy = name;
     Object.assign(none, { url: '', password: '' });
     saveSettings();
   }
   if (![...sel.options].some((o) => o.value === 'None')) sel.add(new Option('None', 'None'), 0);
 }
+/** 把一个代理存进酒馆的列表，不选它。已经有一样的就用那个 */
+function addProxy(url: string, password: string): string {
+  const { name, exists } = proxyFor(url, password, proxyList());
+  if (!exists) { proxyList().push({ name, url, password }); $id<HTMLSelectElement>('openai_proxy_preset')?.add(new Option(name, name)); ctx().saveSettingsDebounced(); }
+  return name;
+}
+/** 换 API 以前叫：手填的、没存过的代理，换走以后密码就没有了，先存下来 */
+function keepRelay(): void {
+  ensureNoProxy();
+  const url = String(oai().reverse_proxy ?? '');
+  if (url && ctx().mainApi === 'openai' && canProxy(sourceNow())) addProxy(url, String(oai().proxy_password ?? ''));
+}
 function setProxy(want: { url: string; password: string; name?: string } | null): boolean {
-  if (!want) { if (!oai().reverse_proxy && proxyNow() === 'None') return false; ensureNoProxy(); put('#openai_proxy_preset', 'None', 'change'); return true; }
-  const list: Any[] = loaded.openai?.proxies ?? [];
+  if (!want) { if (!oai().reverse_proxy && proxyPicked() === 'None') return false; ensureNoProxy(); put('#openai_proxy_preset', 'None', 'change'); return true; }
+  const list = proxyList();
   const known = list.some((p) => p.name === want.name && p.name !== 'None' && cleanUrl(String(p.url ?? '')) === cleanUrl(want.url) && String(p.password ?? '') === want.password);
-  const { name, exists } = known ? { name: want.name!, exists: true } : proxyFor(want.url, want.password, list as Parameters<typeof proxyFor>[2]);
-  if (exists) { if (proxyNow() === name && sameProxy(want.url)) return false; put('#openai_proxy_preset', name, 'change'); return true; }
+  const { name, exists } = known ? { name: want.name!, exists: true } : proxyFor(want.url, want.password, list);
+  if (exists) { if (proxyPicked() === name && proxyNow() === name) return false; put('#openai_proxy_preset', name, 'change'); return true; }
   put('#openai_reverse_proxy_name', name, 'input');
   window.jQuery?.('#openai_reverse_proxy').val(want.url);
   window.jQuery?.('#openai_proxy_access_key').val(want.password);
@@ -954,7 +967,7 @@ export async function installApiBridge(): Promise<void> {
     new MutationObserver(look).observe(btn, { attributes: true, attributeFilter: ['class'] });
   }
   setApiLink({
-    now: () => { const id = liveId(); if (id) return { profile: id }; const c = liveConn(); return { profile: null, at: { url: c.url, key: usesProxy(c) ? '' : c.key, ...(usesProxy(c) && c.proxy ? { proxy: c.proxy } : {}) } }; },
+    now: () => { const id = liveId(); if (id) return { profile: id }; const c = liveConn(); return { profile: null, at: { url: c.url, key: viaProxy(c) ? '' : c.key, ...(canProxy(c.source) ? { proxy: c.proxy } : {}) } }; },
     same: (a, b) => !lost(a) && !lost(b) && sameConn(whereOf(a), whereOf(b)),
     extra: (source) => { const x = extras(source); return Object.values(x).some(Boolean) ? x : undefined; },
     go: goTo,

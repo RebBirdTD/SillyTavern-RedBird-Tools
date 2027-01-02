@@ -44,8 +44,14 @@ export function isLocal(url: string): boolean {
   return h === 'localhost' || h === '[::1]' || h.endsWith('.local') || (/^\d+(\.\d+){3}$/.test(h) && /^(127|10)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h));
 }
 
+/** Vertex AI 每个地区是一台单独的服务器。酒馆存的是地区名，这里换成真的地址，比较、请求头都按地址来 */
+export const regionUrl = (region: string): string => `https://${region === 'global' ? '' : `${region}-`}aiplatform.googleapis.com`;
+/** 反过来：不是 Vertex AI 自己的地址就是 null */
+export const regionOf = (url: string): string | null => { const m = /^https:\/\/(?:([a-z0-9-]+)-)?aiplatform\.googleapis\.com$/.exec(cleanUrl(url)); return m && (m[1] ?? 'global'); };
+
 export interface SavedConn { /** 聊天补全的来源；别的 API 类型是空的 */ source: string; url?: string; model?: string; key?: string; proxy?: string }
 
+const str0 = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 /** 一份配置里存的连接。没存的、玩家选了不存的，都是 undefined */
 export function savedConn(p: Any, apiMap: Any): SavedConn {
   const snap = p?.['custom-connection'];
@@ -53,18 +59,19 @@ export function savedConn(p: Any, apiMap: Any): SavedConn {
   const entry = apiMap?.[api];
   const source = p?.mode === 'tc' ? '' : String(entry?.source ?? (entry && entry.selected !== 'openai' ? '' : api));
   const set = snap?.settings;
-  // 有两个站的存的是短名字；Vertex AI 存的是地区名，不是地址
+  // 有两个站的存的是短名字；Vertex AI 存的是地区名
+  const site = str0(p?.['api-url']);
   const key = snap?.credential?.id ?? p?.['secret-id'];
-  const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+  const str = str0;
   // 1.20 里玩家选了「不存连接」：旧格式的地址、密钥、模型还留着，酒馆不用它们
   if (snap?.excluded === true) return { source, url: undefined, model: undefined, key: undefined };
-  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] || source === 'vertexai' ? undefined : str(p?.['api-url'])), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
+  return { source, url: str(set?.custom_url) ?? SITE_URLS[source]?.[String(p?.['api-url'] ?? '')] ?? (SITE_URLS[source] ? undefined : source === 'vertexai' ? site && regionUrl(site) : site), model: str(set?.custom_model) ?? str(p?.model), key: str(key),
     // 酒馆存配置时，不管什么来源都记下当时选着的代理；用不上代理的来源不能算
     proxy: canProxy(source) ? str(p?.proxy) : undefined };
 }
 
 /** 走酒馆「代理」的：密钥在代理里，不看存着的密钥 */
-export const viaProxy = (s: SavedConn): boolean => canProxy(s.source) && !!s.proxy && s.proxy !== 'None';
+export const viaProxy = (s: { source: string; proxy?: string }): boolean => canProxy(s.source) && !!s.proxy && s.proxy !== 'None';
 
 /** 酒馆连这些来源时不读模型列表，用页面上自带的 */
 const NO_LIST = ['claude', 'ai21', 'vertexai', 'perplexity', 'zai', 'minimax', 'azure_openai', 'workers_ai'];
@@ -103,24 +110,7 @@ export function listOf(r: Any): { id: string; label: string }[] | null {
   return [...seen].map(([id, label]) => ({ id, label })).sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export interface LiveConn { source: string; url: string; model: string; key: string; /** 用着哪个代理预设。空 = 走着代理，但没存成预设 */ proxy: string }
-export type Diff = 'source' | 'url' | 'model' | 'key';
-
-/** 现在用的和配置里存的哪里不一样。配置里没存的不比 */
-export function connDiff(s: SavedConn, now: LiveConn): Diff[] {
-  if (!s.source) return [];
-  if (s.source !== now.source) return ['source'];
-  const out: Diff[] = [];
-  const via = canProxy(s.source) && now.proxy !== 'None';
-  const proxy = s.proxy ?? (PROXY_NATIVE.includes(s.source) ? 'None' : undefined);
-  if (canProxy(s.source) && proxy !== undefined && proxy !== now.proxy) out.push('url');
-  // 走代理时，选着哪个官方站不算
-  else if (!via && (s.source === 'custom' || SITE_URLS[s.source]) && s.url !== undefined && cleanUrl(s.url) !== cleanUrl(now.url)) out.push('url');
-  if (s.model !== undefined && s.model !== now.model) out.push('model');
-  // 用代理时酒馆不看存着的密钥
-  if (s.key !== undefined && s.key !== now.key && !via) out.push('key');
-  return out;
-}
+export interface LiveConn { source: string; url: string; model: string; key: string; /** 用着哪个代理预设，'None' = 不走代理 */ proxy: string }
 
 /** 配置里存的密钥已经被删掉了。secrets 是酒馆的密钥列表（没读到就不判断） */
 export function keyGone(s: SavedConn, secrets: Any): boolean {
@@ -146,14 +136,27 @@ export function proxyFor(url: string, password: string, have: ProxyPreset[]): { 
 /** proxy：走的是酒馆的哪个代理预设，'None' = 不走。用不上代理的来源不看它 */
 export interface Where { source: string; url?: string; key?: string; proxy?: string }
 /**
+ * 一份配置连的是哪里。有代理预设就看预设的地址，密钥在预设里。
+ * url 空着 = 说不准（没记，或者记着的代理预设已经删掉；删掉的还留着它的名字，所以不会被当成现在这个）。
+ */
+export function whereSaved(c: SavedConn, proxies: ProxyPreset[]): Where {
+  const proxy = c.proxy ?? (PROXY_NATIVE.includes(c.source) ? 'None' : undefined);
+  // 玩家也可能没改名字就点了保存：地址会存进 None 里
+  const url = canProxy(c.source) && c.proxy ? proxies.find((p) => p.name === c.proxy)?.url || undefined : undefined;
+  if (url || viaProxy(c)) return { source: c.source, url, proxy };
+  return { source: c.source, key: c.key, url: c.url ?? (proxy === 'None' ? OFFICIAL_URL[c.source] || undefined : undefined), proxy };
+}
+/**
  * 两处连的是不是同一个 API：来源、地址、密钥都一样。有一边没记的项不比。
+ * 全工具箱只用这一个来比：现在的（liveConn）、存着的（whereSaved）、记下来要换回去的，都先变成 Where。
  * 走代理的，密钥在代理预设里：同一个地址可以有两个预设、两把密钥，所以比的是哪个预设。
  */
 export function sameConn(a: Where, b: Where): boolean {
   if (a.source !== b.source) return false;
-  if (canProxy(a.source) && a.proxy && b.proxy && a.proxy !== b.proxy) return false;
+  if (canProxy(a.source) && a.proxy !== undefined && b.proxy !== undefined && a.proxy !== b.proxy) return false;
   if (a.url !== undefined && b.url !== undefined && cleanUrl(a.url) !== cleanUrl(b.url)) return false;
-  return !a.key || !b.key || a.key === b.key;
+  // 走代理时，酒馆不看存着的官方密钥
+  return viaProxy(a) || viaProxy(b) || !a.key || !b.key || a.key === b.key;
 }
 
 /** 列表的顺序：当前的、全局的排最前，其余照酒馆存的顺序 */

@@ -24,7 +24,7 @@ import { MenuHead, Popup, Select, type Opt } from '../ui/pages/setupParts';
 import { detailStack } from '../ui/views';
 import { countAll, ListBar, SidePanel, SideRow } from '../ui/SidePanel';
 import { bindCard, bindPreset, boundCards, boundPresets, ccPresets, editing, globalApi, globalModel, holdNote, leaveUnsaved, openNative, removeApis, setDefaultModel, unbindCard, unbindPreset, useAsGlobal } from './actions';
-import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow, usesProxy } from './bridge';
+import { apiTick, autoName, blocked, bump, canEditUrl, connecting, copySaved, type Draft, isOpen, keysOf, lastFailed, liveConn, liveId, manageKeys, nameTaken, nativeError, nativeProxyOn, ownForm, type Profile, profiles, profilesOn, proxyPassKnown, reconnect, renameSaved, saveLive, sitesOf, sourceLabel, sourceNow, sourceOptions, switching, tryConnect, updateSaved, urlNow } from './bridge';
 
 /** 选中的：连接配置的编号；LIVE = 现在用的、没有保存过的；NEW = 新建 */
 export const LIVE = 'live', NEW = 'new';
@@ -54,7 +54,7 @@ const hasLive = (): boolean => !firstUse() && !liveId() && !(editing.value && pr
 const liveName = (): string => {
   if (!modelsApply()) return activeConnection().api;
   const c = liveConn();
-  return (c.source === 'custom' || usesProxy(c)) && c.url ? hostOf(c.url) : c.source === 'custom' ? t('自定义@@来源') : sourceLabel(c.source);
+  return (c.source === 'custom' || viaProxy(c)) && c.url ? hostOf(c.url) : c.source === 'custom' ? t('自定义@@来源') : sourceLabel(c.source);
 };
 const liveSub = (): string => { const a = activeConnection(); const c = liveConn(); return [modelsApply() && c.source === 'custom' ? t('自定义@@来源') : modelsApply() ? sourceLabel(c.source) : '', heldByCard('model') === null && !globalApi() ? globalModel()?.model ?? a.model : a.model].filter(Boolean).join(' · '); };
 /** 全局 API 的名字 */
@@ -314,7 +314,7 @@ function Saved({ p }: { p: Profile }) {
   const edit = async () => {
     setBusy(true);
     const native = blocked(p.id) === 'native'; // 换不过去，也没有表单可填：说明一句就好
-    try { if (!await useAsGlobal(p, { stay: true }) && (native || liveId() !== p.id && (!p.conn.source || !switched(p)))) return; editing.value = p.id; } finally { setBusy(false); bump(); }
+    try { if (!await useAsGlobal(p, { stay: true }) && (native || liveId() !== p.id && !isOpen(p.id))) return; editing.value = p.id; } finally { setBusy(false); bump(); }
   };
   const lostRelay = viaProxy(p.conn) && p.where === p.label;
   const ro = (k: string, v: ComponentChildren) => <Row k={k}><span class="rbt-api-text">{v}</span></Row>;
@@ -332,7 +332,6 @@ function Saved({ p }: { p: Profile }) {
   );
 }
 /** 换过去了，只是没连上（或者密钥已经删掉）：来源已经是它的 */
-const switched = (p: Profile): boolean => sourceNow() === p.conn.source && (!p.conn.url || cleanUrl(urlNow(p.conn.source)) === cleanUrl(p.conn.url));
 
 function Scope({ p, onCard }: { p: Profile; onCard: (avatar: string) => void }) {
   followSt();

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { connDiff, freeName, hostOf, isLocal, keyGone, listRequest, orderApis, proxyFor, sameConn, sameHost, savedConn, SITE_URLS, validUrl } from './apiProfile';
+import { freeName, hostOf, isLocal, keyGone, listRequest, OFFICIAL_URL, orderApis, proxyFor, regionOf, sameConn, sameHost, savedConn, SITE_URLS, validUrl, whereSaved, type SavedConn, type Where } from './apiProfile';
 
 const map = { custom: { selected: 'openai', source: 'custom' }, google: { selected: 'openai', source: 'makersuite' }, koboldcpp: { selected: 'textgenerationwebui', type: 'koboldcpp' } };
 const now = { source: 'custom', url: 'https://a.example/v1', model: 'm1', key: 'k1', proxy: 'None' };
+
+const proxies = [{ name: 'None', url: '', password: '' }, { name: 'r', url: 'https://r.example/v1', password: 'p1' }, { name: 'r (2)', url: 'https://r.example/v1', password: 'p2' }];
+const same = (s: SavedConn, live: Where) => sameConn(whereSaved(s, proxies), live);
 
 describe('连接配置', () => {
   it('读出来源、地址、模型和密钥；新版把自定义连接整个存在一起', () => {
@@ -16,17 +19,19 @@ describe('连接配置', () => {
   });
   it('只比配置里存了的；来源不同就不用再比别的', () => {
     const s = savedConn({ mode: 'cc', api: 'custom', model: 'm1', 'api-url': 'https://a.example/v1/', 'secret-id': 'k1' }, map);
-    expect(connDiff(s, now)).toEqual([]);
-    expect(connDiff(s, { ...now, model: 'm2' })).toEqual(['model']);
-    expect(connDiff(s, { ...now, url: 'https://b.example/v1', key: 'k2' })).toEqual(['url', 'key']);
-    expect(connDiff(s, { ...now, source: 'claude', model: 'z' })).toEqual(['source']);
-    expect(connDiff({ source: 'custom' }, now)).toEqual([]);
-    expect(connDiff({ source: '' , model: 'q' }, now)).toEqual([]);
+    expect(same(s, now)).toBe(true);
+    expect(same(s, { ...now, url: 'https://b.example/v1' })).toBe(false);
+    expect(same(s, { ...now, key: 'k2' })).toBe(false);
+    expect(same(s, { ...now, source: 'claude' })).toBe(false);
+    expect(same({ source: 'custom' }, now)).toBe(true);
   });
   it('官方来源换了地址也算不一样；用代理时不比密钥', () => {
+    const live = { ...now, source: 'claude', url: OFFICIAL_URL.claude };
     const s = { source: 'claude', proxy: 'None', key: 'k1' };
-    expect(connDiff(s, { ...now, source: 'claude', proxy: 'relay' })).toEqual(['url']);
-    expect(connDiff(s, { ...now, source: 'claude', key: 'k9' })).toEqual(['key']);
+    expect(same(s, live)).toBe(true);
+    expect(same(s, { ...live, url: 'https://r.example/v1', proxy: 'r' })).toBe(false);
+    expect(same(s, { ...live, key: 'k9' })).toBe(false);
+    expect(same({ ...s, proxy: 'r' }, { ...live, url: 'https://r.example/v1', proxy: 'r', key: 'k9' })).toBe(true);
   });
   it('密钥删掉了才提醒；密钥列表没读到时不乱说', () => {
     expect(keyGone({ source: 'custom', key: 'k1' }, { api_key_custom: [{ id: 'k2' }] })).toBe(true);
@@ -46,7 +51,7 @@ describe('连接配置', () => {
     const m = { ...map, siliconflow: { selected: 'openai', source: 'siliconflow' } };
     const cn = savedConn({ mode: 'cc', api: 'siliconflow', 'api-url': 'cn', 'secret-id': 'k1' }, m);
     expect(cn.url).toBe('https://api.siliconflow.cn/v1');
-    expect(connDiff(cn, { ...now, source: 'siliconflow', url: 'https://api.siliconflow.com/v1' })).toEqual(['url']);
+    expect(same(cn, { ...now, source: 'siliconflow', url: 'https://api.siliconflow.com/v1' })).toBe(false);
     expect(listRequest(cn, undefined, [])).toMatchObject({ siliconflow_endpoint: 'cn', secret_id: 'k1' });
     expect(listRequest({ source: 'siliconflow', key: 'k1' }, undefined, [])).toBeNull();
   });
@@ -97,14 +102,18 @@ describe('Z.AI、Vertex AI 也能走代理', () => {
   const site = { source: 'zai', url: 'https://api.z.ai/api/paas/v4', key: 'k1' };
   const relayed = { ...live, url: 'https://r.example/v1', proxy: 'r' };
   it('走代理和直连的不是同一个', () => {
-    expect(connDiff({ ...site, proxy: 'r' }, live)).toEqual(['url']);
-    expect(connDiff({ ...site, proxy: 'None' }, relayed)).toEqual(['url']);
-    expect(connDiff(site, relayed)).toEqual(['url']);
-    expect(connDiff({ ...site, proxy: 'r' }, relayed)).toEqual([]);
-    expect(connDiff({ ...site, proxy: 'None' }, live)).toEqual([]);
+    expect(same({ ...site, proxy: 'r' }, live)).toBe(false);
+    expect(same({ ...site, proxy: 'None' }, relayed)).toBe(false);
+    expect(same(site, relayed)).toBe(false);
+    expect(same({ ...site, proxy: 'r' }, relayed)).toBe(true);
+    expect(same({ ...site, proxy: 'None' }, live)).toBe(true);
   });
-  it('Vertex AI 存的是地区，不当地址', () => {
-    expect(savedConn({ mode: 'cc', api: 'vertexai', 'api-url': 'us-central1' }, { vertexai: { selected: 'openai', source: 'vertexai' } }).url).toBeUndefined();
+  it('Vertex AI 存的是地区，换成那个地区的地址；别的 Google 地址不算', () => {
+    const v = (r: string) => savedConn({ mode: 'cc', api: 'vertexai', 'api-url': r }, { vertexai: { selected: 'openai', source: 'vertexai' } });
+    expect(v('us-central1').url).toBe('https://us-central1-aiplatform.googleapis.com');
+    expect(v('global').url).toBe('https://aiplatform.googleapis.com');
+    expect([regionOf(v('us-central1').url!), regionOf(v('global').url!), regionOf('https://aiplatform.googleapis.com/v1/x'), regionOf('https://a.example')]).toEqual(['us-central1', 'global', null, null]);
+    expect(same(v('global'), { source: 'vertexai', url: v('us-central1').url!, key: '', proxy: 'None' })).toBe(false);
   });
 });
 
@@ -115,5 +124,20 @@ describe('同一个中转、两个代理预设', () => {
     expect(sameConn(a, { ...a, proxy: undefined })).toBe(true);
     expect(sameConn({ ...a, url: undefined, proxy: '删掉的' }, a)).toBe(false);
     expect(sameConn({ source: 'custom', url: 'u', proxy: 'x' }, { source: 'custom', url: 'u', proxy: 'y' })).toBe(true);
+  });
+});
+
+describe('任意两个 API 都分得清', () => {
+  const vx = (r: string) => savedConn({ mode: 'cc', api: 'vertexai', 'api-url': r, proxy: 'None', 'secret-id': 'v' }, { vertexai: { selected: 'openai', source: 'vertexai' } });
+  const apis: SavedConn[] = [
+    { source: 'claude', proxy: 'None', key: 'k1' }, { source: 'claude', proxy: 'None', key: 'k2' }, { source: 'claude', proxy: 'r', key: 'k1' }, { source: 'claude', proxy: 'r (2)', key: 'k1' }, { source: 'claude', proxy: '删掉的', key: 'k1' },
+    { source: 'openai', proxy: 'None', key: 'o' }, { source: 'openai', proxy: 'r', key: 'o' },
+    { source: 'zai', url: 'https://api.z.ai/api/paas/v4', proxy: 'None', key: 'z' }, { source: 'zai', url: 'https://api.z.ai/api/coding/paas/v4', proxy: 'None', key: 'z' }, { source: 'zai', url: 'https://api.z.ai/api/paas/v4', proxy: 'r', key: 'z' }, { source: 'zai', url: 'https://api.z.ai/api/paas/v4', proxy: '删掉的', key: 'z' },
+    vx('global'), vx('us-central1'), { ...vx('us-central1'), proxy: 'r' },
+    { source: 'custom', url: 'https://r.example/v1', key: 'c1' }, { source: 'custom', url: 'https://r.example/v1', key: 'c2' }, { source: 'custom', url: 'https://s.example/v1', key: 'c1' },
+  ];
+  it('自己和自己一样，和别的都不一样', () => {
+    const at = apis.map((c) => whereSaved(c, proxies));
+    at.forEach((a, i) => at.forEach((b, j) => expect([i, j, sameConn(a, b)]).toEqual([i, j, i === j])));
   });
 });
